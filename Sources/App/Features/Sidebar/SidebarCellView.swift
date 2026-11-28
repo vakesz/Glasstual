@@ -15,6 +15,8 @@ final class SidebarCellView: NSTableCellView {
 	let securityImage = NSImageView()
 	/// The unread count: plain trailing text, as a source list draws it.
 	let unreadCountField = NSTextField(labelWithString: "")
+	/// A count addressed to the reader: a filled capsule, as Mail draws one.
+	let countBadge = SidebarCountBadge()
 	private var content: SidebarOutlineNode.Content?
 	private var metrics = ListRowMetrics(.medium)
 	private var leadingWidth: NSLayoutConstraint?
@@ -47,7 +49,7 @@ final class SidebarCellView: NSTableCellView {
 		labels.alignment = .leading
 		labels.spacing = 1
 		labels.detachesHiddenViews = true
-		let stack = NSStackView(views: [leadingImage, labels, securityImage, spacer, unreadCountField])
+		let stack = NSStackView(views: [leadingImage, labels, securityImage, spacer, unreadCountField, countBadge])
 		stack.orientation = .horizontal
 		stack.alignment = .centerY
 		stack.spacing = UISpacing.regular
@@ -66,7 +68,7 @@ final class SidebarCellView: NSTableCellView {
 			leadingWidth,
 			leadingHeight,
 		])
-		for view in [titleField, subtitleField, networkImage, subtitleStack, leadingImage, securityImage, unreadCountField] {
+		for view in [titleField, subtitleField, networkImage, subtitleStack, leadingImage, securityImage, unreadCountField, countBadge] {
 			view.setAccessibilityElement(false)
 		}
 		/* One element per row, as a cell: the row's name, state and counts are
@@ -104,22 +106,21 @@ final class SidebarCellView: NSTableCellView {
 		applyFonts()
 	}
 
+	/// A section heading is small and semibold; a connection's name and an
+	/// unread conversation's are semibold at the row's size.
 	private func applyFonts() {
-		let isServer = if case .server = content {
-			true
-		} else {
-			false
+		switch content {
+		case let .server(server) where server.isFavoritesGroup:
+			titleField.font = .systemFont(ofSize: metrics.secondaryPointSize, weight: .semibold)
+		case .server:
+			titleField.font = .systemFont(ofSize: metrics.textPointSize, weight: .semibold)
+		case let .conversation(conversation):
+			titleField.font = .systemFont(ofSize: metrics.textPointSize, weight: conversation.drawsTitleAsUnread ? .semibold : .regular)
+		case nil:
+			titleField.font = .systemFont(ofSize: metrics.textPointSize)
 		}
-		titleField.font = .systemFont(ofSize: metrics.textPointSize, weight: isServer ? .semibold : .regular)
-		let countIsEmphasized = if case let .conversation(conversation) = content {
-			conversation.isEmphasized
-		} else {
-			false
-		}
-		unreadCountField.font = .monospacedDigitSystemFont(
-			ofSize: metrics.textPointSize,
-			weight: countIsEmphasized ? .semibold : .regular
-		)
+		unreadCountField.font = .monospacedDigitSystemFont(ofSize: metrics.textPointSize, weight: .regular)
+		countBadge.label.font = .monospacedDigitSystemFont(ofSize: metrics.secondaryPointSize, weight: .semibold)
 	}
 
 	func configure(with node: SidebarOutlineNode) {
@@ -139,13 +140,15 @@ final class SidebarCellView: NSTableCellView {
 		unreadCountField.stringValue = ""
 		unreadCountField.isHidden = true
 		unreadCountField.toolTip = nil
+		countBadge.label.stringValue = ""
+		countBadge.isHidden = true
+		countBadge.toolTip = nil
 		applyFonts()
 		switch node.content {
 		case let .server(server):
 			titleField.stringValue = server.title
 			if server.isFavoritesGroup {
-				leadingImage.image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: nil)
-				leadingImage.isHidden = false
+				// A section heading, as a source list draws one: no glyph.
 			} else if let networkIcon = server.networkIcon {
 				leadingImage.image = networkIcon
 				leadingImage.isHidden = false
@@ -172,18 +175,9 @@ final class SidebarCellView: NSTableCellView {
 					networkImage.isHidden = false
 				}
 			}
-			let symbol: String? = if conversation.hasJoinError {
-				"exclamationmark.triangle.fill"
-			} else {
-				switch conversation.kind {
-				case .channel: conversation.isFavorite ? "pin.fill" : nil
-				case .directChat, .direct, .console: conversation.kind.glyphSymbolName
-				}
-			}
-			if let symbol {
-				leadingImage.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-				leadingImage.isHidden = false
-			}
+			let symbol = conversation.hasJoinError ? "exclamationmark.triangle.fill" : conversation.kind.glyphSymbolName
+			leadingImage.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+			leadingImage.isHidden = false
 			if conversation.hasJoinError {
 				leadingImage.toolTip = String(localized: .MainWindow.sidebarJoinFailed)
 			}
@@ -195,10 +189,20 @@ final class SidebarCellView: NSTableCellView {
 				securityImage.toolTip = description
 				securityImage.isHidden = false
 			}
-			if conversation.showsUnreadBadge {
-				unreadCountField.stringValue = conversation.unreadCount.formatted()
+			switch conversation.countPresentation {
+			case .none:
+				break
+			case let .plain(count):
+				unreadCountField.stringValue = count.formatted()
 				unreadCountField.isHidden = false
-				unreadCountField.toolTip = String(localized: .ChannelSpotlight.unreadMessageCount(conversation.unreadCount))
+				unreadCountField.toolTip = String(localized: .ChannelSpotlight.unreadMessageCount(count))
+			case let .badge(count):
+				countBadge.label.stringValue = count.formatted()
+				countBadge.fill = Self.badgeFill(for: conversation)
+				countBadge.isHidden = false
+				countBadge.toolTip = conversation.showsUnreadBadge
+					? String(localized: .ChannelSpotlight.unreadMessageCount(count))
+					: String(localized: .ChannelSpotlight.highlightCount(count))
 			}
 		}
 		titleField.toolTip = titleField.stringValue
@@ -269,6 +273,10 @@ final class SidebarCellView: NSTableCellView {
 		didSet { updateColors() }
 	}
 
+	/// The glyph alpha of a row that is not connected or not joined: dimmed,
+	/// as a first-party sidebar shows an unavailable item.
+	static let inactiveGlyphAlpha: CGFloat = 0.5
+
 	private func updateColors() {
 		// NSTableCellView forwards backgroundStyle to direct controls. The
 		// stack owns these controls, so forward the native style through it.
@@ -281,7 +289,7 @@ final class SidebarCellView: NSTableCellView {
 		subtitleField.textColor = backgroundStyle == .emphasized ? .labelColor : .secondaryLabelColor
 		networkImage.contentTintColor = .secondaryLabelColor
 		securityImage.contentTintColor = .secondaryLabelColor
-		leadingImage.contentTintColor = .secondaryLabelColor
+		leadingImage.contentTintColor = .controlAccentColor
 		unreadCountField.textColor = .secondaryLabelColor
 		leadingImage.alphaValue = 1
 		if backgroundStyle == .emphasized {
@@ -293,31 +301,82 @@ final class SidebarCellView: NSTableCellView {
 			return
 		}
 		switch content {
+		case let .server(server) where server.isFavoritesGroup:
+			titleField.textColor = .secondaryLabelColor
 		case let .server(server):
 			titleField.textColor = server.isActive ? .labelColor : .secondaryLabelColor
-			leadingImage.contentTintColor = server.identityStyle.color.nsColor
-			leadingImage.alphaValue = server.isActive ? 1 : 0.6
+			leadingImage.contentTintColor = Self.glyphTint(for: server.identityStyle.color)
+			leadingImage.alphaValue = server.isActive ? 1 : Self.inactiveGlyphAlpha
 		case let .conversation(conversation):
-			leadingImage.alphaValue = 1
 			networkImage.contentTintColor = conversation.networkIdentityStyle?.color.nsColor ?? .secondaryLabelColor
-			unreadCountField.textColor = Self.unreadCountColor(for: conversation)
+			titleField.textColor = conversation.isActive ? .labelColor : .secondaryLabelColor
 			if conversation.hasJoinError {
-				titleField.textColor = .systemRed
 				leadingImage.contentTintColor = .systemRed
-			} else if conversation.isActive, conversation.isEmphasized {
-				titleField.textColor = .controlAccentColor
-			} else {
-				titleField.textColor = conversation.isActive ? .labelColor : .secondaryLabelColor
+			} else if !conversation.isActive {
+				leadingImage.alphaValue = Self.inactiveGlyphAlpha
 			}
 		case nil:
 			titleField.textColor = .labelColor
 		}
 	}
 
-	/// An ordinary count is secondary text. A count that asks for attention
-	/// takes the colour the reader chose for it, or the accent colour.
-	static func unreadCountColor(for conversation: ConversationRow) -> NSColor {
-		conversation.isEmphasized ? (conversation.unreadBadgeTint ?? .controlAccentColor) : .secondaryLabelColor
+	/// A connection's glyph takes the colour the reader gave it; the standard
+	/// identity takes the accent, as every glyph in a source list does.
+	static func glyphTint(for color: ServerIdentityStyle.Color) -> NSColor {
+		color == .standard ? .controlAccentColor : color.nsColor
+	}
+
+	/// A capsule takes the colour the reader chose for it, or the accent colour.
+	static func badgeFill(for conversation: ConversationRow) -> NSColor {
+		conversation.unreadBadgeTint ?? .controlAccentColor
+	}
+}
+
+/// A count drawn in a filled capsule, its digits black or white, whichever
+/// reads on the fill in the current appearance.
+final class SidebarCountBadge: NSView {
+	let label = NSTextField(labelWithString: "")
+	var fill: NSColor = .controlAccentColor {
+		didSet { needsDisplay = true }
+	}
+
+	override init(frame frameRect: NSRect) {
+		super.init(frame: frameRect)
+		wantsLayer = true
+		label.alignment = .center
+		label.translatesAutoresizingMaskIntoConstraints = false
+		label.setAccessibilityElement(false)
+		addSubview(label)
+		setContentHuggingPriority(.required, for: .horizontal)
+		setContentCompressionResistancePriority(.required, for: .horizontal)
+		NSLayoutConstraint.activate([
+			label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: UISpacing.tight + 1),
+			label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -(UISpacing.tight + 1)),
+			label.topAnchor.constraint(equalTo: topAnchor, constant: 1),
+			label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -1),
+			widthAnchor.constraint(greaterThanOrEqualTo: heightAnchor),
+		])
+	}
+
+	@available(*, unavailable)
+	required init?(coder _: NSCoder) {
+		fatalError("SidebarCountBadge is programmatic")
+	}
+
+	override var wantsUpdateLayer: Bool {
+		true
+	}
+
+	override func layout() {
+		super.layout()
+		layer?.cornerRadius = bounds.height / 2
+	}
+
+	override func updateLayer() {
+		effectiveAppearance.performAsCurrentDrawingAppearance {
+			layer?.backgroundColor = fill.cgColor
+			label.textColor = fill.legibleForeground
+		}
 	}
 }
 
