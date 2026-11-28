@@ -1489,6 +1489,102 @@
         }
       }
     },
+    "theme": {
+      "comment": "Transcript theme menu label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theme"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téma"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thème"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーマ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema"
+          }
+        }
+      }
+    },
+    "theme-footer": {
+      "comment": "Footer under the transcript theme settings.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a look for the transcript. Changing the font, colors or layout customizes the theme."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Válassza ki az átirat megjelenését. A betűtípus, a színek vagy az elrendezés módosítása egyéni témát hoz létre."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein Erscheinungsbild für das Transkript. Änderungen an Schrift, Farben oder Layout passen das Design an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un aspecto para la transcripción. Cambiar la fuente, los colores o la disposición personaliza el tema."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez l’apparence de la transcription. Modifier la police, les couleurs ou la disposition personnalise le thème."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トランスクリプトの外観を選びます。フォント、色、レイアウトを変更すると、テーマがカスタマイズされます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha a aparência da transcrição. Alterar a fonte, as cores ou o layout personaliza o tema."
+          }
+        }
+      }
+    },
     "theme-name": {
       "comment": "Transcript theme name field label.",
       "extractionState": "manual",
@@ -1533,54 +1629,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nome do tema"
-          }
-        }
-      }
-    },
-    "theme-preset": {
-      "comment": "Transcript theme preset menu label.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Theme preset"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téma-előbeállítás"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Theme-Voreinstellung"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preajuste de tema"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Préréglage de thème"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "テーマプリセット"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Predefinição de tema"
           }
         }
       }

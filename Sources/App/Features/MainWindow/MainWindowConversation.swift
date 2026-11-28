@@ -112,7 +112,9 @@ struct MainWindowConversation: View {
 	private var focusRing: some View {
 		Capsule()
 			.strokeBorder(
-				Color(nsColor: .keyboardFocusIndicatorColor),
+				contrast == .increased
+					? Color(nsColor: .keyboardFocusIndicatorColor)
+					: Color.accentColor.opacity(MainWindowConstants.focusRingOpacity),
 				lineWidth: contrast == .increased
 					? MainWindowConstants.focusRingWidthIncreasedContrast
 					: MainWindowConstants.focusRingWidth
