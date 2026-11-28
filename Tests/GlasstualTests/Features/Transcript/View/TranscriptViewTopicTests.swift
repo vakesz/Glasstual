@@ -72,7 +72,7 @@ struct TranscriptViewTopicTests {
 	@Test("A link in a formatted topic is attached to the words that spell it")
 	func topicLinkRangeFollowsTheRenderedText() throws {
 		let transcriptView = makeTranscriptView()
-		transcriptView.setTopic("\u{02}rules\u{02} at https://example.com/rules")
+		transcriptView.setTopic("\u{02}rules\u{02} at https://example.com/rules today")
 
 		let topic = transcriptView.topicBar.label.attributedStringValue
 		let visibleURL = (topic.string as NSString).range(of: "https://example.com/rules")
@@ -142,11 +142,11 @@ struct TranscriptViewTopicTests {
 		#expect(transcriptView.containsLine(identifier: "printed-line") == false)
 	}
 
-	/** The window subtitle no longer carries the channel's modes, so the topic
-	 bar does. It is a caption rather than part of the topic: nobody set it, so
-	 neither the tooltip nor Copy Topic answers with it. */
-	@Test("The topic bar captions the topic with the channel's modes, and copies only the topic")
-	func topicBarCaptionsChannelModes() throws {
+	/** The bar carries what somebody set and nothing else: the channel's modes
+	 are in Channel Properties. A channel with modes but no topic gives the
+	 bar's room back to the transcript. */
+	@Test("The topic bar draws only the topic, and a channel with modes but no topic hides it")
+	func topicBarLeavesChannelModesOut() throws {
 		let session = ServerSession(config: ServerConfig())
 		session.supportInfo.processConfigurationData("CHANMODES=beI,k,l,imnpst PREFIX=(ov)@+")
 		/* Built here rather than asked of the session: `findConversationOrCreate` goes
@@ -163,27 +163,20 @@ struct TranscriptViewTopicTests {
 			defer: false
 		)
 		/* The view holds its controller weakly, so the controller has to outlive
-		 the assertions for the bar to have a channel to read modes from. */
+		 the assertions for the bar to have a channel behind it. */
 		let controller = TranscriptController(conversation: channel, in: window)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.setTopic("House rules")
-
-		let drawn = visibleTranscriptText(transcriptView.topicBar.label.attributedStringValue)
-		#expect(drawn.hasPrefix("House rules"))
-		#expect(drawn.hasSuffix("+knt ******"))
-		/* The key never reaches the bar, only the mask. */
-		#expect(drawn.contains("secret") == false)
-		#expect(transcriptView.topicBar.label.toolTip == "House rules")
-		#expect(transcriptView.topicBar.copyableTopic == "House rules")
-	}
-
-	/// A channel whose modes are not known yet draws the topic and nothing else.
-	@Test("A view with no modes captions nothing")
-	func topicBarWithoutModesDrawsTheTopicAlone() {
-		let transcriptView = makeTranscriptView()
-		transcriptView.setTopic("House rules")
+		transcriptView.refreshTopicBar()
 
 		#expect(visibleTranscriptText(transcriptView.topicBar.label.attributedStringValue) == "House rules")
+		#expect(transcriptView.topicBar.label.toolTip == "House rules")
+		#expect(transcriptView.topicBar.copyableTopic == "House rules")
+		#expect(transcriptView.topicBar.isHidden == false)
+
+		transcriptView.setTopic(nil)
+		#expect(transcriptView.topicBar.isEmpty)
+		#expect(transcriptView.topicBar.isHidden)
 	}
 
 	/// The label is what VoiceOver says for the transcript, so a rename that

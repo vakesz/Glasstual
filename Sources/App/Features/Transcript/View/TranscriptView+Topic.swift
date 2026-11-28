@@ -9,31 +9,22 @@ extension TranscriptView {
 
 	/// Takes the topic the conversation is on now.
 	func setTopic(_ topic: String?) {
-		topicBar.setTopic(topic, modes: channelModeCaption)
+		topicBar.setTopic(topic)
 		showTopicBarIfDrawn()
 	}
 
-	/// Redraws the bar from the topic it holds: the modes, the theme or the
-	/// reader's text size moved.
+	/// Redraws the bar from the topic it holds: the theme or the reader's text
+	/// size moved.
 	func refreshTopicBar() {
-		topicBar.refresh(modes: channelModeCaption)
+		topicBar.refresh()
 		showTopicBarIfDrawn()
 	}
 
-	/// A bar with neither a topic nor modes to draw gives its room back to the
-	/// transcript, which is the only thing outside the bar its content decides.
+	/// A bar with no topic to draw gives its room back to the transcript, which
+	/// is the only thing outside the bar its content decides.
 	func showTopicBarIfDrawn() {
 		topicBar.isHidden = topicBar.isEmpty
 		needsLayout = true
-	}
-
-	/// The channel's modes as the caption spells them, with any key masked, or
-	/// nothing where the view is not a channel or has no modes yet.
-	var channelModeCaption: String? {
-		guard let modes = viewController?.associatedConversation?.modeInfo?.stringWithMaskedPassword,
-		      modes.isEmpty == false
-		else { return nil }
-		return modes
 	}
 
 	/// Whether the channel lets this reader set the topic: either it is not

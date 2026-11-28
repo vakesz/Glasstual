@@ -30,7 +30,7 @@ struct MainWindowRootView: View {
 
 	var body: some View {
 		NavigationSplitView(columnVisibility: sidebarVisibility) {
-			MainWindowSidebar(sidebar: sidebar, redirectTyping: redirectTyping)
+			MainWindowSidebar(sidebar: sidebar, redirectTyping: redirectTyping, addServer: addServer)
 				/* The width modifiers have to stay outermost: wrapped in
 				 `onGeometryChange`, the split view no longer sees them and the
 				 columns open at SwiftUI's own default widths. */
@@ -47,14 +47,14 @@ struct MainWindowRootView: View {
 					ideal: min(sidebarIdealWidth, sidebarMaximumWidth),
 					max: sidebarMaximumWidth
 				)
-				/* Automatic placement keeps both in the sidebar's part of the
-				 toolbar: adding a server is about the list beneath them. The
-				 File menu offers Add Server as well. */
+				/* Automatic placement keeps the filter in the sidebar's part of
+				 the toolbar, beside the system's sidebar toggle. After the window
+				 buttons that part has room for two controls at the default width,
+				 so Add Server sits at the foot of the list instead. */
 				.toolbar {
 					if columns.isSidebarVisible {
-						ToolbarItemGroup(placement: .automatic) {
+						ToolbarItem(placement: .automatic) {
 							sidebarFilterMenu
-							addServerButton
 						}
 					}
 				}
@@ -191,14 +191,6 @@ struct MainWindowRootView: View {
 		.help(String(localized: .Sidebar.filterLabel))
 	}
 
-	private var addServerButton: some View {
-		Button(String(localized: .MainWindow.toolbarAddServer), systemImage: "plus") {
-			commands?.addServer(nil)
-		}
-		.help(String(localized: .MainWindow.toolbarAddServer))
-		.accessibilityIdentifier(AccessibilityIdentifier.toolbarAddServer)
-	}
-
 	/** No column may be offered more than the window holds beside the
 	 others: SwiftUI never narrows the window's other columns to make room,
 	 and a split view that cannot fit ends AppKit's constraint passes with an
@@ -250,6 +242,10 @@ struct MainWindowRootView: View {
 
 	private func reportSearchFocus(_: Bool, _ isFocused: Bool) {
 		chrome.isSearchFieldFocused = isFocused
+	}
+
+	private func addServer() {
+		commands?.addServer(nil)
 	}
 
 	private func redirectTyping(_ text: String) {

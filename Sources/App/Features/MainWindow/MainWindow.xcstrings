@@ -11304,7 +11304,7 @@
       }
     },
     "toolbar-add-server": {
-      "comment": "Label, help tag and accessibility label of the main window toolbar button that adds a server.",
+      "comment": "Label of the button at the foot of the main window sidebar that adds a server.",
       "extractionState": "manual",
       "localizations": {
         "en": {
