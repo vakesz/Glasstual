@@ -35,6 +35,7 @@ extension TranscriptView {
 			                    range: NSRange(location: start, length: result.length - start))
 		}
 		let theme = controller.theme
+		let rowStart = result.length
 		let paragraph = TranscriptMetrics.transcriptParagraph(
 			lineSpacing: theme.lineSpacing,
 			messageSpacing: theme.messageSpacing,
@@ -117,6 +118,16 @@ extension TranscriptView {
 		result.append(NSAttributedString(string: "\n", attributes: metadata))
 		result.addAttribute(.transcriptSelectionSegment, value: "details",
 		                    range: NSRange(location: detailsStart, length: result.length - detailsStart))
+		/* A mention grounds the whole row in the theme's highlight, every
+		 paragraph of it, rather than the matched words alone. A bubble is
+		 already the row's ground, and takes the highlight itself. */
+		if line.body.isHighlight, theme.layout == .lines {
+			result.addAttribute(
+				.transcriptRowTint,
+				value: themeColor(theme.palette.highlightBackground),
+				range: NSRange(location: rowStart, length: result.length - rowStart)
+			)
+		}
 		return result
 	}
 
@@ -208,7 +219,9 @@ extension TranscriptView {
 			attributes[.backgroundColor] = background
 		}
 		if run.traits.contains(.highlighted) {
-			attributes[.backgroundColor] = themeColor(palette.highlightBackground)
+			/* The row carries the highlight's ground; the matched words are set
+			 apart by weight, in the text role measured against that ground. */
+			attributes[.font] = Self.emphasized(font)
 			attributes[.foregroundColor] = themeColor(palette.highlightText)
 			/* The colours are the whole of the cue otherwise, so a reader who has
 			 asked to be told things without colour gets a line under the run. */
@@ -272,10 +285,24 @@ extension TranscriptView {
 		return color
 	}
 
+	/// At least semibold: a bold run stays bold, anything lighter is raised.
+	static func emphasized(_ font: NSFont) -> NSFont {
+		let traits = font.fontDescriptor.object(forKey: .traits) as? [NSFontDescriptor.TraitKey: Any]
+		let weight = (traits?[.weight] as? NSNumber).map { NSFont.Weight(CGFloat($0.doubleValue)) } ?? .regular
+		guard weight < .semibold else { return font }
+		let descriptor = font.fontDescriptor.addingAttributes([
+			.traits: [NSFontDescriptor.TraitKey.weight: NSFont.Weight.semibold],
+		])
+		return NSFont(descriptor: descriptor, size: font.pointSize) ?? font
+	}
+
 	func bubbleBackground(for line: TranscriptRow) -> NSColor? {
 		let controller = themeStore
 		guard controller.theme.layout == .bubbles else { return nil }
 		let palette = controller.theme.palette
+		if line.body.isHighlight {
+			return themeColor(palette.highlightBackground)
+		}
 		let pair = line.memberType == .localUser ? palette.bubbleOutgoing : palette.bubbleIncoming
 		return themeColor(pair)
 	}

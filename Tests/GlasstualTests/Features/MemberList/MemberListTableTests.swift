@@ -17,7 +17,6 @@ struct MemberListTableTests {
 		#expect(fixture.model.selectedMemberIDs == Set(fixture.members.prefix(2).map(\.id)))
 		#expect(fixture.model.memberShowingProfile == nil)
 		#expect(fixture.controller.tableView(table, shouldSelectRow: 0) == false)
-		#expect(fixture.model.selectedProfileMember == nil)
 	}
 
 	@Test("An open profile follows the member under the pointer without moving selection")
@@ -44,6 +43,36 @@ struct MemberListTableTests {
 		fixture.controller.followsProfileOnScroll = false
 		fixture.controller.followProfile(at: fixture.point(on: 3))
 		#expect(fixture.model.memberShowingProfile == second.id)
+	}
+
+	/** The profile points at the row it describes, follows the member to
+	 another row, and its closing only tells the model: selection stays. */
+	@Test("The profile popover is anchored to the member's row and its closing leaves selection alone")
+	func profilePopoverIsAnchoredToTheRow() throws {
+		let fixture = Fixture(count: 4)
+		defer { fixture.window.close() }
+		fixture.presentOffscreen()
+		let presenter = fixture.controller.profilePresenter
+		let first = fixture.members[0]
+		let second = fixture.members[1]
+		fixture.model.selectedMemberIDs = [first.id]
+		fixture.model.showProfile(for: first.id)
+		presenter.present(fixture.model.memberShowingProfile)
+		let popover = try #require(presenter.popover)
+		#expect(try popover.positioningRect == fixture.controller.tableView.rect(ofRow: #require(fixture.controller.row(for: first.id))))
+
+		fixture.model.showProfile(for: second.id)
+		presenter.present(fixture.model.memberShowingProfile)
+		#expect(presenter.popover === popover)
+		#expect(try popover.positioningRect == fixture.controller.tableView.rect(ofRow: #require(fixture.controller.row(for: second.id))))
+
+		presenter.popoverDidClose(Notification(name: NSPopover.didCloseNotification, object: popover))
+		#expect(fixture.model.memberShowingProfile == nil)
+		#expect(fixture.model.selectedMemberIDs == [first.id])
+		#expect(presenter.popover == nil)
+
+		presenter.present(nil)
+		#expect(presenter.popover == nil)
 	}
 
 	@Test("Changing selection dismisses an explicitly opened profile")

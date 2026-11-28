@@ -8,11 +8,6 @@ import AppKit
 /// ``MainWindowTitleContent``'s; when they are said is this extension's.
 extension MainWindow {
 	func updateTitle(for item: ChatItem) {
-		/* The topic bar carries a channel's modes as a caption, and the same
-		 events that retitle the window are what change them. Nothing in the IRC
-		 layer addresses one transcript when a mode lands, so the redraw rides
-		 along here. */
-		item.transcriptController?.refreshTopicBar()
 		if isItemSelected(item) || (item.isSession && selectedSession === item) {
 			updateTitle()
 		}

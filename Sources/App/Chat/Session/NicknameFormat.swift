@@ -12,13 +12,14 @@ import Synchronization
  the left. The format is the user's, so the padding width is clamped rather
  than trusted. */
 nonisolated enum NicknameFormat {
-	/** How a nickname reads before any theme says otherwise: the sender's mode
-	 symbol, the name, a colon.
+	/** How a nickname reads before any theme says otherwise: the name and a
+	 colon. The sender's rank is the member list's to show; a `%@` in a format
+	 of the reader's own still draws it beside the name.
 
 	 The one declaration of it. The transcript theme's own default is this value,
 	 so a session with no theme installed and a theme that never edited the format
 	 spell a nickname the same way. */
-	static let `default` = "%@%n:"
+	static let `default` = "%n:"
 
 	/// Ceiling on `%<width>n` style padding. The width comes from a user
 	/// setting, so it needs a bound rather than trust.

@@ -355,8 +355,7 @@ struct TranscriptViewFoldingTests {
 		let range = try #require(ranges.first, sourceLocation: sourceLocation)
 		let storage = try #require(view.textView.textStorage, sourceLocation: sourceLocation)
 		#expect(
-			storage.attribute(.accessibilityCustomText, at: range.location, effectiveRange: nil) as? [String]
-				== [String(localized: .Transcript.unreadMessages)],
+			(storage.string as NSString).substring(with: range).hasPrefix(String(localized: .Transcript.unreadMessages)),
 			sourceLocation: sourceLocation
 		)
 		#expect(

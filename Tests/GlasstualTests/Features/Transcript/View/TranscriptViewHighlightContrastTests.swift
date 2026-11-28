@@ -5,7 +5,8 @@ import AppKit
 @testable import Glasstual
 import Testing
 
-/** What a highlighted run is drawn in, measured where it is drawn.
+/** What a highlighted run is drawn in, measured where it is drawn: on the
+ row's tint, set apart by weight.
 
  The palette tests hold the highlight's two roles against each other. These
  read the colours the view actually gives a run, because a run that names a
@@ -48,8 +49,15 @@ struct TranscriptViewHighlightContrastTests {
 				let location = (storage.string as NSString).range(of: run.text).location
 				try #require(location != NSNotFound)
 				let text = try #require(storage.attribute(.foregroundColor, at: location, effectiveRange: nil) as? NSColor)
-				let background = try #require(storage.attribute(.backgroundColor, at: location, effectiveRange: nil) as? NSColor)
+				/* A row in lines stands on the tint its layout fragment draws; a
+				 bubble is itself the ground. */
+				let groundKey: NSAttributedString.Key = theme.layout == .lines ? .transcriptRowTint : .backgroundColor
+				let background = try #require(storage.attribute(groundKey, at: location, effectiveRange: nil) as? NSColor)
 				#expect(background == ground)
+				let font = try #require(storage.attribute(.font, at: location, effectiveRange: nil) as? NSFont)
+				let traits = font.fontDescriptor.object(forKey: .traits) as? [NSFontDescriptor.TraitKey: Any]
+				let weight = try #require(traits?[.weight] as? NSNumber)
+				#expect(CGFloat(weight.doubleValue) >= NSFont.Weight.semibold.rawValue)
 				let ratio = text.contrastRatio(against: background)
 				#expect(
 					ratio >= 4.5,

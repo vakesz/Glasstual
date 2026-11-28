@@ -241,9 +241,10 @@ struct TranscriptViewLifecycleTests {
 	}
 
 	/** Whether the hairline for the marker paragraph at `location` is on the
-	 pixels: the row `transcriptRuleInset` below the paragraph's top holds
-	 something other than the background, and the row just above it does not.
-	 The view is drawn into an 800 by 600 window for the check. */
+	 pixels: the row the fragment draws its leading hairline on holds something
+	 other than the background beside the caption, and the row a few points
+	 above it does not. The view is drawn into an 800 by 600 window for the
+	 check. */
 	private func ruleIsDrawn(for location: Int, in transcriptView: TranscriptView, textView: NSTextView) throws -> Bool {
 		let window = try #require(transcriptView.window ?? {
 			let window = MainWindow(
@@ -261,16 +262,18 @@ struct TranscriptViewLifecycleTests {
 		transcriptView.displayIfNeeded()
 		let layoutManager = try #require(textView.textLayoutManager)
 		let storage = try #require(textView.textStorage)
-		let inset = try #require(
-			storage.attribute(.transcriptRuleInset, at: location, effectiveRange: nil) as? NSNumber
-		)
+		#expect(storage.attribute(.transcriptRuleColor, at: location, effectiveRange: nil) is NSColor)
 		let start = try #require(layoutManager.location(layoutManager.documentRange.location, offsetBy: location))
-		let fragment = try #require(layoutManager.textLayoutFragment(for: start))
+		let fragment = try #require(layoutManager.textLayoutFragment(for: start) as? TranscriptDecorationLayoutFragment)
+		let rule = try #require(fragment.ruleRects().first)
 		let origin = textView.textContainerOrigin
-		let ruleY = fragment.layoutFragmentFrame.minY + origin.y + CGFloat(inset.doubleValue)
+		let ruleY = fragment.layoutFragmentFrame.minY + origin.y + rule.midY
+		let ruleMinX = fragment.layoutFragmentFrame.minX + origin.x + rule.minX
+		let ruleMaxX = fragment.layoutFragmentFrame.minX + origin.x + rule.maxX
 		let view = transcriptView
-		let ruleInView = textView.convert(NSPoint(x: textView.bounds.midX, y: ruleY), to: view)
-		let aboveInView = textView.convert(NSPoint(x: textView.bounds.midX, y: ruleY - 3), to: view)
+		let ruleInView = textView.convert(NSPoint(x: ruleMinX, y: ruleY), to: view)
+		let ruleEndInView = textView.convert(NSPoint(x: ruleMaxX, y: ruleY), to: view)
+		let aboveInView = textView.convert(NSPoint(x: ruleMinX, y: ruleY - 4), to: view)
 		guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
 		view.cacheDisplay(in: view.bounds, to: bitmap)
 		let background = try #require(bitmap.colorAt(x: bitmap.pixelsWide - 2, y: bitmap.pixelsHigh / 2)?
@@ -285,7 +288,8 @@ struct TranscriptViewLifecycleTests {
 			let row = Int(offset * scale)
 			let radius = Int(scale.rounded(.up))
 			for probe in (row - radius) ... (row + radius) where probe >= 0 && probe < bitmap.pixelsHigh {
-				for x in stride(from: 0, to: bitmap.pixelsWide, by: 4) {
+				let columns = Int(min(ruleInView.x, ruleEndInView.x) * scale) ..< Int(max(ruleInView.x, ruleEndInView.x) * scale)
+				for x in stride(from: max(0, columns.lowerBound), to: min(bitmap.pixelsWide, columns.upperBound), by: 4) {
 					guard let color = bitmap.colorAt(x: x, y: probe)?.usingColorSpace(.deviceRGB) else { continue }
 					if abs(color.redComponent - background.redComponent) > 0.05
 						|| abs(color.greenComponent - background.greenComponent) > 0.05
@@ -380,7 +384,7 @@ struct TranscriptViewLifecycleTests {
 		/* The marker must not have moved the view back to TextKit 1; the
 		 alignment below only exists on TextKit 2. */
 		#expect(textView.textLayoutManager != nil)
-		let markerRange = (textView.string as NSString).range(of: "\u{200B}")
+		let markerRange = (textView.string as NSString).range(of: String(localized: .Transcript.unreadMessages))
 		#expect(markerRange.location != NSNotFound)
 		let ruleColor = textView.textStorage?.attribute(
 			.transcriptRuleColor, at: markerRange.location, effectiveRange: nil
@@ -445,7 +449,7 @@ struct TranscriptViewLifecycleTests {
 		#expect(rule is NSColor)
 		#expect(textView.textLayoutManager != nil)
 		#expect(try ruleIsDrawn(for: markerRange.location, in: transcriptView, textView: textView))
-		#expect(try layoutFragment(for: markerRange.location, in: textView) is TranscriptRuleLayoutFragment)
+		#expect(try layoutFragment(for: markerRange.location, in: textView) is TranscriptDecorationLayoutFragment)
 	}
 
 	/// The TextKit 2 fragment laying out the paragraph at `location`.
@@ -456,8 +460,8 @@ struct TranscriptViewLifecycleTests {
 		return try #require(layoutManager.textLayoutFragment(for: start))
 	}
 
-	@Test("The unread marker is a quiet hairline without a caption")
-	func unreadMarkerHasNoCaption() throws {
+	@Test("The unread marker is a captioned divider in the unread colour")
+	func unreadMarkerIsCaptioned() throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(
 			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
@@ -474,8 +478,12 @@ struct TranscriptViewLifecycleTests {
 
 		let scrollView = try #require(descendants(of: NSScrollView.self, in: transcriptView).first)
 		let textView = try #require(scrollView.documentView as? NSTextView)
-		#expect(textView.string.contains("Unread messages") == false)
-		let markerRange = (textView.string as NSString).range(of: "\u{200B}")
+		let markerRange = (textView.string as NSString).range(of: "Unread messages")
+		try #require(markerRange.location != NSNotFound)
+		let caption = textView.textStorage?.attribute(.foregroundColor, at: markerRange.location, effectiveRange: nil)
+			as? NSColor
+		let palette = AppServices.theme.theme.palette
+		#expect(caption == AppServices.theme.resolved(palette.unreadMarker))
 		let paragraph = try #require(
 			textView.textStorage?.attribute(.paragraphStyle, at: markerRange.location, effectiveRange: nil)
 				as? NSParagraphStyle
@@ -485,7 +493,7 @@ struct TranscriptViewLifecycleTests {
 		#expect(rule is NSColor)
 		#expect(textView.textLayoutManager != nil)
 		#expect(try ruleIsDrawn(for: markerRange.location, in: transcriptView, textView: textView))
-		#expect(try layoutFragment(for: markerRange.location, in: textView) is TranscriptRuleLayoutFragment)
+		#expect(try layoutFragment(for: markerRange.location, in: textView) is TranscriptDecorationLayoutFragment)
 	}
 
 	/** The chevron says the topic has more to show, so a topic that fits on one

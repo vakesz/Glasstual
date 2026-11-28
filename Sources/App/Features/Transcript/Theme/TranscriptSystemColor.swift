@@ -28,6 +28,9 @@ nonisolated enum TranscriptSystemColor: String, Codable, CaseIterable, Sendable 
 	case textOnFindHighlight
 	/// `NSColor.systemRed`.
 	case red
+	/// The reader's accent washed faintly into the text background: the ground
+	/// of a whole row that mentions the reader.
+	case mentionTint
 
 	/** The accent washed into `background`.
 
@@ -36,7 +39,20 @@ nonisolated enum TranscriptSystemColor: String, Codable, CaseIterable, Sendable 
 	 the dark ground included; the theme contrast tests measure every system
 	 accent against this. */
 	static func accentTint(accent: NSColor, background: NSColor, isDark: Bool) -> NSColor {
-		let fraction: CGFloat = isDark ? 0.2 : 0.15
+		wash(accent, into: background, fraction: isDark ? 0.2 : 0.15)
+	}
+
+	/** The accent washed into `background` for a mentioning row.
+
+	 Fainter than ``accentTint(accent:background:isDark:)``: the whole row
+	 stands on it, timestamp included, so the secondary label has to keep the
+	 floor it holds on the plain ground for every system accent. The theme
+	 contrast tests measure that. */
+	static func mentionTint(accent: NSColor, background: NSColor, isDark: Bool) -> NSColor {
+		wash(accent, into: background, fraction: isDark ? 0.16 : 0.1)
+	}
+
+	private static func wash(_ accent: NSColor, into background: NSColor, fraction: CGFloat) -> NSColor {
 		let ground = background.usingColorSpace(.sRGB) ?? background
 		return (accent.usingColorSpace(.sRGB) ?? accent).blended(withFraction: 1 - fraction, of: ground) ?? ground
 	}
@@ -135,6 +151,8 @@ private extension TranscriptSystemColor {
 			NSColor.findHighlightColor.legibleForeground
 		case .red:
 			.systemRed
+		case .mentionTint:
+			Self.mentionTint(accent: .controlAccentColor, background: .textBackgroundColor, isDark: isDark)
 		}
 	}
 }

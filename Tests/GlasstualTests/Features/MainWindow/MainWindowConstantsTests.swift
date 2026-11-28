@@ -10,7 +10,7 @@ import Testing
 @MainActor
 struct MainWindowConstantsTests {
 	@Test("Stored width validation agrees with the resize bounds",
-	      arguments: [0.0, 179, 180, 220, 400, 401, Double.infinity, Double.nan])
+	      arguments: [0.0, 180, 199, 200, 220, 400, 401, Double.infinity, Double.nan])
 	func settingAndLayoutShareBounds(width: Double) {
 		let accepted = SettingsKeys.MainWindow.sidebarWidth.accepts(width)
 		#expect(accepted == (width.isFinite && CGFloat(width) >= MainWindowConstants.sidebarMinimumWidth

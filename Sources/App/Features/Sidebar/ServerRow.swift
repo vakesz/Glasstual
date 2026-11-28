@@ -87,19 +87,42 @@ struct ConversationRow: Identifiable, Equatable {
 	var showsUnreadBadge: Bool {
 		showsUnreadCount && unreadCount > 0
 	}
+
+	/// How a row's count is drawn, as a first-party sidebar draws one.
+	enum CountPresentation: Equatable {
+		case none
+		/// Secondary trailing text: there is something unread.
+		case plain(Int)
+		/// A filled capsule: something here is addressed to the reader.
+		case badge(Int)
+	}
+
+	/** A count the reader turned off stays off, except for a mention: the
+	 capsule then carries the mention count, so being named is never silent. */
+	var countPresentation: CountPresentation {
+		if isEmphasized {
+			if showsUnreadBadge {
+				return .badge(unreadCount)
+			}
+			return highlightCount > 0 ? .badge(highlightCount) : .none
+		}
+		return showsUnreadBadge ? .plain(unreadCount) : .none
+	}
+
+	/// Unread rows set their name in a heavier weight, beside the count.
+	var drawsTitleAsUnread: Bool {
+		countPresentation != .none
+	}
 }
 
 extension ConversationRow.Kind {
-	/** The glyph that names this kind of conversation, wherever one is listed.
-
-	 The sidebar leaves a channel's glyph out, because a channel is what most
-	 rows are and the pin already marks the ones that matter; a list that holds
-	 channels beside people, as the switcher does, needs it drawn. */
+	/// The glyph that names this kind of conversation, wherever one is listed.
 	var glyphSymbolName: String {
 		switch self {
 		case .channel: "number"
-		case .directChat: "bubble.left.and.bubble.right.fill"
-		case .direct, .console: "person.fill"
+		case .directChat: "bubble.left.and.bubble.right"
+		case .direct: "person.crop.circle"
+		case .console: "terminal"
 		}
 	}
 

@@ -74,7 +74,9 @@ nonisolated enum MainWindowConstants {
 	}
 
 	/// The stroke the input capsule draws while it holds the keyboard.
-	static let focusRingWidth: CGFloat = 2
-	/// The same stroke where the system asks for increased contrast.
-	static let focusRingWidthIncreasedContrast: CGFloat = 3
+	static let focusRingWidth: CGFloat = 1
+	/// The accent opacity of that stroke: a calm edge, not a halo.
+	static let focusRingOpacity: Double = 0.5
+	/// The system focus colour stroke where the system asks for increased contrast.
+	static let focusRingWidthIncreasedContrast: CGFloat = 2
 }

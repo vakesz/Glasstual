@@ -40,12 +40,8 @@ extension TranscriptController {
 		backingView?.setTopic(topic?.isEmpty == false ? topic : nil)
 	}
 
-	/** Redraws the topic bar's mode caption from the channel as it stands now.
-
-	 The modes are not pushed to the view the way the topic is: nothing in the
-	 IRC layer addresses one transcript when they change. The bar is refreshed
-	 where the change already surfaces — the mode line landing in this view, the
-	 view coming back on screen, and the window retitling this item. */
+	/// Redraws the topic bar in the current theme and text size, when the
+	/// view comes back on screen.
 	func refreshTopicBar() {
 		guard !terminating else { return }
 		backingView?.refreshTopicBar()

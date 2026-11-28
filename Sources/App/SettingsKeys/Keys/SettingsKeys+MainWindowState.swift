@@ -27,7 +27,7 @@ nonisolated extension SettingsKeys {
 			traits: [.unregistered, .excludedFromExport]
 		)
 
-		static let sidebarWidthRange = 180.0 ... 400.0
+		static let sidebarWidthRange = 200.0 ... 400.0
 
 		/// Where the user last left the sidebar's edge, in points.
 		static let sidebarWidth = SettingsKey(

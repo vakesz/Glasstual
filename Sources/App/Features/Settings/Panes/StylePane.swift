@@ -39,7 +39,7 @@ struct StylePane: View {
 	/// The non-key controls this form exposes to Settings search. Colour roles
 	/// come from the same table that draws their wells, so new roles are found.
 	static var searchLabels: [LocalizedStringResource] {
-		[.TranscriptTheme.themeName, .TranscriptTheme.themePreset, .TranscriptTheme.layout, .TranscriptTheme.lines,
+		[.TranscriptTheme.themeName, .TranscriptTheme.theme, .TranscriptTheme.layout, .TranscriptTheme.lines,
 		 .TranscriptTheme.bubbles, .TranscriptTheme.importTheme, .TranscriptTheme.exportTheme,
 		 .TranscriptTheme.colors, .TranscriptTheme.light, .TranscriptTheme.dark,
 		 .TranscriptTheme.lineSpacing, .TranscriptTheme.messageSpacing, .TranscriptTheme.horizontalPadding,
@@ -54,13 +54,14 @@ struct StylePane: View {
 	/** The default first: a preset list whose first entry is not what the app
 	 ships with reads as though the shipped format were a custom one. */
 	private static let nicknamePresets = [
-		"%@%n:", "%@%n", "%n: ", "%@%n: ", "(%n) ", "<%n> ", "<%@%n> ", "<%@%-9n>",
+		"%n:", "%@%n:", "%@%n", "%n: ", "%@%n: ", "(%n) ", "<%n> ", "<%@%n> ", "<%@%-9n>",
 	]
 	/// The default first, for the reason above: what the app ships with is
-	/// `%H:%M:%S`, and a list that started with a bracketed format made the
-	/// shipped one look like something the person had typed themselves.
+	/// `%{time}`, the hour and minute as the system's clock settings write
+	/// them, and a list that started with another format made the shipped one
+	/// look like something the person had typed themselves.
 	private static let timestampPresets = [
-		"%H:%M:%S", "[%H:%M]", "[%H:%M:%S]", "[%I:%M:%S %p]", "[%m/%d/%Y -:- %I:%M:%S %p]",
+		"%{time}", "%H:%M:%S", "[%H:%M]", "[%H:%M:%S]", "[%I:%M:%S %p]", "[%m/%d/%Y -:- %I:%M:%S %p]",
 	]
 
 	let model: SettingsModel
@@ -70,17 +71,13 @@ struct StylePane: View {
 
 	var body: some View {
 		Section {
-			LabeledContent {
-				SettingsCommittedField(title: .TranscriptTheme.themeName, value: themeName)
-			} label: {
-				Text(.TranscriptTheme.themeName)
-			}
 			presetRow
-			Picker(selection: themeLayout) {
-				Text(.TranscriptTheme.lines).tag(TranscriptThemeLayout.lines)
-				Text(.TranscriptTheme.bubbles).tag(TranscriptThemeLayout.bubbles)
-			} label: {
-				Text(.TranscriptTheme.layout)
+			if hasCustomTranscriptTheme {
+				LabeledContent {
+					SettingsCommittedField(title: .TranscriptTheme.themeName, value: themeName)
+				} label: {
+					Text(.TranscriptTheme.themeName)
+				}
 			}
 			fontRow
 			HStack {
@@ -105,6 +102,8 @@ struct StylePane: View {
 			}
 		} header: {
 			Text(.TranscriptTheme.transcriptTheme)
+		} footer: {
+			Text(.TranscriptTheme.themeFooter)
 		}
 
 		Section {
@@ -124,6 +123,13 @@ struct StylePane: View {
 		}
 
 		Section {
+			Picker(selection: themeLayout) {
+				Text(.TranscriptTheme.lines).tag(TranscriptThemeLayout.lines)
+				Text(.TranscriptTheme.bubbles).tag(TranscriptThemeLayout.bubbles)
+			} label: {
+				Text(.TranscriptTheme.layout)
+			}
+			.pickerStyle(.segmented)
 			formatFields
 			spacingStepper(.TranscriptTheme.lineSpacing, value: lineSpacing, in: 0 ... 16)
 			spacingStepper(.TranscriptTheme.messageSpacing, value: messageSpacing, in: 0 ... 32)
@@ -255,7 +261,7 @@ struct StylePane: View {
 				Text(.Settings.interfaceResetThemeConfirmationBody)
 			}
 		} label: {
-			Text(.TranscriptTheme.themePreset)
+			Text(.TranscriptTheme.theme)
 		}
 	}
 
@@ -283,13 +289,13 @@ struct StylePane: View {
 
 	private var currentPresetName: String {
 		let theme = model.transcriptTheme
-		if theme == .lines {
+		if Self.matchesIgnoringName(theme, .lines) {
 			return String(localized: .TranscriptTheme.lines)
 		}
-		if theme == .bubbles {
+		if Self.matchesIgnoringName(theme, .bubbles) {
 			return String(localized: .TranscriptTheme.bubbles)
 		}
-		if let preset = TranscriptThemePreset.allCases.first(where: { $0.theme() == theme }) {
+		if let preset = TranscriptThemePreset.allCases.first(where: { Self.matchesIgnoringName($0.theme(), theme) }) {
 			return preset.displayTitle
 		}
 		return String(localized: .TranscriptTheme.customTheme)
@@ -370,7 +376,15 @@ struct StylePane: View {
 	}
 
 	private var hasCustomTranscriptTheme: Bool {
-		TranscriptThemePreset.allShippedThemes.contains(model.transcriptTheme) == false
+		TranscriptThemePreset.allShippedThemes.contains { Self.matchesIgnoringName($0, model.transcriptTheme) } == false
+	}
+
+	/// Whether two themes differ at most in name, so renaming a shipped theme
+	/// neither hides the name field nor changes which preset is shown.
+	private static func matchesIgnoringName(_ lhs: TranscriptTheme, _ rhs: TranscriptTheme) -> Bool {
+		var renamed = lhs
+		renamed.name = rhs.name
+		return renamed == rhs
 	}
 
 	/// A theme with an empty name is rejected, so a blank entry restores the

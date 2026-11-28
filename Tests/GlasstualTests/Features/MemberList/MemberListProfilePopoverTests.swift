@@ -132,21 +132,21 @@ struct MemberListProfilePopoverTests {
 		#expect(plain != favouring)
 	}
 
-	/** The profile button sits in the inspector's toolbar. A busy channel
-	 rebuilds the rows on every join; the button's state must not follow, or
-	 the toolbar is rebuilt for every batch. */
-	@Test("Joins redraw the open profile but not the profile button")
-	func joinsDoNotInvalidateTheProfileButton() throws {
+	/** The table anchors the popover from whose profile is open. A busy channel
+	 rebuilds the rows on every join; which member is shown must not change
+	 with them, or the popover would be re-placed for every batch. */
+	@Test("Joins redraw the open profile but not which member it shows")
+	func joinsDoNotMoveTheOpenProfile() throws {
 		let alice = try add("alice")
 		memberList.selectedMemberIDs = [alice.id]
 		memberList.showProfile(for: alice.id)
-		let button = Mutex(false)
+		let shown = Mutex(false)
 		let profile = Mutex(false)
 		withObservationTracking {
-			_ = memberList.selectedProfileMember
+			_ = memberList.memberShowingProfile
 			_ = memberList.isShowingProfile
 		} onChange: {
-			button.withLock { $0 = true }
+			shown.withLock { $0 = true }
 		}
 		withObservationTracking {
 			_ = memberList.profileMember
@@ -159,9 +159,8 @@ struct MemberListProfilePopoverTests {
 		}
 
 		#expect(profile.withLock { $0 })
-		#expect(button.withLock { $0 } == false)
-		#expect(memberList.isShowingProfile)
-		#expect(memberList.selectedProfileMember?.id == alice.id)
+		#expect(shown.withLock { $0 } == false)
+		#expect(memberList.memberShowingProfile == alice.id)
 	}
 
 	@discardableResult

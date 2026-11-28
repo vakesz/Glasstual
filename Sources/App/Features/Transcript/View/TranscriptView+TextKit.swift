@@ -5,8 +5,9 @@
 import AppKit
 
 extension TranscriptView {
-	/** Hands a marker paragraph the fragment that draws its rule. Pure: the
-	 answer comes from the paragraph's own attributes, and nothing of the
+	/** Hands a decorated paragraph the fragment that draws its decorations:
+	 a marker's hairlines, a mentioning row's tint, reaction capsules. Pure:
+	 the answer comes from the paragraph's own attributes, and nothing of the
 	 view is read. */
 	nonisolated func textLayoutManager( // nonisolated: pure
 		_: NSTextLayoutManager,
@@ -14,19 +15,28 @@ extension TranscriptView {
 		in textElement: NSTextElement
 	) -> NSTextLayoutFragment {
 		guard let paragraph = textElement as? NSTextParagraph,
-		      paragraph.attributedString.length > 0,
-		      let color = paragraph.attributedString.attribute(.transcriptRuleColor, at: 0, effectiveRange: nil)
-		      as? NSColor
+		      paragraph.attributedString.length > 0
 		else {
 			return NSTextLayoutFragment(textElement: textElement, range: textElement.elementRange)
 		}
-		let inset = (paragraph.attributedString.attribute(.transcriptRuleInset, at: 0, effectiveRange: nil)
-			as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0
-		return TranscriptRuleLayoutFragment(
+		let string = paragraph.attributedString
+		let ruleColor = string.attribute(.transcriptRuleColor, at: 0, effectiveRange: nil) as? NSColor
+		let rowTint = string.attribute(.transcriptRowTint, at: 0, effectiveRange: nil) as? NSColor
+		var hasPill = false
+		string.enumerateAttribute(.transcriptPill, in: NSRange(location: 0, length: string.length)) { value, _, stop in
+			if value != nil {
+				hasPill = true
+				stop.pointee = true
+			}
+		}
+		guard ruleColor != nil || rowTint != nil || hasPill else {
+			return NSTextLayoutFragment(textElement: textElement, range: textElement.elementRange)
+		}
+		return TranscriptDecorationLayoutFragment(
 			textElement: textElement,
 			range: textElement.elementRange,
-			ruleColor: color,
-			ruleInset: inset
+			ruleColor: ruleColor,
+			rowTint: rowTint
 		)
 	}
 }

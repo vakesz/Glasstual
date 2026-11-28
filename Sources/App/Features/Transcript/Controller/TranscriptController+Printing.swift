@@ -20,9 +20,6 @@ extension TranscriptController {
 		guard !terminating else {
 			return
 		}
-		if chatLine.lineType == .mode {
-			refreshTopicBar()
-		}
 		lastLineStorage = chatLine
 		let context = makeRenderContext(includingMembers: chatLine.lineType.mentionsMembers)
 		let conversation = associatedConversation
