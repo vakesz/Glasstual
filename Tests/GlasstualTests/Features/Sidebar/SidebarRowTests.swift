@@ -48,11 +48,34 @@ struct SidebarRowTests {
 		#expect(channel(unread: 3, showsUnreadCount: false).showsUnreadBadge == false)
 	}
 
-	@Test("An ordinary unread count is secondary text; one asking for attention takes the chosen colour or the accent")
-	func unreadCountColor() {
-		#expect(SidebarCellView.unreadCountColor(for: channel(unread: 3)) == .secondaryLabelColor)
-		#expect(SidebarCellView.unreadCountColor(for: channel(unread: 3, highlights: 1)) == .controlAccentColor)
-		#expect(SidebarCellView.unreadCountColor(for: channel(kind: .direct, unread: 1, badgeTint: .systemPink)) == .systemPink)
-		#expect(SidebarCellView.unreadCountColor(for: channel(unread: 3, badgeTint: .systemPink)) == .secondaryLabelColor)
+	@Test("Unread counts are plain text; a count addressed to the reader is a badge")
+	func countPresentation() {
+		#expect(channel().countPresentation == .none)
+		#expect(channel(unread: 3).countPresentation == .plain(3))
+		#expect(channel(unread: 3, showsUnreadCount: false).countPresentation == .none)
+		#expect(channel(unread: 3, highlights: 1).countPresentation == .badge(3))
+		#expect(channel(kind: .direct, unread: 2).countPresentation == .badge(2))
+		#expect(channel(kind: .console, unread: 5).countPresentation == .plain(5))
+	}
+
+	@Test("A mention is badged even when the channel's count is turned off")
+	func mentionOverridesHiddenCount() {
+		#expect(channel(unread: 9, highlights: 2, showsUnreadCount: false).countPresentation == .badge(2))
+		#expect(channel(kind: .direct, unread: 4, showsUnreadCount: false).countPresentation == .none)
+	}
+
+	@Test("A name is set as unread only beside a count it shows")
+	func unreadTitle() {
+		#expect(channel(unread: 3).drawsTitleAsUnread)
+		#expect(channel(unread: 3, showsUnreadCount: false).drawsTitleAsUnread == false)
+		#expect(channel().drawsTitleAsUnread == false)
+	}
+
+	@Test("A badge takes the chosen colour or the accent; the standard identity glyph takes the accent")
+	func tints() {
+		#expect(SidebarCellView.badgeFill(for: channel(unread: 3, highlights: 1)) == .controlAccentColor)
+		#expect(SidebarCellView.badgeFill(for: channel(kind: .direct, unread: 1, badgeTint: .systemPink)) == .systemPink)
+		#expect(SidebarCellView.glyphTint(for: .standard) == .controlAccentColor)
+		#expect(SidebarCellView.glyphTint(for: .purple) == .systemPurple)
 	}
 }

@@ -36,6 +36,7 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 		allowsColumnReordering = false
 		columnAutoresizingStyle = .uniformColumnAutoresizingStyle
 		autosaveExpandedItems = false
+		floatsGroupRows = false
 		dataSource = self
 		delegate = self
 		target = self
@@ -223,6 +224,12 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 		)
 		cell.showMenu = { [weak self] in self?.showMenu(for: identity) ?? false }
 		cell.move = { [weak self] upward in self?.move(identity, upward: upward) ?? false }
+	}
+
+	/// Favorites is a section heading, as a source list draws one. Connections
+	/// stay rows: each is a conversation of its own and can be selected.
+	func outlineView(_: NSOutlineView, isGroupItem item: Any) -> Bool {
+		(item as? SidebarOutlineNode)?.identity == .favorites
 	}
 
 	func outlineView(_: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {

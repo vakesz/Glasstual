@@ -201,10 +201,11 @@ struct SidebarOutlineViewTests {
 		#expect(!cell.unreadCountField.isHidden)
 		#expect(failed.accessibilityDescription.contains(String(localized: .MainWindow.sidebarJoinFailed)))
 		cell.configure(with: normal)
-		#expect(cell.leadingImage.isHidden)
-		#expect(cell.leadingImage.image == nil)
+		#expect(!cell.leadingImage.isHidden)
+		#expect(cell.leadingImage.contentTintColor == .controlAccentColor)
 		#expect(cell.leadingImage.toolTip == nil)
 		#expect(cell.unreadCountField.isHidden)
+		#expect(cell.countBadge.isHidden)
 		#expect(cell.unreadCountField.toolTip == nil)
 		#expect(cell.securityImage.isHidden)
 		#expect(cell.titleField.stringValue == "#linux")
@@ -321,8 +322,8 @@ struct SidebarOutlineViewTests {
 			let title = cell.convert(cell.titleField.alignmentRect(forFrame: cell.titleField.frame), from: cell.titleField.superview)
 			#expect(title.minX >= -0.5)
 			#expect(title.maxX <= cell.bounds.maxX + 0.5)
-			if !cell.unreadCountField.isHidden {
-				let badge = cell.unreadCountField.convert(cell.unreadCountField.bounds, to: cell)
+			for count in [cell.unreadCountField, cell.countBadge] where !count.isHidden {
+				let badge = count.convert(count.bounds, to: cell)
 				#expect(title.maxX < badge.minX)
 			}
 		}
@@ -354,6 +355,10 @@ struct SidebarOutlineViewTests {
 		#expect(favorite !== ordinary)
 		#expect(fixture.outline.tree.roots.first === group)
 		#expect(!fixture.outline.outlineView(fixture.outline, shouldSelectItem: group))
+		#expect(fixture.outline.outlineView(fixture.outline, isGroupItem: group))
+		#expect(!fixture.outline.outlineView(fixture.outline, isGroupItem: favorite))
+		let server = try #require(fixture.outline.tree.nodes[.server(fixture.session.uniqueIdentifier)])
+		#expect(!fixture.outline.outlineView(fixture.outline, isGroupItem: server))
 		#expect(favorite.accessibilityDescription.contains("Libera Chat"))
 		let favoriteIndex = fixture.outline.row(forItem: favorite)
 		fixture.outline.selectRowIndexes(IndexSet(integer: favoriteIndex), byExtendingSelection: false)
@@ -443,7 +448,16 @@ struct SidebarOutlineViewTests {
 		#expect(cell.networkImage.isHidden)
 		#expect(cell.networkImage.image == nil)
 		#expect(cell.subtitleField.stringValue.isEmpty)
+		// An unjoined channel is dimmed; joining it restores the glyph.
+		#expect(!fixture.channels[1].isActive)
+		#expect(cell.leadingImage.alphaValue == SidebarCellView.inactiveGlyphAlpha)
+		#expect(cell.titleField.textColor == .secondaryLabelColor)
+		fixture.channels[1].activate()
+		fixture.model.filterText = ""
+		fixture.apply()
+		cell.configure(with: ordinary)
 		#expect(cell.leadingImage.alphaValue == 1)
+		#expect(cell.titleField.textColor == .labelColor)
 	}
 
 	private func checkSelectedCellStyle(in outline: SidebarOutlineView, foreground expected: NSColor = .labelColor) throws {
