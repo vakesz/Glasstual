@@ -223,11 +223,17 @@ nonisolated struct TranscriptTheme: Codable, Equatable, Sendable {
 	 Version 5 lets a role follow a system colour, and the shipped default
 	 does. `decoded(from:)` upgrades an older document whose palette is still
 	 the one the default used to ship — the reader never chose a colour — to
-	 the system palette; any other palette is kept as it was. */
-	static let currentFormatVersion = 5
+	 the system palette; any other palette is kept as it was.
+
+	 Version 6 adds the mention tint, a system colour a version-5 build cannot
+	 read, and makes it the default highlight. It also changes the default
+	 timestamp to the reader's short time and drops the mode symbol from the
+	 default nickname. `TranscriptThemeUpgrade` says what an older document
+	 keeps. */
+	static let currentFormatVersion = 6
 
 	/// The versions `decoded(from:)` upgrades rather than refuses.
-	static let upgradableFormatVersions: ClosedRange<Int> = 3 ... 4
+	static let upgradableFormatVersions: ClosedRange<Int> = 3 ... 5
 
 	var formatVersion = currentFormatVersion
 	var name: String
@@ -246,10 +252,13 @@ nonisolated struct TranscriptTheme: Codable, Equatable, Sendable {
 		layout: TranscriptThemeLayout,
 		fontName: String = ".AppleSystemUIFont",
 		fontSize: Double = 13,
-		timestampFormat: String = "%H:%M:%S",
+		/* Hours and minutes in the reader's locale and clock: the second a
+			line arrived is noise beside the minute, and the reader's 12- or
+			24-hour choice is theirs to make, not the theme's. */
+		timestampFormat: String = DateFormatting.localizedTimeToken,
 		/* The colon in ``NicknameFormat/default`` is what separates the nickname
 			from the message: the renderer's gap alone reads as
-			`12:34  @alice  hello`, three columns with nothing saying which one is
+			`12:34  alice  hello`, three columns with nothing saying which one is
 			the speaker. */
 		nicknameFormat: String = NicknameFormat.default,
 		lineSpacing: Double = 2,
@@ -285,8 +294,8 @@ nonisolated struct TranscriptTheme: Codable, Equatable, Sendable {
 
 	/** The shipped default: the transcript in the system's own colours.
 
-	 The ground, text, links, the outgoing bubble, the highlight and the unread
-	 marker follow AppKit's semantic colours, so the transcript tracks light
+	 The ground, text, links, the outgoing bubble, the mention tint and the
+	 unread marker follow AppKit's semantic colours, so the transcript tracks light
 	 and dark, Increase Contrast and the reader's accent colour as Messages and
 	 Notes do. The nickname, incoming bubble and failure roles keep the Classic
 	 colours, which were chosen for the same white and #1E1E1E grounds the
@@ -303,8 +312,8 @@ nonisolated struct TranscriptTheme: Codable, Equatable, Sendable {
 			(\.timestampText, .secondaryLabel),
 			(\.eventText, .secondaryLabel),
 			(\.link, .link),
-			(\.highlightBackground, .findHighlight),
-			(\.highlightText, .textOnFindHighlight),
+			(\.highlightBackground, .mentionTint),
+			(\.highlightText, .label),
 			(\.bubbleOutgoing, .accentTint),
 			(\.unreadMarker, .red),
 			(\.chromeBackground, .textBackground),
@@ -342,8 +351,8 @@ nonisolated struct TranscriptTheme: Codable, Equatable, Sendable {
 	}
 
 	/** The one way a stored or imported property list becomes a theme: decode,
-	 upgrade a version-3 or version-4 document, refuse any other version this
-	 build does not write, and refuse anything the renderer could not draw. */
+	 upgrade a version-3, 4 or 5 document, refuse any other version this build
+	 does not write, and refuse anything the renderer could not draw. */
 	static func decoded(from data: Data) throws -> Self {
 		let decoder = PropertyListDecoder()
 		if (try? decoder.decode(FormatProbe.self, from: data))?.formatVersion == 3 {
@@ -358,10 +367,7 @@ nonisolated struct TranscriptTheme: Codable, Equatable, Sendable {
 		}
 
 		if upgradableFormatVersions.contains(decoded.formatVersion) {
-			decoded.formatVersion = currentFormatVersion
-			if decoded.palette == .classic {
-				decoded.palette = defaultPalette
-			}
+			decoded = TranscriptThemeUpgrade.upgraded(decoded)
 		}
 
 		guard decoded.formatVersion == currentFormatVersion else {

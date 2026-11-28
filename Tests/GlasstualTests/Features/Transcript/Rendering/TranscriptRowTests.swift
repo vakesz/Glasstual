@@ -44,4 +44,22 @@ struct TranscriptRowTests {
 		#expect(header.nickname.contains("alice"))
 		#expect(header.nickname.contains("@#") == false)
 	}
+
+	@Test("The default header leaves the sender's mode symbol out")
+	func defaultHeaderOmitsModeSymbol() {
+		var operatorRow = row(statusMessageTarget: nil)
+		operatorRow.modeSymbol = "@"
+
+		#expect(operatorRow.header(using: .lines).nickname == "alice:")
+	}
+
+	@Test("A format that asks for the mode symbol still draws it")
+	func explicitFormatDrawsModeSymbol() {
+		var operatorRow = row(statusMessageTarget: nil)
+		operatorRow.modeSymbol = "@"
+		var theme = TranscriptTheme.lines
+		theme.nicknameFormat = "%@%n:"
+
+		#expect(operatorRow.header(using: theme).nickname == "@alice:")
+	}
 }

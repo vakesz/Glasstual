@@ -85,8 +85,8 @@ struct TranscriptSystemColorTests {
 			(\.timestampText, .secondaryLabel),
 			(\.eventText, .secondaryLabel),
 			(\.link, .link),
-			(\.highlightBackground, .findHighlight),
-			(\.highlightText, .textOnFindHighlight),
+			(\.highlightBackground, .mentionTint),
+			(\.highlightText, .label),
 			(\.bubbleOutgoing, .accentTint),
 			(\.unreadMarker, .red),
 			(\.chromeBackground, .textBackground),
@@ -107,7 +107,7 @@ struct TranscriptSystemColorTests {
 		let palette = try #require(document["palette"] as? [String: Any])
 		let background = try #require(palette["background"] as? [String: Any])
 
-		#expect(document["formatVersion"] as? Int == 5)
+		#expect(document["formatVersion"] as? Int == TranscriptTheme.currentFormatVersion)
 		#expect(background["system"] as? String == "textBackground")
 		#expect(try TranscriptTheme.decoded(from: data) == .lines)
 	}
@@ -249,7 +249,7 @@ struct TranscriptSystemColorTests {
 			(\.primaryText, .labelColor),
 			(\.secondaryText, .secondaryLabelColor),
 			(\.link, .linkColor),
-			(\.highlightBackground, .findHighlightColor),
+			(\.highlightText, .labelColor),
 			(\.unreadMarker, .systemRed),
 		]
 
@@ -257,6 +257,16 @@ struct TranscriptSystemColorTests {
 			let resolved = TranscriptThemeColor(palette[keyPath: role].resolved(isDark: isDark, systemColors: colors))
 			#expect(resolved == Self.system(system, in: appearance))
 		}
+
+		var tint: TranscriptThemeColor?
+		appearance.performAsCurrentDrawingAppearance {
+			tint = TranscriptThemeColor(TranscriptSystemColor.mentionTint(
+				accent: .controlAccentColor,
+				background: .textBackgroundColor,
+				isDark: isDark
+			))
+		}
+		#expect(TranscriptThemeColor(palette.highlightBackground.resolved(isDark: isDark, systemColors: colors)) == tint)
 	}
 
 	/** Increase Contrast draws the label colours opaque, and a role that
@@ -395,6 +405,44 @@ struct TranscriptSystemColorTests {
 		for (label, link) in measured {
 			#expect(label >= 4.5)
 			#expect(link >= 3)
+		}
+	}
+
+	/** A mentioning row stands on the mention tint, its timestamp and name
+	 included: label text keeps AA, and the secondary label and links keep the
+	 3:1 they hold on the plain ground, whichever accent the reader chose. */
+	@Test("Every text on a mentioning row stays legible for every system accent", arguments: [false, true])
+	func mentionTintKeepsRowLegible(isDark: Bool) throws {
+		let appearance = try Self.appearance(isDark: isDark)
+		let accents: [NSColor] = [
+			.systemBlue, .systemPurple, .systemPink, .systemRed, .systemOrange, .systemYellow, .systemGreen, .systemGray,
+		]
+		struct Measurement {
+			let accent: String
+			let label: Double
+			let secondary: Double
+			let link: Double
+			let distinct: Bool
+		}
+		var measured: [Measurement] = []
+		appearance.performAsCurrentDrawingAppearance {
+			let background = Self.srgb(.textBackgroundColor)
+			for accent in accents {
+				let tint = TranscriptSystemColor.mentionTint(accent: accent, background: background, isDark: isDark)
+				measured.append(Measurement(
+					accent: accent.description,
+					label: Self.ratio(.labelColor, on: tint),
+					secondary: Self.ratio(.secondaryLabelColor, on: tint),
+					link: Self.ratio(.linkColor, on: tint),
+					distinct: TranscriptThemeColor(tint) != TranscriptThemeColor(background)
+				))
+			}
+		}
+		for row in measured {
+			#expect(row.label >= 4.5, "label on \(row.accent): \(row.label)")
+			#expect(row.secondary >= 3, "secondary label on \(row.accent): \(row.secondary)")
+			#expect(row.link >= 3, "link on \(row.accent): \(row.link)")
+			#expect(row.distinct, "\(row.accent) leaves the ground unchanged")
 		}
 	}
 }

@@ -41,18 +41,25 @@ nonisolated extension NSAttributedString.Key {
 	static let transcriptInlineImagePlaceholder = NSAttributedString.Key("GlasstualTranscriptInlineImagePlaceholder")
 	static let transcriptSelectionSegment = NSAttributedString.Key("GlasstualTranscriptSelectionSegment")
 	/** Characters the transcript drew for its own layout rather than for the
-	 text: the thin spaces that pad a reaction chip, the zero-width space an
-	 unread marker stands on, the isolates wire text is drawn inside. Copying
+	 text: the narrow spaces that pad a reaction chip and the isolates wire
+	 text is drawn inside. Copying
 	 leaves exactly these out, and nothing the sender typed. */
 	static let transcriptPadding = NSAttributedString.Key("GlasstualTranscriptPadding")
-	/** A hairline drawn across the paragraph that carries it, in this colour,
-	 `transcriptRuleInset` points below the paragraph's top; the paragraph's
-	 layout fragment is a `TranscriptRuleLayoutFragment`. It stands in for an
-	 `NSTextBlock` border: text blocks are TextKit 1 features, and a view whose
-	 storage holds one is silently moved back to TextKit 1, where the
-	 transcript's bottom alignment does not exist. */
+	/** Hairlines drawn either side of the paragraph's centred caption, in this
+	 colour; the paragraph's layout fragment is a
+	 `TranscriptDecorationLayoutFragment`. They stand in for an `NSTextBlock`
+	 border: text blocks are TextKit 1 features, and a view whose storage
+	 holds one is silently moved back to TextKit 1, where the transcript's
+	 bottom alignment does not exist. */
 	static let transcriptRuleColor =
 		NSAttributedString.Key("GlasstualTranscriptRuleColor")
-	static let transcriptRuleInset =
-		NSAttributedString.Key("GlasstualTranscriptRuleInset")
+	/// An `NSColor` the paragraph that starts with it is grounded on, edge to
+	/// edge: the tint of a row that mentions the reader.
+	static let transcriptRowTint =
+		NSAttributedString.Key("GlasstualTranscriptRowTint")
+	/// A `TranscriptPillStyle`: the run is drawn on a capsule, as a reaction
+	/// chip is. The paragraph's layout fragment draws it, for the reason a rule
+	/// is drawn there.
+	static let transcriptPill =
+		NSAttributedString.Key("GlasstualTranscriptPill")
 }

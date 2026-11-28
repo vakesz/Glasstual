@@ -39,9 +39,21 @@ nonisolated enum DateFormatting {
 
 	// MARK: - The transcript's timestamp pattern
 
+	/** The token a timestamp pattern spells the reader's own short time with:
+	 hours and minutes in the locale's order, on the 12- or 24-hour clock the
+	 reader chose in System Settings. `strftime` has no conversion that follows
+	 that choice, so the token is replaced before the pattern reaches it. */
+	static let localizedTimeToken = "%{time}"
+
 	/// `date` written with the user's `strftime` pattern, or nil when either the
-	/// moment or the pattern cannot produce one.
-	static func timestamp(_ date: Date, format: String) -> String? {
+	/// moment or the pattern cannot produce one. ``localizedTimeToken`` in the
+	/// pattern stands for the short time in `locale` and `timeZone`.
+	static func timestamp(
+		_ date: Date,
+		format: String,
+		locale: Locale = .autoupdatingCurrent,
+		timeZone: TimeZone = .autoupdatingCurrent
+	) -> String? {
 		/* The date can come off disk: a scrollback row carries an archived date,
 		 and one that is not a moment `localtime_r` can name traps on the
 		 narrowing rather than reporting it. Every caller already falls back to
@@ -55,6 +67,17 @@ nonisolated enum DateFormatting {
 
 		guard localtime_r(&global, &localTime) != nil else {
 			return nil
+		}
+
+		var format = format
+		if format.contains(localizedTimeToken) {
+			var style = Date.FormatStyle.dateTime.hour().minute()
+			style.locale = locale
+			style.timeZone = timeZone
+			/* The time is literal text to `strftime`, so a per cent in it is
+			 escaped rather than read as a conversion. */
+			let shortTime = date.formatted(style).replacingOccurrences(of: "%", with: "%%")
+			format = format.replacingOccurrences(of: localizedTimeToken, with: shortTime)
 		}
 
 		var outputBuffer = [CChar](repeating: 0, count: 257)

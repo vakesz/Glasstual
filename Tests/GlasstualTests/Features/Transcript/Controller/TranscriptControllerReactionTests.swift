@@ -48,7 +48,7 @@ struct TranscriptControllerReactionTests {
 		)
 		await controller.drainRenderJobs()
 
-		#expect(visibleTranscriptText(transcript.attributedString()).contains("\u{1f44d} 1"))
+		#expect(visibleTranscriptText(transcript.attributedString()).contains("\u{1f44d}\u{00A0}1"))
 	}
 
 	@Test("A reaction to a message the server deleted is not recorded")

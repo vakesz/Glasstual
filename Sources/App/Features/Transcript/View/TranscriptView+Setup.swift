@@ -41,8 +41,9 @@ extension TranscriptView {
 
 	func configureTextView() {
 		textView.delegate = self
-		/* The separators are layout fragments of their own; see
-		 `TranscriptRuleLayoutFragment`. */
+		/* The separators, row tints and reaction capsules are drawn by layout
+		 fragments of their own; see
+		 `TranscriptDecorationLayoutFragment`. */
 		textView.textLayoutManager?.delegate = self
 		textView.isEditable = false
 		textView.isSelectable = true
