@@ -54,13 +54,14 @@ struct StylePane: View {
 	/** The default first: a preset list whose first entry is not what the app
 	 ships with reads as though the shipped format were a custom one. */
 	private static let nicknamePresets = [
-		"%@%n:", "%@%n", "%n: ", "%@%n: ", "(%n) ", "<%n> ", "<%@%n> ", "<%@%-9n>",
+		"%n:", "%@%n:", "%@%n", "%n: ", "%@%n: ", "(%n) ", "<%n> ", "<%@%n> ", "<%@%-9n>",
 	]
 	/// The default first, for the reason above: what the app ships with is
-	/// `%H:%M:%S`, and a list that started with a bracketed format made the
-	/// shipped one look like something the person had typed themselves.
+	/// `%{time}`, the hour and minute as the system's clock settings write
+	/// them, and a list that started with another format made the shipped one
+	/// look like something the person had typed themselves.
 	private static let timestampPresets = [
-		"%H:%M:%S", "[%H:%M]", "[%H:%M:%S]", "[%I:%M:%S %p]", "[%m/%d/%Y -:- %I:%M:%S %p]",
+		"%{time}", "%H:%M:%S", "[%H:%M]", "[%H:%M:%S]", "[%I:%M:%S %p]", "[%m/%d/%Y -:- %I:%M:%S %p]",
 	]
 
 	let model: SettingsModel

@@ -539,8 +539,10 @@ struct TranscriptViewStorageTests {
 		#expect(abs(clip.bounds.maxY - scrollView.contentInsets.bottom - textView.frame.maxY) < 2)
 	}
 
-	@Test("Bubble fills are fallback backgrounds, below IRC colors and highlights")
-	func bubbleBackgroundPreservesExplicitAndHighlightColors() throws {
+	/// A highlight no longer paints a ground of its own under the words: the
+	/// bubble carries it, so a run's explicit IRC colour still shows.
+	@Test("Bubble fills are fallback backgrounds, below IRC colors")
+	func bubbleBackgroundPreservesExplicitColors() throws {
 		let controller = AppServices.theme
 		let previousTheme = controller.theme
 		let previousData = SettingsKeys.Theme.transcriptTheme.value
@@ -561,7 +563,7 @@ struct TranscriptViewStorageTests {
 		for (text, expected) in [
 			("plain", controller.resolved(controller.theme.palette.bubbleIncoming)),
 			("colored", NSColor.formatterColors[4]),
-			("highlighted", controller.resolved(controller.theme.palette.highlightBackground)),
+			("highlighted", NSColor.formatterColors[4]),
 		] {
 			let range = (storage.string as NSString).range(of: text)
 			#expect(storage
@@ -663,7 +665,7 @@ struct TranscriptViewStorageTests {
 		var expected = (0 ..< 3).map(message)
 		expected[2].reactions = ["👍": ["bob", "carol"]]
 		#expect(try document(of: transcriptView) == rebuiltDocument(of: expected))
-		#expect(try visibleTranscriptText(textView(of: transcriptView).attributedString()).contains("👍 2"))
+		#expect(try visibleTranscriptText(textView(of: transcriptView).attributedString()).contains("👍\u{00A0}2"))
 	}
 
 	/// An image whose line has already been trimmed has nothing to be drawn on,
