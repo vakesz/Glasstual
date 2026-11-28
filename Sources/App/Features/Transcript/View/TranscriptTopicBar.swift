@@ -7,9 +7,9 @@ import CocoaExtensions
 import Foundation
 import SwiftUI
 
-/** The bar above the transcript: the channel's topic as it reads, the channel's
- modes as a caption after it, and the chevron that unfolds a topic one line
- cannot hold.
+/** The bar above the transcript: the channel's topic as it reads, and the
+ chevron that unfolds a topic one line cannot hold. The channel's modes are in
+ Channel Properties, not here: the bar carries only what somebody set.
 
  It shares nothing with the transcript below it — its own text, its own menu,
  its own layout — so it owns all of them, and the transcript hands it the topic
@@ -39,7 +39,6 @@ final class TranscriptTopicBar: NSView {
 	 drawn from a second time: re-rendering from the label dropped every colour
 	 and bold the topic carried the moment the theme or the text size moved. */
 	private var topicText = ""
-	private var modeCaption: String?
 	private var isExpanded = false
 	private var textScale: CGFloat = 1
 	private var lineHeightCache: (font: NSFont, height: CGFloat)?
@@ -65,8 +64,8 @@ final class TranscriptTopicBar: NSView {
 		fatalError("init(coder:) has not been implemented")
 	}
 
-	/// Whether the bar draws anything at all. A view with no topic and no modes
-	/// gives its room back to the transcript.
+	/// Whether the bar draws anything at all. A view with no topic gives its
+	/// room back to the transcript.
 	var isEmpty: Bool {
 		label.attributedStringValue.length == 0
 	}
@@ -81,41 +80,21 @@ final class TranscriptTopicBar: NSView {
 
 	 An unfolded bar folds again: the new topic is a different length, and the
 	 reader unfolded the one before it. */
-	func setTopic(_ topic: String?, modes: String?) {
+	func setTopic(_ topic: String?) {
 		topicText = topic?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 		if isExpanded {
 			isExpanded = false
 			applyExpansion()
 		}
-		refresh(modes: modes)
+		refresh()
 	}
 
-	/** Draws the bar from the topic it was last given and the channel's modes.
-
-	 The modes follow the topic as a caption because the window subtitle no
-	 longer carries them, and the bar is where the rest of the conversation's
-	 context already is. They are not part of the topic: what the tooltip shows
-	 and what Copy Topic puts on the pasteboard is the topic alone, which is
-	 what somebody actually set. */
-	func refresh(modes: String?) {
-		modeCaption = modes
+	/// Draws the bar from the topic it was last given, in the theme and text
+	/// size as they stand now.
+	func refresh() {
 		backdrop.layer?.backgroundColor = themeStore.backgroundColor.cgColor
 		let topic = attributedTopic(topicText)
-		let displayed = NSMutableAttributedString()
-		/* Isolated, so the topic's own direction cannot carry the caption after
-		 it along. */
-		TranscriptIsolate.appendIsolated(
-			topic,
-			to: displayed,
-			isolateAttributes: topic.length > 0 ? topic.attributes(at: 0, effectiveRange: nil) : [:]
-		)
-		if let modes {
-			/* The gap carries the caption's own attributes: an unstyled run
-			 between them would be drawn in the system default rather than in
-			 the theme, which in a dark transcript is black on black. */
-			displayed.append(attributedTopicCaption(displayed.length > 0 ? "\u{2003}\(modes)" : modes))
-		}
-		label.attributedStringValue = displayed
+		label.attributedStringValue = topic
 		label.toolTip = topicText.isEmpty ? nil : topic.string
 		needsLayout = true
 	}
@@ -125,7 +104,7 @@ final class TranscriptTopicBar: NSView {
 	/// too. The label caches its intrinsic height, so the cache goes with it.
 	func setTextScale(_ scale: CGFloat) {
 		textScale = scale
-		refresh(modes: modeCaption)
+		refresh()
 		label.invalidateIntrinsicContentSize()
 		lineHeightCache = nil
 		needsLayout = true
@@ -224,8 +203,7 @@ final class TranscriptTopicBar: NSView {
 		onModifyTopic?()
 	}
 
-	/// Copies the topic as it reads. Not what the bar draws: the mode caption
-	/// after it is the bar's own context, and nobody set it as the topic.
+	/// Copies the topic as it reads, without its control codes.
 	@objc private func copyTopicMenuItemClicked(_: NSMenuItem) {
 		NSPasteboard.general.clearContents()
 		NSPasteboard.general.setString(copyableTopic, forType: .string)
@@ -359,19 +337,6 @@ final class TranscriptTopicBar: NSView {
 			], range: link.range)
 		}
 		return result
-	}
-
-	/** The caption the topic bar draws after the topic: the channel's modes.
-
-	 Dimmer than the topic and a shade smaller, because it is the bar's own
-	 context rather than text anybody wrote. */
-	private func attributedTopicCaption(_ caption: String) -> NSAttributedString {
-		let palette = themeStore.theme.palette
-		let bodySize = NSFont.preferredFont(forTextStyle: .body).pointSize
-		return NSAttributedString(string: caption, attributes: [
-			.font: NSFont.monospacedDigitSystemFont(ofSize: bodySize * textScale * 0.9, weight: .regular),
-			.foregroundColor: themeStore.resolved(palette.timestampText),
-		])
 	}
 }
 

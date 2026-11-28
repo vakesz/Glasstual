@@ -223,11 +223,6 @@ final class MemberList: ConversationMembersPresenting {
 		memberShowingProfile != nil
 	}
 
-	var selectedProfileMember: Member? {
-		guard selectedMemberIDs.count == 1, let identifier = selectedMemberIDs.first else { return nil }
-		return member(withID: identifier)
-	}
-
 	func member(withID identifier: User.ID) -> Member? {
 		if let memberList {
 			return memberList.findMember(withUserID: identifier)

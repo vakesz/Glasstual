@@ -8,6 +8,8 @@ struct MemberListTable: NSViewRepresentable {
 	let model: MemberList
 	let revision: Int
 	let selection: Set<User.ID>
+	/// Whose profile is open, which the adapter anchors to that member's row.
+	let profileMember: User.ID?
 	let followsProfileOnScroll: Bool
 	let redirectTyping: (String) -> Void
 
@@ -23,9 +25,11 @@ struct MemberListTable: NSViewRepresentable {
 		context.coordinator.redirectTyping = redirectTyping
 		context.coordinator.followsProfileOnScroll = followsProfileOnScroll
 		context.coordinator.update(revision: revision, selection: selection)
+		context.coordinator.profilePresenter.present(profileMember)
 	}
 
 	static func dismantleNSView(_: NSScrollView, coordinator: MemberListTableController) {
+		coordinator.profilePresenter.close()
 		coordinator.stopObserving()
 	}
 
@@ -52,6 +56,11 @@ final class MemberListTableController: NSObject, NSTableViewDataSource, NSTableV
 	private var isUpdating = false
 	private var previousScrollOrigin = NSPoint.zero
 	private let notifications = NotificationSubscriptions()
+	private(set) lazy var profilePresenter = MemberListProfilePresenter(
+		model: model,
+		anchorView: tableView,
+		visibleRect: { [weak self] in self?.visibleRowRect(for: $0) }
+	)
 	var followsProfileOnScroll = true
 	var redirectTyping: (String) -> Void = { _ in }
 	var performDoubleClick: () -> Void = { AppServices.delegate.menuController?.memberInMemberListDoubleClicked() }
@@ -247,6 +256,14 @@ final class MemberListTableController: NSObject, NSTableViewDataSource, NSTableV
 		indexes[.member(identifier)]
 	}
 
+	/// The member's row while any of it is on screen.
+	func visibleRowRect(for identifier: User.ID) -> NSRect? {
+		guard let row = row(for: identifier) else { return nil }
+		let rect = tableView.rect(ofRow: row)
+		guard rect.isEmpty == false, tableView.visibleRect.intersects(rect) else { return nil }
+		return rect
+	}
+
 	@objc private func doubleClicked() {
 		activateMember(at: tableView.clickedRow)
 	}
@@ -265,6 +282,7 @@ final class MemberListTableController: NSObject, NSTableViewDataSource, NSTableV
 		guard isUpdating == false, let window = tableView.window else { return }
 		let point = tableView.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
 		followProfile(at: point)
+		profilePresenter.reposition()
 	}
 
 	/// A single native row lookup; no layout preferences, scanning or selection.
