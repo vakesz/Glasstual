@@ -71,4 +71,55 @@ struct DateFormattingTests {
 		#expect(formatted.hasPrefix("["))
 		#expect(formatted.hasSuffix("]"))
 	}
+
+	// MARK: - The reader's short time
+
+	/// 14:05:09 UTC on 5 March 2024.
+	private static let afternoon = Date(timeIntervalSince1970: 1_709_647_509)
+
+	@Test("The time token is hours and minutes on the locale's 24-hour clock")
+	func timeTokenUsesTwentyFourHourLocale() throws {
+		let formatted = try #require(DateFormatting.timestamp(
+			Self.afternoon,
+			format: DateFormatting.localizedTimeToken,
+			locale: Locale(identifier: "en_GB"),
+			timeZone: .gmt
+		))
+
+		#expect(formatted == "14:05")
+	}
+
+	@Test("The time token follows a 12-hour locale")
+	func timeTokenUsesTwelveHourLocale() throws {
+		let formatted = try #require(DateFormatting.timestamp(
+			Self.afternoon,
+			format: DateFormatting.localizedTimeToken,
+			locale: Locale(identifier: "en_US"),
+			timeZone: .gmt
+		))
+
+		#expect(formatted.hasPrefix("2:05"))
+		#expect(formatted.hasSuffix("PM"))
+	}
+
+	@Test("The time token composes with strftime text around it")
+	func timeTokenComposes() throws {
+		let formatted = try #require(DateFormatting.timestamp(
+			Self.afternoon,
+			format: "[\(DateFormatting.localizedTimeToken)] %%",
+			locale: Locale(identifier: "en_GB"),
+			timeZone: .gmt
+		))
+
+		#expect(formatted == "[14:05] %")
+	}
+
+	@Test("A strftime pattern without the token is unchanged")
+	func strftimePatternIsUnchanged() throws {
+		let date = Date(timeIntervalSince1970: 1_709_641_800)
+		let formatted = try #require(DateFormatting.timestamp(date, format: "%H:%M:%S"))
+
+		#expect(formatted.count == 8)
+		#expect(formatted.filter { $0 == ":" }.count == 2)
+	}
 }

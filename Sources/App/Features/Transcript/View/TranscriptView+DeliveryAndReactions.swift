@@ -86,12 +86,15 @@ extension TranscriptView {
 		result.append(piece)
 	}
 
-	/** Draws each reaction as a chip: one run, tinted, carrying the message and
-	 the emoji it stands for so a click on it reacts with that emoji.
+	/** Draws each reaction as a chip: one run on a capsule, carrying the
+	 message and the emoji it stands for so a click on it reacts with that
+	 emoji. A chip the reader is part of stands on the theme's outgoing ground,
+	 outlined, with its count in a heavier weight.
 
-	 A chip is a run rather than an attachment cell on purpose — attachment
-	 cells are a TextKit 1 feature, and a storage that holds one moves the whole
-	 transcript back to TextKit 1, where its bottom alignment does not exist. */
+	 A chip is a run rather than an attachment on purpose -- attachment cells
+	 are a TextKit 1 feature, and a storage that holds one moves the whole
+	 transcript back to TextKit 1, where its bottom alignment does not exist.
+	 The capsule is drawn by the paragraph's layout fragment. */
 	private func appendReactions(
 		for line: TranscriptRow,
 		to result: NSMutableAttributedString,
@@ -102,16 +105,26 @@ extension TranscriptView {
 		let palette = controller.theme.palette
 		let font = NSFont.systemFont(ofSize: max(9, effectiveFont(controller).pointSize - 1))
 		let identifier = line.messageIdentifier ?? ""
+		let session = viewController?.associatedSession
 		for emoji in line.reactions.keys.sorted() {
-			let count = line.reactions[emoji]?.count ?? 0
+			let nicknames = line.reactions[emoji] ?? []
+			let count = nicknames.count
 			guard count > 0 else { continue }
+			let includesReader = session.map { session in nicknames.contains { session.nicknameIsMyself($0) } } ?? false
 			var attributes = lineAttributes(for: line)
 			attributes[.font] = font
 			attributes[.paragraphStyle] = paragraph
 			attributes[.foregroundColor] = themeColor(palette.primaryText)
-			attributes[.backgroundColor] = themeColor(palette.secondaryText).withAlphaComponent(0.14)
+			attributes[.transcriptPill] = includesReader
+				? TranscriptPillStyle(
+					fill: themeColor(palette.bubbleOutgoing),
+					stroke: themeColor(palette.link).withAlphaComponent(0.55)
+				)
+				: TranscriptPillStyle(fill: themeColor(palette.secondaryText).withAlphaComponent(0.12), stroke: nil)
 			attributes[.accessibilityCustomText] = [
-				String(localized: .Transcript.reactionAccessibility(emoji, arg2: count)),
+				includesReader
+					? String(localized: .Transcript.reactionAccessibilityIncludingYou(emoji, arg2: count))
+					: String(localized: .Transcript.reactionAccessibility(emoji, arg2: count)),
 			]
 			if identifier.isEmpty == false {
 				attributes[.transcriptReaction] = TranscriptReactionTarget(
@@ -120,18 +133,23 @@ extension TranscriptView {
 				attributes[.cursor] = NSCursor.pointingHand
 			}
 			result.append(NSAttributedString(string: "  ", attributes: [.paragraphStyle: paragraph, .font: font]))
-			/* Thin spaces stand in for the padding a run cannot have. They are
-			 marked as padding, and so is nothing the reaction itself spells. */
+			/* Narrow no-break spaces stand in for the padding a run cannot have,
+			 and keep the chip on one line. They are marked as padding, and so is
+			 nothing the reaction itself spells. */
 			var padding = attributes
 			padding[.transcriptPadding] = true
-			result.append(NSAttributedString(string: "\u{2009}", attributes: padding))
+			result.append(NSAttributedString(string: "\u{202F}", attributes: padding))
 			TranscriptIsolate.appendIsolated(
 				NSAttributedString(string: ControlCharacterDisposition.singleLine(emoji), attributes: attributes),
 				to: result,
 				isolateAttributes: attributes
 			)
-			result.append(NSAttributedString(string: " \(count)", attributes: attributes))
-			result.append(NSAttributedString(string: "\u{2009}", attributes: padding))
+			var countAttributes = attributes
+			if includesReader {
+				countAttributes[.font] = NSFont.systemFont(ofSize: font.pointSize, weight: .semibold)
+			}
+			result.append(NSAttributedString(string: "\u{00A0}\(count)", attributes: countAttributes))
+			result.append(NSAttributedString(string: "\u{202F}", attributes: padding))
 		}
 	}
 }

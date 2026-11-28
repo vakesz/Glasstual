@@ -29,14 +29,16 @@ struct TranscriptThemeTests {
 	}
 
 	/** The renderer already puts a gap either side of the nickname, so a format
-	 with nothing after `%n` draws `12:34  @alice  hello`: three columns, and
-	 nothing in them saying which one is the speaker. */
+	 with nothing after `%n` draws `12:34  alice  hello`: three columns, and
+	 nothing in them saying which one is the speaker. The mode symbol is the
+	 member list's to show. */
 	@Test("The default nickname format ends in a separator")
 	func defaultNicknameFormatCarriesSeparator() {
 		let format = TranscriptTheme.lines.nicknameFormat
 
-		#expect(format.hasPrefix("%@%n"))
-		#expect(format.dropFirst("%@%n".count).isEmpty == false)
+		#expect(format.hasPrefix("%n"))
+		#expect(format.contains("%@") == false)
+		#expect(format.dropFirst("%n".count).isEmpty == false)
 		#expect(TranscriptTheme.bubbles.nicknameFormat == format)
 	}
 
