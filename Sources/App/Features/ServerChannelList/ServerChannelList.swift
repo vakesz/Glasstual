@@ -448,7 +448,7 @@ private nonisolated struct ServerChannelListSnapshot: Sendable {
  and asks the server for a listing. */
 @MainActor
 final class ServerChannelListWindowSessions: ChannelListPresenting {
-	private var windows: KeyedWindowSessions<ServerChannelList>
+	private let windows: KeyedWindowSessions<ServerChannelList>
 
 	init(
 		scenes: ApplicationScenes,

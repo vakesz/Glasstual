@@ -44,7 +44,7 @@ struct AddressBookDestination {
  to this feature. */
 @MainActor
 final class AddressBookWindowSessions {
-	private var windows: KeyedWindowSessions<AddressBookWindow>
+	private let windows: KeyedWindowSessions<AddressBookWindow>
 
 	init(
 		scenes: ApplicationScenes,

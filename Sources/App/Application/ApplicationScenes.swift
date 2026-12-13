@@ -75,9 +75,15 @@ struct SceneSessions<Key: Hashable, Session> {
  begin an edit request, or dismiss whether or not anything was open. `close`
  forgets before it dismisses, and only dismisses a window that was open;
  `didClose` forgets and runs `onClose`, and never dismisses, because the window
- already went. */
+ already went.
+
+ A class, deliberately: opening a window can synchronously re-enter this
+ group while `open` is still on the stack -- SwiftUI builds the window's
+ root view in `show`, and the root asks `visible`/`restore` for its session.
+ As a struct those overlapping accesses are a fatal access conflict; the
+ per-feature shells this replaced were classes for the same reason. */
 @MainActor
-struct KeyedWindowSessions<Session> {
+final class KeyedWindowSessions<Session> {
 	private let scenes: ApplicationScenes
 	private let sceneID: String
 	private let makeRestored: @MainActor (ServerSession) -> Session
@@ -108,13 +114,13 @@ struct KeyedWindowSessions<Session> {
 	/// The session `key` already has, or a new one put in its place. No scene
 	/// yet: the caller may still have work to do first.
 	@discardableResult
-	mutating func session(key: String, making make: @escaping () -> Session) -> Session {
+	func session(key: String, making make: @escaping () -> Session) -> Session {
 		sessions.open(key, making: make)
 	}
 
 	/// Opens the window for `key`, or brings it forward when it is already up.
 	@discardableResult
-	mutating func open(key: String, making make: @escaping () -> Session) -> Session {
+	func open(key: String, making make: @escaping () -> Session) -> Session {
 		let session = session(key: key, making: make)
 		show(key: key)
 		return session
@@ -122,7 +128,7 @@ struct KeyedWindowSessions<Session> {
 
 	/// What the window for `key` shows, made on the spot for a window the
 	/// system is opening on its own.
-	mutating func restore(key: String) -> Session? {
+	func restore(key: String) -> Session? {
 		if let existing = sessions[key] {
 			return existing
 		}
@@ -142,7 +148,7 @@ struct KeyedWindowSessions<Session> {
 
 	/// Closes `key`'s window because its connection went: forgets the session,
 	/// then dismisses. Nothing dismisses when nothing was open.
-	mutating func close(key: String) {
+	func close(key: String) {
 		guard sessions[key] != nil else { return }
 		didClose(key: key)
 		dismiss(key: key)
@@ -150,7 +156,7 @@ struct KeyedWindowSessions<Session> {
 
 	/// The window has gone, so the session it was showing goes with it.
 	@discardableResult
-	mutating func didClose(key: String) -> Session? {
+	func didClose(key: String) -> Session? {
 		guard let session = sessions.close(key) else { return nil }
 		onClose(session)
 		return session

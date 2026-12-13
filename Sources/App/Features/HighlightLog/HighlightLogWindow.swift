@@ -128,7 +128,7 @@ final class HighlightLogModel {
  highlight log. */
 @MainActor
 final class HighlightLogWindowSessions {
-	private var windows: KeyedWindowSessions<HighlightLogWindow>
+	private let windows: KeyedWindowSessions<HighlightLogWindow>
 
 	init(
 		scenes: ApplicationScenes,

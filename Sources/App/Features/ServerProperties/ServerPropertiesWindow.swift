@@ -123,7 +123,7 @@ private struct ServerPropertiesWindowContent: View {
  and quitting all ask about; the window only draws it. */
 @MainActor
 final class ServerPropertiesWindows {
-	private var windows: KeyedWindowSessions<ServerPropertiesEditor>
+	private let windows: KeyedWindowSessions<ServerPropertiesEditor>
 	private let save: @MainActor (ServerConfig, ServerSession?) -> Void
 	/// The windows in the order they were opened, so a review starts with the
 	/// oldest edits. The order stays here rather than in the keyed group,
