@@ -4,6 +4,7 @@
 
 import AppKit
 import CocoaExtensions
+import Foundation
 
 // MARK: - Window, appearance and application-wide commands
 
@@ -133,5 +134,15 @@ extension MenuActionController {
 
 	@objc func connectToGlasstualTestingChannel(_: Any?) {
 		ServerConnection.connect(to: .testing)
+	}
+}
+
+/// The order requested by the conversation-sort command.
+enum ConversationOrdering {
+	static func channelsFirst(_ lhs: Conversation, _ rhs: Conversation) -> Bool {
+		if lhs.isChannel != rhs.isChannel {
+			return lhs.isChannel
+		}
+		return lhs.name.lowercased().compare(rhs.name.lowercased()) == .orderedAscending
 	}
 }
