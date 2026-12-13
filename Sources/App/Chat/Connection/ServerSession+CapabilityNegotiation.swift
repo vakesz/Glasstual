@@ -19,20 +19,6 @@ private let negotiationLogger = Logger(
 	category: "CapabilityNegotiation"
 )
 
-/// Splits requested names across `CAP REQ` lines within the base IRC line
-/// limit, including CRLF and the trailing-parameter prefix.
-nonisolated enum CapabilityRequestBatching {
-	static func groups(_ names: [String], maximumLineBytes: Int = 512) -> [[String]] {
-		let budget = maximumLineBytes - "CAP REQ :\r\n".utf8.count
-		// A name that cannot fit a line of its own has no request to go in.
-		let requestable = names.filter { $0.isEmpty == false && $0.utf8.count <= budget }
-
-		return WireBatching.pack(requestable, budget: budget, cost: { name, group in
-			(group.isEmpty ? 0 : 1) + name.utf8.count
-		})
-	}
-}
-
 extension ServerSession {
 	func enableCapability(_ capability: CapabilitySet) {
 		let couldTrackPresence = supportsAdvancedTracking
@@ -251,18 +237,8 @@ extension ServerSession {
 		}
 
 		let eligible = eligibleCapabilityRequests()
-		let (alone, batched) = eligible.reduce(into: ([String](), [String]())) { partition, name in
-			if capabilityNegotiation.mustRequestAlone(name) {
-				partition.0.append(name)
-			} else {
-				partition.1.append(name)
-			}
-		}
 
-		for group in CapabilityRequestBatching.groups(batched) + alone.map({ [$0] }) {
-			for name in group {
-				capabilityNegotiation.noteRequested(name)
-			}
+		for group in capabilityNegotiation.planRequests(eligible: eligible) {
 			sendCapability("REQ", data: group.joined(separator: " "))
 		}
 
@@ -385,23 +361,17 @@ extension ServerSession {
 	 nothing about which of them was the problem, so each is asked for again on
 	 a line of its own, and only a name refused alone is taken as refused. */
 	private func receiveCapabilityAnswer(_ actions: String, accepted: Bool) {
-		let tokens = LineParser.wireTokens(in: actions)
-		let refusesAGroup = accepted == false && tokens.count > 1
-
-		for token in tokens {
-			let name = String(token.drop(while: { $0 == "-" }).prefix(while: { $0 != "=" }))
-
-			capabilityNegotiation.resolveRequest(name)
-
-			if accepted {
+		for step in capabilityNegotiation.answer(actions, accepted: accepted) {
+			switch step {
+			case let .acknowledged(token, name, negated):
 				toggleCapability(token, enabled: true)
-				if token.hasPrefix("-") {
+				if negated {
 					capabilityNegotiation.refuse(name)
 				}
-			} else if refusesAGroup, capabilityNegotiation.mustRequestAlone(name) == false {
-				capabilityNegotiation.requestAlone(name)
-			} else {
-				capabilityNegotiation.refuse(name)
+			case .requestedAlone:
+				// The state already recorded the name to ask for alone.
+				break
+			case let .refused(name):
 				if name == "sasl", sasl.pendingReauthentication != nil {
 					sasl.pendingReauthentication = nil
 					reportSASLReauthenticationRefusal(.saslNotOffered)
@@ -457,30 +427,21 @@ extension ServerSession {
 	 listing as far as the caller is concerned. A complete listing that upgrades
 	 to TLS abandons this connection, and nothing more is negotiated on it. */
 	private func receiveCapabilityListing(_ message: Message) -> Bool {
-		capabilityNegotiation.beginListing()
-
 		let moreToCome = message.param(at: 2) == "*"
 		let actions = moreToCome ? message.sequence(3) : message.sequence(2)
 
-		for (name, values) in CapabilityRegistry.parseCapabilityList(actions) {
-			capabilityNegotiation.offer(name, values: values)
-		}
-
-		let offeredCount = capabilityNegotiation.offeredCapabilities.count
-
-		guard offeredCount <= CapabilityNegotiationState.maximumOfferedCapabilities else {
+		switch capabilityNegotiation.offerListing(
+			CapabilityRegistry.parseCapabilityList(actions),
+			moreToCome: moreToCome
+		) {
+		case .discarded:
 			negotiationLogger.error("Ended negotiation: CAP LS offered more capabilities than the limit")
-			capabilityNegotiation.discardListing()
 			return true
-		}
-
-		guard moreToCome == false else {
+		case .collecting:
 			return false
+		case let .complete(offered):
+			return handleSTSCapability(from: offered) == false
 		}
-
-		capabilityNegotiation.finishListing()
-
-		return handleSTSCapability(from: capabilityNegotiation.offeredCapabilities) == false
 	}
 
 	/// `CAP DEL`: the capability stops being available at once, and a request
@@ -504,19 +465,10 @@ extension ServerSession {
 	/// whether negotiation may advance, which an upgrade to TLS forbids.
 	private func receiveCapabilityAdvertisement(_ actions: String) -> Bool {
 		let offered = CapabilityRegistry.parseCapabilityList(actions)
-		let ceiling = CapabilityNegotiationState.maximumOfferedCapabilities
-		let previousSASLMechanisms = capabilityNegotiation.offeredCapabilities["sasl"]
+		let merged = capabilityNegotiation.mergeAdvertisement(offered)
 
-		for (name, values) in offered {
-			let alreadyOffered = capabilityNegotiation.offeredCapabilities[name] != nil
-
-			guard alreadyOffered || capabilityNegotiation.offeredCapabilities.count < ceiling else { continue }
-
-			capabilityNegotiation.offer(name, values: values)
-		}
-
-		if let saslMechanisms = offered["sasl"], capabilityNegotiation.offeredCapabilities["sasl"] != nil {
-			noteSASLMechanismsChanged(from: previousSASLMechanisms, to: saslMechanisms)
+		if let saslChange = merged.saslChange {
+			noteSASLMechanismsChanged(from: saslChange.from, to: saslChange.to)
 		}
 
 		return handleSTSCapability(from: offered) == false
