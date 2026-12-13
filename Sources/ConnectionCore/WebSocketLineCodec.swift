@@ -5,11 +5,11 @@ import CocoaExtensions
 import Foundation
 
 /// Text a server or a session produced, made fit for a text frame or a sentence.
-nonisolated enum WebSocketText {
+public nonisolated enum WebSocketText {
 	/** `bytes` as UTF-8, with U+FFFD in place of each invalid sequence: the
 	 replacement the IRCv3 WebSocket specification allows a server, applied by
 	 the client to text it cannot otherwise send or show. */
-	static func repairingUTF8(_ bytes: some Sequence<UInt8>) -> String {
+	public static func repairingUTF8(_ bytes: some Sequence<UInt8>) -> String {
 		var scalars = String.UnicodeScalarView()
 		var input = bytes.makeIterator()
 		var decoder = UTF8()
@@ -28,7 +28,7 @@ nonisolated enum WebSocketText {
 }
 
 /// How a WebSocket connection carries lines, decided by the upgrade.
-nonisolated enum WebSocketLineFraming: Sendable, Equatable {
+public nonisolated enum WebSocketLineFraming: Sendable, Equatable {
 	/// The server chose an IRCv3 subprotocol: one line per message, in text
 	/// frames for `text.ircv3.net` and binary frames for `binary.ircv3.net`.
 	case negotiated(WebSocketFrameKind)
@@ -39,7 +39,7 @@ nonisolated enum WebSocketLineFraming: Sendable, Equatable {
 }
 
 /// A message broke the framing rules.
-nonisolated enum WebSocketFramingError: Error, Sendable, Equatable {
+public nonisolated enum WebSocketFramingError: Error, Sendable, Equatable {
 	/// A negotiated message carried a CR, LF or NUL inside its line.
 	case invalidLine
 	/// A line passed the ceiling. The lines before it in the same message are
@@ -48,9 +48,14 @@ nonisolated enum WebSocketFramingError: Error, Sendable, Equatable {
 }
 
 /// One message to send, already in the frame kind the framing calls for.
-nonisolated struct WebSocketOutboundMessage: Sendable, Equatable {
-	let kind: WebSocketFrameKind
-	let payload: Data
+public nonisolated struct WebSocketOutboundMessage: Sendable, Equatable {
+	public let kind: WebSocketFrameKind
+	public let payload: Data
+
+	public init(kind: WebSocketFrameKind, payload: Data) {
+		self.kind = kind
+		self.payload = payload
+	}
 }
 
 /** The line policy for one WebSocket connection, in both directions.
@@ -66,17 +71,17 @@ nonisolated struct WebSocketOutboundMessage: Sendable, Equatable {
  message without its terminator. A text message's payload is made valid UTF-8,
  with U+FFFD for each invalid sequence, because a text frame that is not
  UTF-8 is one the server must reject. */
-nonisolated struct WebSocketLineCodec: Sendable {
+public nonisolated struct WebSocketLineCodec: Sendable {
 	let framing: WebSocketLineFraming
 	private let maximumLineLength: Int
 
-	init(framing: WebSocketLineFraming, maximumLineLength: Int) {
+	public init(framing: WebSocketLineFraming, maximumLineLength: Int) {
 		self.framing = framing
 		self.maximumLineLength = maximumLineLength
 	}
 
 	/// The lines one complete message carries.
-	func lines(fromMessage payload: Data) throws(WebSocketFramingError) -> [Data] {
+	public func lines(fromMessage payload: Data) throws(WebSocketFramingError) -> [Data] {
 		guard case .negotiated = framing else {
 			return try splitLines(payload)
 		}
@@ -122,7 +127,7 @@ nonisolated struct WebSocketLineCodec: Sendable {
 
 	 None once this side's close frame has been sent: RFC 6455 §5.5.1 allows
 	 no data frame after it. */
-	func frames(fromQueued data: Data, afterClose closeSent: Bool) -> Data {
+	public func frames(fromQueued data: Data, afterClose closeSent: Bool) -> Data {
 		guard closeSent == false else { return Data() }
 
 		return messages(fromQueued: data).reduce(into: Data()) { frames, message in
@@ -135,7 +140,7 @@ nonisolated struct WebSocketLineCodec: Sendable {
 	}
 
 	/// The messages one queued write becomes, in order.
-	func messages(fromQueued data: Data) -> [WebSocketOutboundMessage] {
+	public func messages(fromQueued data: Data) -> [WebSocketOutboundMessage] {
 		let kind: WebSocketFrameKind = framing == .negotiated(.binary) ? .binary : .text
 
 		return data.split(separator: 0x0A, omittingEmptySubsequences: true).compactMap { line in

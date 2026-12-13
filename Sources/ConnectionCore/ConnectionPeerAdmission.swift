@@ -8,12 +8,12 @@
  A requirement is always enforced. Without one there is nothing to check the
  peer against, so only a build that allows unverified peers (Debug) accepts it;
  any other build refuses. */
-nonisolated enum ConnectionPeerAdmission: Equatable {
+public nonisolated enum ConnectionPeerAdmission: Equatable {
 	case enforce(requirement: String)
 	case acceptUnverified
 	case refuse
 
-	static func decide(requirement: String?, allowsUnverifiedPeer: Bool) -> Self {
+	public static func decide(requirement: String?, allowsUnverifiedPeer: Bool) -> Self {
 		if let requirement {
 			return .enforce(requirement: requirement)
 		}

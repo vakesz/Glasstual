@@ -4,7 +4,7 @@
 import Foundation
 
 /// The frame opcodes RFC 6455 defines. Every other value is a protocol error.
-nonisolated enum WebSocketOpcode: UInt8, Sendable {
+public nonisolated enum WebSocketOpcode: UInt8, Sendable {
 	case continuation = 0x0
 	case text = 0x1
 	case binary = 0x2
@@ -18,12 +18,12 @@ nonisolated enum WebSocketOpcode: UInt8, Sendable {
 }
 
 /// The close status codes the host sends or tells apart.
-nonisolated enum WebSocketCloseCode {
-	static let normalClosure: UInt16 = 1000
-	static let goingAway: UInt16 = 1001
-	static let protocolError: UInt16 = 1002
-	static let invalidFramePayloadData: UInt16 = 1007
-	static let messageTooBig: UInt16 = 1009
+public nonisolated enum WebSocketCloseCode {
+	public static let normalClosure: UInt16 = 1000
+	public static let goingAway: UInt16 = 1001
+	public static let protocolError: UInt16 = 1002
+	public static let invalidFramePayloadData: UInt16 = 1007
+	public static let messageTooBig: UInt16 = 1009
 
 	/** Whether a peer may send `code` in a close frame.
 
@@ -38,17 +38,17 @@ nonisolated enum WebSocketCloseCode {
 	}
 
 	/// A control frame carries at most 125 bytes, two of them the code.
-	static let maximumReasonLength = 123
+	public static let maximumReasonLength = 123
 }
 
 /// Which data opcode a message arrived in, or is to be sent in.
-nonisolated enum WebSocketFrameKind: Sendable, Equatable {
+public nonisolated enum WebSocketFrameKind: Sendable, Equatable {
 	case text
 	case binary
 }
 
 /// What the server's frames amount to, in the order they arrived.
-nonisolated enum WebSocketFrameEvent: Sendable, Equatable {
+public nonisolated enum WebSocketFrameEvent: Sendable, Equatable {
 	/// A complete message, reassembled from its fragments.
 	case message(Data, WebSocketFrameKind)
 	case ping(Data)
@@ -61,8 +61,8 @@ nonisolated enum WebSocketFrameEvent: Sendable, Equatable {
 /** The server broke the framing. The events completed before the fault are
  still the server's, and the caller hands them on before failing the
  connection, the same stance ``LineFramingError`` takes. */
-nonisolated struct WebSocketFrameError: Error, Sendable {
-	nonisolated enum Kind: Error, Sendable, Equatable {
+public nonisolated struct WebSocketFrameError: Error, Sendable {
+	public nonisolated enum Kind: Error, Sendable, Equatable {
 		/// A message grew past the ceiling.
 		case messageTooBig
 		/// A text message that is not UTF-8, which RFC 6455 §8.1 fails with 1007.
@@ -71,8 +71,8 @@ nonisolated struct WebSocketFrameError: Error, Sendable {
 		case protocolViolation
 	}
 
-	let kind: Kind
-	let completedEvents: [WebSocketFrameEvent]
+	public let kind: Kind
+	public let completedEvents: [WebSocketFrameEvent]
 }
 
 /** Reads the server's side of an RFC 6455 connection out of a byte stream.
@@ -87,24 +87,24 @@ nonisolated struct WebSocketFrameError: Error, Sendable {
  continuation that continues nothing. No extension is ever negotiated, so no
  reserved bit has a meaning. A close frame must carry a code a peer may send
  and a UTF-8 reason, and a text message must be UTF-8. */
-nonisolated struct WebSocketFrameDecoder: Sendable {
+public nonisolated struct WebSocketFrameDecoder: Sendable {
 	private let maximumMessageSize: Int
 	private var pending = Data()
 	private var fragments: (kind: WebSocketFrameKind, payload: Data)?
 
-	init(maximumMessageSize: Int) {
+	public init(maximumMessageSize: Int) {
 		precondition(maximumMessageSize >= 0)
 		self.maximumMessageSize = maximumMessageSize
 	}
 
 	/// Whether part of a frame, or part of a fragmented message, is waiting
 	/// for bytes that have not arrived.
-	var hasPartialFrame: Bool {
+	public var hasPartialFrame: Bool {
 		pending.isEmpty == false || fragments != nil
 	}
 
 	/// The events `data` completes, in order.
-	mutating func events(appending data: Data) throws(WebSocketFrameError) -> [WebSocketFrameEvent] {
+	public mutating func events(appending data: Data) throws(WebSocketFrameError) -> [WebSocketFrameEvent] {
 		pending.append(data)
 
 		var events: [WebSocketFrameEvent] = []
@@ -243,10 +243,10 @@ nonisolated struct WebSocketFrameDecoder: Sendable {
 }
 
 /// Writes client frames, which RFC 6455 requires to be masked.
-nonisolated enum WebSocketFrameEncoder {
+public nonisolated enum WebSocketFrameEncoder {
 	/// One unfragmented frame. `maskingKey` comes from a strong random source
 	/// at the call site, a fresh one per frame.
-	static func frame(_ opcode: WebSocketOpcode, payload: Data, maskingKey: UInt32) -> Data {
+	public static func frame(_ opcode: WebSocketOpcode, payload: Data, maskingKey: UInt32) -> Data {
 		var frame = Data(capacity: payload.count + 14)
 		frame.append(0x80 | opcode.rawValue)
 
@@ -269,7 +269,7 @@ nonisolated enum WebSocketFrameEncoder {
 	}
 
 	/// A close frame with `code`, or with no status at all when it is nil.
-	static func close(code: UInt16?, maskingKey: UInt32) -> Data {
+	public static func close(code: UInt16?, maskingKey: UInt32) -> Data {
 		let payload = code.map { Data(withUnsafeBytes(of: $0.bigEndian, Array.init)) } ?? Data()
 
 		return frame(.close, payload: payload, maskingKey: maskingKey)

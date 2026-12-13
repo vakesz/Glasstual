@@ -238,6 +238,18 @@ targets:
       - sdk: AppKit.framework
       - sdk: Security.framework
 
+  # ---- Connection core ------------------------------------------------------
+
+  ConnectionCore:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/ConnectionCore
+    dependencies:
+      - sdk: CryptoKit.framework
+      - target: CocoaExtensions
+        embed: false
+
   # ---- XPC service --------------------------------------------------------
 
   IRCConnectionHost:
@@ -276,6 +288,10 @@ targets:
       - sdk: Security.framework
       - sdk: SecurityInterface.framework
       - sdk: SystemConfiguration.framework
+      # An XPC service is not an executable to XcodeGen's default linking, so
+      # a static library is not linked into it unless told to be.
+      - target: ConnectionCore
+        link: true
 
   # ---- Application --------------------------------------------------------
 
@@ -442,17 +458,6 @@ targets:
     # signature is never consulted.
     sources:
       - path: Tests/GlasstualTests
-      # The listener's admission decision is a pure function the service and
-      # the tests both compile; the rest of the folder is the service's alone.
-      - path: Sources/ConnectionHost/ConnectionPeerAdmission.swift
-      # So is the flood-control pacing window.
-      - path: Sources/ConnectionHost/FloodControlWindow.swift
-      # And which transport failure a disconnect is reported with.
-      - path: Sources/ConnectionHost/DisconnectReason.swift
-      # And the WebSocket handshake, frame and line codecs.
-      - path: Sources/ConnectionHost/WebSocketFrameCodec.swift
-      - path: Sources/ConnectionHost/WebSocketHandshake.swift
-      - path: Sources/ConnectionHost/WebSocketLineCodec.swift
       # Specification corpora the IRCSpec suites read back at runtime. Only
       # the JSON vectors ship. The upstream LICENSE stays beside them in the
       # source tree, as Tests/Corpora/IRCSpec/README.md describes.
@@ -471,6 +476,7 @@ targets:
       - target: Glasstual
       - target: CocoaExtensions
         embed: false
+      - target: ConnectionCore
 
   # `glasstual-e2e`: the end-to-end suite. It drives the Debug app through
   # Accessibility and plays the IRC server on loopback, outside the app

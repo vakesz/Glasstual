@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import ConnectionCore
 import Testing
 
 /** Flood control promises what its two settings say: no more than the maximum

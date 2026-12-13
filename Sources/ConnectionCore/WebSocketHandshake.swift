@@ -6,7 +6,7 @@ import Foundation
 
 /// The server answered the upgrade request with something other than an
 /// upgrade.
-nonisolated enum WebSocketHandshakeError: Error, Sendable, Equatable {
+public nonisolated enum WebSocketHandshakeError: Error, Sendable, Equatable {
 	/// A well-formed HTTP response with a status other than 101.
 	case rejected(status: Int)
 	/// A response that is not a valid RFC 6455 upgrade: malformed, too long,
@@ -15,11 +15,11 @@ nonisolated enum WebSocketHandshakeError: Error, Sendable, Equatable {
 }
 
 /// A completed upgrade.
-nonisolated struct WebSocketUpgrade: Sendable, Equatable {
+public nonisolated struct WebSocketUpgrade: Sendable, Equatable {
 	/// The subprotocol the server chose from the offer, or nil when it chose none.
-	let subprotocol: String?
+	public let subprotocol: String?
 	/// Bytes that followed the response in the same read: the first frames.
-	let remainder: Data
+	public let remainder: Data
 }
 
 /** The client's half of the RFC 6455 opening handshake.
@@ -32,33 +32,33 @@ nonisolated struct WebSocketUpgrade: Sendable, Equatable {
  The response is read up to ``maximumResponseLength`` bytes. A server must
  echo the key's accept value, upgrade to `websocket`, and agree to nothing it
  was not offered. */
-nonisolated struct WebSocketHandshake: Sendable {
+public nonisolated struct WebSocketHandshake: Sendable {
 	/// The longest response head accepted, in bytes.
-	static let maximumResponseLength = 8 * 1024
+	public static let maximumResponseLength = 8 * 1024
 
 	private static let acceptGUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 	private static let headTerminator = Data("\r\n\r\n".utf8)
 
 	/// The `Sec-WebSocket-Key` value: sixteen random bytes in base64.
-	let key: String
+	public let key: String
 	private let offeredSubprotocols: [String]
 	private var response = Data()
 
 	/// `nonce` is sixteen bytes from a strong random source.
-	init(offering subprotocols: [String], nonce: [UInt8]) {
+	public init(offering subprotocols: [String], nonce: [UInt8]) {
 		precondition(nonce.count == 16)
 		key = Data(nonce).base64EncodedString()
 		offeredSubprotocols = subprotocols
 	}
 
-	init(offering subprotocols: [String]) {
+	public init(offering subprotocols: [String]) {
 		var generator = SystemRandomNumberGenerator()
 
 		self.init(offering: subprotocols, nonce: (0 ..< 16).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
 	}
 
 	/// The value a server derives from `key` to prove it read the request.
-	static func acceptValue(forKey key: String) -> String {
+	public static func acceptValue(forKey key: String) -> String {
 		Data(Insecure.SHA1.hash(data: Data((key + acceptGUID).utf8))).base64EncodedString()
 	}
 
@@ -67,7 +67,7 @@ nonisolated struct WebSocketHandshake: Sendable {
 
 	 `path` has already passed ``WebSocketTransportOptions/isValidPath(_:)``;
 	 the host is checked here, because it reaches this request as typed. */
-	func request(host: String, port: UInt16, secure: Bool, path: String) -> Data? {
+	public func request(host: String, port: UInt16, secure: Bool, path: String) -> Data? {
 		guard let authority = Self.authority(host: host, port: port, secure: secure) else {
 			return nil
 		}
@@ -93,7 +93,7 @@ nonisolated struct WebSocketHandshake: Sendable {
 
 	 Only the characters a host name or address literal can hold are accepted,
 	 so nothing typed as an address can add a header or end the request. */
-	static func authority(host: String, port: UInt16, secure: Bool) -> String? {
+	public static func authority(host: String, port: UInt16, secure: Bool) -> String? {
 		let name: String
 
 		if host.contains(":") {
@@ -127,7 +127,7 @@ nonisolated struct WebSocketHandshake: Sendable {
 
 	/// Reads `data` as more of the response: nil while the head is incomplete,
 	/// the upgrade once it has arrived and checks out.
-	mutating func consume(_ data: Data) throws(WebSocketHandshakeError) -> WebSocketUpgrade? {
+	public mutating func consume(_ data: Data) throws(WebSocketHandshakeError) -> WebSocketUpgrade? {
 		response.append(data)
 
 		guard let terminator = response.range(of: Self.headTerminator) else {

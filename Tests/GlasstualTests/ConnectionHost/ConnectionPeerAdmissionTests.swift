@@ -1,6 +1,7 @@
 // Copyright (c) 2017, 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import ConnectionCore
 import Testing
 
 @Suite("Connection host peer admission")
