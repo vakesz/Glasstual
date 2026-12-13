@@ -17,12 +17,14 @@ enum OpenLink {
 	 The system launches whatever app has registered the scheme, so this is
 	 the last step of a launch a remote peer asked for. ``SystemHandoff`` only
 	 makes it for an interactive launch. It is a stored value
-	 rather than a call so that ``opener`` can stand somewhere else in a test. */
+	 rather than a call so that ``opener`` can stand somewhere else in a test.
+	 The caller supplies the allowlist its context already resolved and the
+	 background choice; the guard stays inside because it is the last step. */
 	static let workspaceOpener: @MainActor (URL, Bool) -> Void = { url, inBackground in
 		SystemHandoff.open(url, activates: inBackground == false)
 	}
 
-	/** Where a URL goes once ``open(url:inBackground:)`` has cleared it.
+	/** Where a URL goes once ``open(url:inBackground:rules:)`` has cleared it.
 
 	 The guard in front of this is the only thing between a string a stranger
 	 typed in a conversation and an app launch on this machine, so a test has to be
@@ -32,12 +34,12 @@ enum OpenLink {
 	 ``workspaceOpener``; nothing in the app replaces it. */
 	static var opener = workspaceOpener
 
-	static func open(url: URL, inBackground: Bool = SettingsKeys.Messages.openBrowserInBackground.value) {
+	static func open(url: URL, inBackground: Bool, rules: LinkSchemeRules) {
 		/* Links come from other people. `NSWorkspace` launches whatever app has
 		 registered the scheme, so the same allowlist that decides what becomes
 		 clickable also decides what may be opened: no caller is trusted to have
 		 filtered already. */
-		guard let scheme = url.scheme, LinkSchemeRules.current().permits(scheme: scheme) else {
+		guard let scheme = url.scheme, rules.permits(scheme: scheme) else {
 			openLinkLogger.info("Refused to open URL with scheme '\(url.scheme ?? "(none)", privacy: .public)'")
 
 			return
@@ -46,11 +48,11 @@ enum OpenLink {
 		opener(url, inBackground)
 	}
 
-	static func open(string: String, inBackground: Bool = SettingsKeys.Messages.openBrowserInBackground.value) {
+	static func open(string: String, inBackground: Bool, rules: LinkSchemeRules) {
 		guard let urlToOpen = URL(string: string) else {
 			return
 		}
 
-		open(url: urlToOpen, inBackground: inBackground)
+		open(url: urlToOpen, inBackground: inBackground, rules: rules)
 	}
 }

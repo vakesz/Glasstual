@@ -181,7 +181,11 @@ nonisolated enum LinkParser {
 	 field is completing. */
 	@MainActor
 	static func locateLinks(in string: String) -> [LinkParserResult] {
-		locateLinks(in: string, allowing: .current())
+		locateLinks(in: string, allowing: LinkSchemeRules(
+			permitsAnyScheme: SettingsKeys.LinkSchemes.permitAny.value,
+			permittedSchemes: Set(SettingsKeys.LinkSchemes.permittedDefault.value)
+				.union(SettingsKeys.LinkSchemes.permitted.value)
+		))
 	}
 
 	static let bannedLineTypes =

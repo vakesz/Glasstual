@@ -433,13 +433,19 @@ nonisolated struct TranscriptTextRules: Sendable, Equatable {
 		self.linkSchemes = linkSchemes
 	}
 
-	/// The policy the reader's settings describe right now.
+	/// The policy the reader's settings describe right now. The snapshot
+	/// that transcripts render against is built here, including the link
+	/// allowlist it carries.
 	@MainActor static func current() -> TranscriptTextRules {
 		TranscriptTextRules(
 			filtersUnicodeTextSpam: SettingsKeys.Messages.filterUnicodeTextSpam.value,
 			highlightMatchingMethod: SettingsKeys.Highlights.matchingMethod.value,
 			detectsHighlightSpam: SettingsKeys.Messages.detectHighlightSpam.value,
-			linkSchemes: .current()
+			linkSchemes: LinkSchemeRules(
+				permitsAnyScheme: SettingsKeys.LinkSchemes.permitAny.value,
+				permittedSchemes: Set(SettingsKeys.LinkSchemes.permittedDefault.value)
+					.union(SettingsKeys.LinkSchemes.permitted.value)
+			)
 		)
 	}
 }

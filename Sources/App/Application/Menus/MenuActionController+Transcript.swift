@@ -107,7 +107,15 @@ extension MenuActionController {
 		      let encodedSelection = selection.addingPercentEncoding(
 		      	withAllowedCharacters: CharacterSet.unreservedURICharacters
 		      ) else { return }
-		OpenLink.open(string: "dict://\(encodedSelection)")
+		OpenLink.open(
+			string: "dict://\(encodedSelection)",
+			inBackground: SettingsKeys.Messages.openBrowserInBackground.value,
+			rules: LinkSchemeRules(
+				permitsAnyScheme: SettingsKeys.LinkSchemes.permitAny.value,
+				permittedSchemes: Set(SettingsKeys.LinkSchemes.permittedDefault.value)
+					.union(SettingsKeys.LinkSchemes.permitted.value)
+			)
+		)
 	}
 
 	@objc func copyURL(_ sender: NSMenuItem?) {

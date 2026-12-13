@@ -68,13 +68,15 @@ final class TranscriptCommands: NSObject {
 	/// Where the commands this raises are carried out. Injected, so the
 	/// transcript never names the window's menu controller itself.
 	private let sink: TranscriptCommandSink
+	private let settings: TranscriptSettingsStore
 	private var openingLinkTask: Task<Void, Never>?
 	private var deletingMessageTask: Task<Void, Never>?
 	/// The picker behind the Share item of the menu that is open.
 	private var sharingPicker: NSSharingServicePicker?
 
-	init(sink: TranscriptCommandSink) {
+	init(sink: TranscriptCommandSink, settings: TranscriptSettingsStore = AppServices.transcriptSettings) {
 		self.sink = sink
+		self.settings = settings
 		super.init()
 	}
 
@@ -488,11 +490,12 @@ final class TranscriptCommands: NSObject {
 		if NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.command) {
 			openInBackground.toggle()
 		}
+		let rules = settings.current.textRules.linkSchemes
 
 		/* A link into this application comes back through the URL event, and
 		 the link handler asks there before anything that needs asking. */
 		if LinkSchemeRules.opensDirectly(url) || LinkSchemeRules.appSchemes.contains(url.scheme?.lowercased() ?? "") {
-			OpenLink.open(url: url, inBackground: openInBackground)
+			OpenLink.open(url: url, inBackground: openInBackground, rules: rules)
 			return
 		}
 
@@ -502,7 +505,7 @@ final class TranscriptCommands: NSObject {
 		openingLinkTask = Task {
 			let answer = await Alerts.ask(request, about: scope)
 			guard !Task.isCancelled, answer.response == .alternate else { return }
-			OpenLink.open(url: url, inBackground: openInBackground)
+			OpenLink.open(url: url, inBackground: openInBackground, rules: rules)
 		}
 	}
 }

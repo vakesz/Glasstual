@@ -82,12 +82,6 @@ class FormattedTextView: NSTextView, NSTextViewDelegate, CustomKeyboardEventResp
 
 		delegate = self
 
-		if SettingsKeys.Messages.rightToLeftFormatting.value {
-			baseWritingDirection = .rightToLeft
-		} else {
-			baseWritingDirection = .leftToRight
-		}
-
 		textContainerInset = NSSize(width: textViewWidthPadding, height: textViewHeightPadding)
 		insertionPointColor = preferredFontColorStorage
 		/* Do not touch typingAttributes here — the view has no appearance yet.

@@ -41,6 +41,16 @@ struct OpenLinkTests {
 		return recorder.opens
 	}
 
+	/// The allowlist the settings describe right now, built the way a caller
+	/// that holds the settings builds it.
+	private func settingsRules() -> LinkSchemeRules {
+		LinkSchemeRules(
+			permitsAnyScheme: SettingsKeys.LinkSchemes.permitAny.value,
+			permittedSchemes: Set(SettingsKeys.LinkSchemes.permittedDefault.value)
+				.union(SettingsKeys.LinkSchemes.permitted.value)
+		)
+	}
+
 	@Test(
 		"A scheme the allowlist refuses never reaches the opener",
 		arguments: [
@@ -57,8 +67,8 @@ struct OpenLinkTests {
 	func refusedSchemesNeverOpen(string: String) throws {
 		let url = try #require(URL(string: string))
 
-		#expect(opens { OpenLink.open(url: url) }.isEmpty)
-		#expect(opens { OpenLink.open(string: string) }.isEmpty)
+		#expect(opens { OpenLink.open(url: url, inBackground: false, rules: LinkSchemeRules()) }.isEmpty)
+		#expect(opens { OpenLink.open(string: string, inBackground: false, rules: LinkSchemeRules()) }.isEmpty)
 	}
 
 	/// A denied scheme stays denied however permissive the user's allowlist is:
@@ -74,7 +84,7 @@ struct OpenLinkTests {
 
 		let url = try #require(URL(string: "file:///etc/passwd"))
 
-		#expect(opens { OpenLink.open(url: url) }.isEmpty)
+		#expect(opens { OpenLink.open(url: url, inBackground: false, rules: settingsRules()) }.isEmpty)
 	}
 
 	@Test(
@@ -89,21 +99,24 @@ struct OpenLinkTests {
 	func permittedSchemesOpenOnce(string: String) throws {
 		let url = try #require(URL(string: string))
 
-		#expect(opens { OpenLink.open(url: url, inBackground: false) } == [Opened(url: url, inBackground: false)])
+		#expect(
+			opens { OpenLink.open(url: url, inBackground: false, rules: settingsRules()) }
+				== [Opened(url: url, inBackground: false)]
+		)
 	}
 
 	/// `openBrowserInBackground` is the caller's, not the opener's, decision:
-	/// whatever `open(url:inBackground:)` was told is what arrives.
+	/// whatever `open(url:inBackground:rules:)` was told is what arrives.
 	@Test("The background flag arrives as the caller passed it", arguments: [true, false])
 	func theBackgroundFlagIsCarriedThrough(inBackground: Bool) throws {
 		let url = try #require(URL(string: "https://example.org/page"))
 
 		#expect(
-			opens { OpenLink.open(url: url, inBackground: inBackground) }
+			opens { OpenLink.open(url: url, inBackground: inBackground, rules: LinkSchemeRules()) }
 				== [Opened(url: url, inBackground: inBackground)]
 		)
 		#expect(
-			opens { OpenLink.open(string: "https://example.org/page", inBackground: inBackground) }
+			opens { OpenLink.open(string: "https://example.org/page", inBackground: inBackground, rules: LinkSchemeRules()) }
 				== [Opened(url: url, inBackground: inBackground)]
 		)
 	}
@@ -120,10 +133,13 @@ struct OpenLinkTests {
 		let url = try #require(URL(string: "x-glasstual-test://open"))
 
 		key.value = []
-		#expect(opens { OpenLink.open(url: url) }.isEmpty)
+		#expect(opens { OpenLink.open(url: url, inBackground: false, rules: settingsRules()) }.isEmpty)
 
 		key.value = ["x-glasstual-test"]
-		#expect(opens { OpenLink.open(url: url, inBackground: false) } == [Opened(url: url, inBackground: false)])
+		#expect(
+			opens { OpenLink.open(url: url, inBackground: false, rules: settingsRules()) }
+				== [Opened(url: url, inBackground: false)]
+		)
 	}
 
 	/// A scheme dropped from the shipped default list stops being opened, which
@@ -139,11 +155,11 @@ struct OpenLinkTests {
 
 		key.value = key.defaultValue.filter { $0 != "irc" }
 
-		#expect(opens { OpenLink.open(url: url) }.isEmpty)
+		#expect(opens { OpenLink.open(url: url, inBackground: false, rules: settingsRules()) }.isEmpty)
 	}
 
 	@Test("A string that is not a URL opens nothing")
 	func aStringThatIsNotAURLOpensNothing() {
-		#expect(opens { OpenLink.open(string: "") }.isEmpty)
+		#expect(opens { OpenLink.open(string: "", inBackground: false, rules: LinkSchemeRules()) }.isEmpty)
 	}
 }

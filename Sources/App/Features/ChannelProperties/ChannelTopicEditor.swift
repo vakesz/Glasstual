@@ -37,6 +37,7 @@ struct ChannelTopicEditor: NSViewRepresentable {
 
 		textView.allowsUndo = true
 		textView.autoresizingMask = [.width]
+		textView.baseWritingDirection = SettingsKeys.Messages.rightToLeftFormatting.value ? .rightToLeft : .leftToRight
 		textView.importsGraphics = false
 		textView.isContinuousSpellCheckingEnabled = true
 		textView.isHorizontallyResizable = false

@@ -6,6 +6,15 @@ import Testing
 @Suite("Log renderer safety")
 @MainActor
 struct TranscriptRendererSafetyTests {
+	/// The allowlist the settings describe right now.
+	private func currentRules() -> LinkSchemeRules {
+		LinkSchemeRules(
+			permitsAnyScheme: SettingsKeys.LinkSchemes.permitAny.value,
+			permittedSchemes: Set(SettingsKeys.LinkSchemes.permittedDefault.value)
+				.union(SettingsKeys.LinkSchemes.permitted.value)
+		)
+	}
+
 	@Test(
 		"Ordinary link schemes render as anchors",
 		arguments: [
@@ -17,7 +26,7 @@ struct TranscriptRendererSafetyTests {
 		]
 	)
 	func permittedSchemesRender(location: String) {
-		#expect(LinkSchemeRules.current().permits(link: location))
+		#expect(currentRules().permits(link: location))
 	}
 
 	/// `LinkParser`'s permitted set is user-configurable, so the native renderer
@@ -36,7 +45,7 @@ struct TranscriptRendererSafetyTests {
 		]
 	)
 	func refusedSchemesDoNotRender(location: String) {
-		#expect(LinkSchemeRules.current().permits(link: location) == false)
+		#expect(currentRules().permits(link: location) == false)
 	}
 
 	@Test(
@@ -51,7 +60,7 @@ struct TranscriptRendererSafetyTests {
 		]
 	)
 	func schemelessLocationsAreRefused(location: String) {
-		#expect(LinkSchemeRules.current().permits(link: location) == false)
+		#expect(currentRules().permits(link: location) == false)
 	}
 
 	/// An invalid pattern would make the filter a silent no-op, which is

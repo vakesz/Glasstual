@@ -132,7 +132,7 @@ struct LinkParserCorpusTests {
 	}
 }
 
-/** Corpus for the allowlist `OpenLink.open(url:inBackground:)` consults before
+/** Corpus for the allowlist `OpenLink.open(url:inBackground:rules:)` consults before
  handing a URL to `NSWorkspace`, stated over whole URLs rather than bare
  schemes so that scheme extraction is part of what is checked.
 
@@ -144,11 +144,20 @@ struct LinkParserCorpusTests {
  `LinkSchemeRulesTests` covers the same rule over bare scheme strings. */
 @MainActor
 struct OpenLinkSchemeCorpusTests {
-	/// The predicate `OpenLink.open(url:inBackground:)` guards on.
+	/// The allowlist the settings describe right now.
+	private static func currentRules() -> LinkSchemeRules {
+		LinkSchemeRules(
+			permitsAnyScheme: SettingsKeys.LinkSchemes.permitAny.value,
+			permittedSchemes: Set(SettingsKeys.LinkSchemes.permittedDefault.value)
+				.union(SettingsKeys.LinkSchemes.permitted.value)
+		)
+	}
+
+	/// The predicate `OpenLink.open(url:inBackground:rules:)` guards on.
 	private static func permitsOpening(_ url: URL) -> Bool {
 		guard let scheme = url.scheme else { return false }
 
-		return LinkSchemeRules.current().permits(scheme: scheme)
+		return currentRules().permits(scheme: scheme)
 	}
 
 	@Test(arguments: [

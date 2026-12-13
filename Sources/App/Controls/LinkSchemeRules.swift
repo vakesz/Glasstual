@@ -11,15 +11,6 @@ nonisolated struct LinkSchemeRules: Sendable, Equatable {
 	var permitsAnyScheme = false
 	var permittedSchemes: Set<String> = []
 
-	/// The allowlist the reader's settings describe right now.
-	@MainActor static func current() -> LinkSchemeRules {
-		LinkSchemeRules(
-			permitsAnyScheme: SettingsKeys.LinkSchemes.permitAny.value,
-			permittedSchemes: Set(SettingsKeys.LinkSchemes.permittedDefault.value)
-				.union(SettingsKeys.LinkSchemes.permitted.value)
-		)
-	}
-
 	/// The two schemes a link the app opens itself is written in.
 	static let webSchemes: Set<String> = ["http", "https"]
 
