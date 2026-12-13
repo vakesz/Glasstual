@@ -1,6 +1,7 @@
 // Copyright (c) 2010 - 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import CocoaExtensions
 import Foundation
 
 nonisolated extension SettingsKeys {
@@ -59,6 +60,96 @@ nonisolated extension SettingsKeys {
 
 		static let all: [any AnySettingsKey] = [
 			runCount, runTime, selectedSettingsPane, appSleepDisabled, appLanguages,
+		]
+	}
+}
+
+nonisolated extension SettingsKeys {
+	/// Key families whose individual names are made at runtime.
+	enum Families {
+		/** Per-window saved frames.
+
+		 AppKit writes these itself, under its own prefix plus the window's
+		 autosave name, into the application's own domain -- so the pattern is
+		 the one `NSWindow.saveFrame(usingName:)` uses and nothing else. */
+		static let windowFrames = SettingsKeyFamily(
+			"NSWindow Frame ",
+			storage: .standard,
+			traits: .excludedFromExport
+		)
+
+		/// "Do not ask me again" flags, one per prompt, each with the answer it
+		/// was given recorded beside it.
+		static let alertSuppression = SettingsKeyFamily(
+			"Alerts -> ",
+			traits: .excludedFromExport
+		)
+
+		static let mainWindowState = SettingsKeyFamily(
+			"Main Window -> ",
+			traits: [.excludedFromExport, .uncatalogued]
+		)
+
+		static let all: [SettingsKeyFamily] = [windowFrames, alertSuppression, mainWindowState]
+	}
+}
+
+nonisolated extension SettingsKeys {
+	/// Where the main window last was and what it was showing. Restored state,
+	/// not settings, so the whole family stays out of an exported file.
+	enum MainWindow {
+		private static let group = "Main Window -> "
+
+		static let sidebarVisible = SettingsKey(
+			group + "Sidebar Visible",
+			default: true,
+			traits: [.unregistered, .excludedFromExport]
+		)
+
+		static let memberListVisible = SettingsKey(
+			group + "Member List Visible",
+			default: true,
+			traits: [.unregistered, .excludedFromExport]
+		)
+
+		static let sidebarSelection = SettingsKey(
+			group + "Sidebar Selection",
+			default: "",
+			traits: [.unregistered, .excludedFromExport]
+		)
+
+		static let sidebarWidthRange = 200.0 ... 400.0
+
+		/// Where the user last left the sidebar's edge, in points.
+		static let sidebarWidth = SettingsKey(
+			group + "Sidebar Width",
+			default: 220.0,
+			traits: [.unregistered, .excludedFromExport],
+			validation: { sidebarWidthRange.contains($0) }
+		)
+
+		static let memberListWidthRange = 160.0 ... 500.0
+
+		/// Where the user last left the member list's edge, in points.
+		static let memberListWidth = SettingsKey(
+			group + "Member List Width",
+			default: 200.0,
+			traits: [.unregistered, .excludedFromExport],
+			validation: { memberListWidthRange.contains($0) }
+		)
+
+		/// The transcript zoom the View menu last left, so Increase and
+		/// Decrease Font Size survive a relaunch the way the column widths do.
+		static let textSizeMultiplier = SettingsKey(
+			group + "Text Size Multiplier",
+			default: 1.0,
+			traits: [.unregistered, .excludedFromExport],
+			validation: { $0.isFinite && $0 >= 0.5 && $0 <= 3.0 }
+		)
+
+		static let all: [any AnySettingsKey] = [
+			sidebarVisible, memberListVisible, sidebarSelection, sidebarWidth,
+			memberListWidth, textSizeMultiplier,
 		]
 	}
 }

@@ -87,3 +87,80 @@ nonisolated extension SettingsKeys {
 		]
 	}
 }
+
+nonisolated extension SettingsKeys {
+	/// The servers the application connects to, and everything hanging off
+	/// them: conversations, per-server address book entries, per-server
+	/// highlights.
+	enum Sessions {
+		private static let group = "Sessions -> "
+
+		/** Every configured server, as the property list the chat session writes.
+
+		 The single most valuable thing in the store, so it is declared here
+		 beside every other name rather than as a global beside the code that
+		 decodes it. Decoding stays with that code; the name is a setting. */
+		static let serverSessions = UntypedSettingsKey(group + "Server Sessions")
+
+		static let all: [any AnySettingsKey] = [serverSessions]
+	}
+}
+
+nonisolated extension SettingsKeys {
+	/// The identity a new connection is seeded with.
+	enum Identity {
+		private static let group = "Identity -> "
+		/// Bounds imported free text: a multi-megabyte nickname would persist,
+		/// render and re-send on the wire.
+		private static let maximumIdentityLength = 512
+
+		static let nickname = SettingsKey(
+			group + "Nickname",
+			default: "Guest",
+			validation: { $0.count <= maximumIdentityLength }
+		)
+		static let awayNickname = SettingsKey(
+			group + "Away Nickname",
+			default: "",
+			validation: { $0.count <= maximumIdentityLength }
+		)
+		static let username = SettingsKey(
+			group + "Username",
+			default: "glasstual",
+			validation: { $0.count <= maximumIdentityLength }
+		)
+		static let realName = SettingsKey(
+			group + "Real Name",
+			default: "Glasstual User",
+			validation: { $0.count <= maximumIdentityLength }
+		)
+
+		static let ctcpVersionMasquerade = SettingsKey(
+			group + "CTCP Version Masquerade",
+			default: "",
+			traits: .unregistered,
+			validation: { $0.count <= maximumIdentityLength }
+		)
+
+		static let onboardingCompleted = SettingsKey(group + "Onboarding Completed", default: false)
+
+		static let all: [any AnySettingsKey] = [
+			nickname, awayNickname, username, realName, ctcpVersionMasquerade, onboardingCompleted,
+		]
+	}
+}
+
+nonisolated extension SettingsKeys {
+	/// What Spotlight is told about. Only names ever go in: never message text.
+	enum Spotlight {
+		private static let group = "Spotlight -> "
+
+		/// Servers and channels, by name.
+		static let indexConversations = SettingsKey(group + "Index Conversations", default: true)
+
+		/// Direct conversations, which are named after people.
+		static let indexDirectMessages = SettingsKey(group + "Index Direct Messages", default: false)
+
+		static let all: [any AnySettingsKey] = [indexConversations, indexDirectMessages]
+	}
+}

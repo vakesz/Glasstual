@@ -1,7 +1,10 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import AppKit
+import CocoaExtensions
 import Foundation
+import SwiftUI
 
 /// Showing an alert, and skipping the ones the reader asked not to see again.
 /// Where an alert is drawn is `SystemAlertPresenter`'s question; what has been
@@ -199,5 +202,119 @@ nonisolated struct FileLogAlertThrottle {
 
 	mutating func dismiss() {
 		visible = false
+	}
+}
+
+/// Where an alert appears.
+@MainActor
+enum AlertPresentation: Equatable {
+	/// A state-driven sheet on the application's main window. Reveals the
+	/// installed window when it is closed, minimised or hidden. Before a
+	/// window is installed, the alert runs application modal instead.
+	case mainWindow
+	/// A sheet on the main window, or on any other visible window. Reveals the
+	/// installed main window when none is visible. During launch and migration
+	/// no window exists yet, and the alert runs application modal instead.
+	case anyVisibleWindow
+	/// A sheet on `window`, the one the question is about, while it is on
+	/// screen; otherwise as ``anyVisibleWindow``.
+	case window(NSWindow)
+}
+
+extension AlertPresentation {
+	/// Whether the alert falls back to the main window: in the unit-test host,
+	/// which never shows it, such an alert answers with its way out instead of
+	/// running a blocking modal.
+	var waitsForMainWindow: Bool {
+		switch self {
+		case .mainWindow: true
+		case .anyVisibleWindow: false
+		case let .window(window): window.isVisible == false
+		}
+	}
+}
+
+/// The presentation half of showing an alert: put it on screen, run it, report
+/// the button and whether the suppression checkbox ended up ticked. Injected so
+/// `Alerts`'s suppression policy is testable on its own.
+@MainActor
+protocol AlertPresenter {
+	func present(_ request: AlertRequest, in presentation: AlertPresentation) async -> AlertPresenterResult
+}
+
+nonisolated struct AlertPresenterResult: Equatable, Sendable {
+	let response: AlertResponse
+	let suppressionChecked: Bool
+	/// What was typed into the alert's field, for a request with one.
+	var text: String?
+
+	init(response: AlertResponse, suppressionChecked: Bool, text: String? = nil) {
+		self.response = response
+		self.suppressionChecked = suppressionChecked
+		self.text = text
+	}
+}
+
+/** The window a shared alert hangs its sheet from.
+
+ A static that names a live object: `Application/` installs the main window as
+ it builds it and everything else only reads it, which is why the setter is not
+ open. `nil` before that window exists, which is when an alert runs application
+ modal instead.
+
+ An `NSWindow` rather than the main-window type, because a window is all an
+ alert asks of it: whether it is on screen, and what sheet it is already
+ showing. */
+@MainActor
+enum SheetPresentation {
+	private(set) weak static var hostWindow: NSWindow?
+
+	/// Called once, from the application delegate, as the main window is built.
+	static func install(_ window: NSWindow) {
+		hostWindow = window
+	}
+}
+
+/// Where one question appears.
+nonisolated enum PromptRoute: Equatable, Sendable {
+	/// As an alert. `revealsMainWindow` brings a hidden main window forward
+	/// for it, which only a question the reader just raised does.
+	case dialog(revealsMainWindow: Bool)
+	/// In the conversation of the chat item with this identifier.
+	case inline(itemID: String)
+
+	var itemID: String? {
+		if case let .inline(itemID) = self {
+			return itemID
+		}
+		return nil
+	}
+}
+
+/** Which of the two forms a question takes.
+
+ | Rule | Condition | Route |
+ | --- | --- | --- |
+ | R1 | the reader chose dialogs | dialog |
+ | R2 | the question needs what only a dialog shows | dialog |
+ | R3 | it was raised inside a sheet, a window or Settings | dialog |
+ | R4 | there is no conversation to show it in | dialog |
+ | R5 | otherwise | the conversation |
+
+ Decided when the question is asked, so changing the setting moves the next
+ question and never one already showing. */
+nonisolated enum PromptRouting {
+	static func route(
+		style: InteractionStyle,
+		allowsInline: Bool,
+		origin: PromptOrigin,
+		anchor itemID: String?,
+		revealsMainWindow: Bool
+	) -> PromptRoute {
+		let dialog = PromptRoute.dialog(revealsMainWindow: revealsMainWindow)
+		guard style == .conversation, allowsInline, origin != .guiSurface, let itemID else {
+			return dialog
+		}
+		return .inline(itemID: itemID)
 	}
 }
