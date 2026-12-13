@@ -17,13 +17,13 @@ struct ChatItemStateTests {
 		let channel = try #require(session.findConversationOrCreate("#chat"))
 		channel.unreadCount = 3
 		channel.nicknameHighlightCount = 1
-		let redrawsBefore = session.recordedOutput.reloadedItems.count
+		let redrawsBefore = session.recordedOutput.sidebarRefreshCount
 
 		channel.resetState()
 
 		#expect(channel.unreadCount == 0)
 		#expect(channel.nicknameHighlightCount == 0)
 		#expect(channel.dockUnreadCount == 0)
-		#expect(session.recordedOutput.reloadedItems.dropFirst(redrawsBefore).contains { $0 === channel })
+		#expect(session.recordedOutput.sidebarRefreshCount > redrawsBefore)
 	}
 }

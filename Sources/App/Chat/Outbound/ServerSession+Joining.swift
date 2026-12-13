@@ -46,7 +46,7 @@ extension ServerSession {
 	private func markJoining(_ channel: Conversation) {
 		channel.errorOnLastJoinAttempt = false
 		channel.status = .joining
-		output?.reloadChatItem(channel)
+		output?.sidebarNeedsRefresh()
 		output?.updateTitle(for: channel)
 	}
 

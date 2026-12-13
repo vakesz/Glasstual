@@ -9,8 +9,13 @@ import AppKit
 @MainActor
 final class RecordingSessionOutput: ServerSessionPresenting {
 	private(set) var selectedItems: [ChatItem] = []
-	private(set) var reloadedItems: [ChatItem] = []
-	private(set) var reloadedGroups: [ChatItem] = []
+	/// How many coalesced sidebar refreshes were asked for. The port carries
+	/// no item, so there is no identity to record.
+	private(set) var sidebarRefreshCount = 0
+	/// The sessions whose sidebar items were structurally replaced. The port
+	/// method carries no session either; identity comes from `session`, which
+	/// `TestServerSession` wires to itself.
+	private(set) var replacedSidebarSessions: [ServerSession] = []
 	private(set) var titleUpdates: [ChatItem?] = []
 	private(set) var clearedItems: [ChatItem] = []
 	/// Every question the protocol layer asked, in order, whatever form it
@@ -56,6 +61,11 @@ final class RecordingSessionOutput: ServerSessionPresenting {
 	private(set) var closedSheetChannelIds: [String] = []
 	/// Every highlight offered to an open highlight list, in order.
 	private(set) var loggedHighlights: [HighlightRecord] = []
+
+	/// The session this recorder is wired to, for the argumentless
+	/// `sidebarItemsReplaced` record. `TestServerSession` sets it; a recorder
+	/// used without a test session leaves it `nil` and records no identity.
+	weak var session: ServerSession?
 
 	var selectedItem: ChatItem?
 	var selectedSession: ServerSession?
@@ -123,20 +133,14 @@ final class RecordingSessionOutput: ServerSessionPresenting {
 		visibleItems.contains { $0 === item }
 	}
 
-	func reloadChatItem(_ item: ChatItem) {
-		reloadedItems.append(item)
+	func sidebarNeedsRefresh() {
+		sidebarRefreshCount += 1
 	}
 
-	func reloadChatItemGroup(_ item: ChatItem) {
-		reloadedGroups.append(item)
-	}
-
-	func reloadSidebarItems(for session: ServerSession) {
-		reloadedGroups.append(session)
-	}
-
-	func refreshMessageCount(for item: ChatItem) {
-		reloadedItems.append(item)
+	func sidebarItemsReplaced() {
+		if let session {
+			replacedSidebarSessions.append(session)
+		}
 	}
 
 	func updateTitle(for item: ChatItem) {

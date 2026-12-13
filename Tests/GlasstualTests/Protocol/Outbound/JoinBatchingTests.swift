@@ -215,7 +215,7 @@ struct ServerSessionJoinCommandTests {
 		session.markAsLoggedIn()
 		let channel = try #require(session.findConversationOrCreate("#retry"))
 		session.join(channel)
-		let reloads = session.recordedOutput.reloadedItems.count
+		let reloads = session.recordedOutput.sidebarRefreshCount
 		let titles = session.recordedOutput.titleUpdates.count
 
 		try session.receiveNumericReply(#require(Message(
@@ -224,7 +224,7 @@ struct ServerSessionJoinCommandTests {
 
 		#expect(channel.status == .parted)
 		#expect(channel.errorOnLastJoinAttempt)
-		#expect(session.recordedOutput.reloadedItems.dropFirst(reloads).contains { $0 === channel })
+		#expect(session.recordedOutput.sidebarRefreshCount > reloads)
 		#expect(session.recordedOutput.titleUpdates.dropFirst(titles).contains { $0 === channel })
 		session.join(channel)
 		#expect(channel.status == .joining)

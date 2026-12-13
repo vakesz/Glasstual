@@ -248,7 +248,7 @@ class Conversation: ChatItem {
 		}
 
 		if action.contains(.scrollbackVisibleLimit) {
-			transcriptController?.changeScrollbackLimit()
+			presentation?.changeScrollbackLimit()
 		}
 	}
 

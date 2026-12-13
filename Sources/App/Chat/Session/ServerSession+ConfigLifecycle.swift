@@ -98,7 +98,7 @@ extension ServerSession {
 			to: newConfig.serverList,
 			preservingLocalData: preservingLocalData
 		)
-		reloadSidebarItems()
+		output?.sidebarItemsReplaced()
 
 		chatSession?.noteSidebarDidChange()
 		writePasswordsToKeychain()
@@ -107,10 +107,6 @@ extension ServerSession {
 		populateISONTrackedUsersList()
 		ServerSessionConfigWasUpdated(subject: self).post()
 		chatSession?.propagateBouncerParentSettings(from: self)
-	}
-
-	func reloadSidebarItems() {
-		output?.reloadSidebarItems(for: self)
 	}
 
 	func writePasswordsToKeychain() {
@@ -233,7 +229,7 @@ extension ServerSession {
 		}
 
 		if action.contains(.scrollbackVisibleLimit) {
-			transcriptController?.changeScrollbackLimit()
+			presentation?.changeScrollbackLimit()
 		}
 
 		if action.contains(.serverProfiles) {

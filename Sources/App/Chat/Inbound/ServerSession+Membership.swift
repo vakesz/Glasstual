@@ -82,7 +82,7 @@ extension ServerSession {
 			 arrives; that one is measured from its arrival instead. */
 			channel.activate(at: message.isReplayed ? Date() : message.receivedAt)
 			identity.hostmask = message.senderHostmask
-			output?.reloadChatItem(channel)
+			output?.sidebarNeedsRefresh()
 			requestNamesAfterJoin(of: channel, isReplayed: message.isReplayed)
 		} else {
 			guard let found = findConversation(channelName), found.isChannel else { return }
@@ -107,7 +107,7 @@ extension ServerSession {
 			directConversation.activate()
 			print(String(localized: .IRC.joinedTheQueryByConnecting(sender)), by: nil, in: directConversation, as: .join,
 			      command: message.command, receivedAt: message.receivedAt)
-			output?.reloadChatItem(directConversation)
+			output?.sidebarNeedsRefresh()
 		}
 
 		let ignore = isLocalUser ? nil : message.senderHostmask.flatMap(findAddressBookEntry(forHostmask:))
@@ -145,7 +145,7 @@ extension ServerSession {
 		if !message.isPrintOnlyMessage {
 			if isLocalUser {
 				channel.deactivate()
-				output?.reloadChatItem(channel)
+				output?.sidebarNeedsRefresh()
 			} else {
 				channel.removeMember(withNickname: sender)
 			}
@@ -183,7 +183,7 @@ extension ServerSession {
 		if !message.isPrintOnlyMessage {
 			if isLocalUser {
 				channel.deactivate()
-				output?.reloadChatItem(channel)
+				output?.sidebarNeedsRefresh()
 				notifyEvent(.kick, lineType: .kick, target: channel, nickname: sender, text: comment)
 				if environment.settings.rejoinOnKick, !channel.errorOnLastJoinAttempt {
 					printDebugInformation(String(localized: .IRC.attemptingToRejoinChannelInThree), in: channel)
@@ -408,7 +408,7 @@ extension ServerSession {
 
 		stopTrackingDirectPeer(oldNickname)
 		applyPresence(false, to: directConversation)
-		output?.reloadChatItem(directConversation)
+		output?.sidebarNeedsRefresh()
 
 		if existing.isDirect {
 			applyPresence(true, to: existing)
@@ -438,7 +438,7 @@ extension ServerSession {
 			trackDirectPeer(newNickname)
 		}
 
-		output?.reloadChatItem(directConversation)
+		output?.sidebarNeedsRefresh()
 		output?.updateTitle(for: directConversation)
 	}
 

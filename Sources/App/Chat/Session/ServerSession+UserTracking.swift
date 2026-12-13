@@ -143,7 +143,7 @@ extension ServerSession {
 		} else {
 			direct.deactivate()
 		}
-		output?.reloadChatItem(direct)
+		output?.sidebarNeedsRefresh()
 	}
 
 	func startISONTimer() {

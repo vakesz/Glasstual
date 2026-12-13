@@ -91,7 +91,8 @@ final class TranscriptControllerRegistry {
 }
 
 extension ChatItem {
-	/** The view this item is drawn into, if a window has made one.
+	/** The view this item is drawn into, if a window has made one. Features-only:
+	 Chat code goes through the `ChatItemPresenting` port, never this downcast.
 
 	 This reads the weak seam the registry installed rather than a property the
 	 item owns, so it is `nil` for an item no window is showing — a session in a

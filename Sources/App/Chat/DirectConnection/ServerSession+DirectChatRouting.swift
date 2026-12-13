@@ -335,7 +335,7 @@ extension ServerSession {
 			return
 		}
 		conversation.activate()
-		output?.reloadChatItem(conversation)
+		output?.sidebarNeedsRefresh()
 		output?.updateTitle(for: conversation)
 		printDebugInformation(directChatEstablishedNotice(for: connection), in: conversation)
 	}
@@ -370,7 +370,7 @@ extension ServerSession {
 		if conversation.isActive {
 			conversation.deactivate()
 		}
-		output?.reloadChatItem(conversation)
+		output?.sidebarNeedsRefresh()
 		output?.updateTitle(for: conversation)
 	}
 

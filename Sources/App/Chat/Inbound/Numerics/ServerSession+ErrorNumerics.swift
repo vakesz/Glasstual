@@ -161,7 +161,7 @@ private extension ServerSession {
 			if isPendingJoin, !message.isPrintOnlyMessage {
 				channel.status = .parted
 				channel.errorOnLastJoinAttempt = true
-				output?.reloadChatItem(channel)
+				output?.sidebarNeedsRefresh()
 				output?.updateTitle(for: channel)
 			}
 			if shouldPrint {

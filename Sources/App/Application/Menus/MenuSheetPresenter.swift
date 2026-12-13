@@ -115,7 +115,7 @@ enum MenuSheetPresenter {
 		if encodingChanged {
 			window?.reloadTheme()
 		}
-		window?.reloadChatItemGroup(session)
+		window?.sidebarNeedsRefresh()
 		session.chatSession?.save()
 	}
 

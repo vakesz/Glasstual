@@ -31,10 +31,10 @@ struct ConnectionInboundDeliveryTests {
 			cipherSuite: tlsCipherSuiteUnknown,
 			leafCertificate: nil
 		)
-		try await Eventually.until("the sidebar reload") { !session.recordedOutput.reloadedItems.isEmpty }
+		try await Eventually.until("the sidebar reload") { session.recordedOutput.sidebarRefreshCount > 0 }
 		#expect(connection.isSecured)
 		#expect(session.isLoggedIn == false)
-		#expect(session.recordedOutput.reloadedItems.contains { $0 === session })
+		#expect(session.recordedOutput.sidebarRefreshCount > 0)
 		#expect(session.recordedOutput.titleUpdates.contains { $0 === session })
 	}
 

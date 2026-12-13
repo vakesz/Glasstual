@@ -96,7 +96,7 @@ class ChatItem: NSObject {
 		dockUnreadCount = 0
 		nicknameHighlightCount = 0
 		unreadCount = 0
-		associatedSession?.output?.refreshMessageCount(for: self)
+		associatedSession?.output?.sidebarNeedsRefresh()
 	}
 
 	func child(at _: Int) -> ChatItem? {

@@ -78,11 +78,11 @@ protocol ServerSessionPresenting: AnyObject {
 
 	// MARK: ServerEndpoint list
 
-	func reloadChatItem(_ item: ChatItem)
-	func reloadChatItemGroup(_ item: ChatItem)
+	/// The sidebar's rows are derived from the chat session, so every such
+	/// request is the same instruction: rebuild them.
+	func sidebarNeedsRefresh()
 	/// Reloads a session and its children in place, keeping the selection.
-	func reloadSidebarItems(for session: ServerSession)
-	func refreshMessageCount(for item: ChatItem)
+	func sidebarItemsReplaced()
 
 	// MARK: Titles and chrome
 

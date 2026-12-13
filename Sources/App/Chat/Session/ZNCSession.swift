@@ -174,7 +174,7 @@ extension ServerSession {
 		for conversation in conversationList where conversation.isActive && conversation.name.hasPrefix("~#") == false {
 			conversation.deactivate()
 		}
-		output?.reloadChatItemGroup(self)
+		output?.sidebarNeedsRefresh()
 	}
 
 	// MARK: - buffextras

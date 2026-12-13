@@ -92,7 +92,7 @@ extension ServerSession {
 		if newestDate.map({ $0 > date }) != true {
 			if conversation.isUnread || conversation.nicknameHighlightCount > 0 {
 				conversation.resetState()
-				output?.refreshMessageCount(for: conversation)
+				output?.sidebarNeedsRefresh()
 				environment.services.updateDockBadge()
 			}
 			return

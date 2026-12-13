@@ -77,6 +77,8 @@ protocol ChatItemPresenting: AnyObject {
 	 so they are not drawn there; one older than everything drawn is only
 	 stored, and comes back with the older history. */
 	func archiveRecoveredChatLines(_ chatLines: [ChatLine])
+	/// The visible scrollback limit changed; trim what is on screen to it.
+	func changeScrollbackLimit()
 	/// Whether the conversation is missing messages the server still has.
 	func noteMissingServerHistory(_ state: MissingServerHistoryState)
 	/** Shows the message `identifier` names, fetching it from the server when
@@ -93,6 +95,9 @@ extension ChatItemPresenting {
 
 	/// A presentation without stored history has nowhere to put them.
 	func archiveRecoveredChatLines(_: [ChatLine]) {}
+
+	/// A presentation without stored history has no visible limit to change.
+	func changeScrollbackLimit() {}
 
 	/// A presentation without a history banner has nothing to show.
 	func noteMissingServerHistory(_: MissingServerHistoryState) {}

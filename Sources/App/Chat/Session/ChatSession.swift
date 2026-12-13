@@ -421,7 +421,7 @@ final class ChatSession {
 		guard conversations != session.conversationList else { return }
 
 		session.conversationList = conversations
-		environment.output?.reloadSidebarItems(for: session)
+		environment.output?.sidebarItemsReplaced()
 		notifyObservers { $0.chatSessionSidebarDidChange(self) }
 	}
 

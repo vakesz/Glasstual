@@ -53,19 +53,9 @@ extension MainWindow {
 		menuController.populateNavigationConversationList()
 	}
 
-	/** The sidebar's rows are values derived from the chat session, so every one of
-	 these is the same instruction: rebuild them. The three names are
-	 `ServerSessionPresenting` requirements that the IRC layer calls at different
-	 granularities; the sidebar has only one. */
-	func reloadChatItem(_: ChatItem) {
-		sidebar.setNeedsRefresh()
-	}
-
-	func reloadChatItemGroup(_: ChatItem) {
-		sidebar.setNeedsRefresh()
-	}
-
-	func reloadSidebar() {
+	/** The sidebar's rows are values derived from the chat session, so every
+	 refresh request is the same instruction: rebuild them. */
+	func sidebarNeedsRefresh() {
 		sidebar.setNeedsRefresh()
 	}
 

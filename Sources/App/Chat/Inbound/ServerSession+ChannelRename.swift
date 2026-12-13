@@ -38,7 +38,7 @@ extension ServerSession {
 		}
 
 		channel.applyChannelRename(to: newName)
-		output?.reloadChatItem(channel)
+		output?.sidebarNeedsRefresh()
 		output?.updateTitle(for: channel)
 
 		let reason = message.params.count > 2 ? message.params[2] : ""
@@ -72,7 +72,7 @@ extension ServerSession {
 		}
 		existing.autoJoin = false
 		existing.applyChannelRename(to: candidate)
-		output?.reloadChatItem(existing)
+		output?.sidebarNeedsRefresh()
 		return candidate
 	}
 }

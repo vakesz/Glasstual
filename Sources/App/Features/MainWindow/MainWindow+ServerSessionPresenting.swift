@@ -103,7 +103,7 @@ extension MainWindow: ServerSessionPresenting {
 		log.addEntry(entry)
 	}
 
-	func reloadSidebarItems(for _: ServerSession) {
+	func sidebarItemsReplaced() {
 		guard let sidebar else { return }
 
 		ignoreSidebarSelectionChanges = true
@@ -112,10 +112,6 @@ extension MainWindow: ServerSessionPresenting {
 		sidebar.endUpdates()
 		adjustSelection()
 		ignoreSidebarSelectionChanges = false
-	}
-
-	func refreshMessageCount(for _: ChatItem) {
-		sidebar?.setNeedsRefresh()
 	}
 
 	/// The conversation a reply belongs in when the connection has nowhere

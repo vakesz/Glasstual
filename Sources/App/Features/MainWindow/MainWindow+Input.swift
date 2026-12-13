@@ -52,7 +52,7 @@ extension MainWindow {
 			}
 		}
 		DockIcon.updateDockIcon()
-		reloadSidebar()
+		sidebarNeedsRefresh()
 	}
 
 	func reloadTheme() {
@@ -64,13 +64,13 @@ extension MainWindow {
 	func clearContents(of session: ServerSession) {
 		session.resetState()
 		session.transcriptController?.clear()
-		reloadChatItem(session)
+		sidebarNeedsRefresh()
 	}
 
 	func clearContents(of conversation: Conversation) {
 		conversation.resetState()
 		conversation.transcriptController?.clear()
-		reloadChatItem(conversation)
+		sidebarNeedsRefresh()
 	}
 
 	private func completeNickname(_ movingForward: Bool) {

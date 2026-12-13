@@ -107,7 +107,7 @@ extension ServerSession {
 		resetAllPropertyValues()
 
 		if !terminating, let output {
-			output.reloadChatItemGroup(self)
+			output.sidebarNeedsRefresh()
 			output.updateTitle(for: self)
 		}
 	}
@@ -127,7 +127,7 @@ extension ServerSession {
 		if let attempt = sts.noteSecured() {
 			environment.services.stsPolicies.noteUpgradeSucceeded(host: attempt.host)
 		}
-		output?.reloadChatItem(self)
+		output?.sidebarNeedsRefresh()
 		output?.updateTitle(for: self)
 		let isLegacy = SecureTransportSupport.isCipherSuiteLegacy(cipherSuite)
 		let description = cipherSuiteText(

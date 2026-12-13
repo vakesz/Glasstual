@@ -146,7 +146,7 @@ extension ServerSession {
 
 		conversation.nicknameHighlightCount += 1
 		environment.services.updateDockBadge()
-		output.reloadChatItem(conversation)
+		output.sidebarNeedsRefresh()
 	}
 
 	/** Raises the unread counts by `count`, which defaults to the single line
@@ -172,7 +172,7 @@ extension ServerSession {
 		conversation.unreadCount += count
 
 		if isHighlight || conversation.config.showsUnreadCount {
-			output.refreshMessageCount(for: conversation)
+			output.sidebarNeedsRefresh()
 		}
 	}
 }

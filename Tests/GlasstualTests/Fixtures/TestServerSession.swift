@@ -48,6 +48,9 @@ final class TestServerSession: ServerSession {
 		)
 
 		self.fixture = fixture
+		/* The argumentless structural-reload record has no session to name;
+		 the recorder takes this session's identity from the wiring. */
+		fixture.output.session = self
 		config.pendingNicknamePassword = nicknamePassword.map(PendingKeychainSecret.set) ?? .unchanged
 		linePrintObserver = { [weak self] request in
 			self?.recordPrintedLine(request)

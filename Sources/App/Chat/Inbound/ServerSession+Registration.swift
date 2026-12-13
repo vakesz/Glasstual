@@ -97,7 +97,7 @@ extension ServerSession {
 		for directConversation in conversationList where directConversation.isDirect {
 			applyPresence(true, to: directConversation)
 		}
-		output?.reloadChatItem(self)
+		output?.sidebarNeedsRefresh()
 		output?.updateTitle(for: self)
 		flushPreRegistrationISupportEffects()
 
