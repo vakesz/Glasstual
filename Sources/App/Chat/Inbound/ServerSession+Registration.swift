@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import os
 
 enum NicknameRetryPolicy {
 	static let fallbackNickname = "0"
@@ -161,5 +162,108 @@ extension ServerSession {
 		)
 		registration.nicknameRetry.sentNickname = nickname
 		changeNickname(nickname)
+	}
+}
+
+extension ServerSession {
+	/// Sends the registration lines, or asks first when the server password
+	/// cannot go out on this connection as it stands.
+	func beginRegistration() {
+		guard let password = sessionServerPassword, password.isEmpty == false else {
+			sendRegistration(password: nil)
+			return
+		}
+		if permitsCredentialsInClear {
+			sendRegistration(password: password)
+			return
+		}
+		guard mayAskToSendCredentials else {
+			reportWithheldCredentials()
+			sendRegistration(password: nil)
+			return
+		}
+
+		/* One question for every credential this connection would carry: the
+		 answer is recorded for the host and port, and SASL `PLAIN` reads it. */
+		registration.gate = .awaitingCredentialConsent
+		sessionCredentials.reportedWithheldCredentials = true
+		askToSendCredentials(
+			sent: { session in
+				guard session.registration.gate == .awaitingCredentialConsent else { return }
+				session.sendRegistration(password: session.sessionServerPassword)
+			},
+			declined: { session in
+				guard session.registration.gate == .awaitingCredentialConsent else { return }
+				session.printDebugInformation(toConsole: ConnectionSafetyStrings.Credentials.withheldUnverifiedCertificate)
+				session.sendRegistration(password: nil)
+			}
+		)
+	}
+
+	private func sendRegistration(password: String?) {
+		registration.gate = .sent
+
+		/* What `USER` sends: an empty username or real name falls back to the
+		 nickname, and the mode bits are the RFC 2812 ones for invisible and
+		 plain. */
+		let username = config.username.isEmpty ? config.nickname : config.username
+		let realName = config.realName.isEmpty ? config.nickname : config.realName
+		let modeSymbols = config.setInvisibleModeOnConnect ? "8" : "0"
+		sendCapability("LS", data: "302")
+		if let password {
+			sendPassword(password)
+		}
+		changeNickname(config.nickname)
+		send(.user, arguments: [username, modeSymbols, "*", realName])
+	}
+}
+
+private let sessionTextEncodingLogger = Logger(
+	subsystem: LogSubsystem.current,
+	category: "TextEncoding"
+)
+
+extension ServerSession {
+	private var textEncodingOptions: TextEncodingOptions {
+		/* The configuration persists the encodings as their raw values, which
+		 is what the on-disk format has always held; they become the type here
+		 and stay typed from here on. */
+		TextEncodingOptions(
+			primary: String.Encoding(rawValue: config.primaryEncoding),
+			fallback: String.Encoding(rawValue: config.fallbackEncoding),
+			requiresUTF8: supportInfo.utf8Only || socket?.webSocketFraming?.requiresUTF8 == true
+		)
+	}
+
+	var effectivePrimaryEncoding: String.Encoding {
+		textEncodingOptions.primary
+	}
+
+	var effectiveFallbackEncoding: String.Encoding {
+		textEncodingOptions.fallback
+	}
+
+	func encodeIRCLine(_ line: String) -> Data? {
+		textEncodingOptions.encodeIRCLine(line)
+	}
+
+	func decodeIRCLine(_ data: Data) -> String? {
+		textEncodingOptions.decodeIRCLine(data)
+	}
+
+	func convert(toCommonEncoding string: String) -> Data? {
+		let data = textEncodingOptions.encode(string)
+		if data == nil {
+			sessionTextEncodingLogger.error("NSData encode failure")
+		}
+		return data
+	}
+
+	func convert(fromCommonEncoding data: Data) -> String? {
+		let string = textEncodingOptions.decode(data)
+		if string == nil {
+			sessionTextEncodingLogger.error("NSData decode failure")
+		}
+		return string
 	}
 }

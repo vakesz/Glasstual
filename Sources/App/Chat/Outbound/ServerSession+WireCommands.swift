@@ -353,3 +353,174 @@ extension ServerSession {
 		}
 	}
 }
+
+extension ServerSession {
+	/// Whether the server accepts `REDACT`: it is negotiated and the session is
+	/// registered.
+	var supportsMessageRedaction: Bool {
+		isLoggedIn && isCapabilityEnabled(.messageRedaction)
+	}
+
+	/** Asks the server to delete a message in `conversation`.
+
+	 Nothing changes locally until the server relays the `REDACT` back, or answers
+	 with a `FAIL`. Returns whether a request went out. */
+	@discardableResult
+	func redactMessage(withIdentifier identifier: String, in conversation: Conversation, reason: String?) -> Bool {
+		guard supportsMessageRedaction, conversation.isConsole == false, identifier.isEmpty == false else {
+			return false
+		}
+		var arguments = [conversation.name, identifier]
+		if let reason = reason?.trimmingCharacters(in: .whitespacesAndNewlines), reason.isEmpty == false {
+			arguments.append(reason)
+		}
+		send(.redact, arguments: arguments)
+		return true
+	}
+}
+
+extension ServerSession {
+	func compileListOfModeChanges(
+		forModeSymbol modeSymbol: String,
+		modeIsSet: Bool,
+		parameterString: String
+	) -> [ModeChangeGroup] {
+		compileListOfModeChanges(
+			forModeSymbol: modeSymbol,
+			modeIsSet: modeIsSet,
+			modeParameters: parameterString.components(separatedBy: .whitespaces)
+		)
+	}
+
+	func compileListOfModeChanges(
+		forModeSymbol modeSymbol: String,
+		modeIsSet: Bool,
+		modeParameters: [String]
+	) -> [ModeChangeGroup] {
+		ModeParser.compileModeChanges(
+			symbol: modeSymbol,
+			isSet: modeIsSet,
+			parameters: modeParameters,
+			maximumModes: supportInfo.maximumModeCount
+		)
+	}
+}
+
+extension ServerSession {
+	@MainActor
+	@discardableResult
+	func sendReaction(
+		_ emoji: String,
+		toMessageIdentifier messageIdentifier: String,
+		in conversation: Conversation
+	) -> Bool {
+		guard emoji.isEmpty == false, messageIdentifier.isEmpty == false,
+		      isLoggedIn, isTerminating == false, isQuitting == false, isDisconnecting == false,
+		      conversation.isConsole == false, conversation.isActive,
+		      conversation.associatedSession === self,
+		      conversationList.contains(where: { $0 === conversation })
+		else {
+			return false
+		}
+
+		let tags = ["+draft/react": emoji, "+draft/reply": messageIdentifier]
+		guard sendTagMessage(tags, toTarget: conversation.name) else { return false }
+
+		deliverTags(
+			["draft/react": emoji, "draft/reply": messageIdentifier],
+			fromSender: userNickname,
+			in: conversation
+		)
+		return true
+	}
+
+	func sendPrivmsg(_ message: String, to conversation: Conversation) {
+		sendText(NSAttributedString(string: message), as: .privmsg, to: conversation)
+	}
+
+	/// The `String` spelling is for the verb a person typed after `/ctcp`, which
+	/// this session is free to know nothing about. Everything it sends on its own
+	/// goes out through the ``CTCPVerb`` overload.
+	func sendCTCPQuery(_ nickname: String, command: String, text: String?) {
+		send(
+			.privmsg,
+			arguments: [nickname, CTCPPayload.framed(command: command, text: text, sanitizingLineBreaks: false)]
+		)
+	}
+
+	func sendCTCPQuery(_ nickname: String, command: CTCPVerb, text: String?) {
+		sendCTCPQuery(nickname, command: command.wireName, text: text)
+	}
+
+	func sendCTCPReply(_ nickname: String, command: String, text: String?) {
+		send(
+			.notice,
+			arguments: [nickname, CTCPPayload.framed(command: command, text: text, sanitizingLineBreaks: true)]
+		)
+	}
+
+	func sendCTCPPing(_ nickname: String) {
+		sendCTCPQuery(nickname, command: .ping, text: String(Date().timeIntervalSince1970))
+	}
+}
+
+private let outboundTransportLogger = Logger(
+	subsystem: LogSubsystem.current,
+	category: "OutboundTransport"
+)
+
+extension ServerSession {
+	func send(_ command: RemoteCommand, arguments: [String]) {
+		sendCommand(command, arguments: arguments, tags: nil)
+	}
+
+	/// Tags enabled by another capability remain available without message-tags.
+	/// Client-only tags also respect the server's CLIENTTAGDENY policy.
+	func sendCommand(_ command: RemoteCommand, arguments: [String], tags: [String: String]?) {
+		let negotiatedTags = tags?.filter { name, _ in
+			if name == "label" {
+				return labeledResponseTrackingEnabled()
+			}
+			return isCapabilityEnabled(.messageTags) && isClientTagPermitted(name)
+		}
+		do {
+			let line = try SendingMessage.string(command: command, arguments: arguments, tags: negotiatedTags)
+			sendLine(line)
+		} catch {
+			/* The arguments came from somewhere a user can type into, and the
+			 line they make is not the command they meant. Nothing goes out. */
+			outboundTransportLogger
+				.error("Refused to send \(command.wireName, privacy: .public): \(String(describing: error), privacy: .public)")
+			printDebugInformation(toConsole: String(localized: .IRC.oneOrMoreArgumentsAreNot))
+		}
+	}
+
+	/** Sends a `TAGMSG` carrying `tags`, or nothing.
+
+	 A `TAGMSG` has no body, so its tags are its whole meaning and they stand or
+	 fall together: a reaction stripped of its `+draft/react` is a bare reply
+	 marker. Where `CLIENTTAGDENY` refuses any of them the message is not sent at
+	 all, rather than spending a line the server drops or relays half of. */
+	@discardableResult
+	func sendTagMessage(_ tags: [String: String], toTarget target: String) -> Bool {
+		guard isCapabilityEnabled(.messageTags), tags.isEmpty == false, target.isEmpty == false,
+		      tags.keys.allSatisfy(isClientTagPermitted)
+		else {
+			return false
+		}
+
+		sendCommand(.tagmsg, arguments: [target], tags: tags)
+		return true
+	}
+
+	/// Whether the server relays the tag `name`, written as it goes on the wire.
+	/// Only a client-only tag — one spelled with a leading `+` — is subject to
+	/// `CLIENTTAGDENY`, which names them without it.
+	func isClientTagPermitted(_ name: String) -> Bool {
+		guard name.hasPrefix("+") else {
+			return true
+		}
+
+		return supportInfo.isClientTagDenied(String(name.dropFirst())) == false
+	}
+}
