@@ -259,3 +259,15 @@ extension TranscriptView {
 		textView.updateBottomAlignment()
 	}
 }
+
+/// Both UTF-16 endpoints are relative to a semantic segment within a stable row.
+struct SelectionAnchor: Equatable {
+	struct Endpoint: Equatable {
+		let lineNumber: String
+		let segment: String?
+		let offset: Int
+	}
+
+	let start: Endpoint
+	let end: Endpoint
+}

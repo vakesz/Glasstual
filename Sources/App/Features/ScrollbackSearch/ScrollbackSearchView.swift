@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Foundation
 import SwiftUI
 
 struct ScrollbackSearchView: View {
@@ -210,5 +211,94 @@ private struct ScrollbackSearchRowView: View {
 		}
 		.padding(.vertical, 2)
 		.accessibilityElement(children: .combine)
+	}
+}
+
+/** The part of a matching line a result row shows: the text around the first
+ match, with every match marked.
+
+ Matching ignores case and accents exactly as the search itself does, so a row
+ never shows a line without the words that found it. */
+nonisolated enum ScrollbackSearchSnippet {
+	static let maximumLength = 160
+	/// How much text before the first match is kept, so the match is not at the edge.
+	static let leadingContext = 40
+
+	static func make(text: String, query: String) -> AttributedString {
+		let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+		let flat = text.replacingOccurrences(of: "\n", with: " ")
+		let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+		var start = flat.startIndex
+		var prefix = ""
+		if needle.isEmpty == false, let first = flat.range(of: needle, options: options) {
+			let offset = flat.distance(from: flat.startIndex, to: first.lowerBound)
+			if offset > leadingContext {
+				start = flat.index(first.lowerBound, offsetBy: -leadingContext)
+				prefix = "\u{2026}"
+			}
+		}
+		var shown = String(flat[start...].prefix(maximumLength))
+		let truncated = flat[start...].count > maximumLength
+		if truncated {
+			shown += "\u{2026}"
+		}
+		var result = AttributedString(prefix + shown)
+		guard needle.isEmpty == false else { return result }
+
+		let plain = String(result.characters)
+		var searchStart = plain.startIndex
+		while searchStart < plain.endIndex,
+		      let found = plain.range(of: needle, options: options, range: searchStart ..< plain.endIndex)
+		{
+			if let range = Range(found, in: result) {
+				result[range].inlinePresentationIntent = .stronglyEmphasized
+			}
+			searchStart = found.upperBound
+		}
+		return result
+	}
+}
+
+/// One match as the result list shows it: the stored hit and the names of the
+/// conversation and server it belongs to.
+struct ScrollbackSearchRow: Identifiable, Equatable, Sendable {
+	let hit: ScrollbackSearchHit
+	let conversationName: String
+	let serverName: String
+
+	var id: String {
+		hit.id
+	}
+}
+
+/// The rows of one conversation, which is how the list is grouped.
+struct ScrollbackSearchGroup: Identifiable, Equatable, Sendable {
+	let viewIdentifier: String
+	let conversationName: String
+	let serverName: String
+	let rows: [ScrollbackSearchRow]
+
+	var id: String {
+		viewIdentifier
+	}
+
+	/// Rows grouped by conversation, the conversation with the newest match
+	/// first, each group newest first. `rows` arrive newest first already.
+	static func grouping(_ rows: [ScrollbackSearchRow]) -> [Self] {
+		var order: [String] = []
+		var grouped: [String: [ScrollbackSearchRow]] = [:]
+		for row in rows {
+			if grouped[row.hit.viewIdentifier] == nil {
+				order.append(row.hit.viewIdentifier)
+			}
+			grouped[row.hit.viewIdentifier, default: []].append(row)
+		}
+		return order.compactMap { identifier in
+			guard let rows = grouped[identifier], let first = rows.first else { return nil }
+			return Self(
+				viewIdentifier: identifier, conversationName: first.conversationName,
+				serverName: first.serverName, rows: rows
+			)
+		}
 	}
 }

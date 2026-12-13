@@ -304,3 +304,14 @@ final class UserNotificationController: NSObject, UserNotificationPresenting {
 			.isInScope(of: sessionIdentifier, conversationIdentifier: conversationIdentifier)
 	}
 }
+
+/// What an accessibility announcement carries. Highlights and disconnects
+/// interrupt what VoiceOver is saying, so they ask for high priority.
+enum VoiceOverAnnouncement {
+	static func userInfo(for message: String) -> [NSAccessibility.NotificationUserInfoKey: Any] {
+		[
+			.announcement: message,
+			.priority: NSAccessibilityPriorityLevel.high.rawValue,
+		]
+	}
+}

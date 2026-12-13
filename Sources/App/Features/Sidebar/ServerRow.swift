@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import Foundation
 
 /// One server in the sidebar, with the conversations drawn beneath it.
 ///
@@ -43,6 +44,18 @@ enum BouncerNetworkStatus: Equatable {
 	case failed(String)
 	/// The bouncer no longer lists the network; its history is still readable.
 	case removed
+}
+
+extension BouncerNetworkStatus {
+	/// The line under a network's name, also read out by VoiceOver.
+	var text: String {
+		switch self {
+		case .connecting: String(localized: .Sidebar.bouncerStatusConnecting)
+		case .disconnected: String(localized: .Sidebar.bouncerStatusDisconnected)
+		case let .failed(reason): String(localized: .Sidebar.bouncerStatusFailed(reason))
+		case .removed: String(localized: .Sidebar.bouncerStatusRemoved)
+		}
+	}
 }
 
 /// One conversation in the sidebar.
