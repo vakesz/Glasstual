@@ -29,7 +29,12 @@ struct TranscriptRevealMessageTests {
 		session.sentLines.removeAllObjects()
 		let window = MainWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
 		                        styleMask: .borderless, backing: .buffered, defer: false)
-		let controller = TranscriptController(conversation: conversation, in: window, scrollback: Scrollback.shared)
+		let controller = TranscriptController(
+			conversation: conversation,
+			in: window,
+			settings: AppServices.transcriptSettings,
+			scrollback: Scrollback.shared
+		)
 		conversation.presentation = controller
 		controller.loadsHistoryLazily = { false }
 		controller.historyPageFetcher = { _ in .page([]) }

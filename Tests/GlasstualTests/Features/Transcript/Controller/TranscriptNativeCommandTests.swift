@@ -85,7 +85,12 @@ struct TranscriptNativeCommandTests {
 			item.representedObject = identifier
 			return [item]
 		}
-		let controller = TranscriptController(conversation: conversation, in: window, commands: commands)
+		let controller = TranscriptController(
+			conversation: conversation,
+			in: window,
+			settings: AppServices.transcriptSettings,
+			commands: commands
+		)
 		let transcript = controller.ensureBackingView()
 		window.contentView = transcript
 		transcript.appendLines([line("first"), line("second", reactions: ["👍": ["bob"]])])

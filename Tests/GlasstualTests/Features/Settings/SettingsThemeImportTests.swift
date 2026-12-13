@@ -37,7 +37,11 @@ struct SettingsThemeImportTests {
 		defer { fixture.cleanUp() }
 		let reads = ThemeDocumentReads()
 		let store = ThemeStore(stores: fixture.stores)
-		let model = SettingsModel(themeStore: store, readThemeDocument: { try await reads.read($0) })
+		let model = SettingsModel(
+			themeStore: store,
+			fileTransfers: AppServices.fileTransfers,
+			readThemeDocument: { try await reads.read($0) }
+		)
 		let firstURL = URL(filePath: "/first.plist")
 		let secondURL = URL(filePath: "/second.plist")
 		model.completeImport(.success(firstURL), request: .transcriptTheme)
@@ -69,7 +73,11 @@ struct SettingsThemeImportTests {
 		defer { fixture.cleanUp() }
 		let reads = ThemeDocumentReads()
 		let store = ThemeStore(stores: fixture.stores)
-		let model = SettingsModel(themeStore: store, readThemeDocument: { try await reads.read($0) })
+		let model = SettingsModel(
+			themeStore: store,
+			fileTransfers: AppServices.fileTransfers,
+			readThemeDocument: { try await reads.read($0) }
+		)
 		let url = URL(filePath: "/pending.plist")
 		model.completeImport(.success(url), request: .transcriptTheme)
 		let task = try #require(model.themeImportTask)

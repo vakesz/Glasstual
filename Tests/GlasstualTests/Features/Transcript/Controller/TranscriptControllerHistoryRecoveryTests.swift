@@ -41,7 +41,7 @@ struct TranscriptControllerHistoryRecoveryTests {
 		#expect(await store.saveData() == .saved)
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		let controller = TranscriptController(session: session, in: window, inlineImageLoader: InlineImageLoader(),
-		                                      scrollback: Scrollback(session: historySession))
+		                                      settings: AppServices.transcriptSettings, scrollback: Scrollback(session: historySession))
 		controller.loadsHistoryLazily = { false }
 		controller.reloadsScrollbackOnLaunch = { true }
 		if !olderPage {

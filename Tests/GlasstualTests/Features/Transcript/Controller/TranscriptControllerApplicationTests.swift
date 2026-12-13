@@ -57,7 +57,7 @@ struct TranscriptControllerApplicationTests {
 	func duplicateRenderCompletion() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		let message = line("duplicate")
 		var results: [Bool] = []
@@ -74,7 +74,7 @@ struct TranscriptControllerApplicationTests {
 	func conversationLinesCountBeforeRenderingAndOnlyOnce() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -110,7 +110,7 @@ struct TranscriptControllerApplicationTests {
 	func cancelledRenderingForgetsWaitingLines() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -136,7 +136,7 @@ struct TranscriptControllerApplicationTests {
 	func jumpToPresentFollowsSubsequentPrints(fromHistory: Bool) async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -189,7 +189,7 @@ struct TranscriptControllerApplicationTests {
 	func staleOlderPageCannotMutateController(destroy: Bool) async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		let gate = TranscriptPageGate()
 		controller.historyPageFetcher = { request in
@@ -228,7 +228,7 @@ struct TranscriptControllerApplicationTests {
 	func initialReplayKeepsLiveState() async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		controller.reloadsScrollbackOnLaunch = { true }
 		defer { controller.tearDown(.permanentRemoval) }
@@ -265,7 +265,7 @@ struct TranscriptControllerApplicationTests {
 	func movedDisplayedCursorRejectsPage() async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -314,7 +314,7 @@ struct TranscriptControllerApplicationTests {
 	func failedPageDoesNotAdvanceCursor() async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -347,7 +347,7 @@ struct TranscriptControllerApplicationTests {
 	func completionOrderSurvivesBatchingAndTrim() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -547,7 +547,7 @@ struct TranscriptControllerApplicationTests {
 	func initialReadFailureIsRetryable() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		controller.reloadsScrollbackOnLaunch = { true }
 		defer { controller.tearDown(.permanentRemoval) }
@@ -575,7 +575,7 @@ struct TranscriptControllerApplicationTests {
 		let member = Member(user: session.findUserOrCreate("alice"), prefixes: session.currentUserPrefixes)
 		channel.addMember(member)
 		let window = window()
-		let controller = TranscriptController(conversation: channel, in: window)
+		let controller = TranscriptController(conversation: channel, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -642,7 +642,7 @@ struct TranscriptControllerApplicationTests {
 		session.forwardsProcessedMessages = true
 		session.linePrintObserver = nil
 		let window = window()
-		let controller = TranscriptController(conversation: channel, in: window)
+		let controller = TranscriptController(conversation: channel, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		channel.presentation = controller
 		defer {

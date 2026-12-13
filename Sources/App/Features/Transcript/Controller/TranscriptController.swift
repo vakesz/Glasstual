@@ -166,14 +166,17 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 		return attachedWindow.isItemVisible(associatedSession)
 	}
 
-	convenience init(session: ServerSession, in window: MainWindow, commands: TranscriptCommandSink = .menuController()) {
-		self.init(session: session, in: window, inlineImageLoader: .shared, commands: commands)
+	convenience init(
+		session: ServerSession, in window: MainWindow, settings: TranscriptSettingsStore,
+		commands: TranscriptCommandSink = .menuController()
+	) {
+		self.init(session: session, in: window, inlineImageLoader: .shared, settings: settings, commands: commands)
 	}
 
 	init(
 		session: ServerSession, in window: MainWindow, inlineImageLoader: InlineImageLoader,
 		highlightExpressions: TranscriptHighlightExpressions = .shared,
-		settings: TranscriptSettingsStore = AppServices.transcriptSettings,
+		settings: TranscriptSettingsStore,
 		scrollback: Scrollback = .shared, commands: TranscriptCommandSink = .menuController()
 	) {
 		self.inlineImageLoader = inlineImageLoader
@@ -191,7 +194,7 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	init(conversation: Conversation, in window: MainWindow,
 	     inlineImageLoader: InlineImageLoader = .shared,
 	     highlightExpressions: TranscriptHighlightExpressions = .shared,
-	     settings: TranscriptSettingsStore = AppServices.transcriptSettings,
+	     settings: TranscriptSettingsStore,
 	     scrollback: Scrollback = .shared, commands: TranscriptCommandSink = .menuController())
 	{
 		self.inlineImageLoader = inlineImageLoader
@@ -240,7 +243,7 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 		if let backingView {
 			return backingView
 		}
-		let view = TranscriptView(viewController: self)
+		let view = TranscriptView(viewController: self, themeStore: AppServices.theme)
 		view.senderProfile = { [weak self] nickname in self?.senderProfile(for: nickname) }
 		backingView = view
 		finishLoading(view)

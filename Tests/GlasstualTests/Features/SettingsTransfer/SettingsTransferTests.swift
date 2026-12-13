@@ -348,7 +348,7 @@ struct SettingsTransferTests {
 		#expect(fixture.stores.container.data(forKey: SettingsKeys.Theme.transcriptTheme.name) == data)
 		let roundTrip = try SettingsArchive.decode(SettingsArchive.snapshot(from: fixture.stores, sessions: []).encoded())
 		#expect(roundTrip.values[SettingsKeys.Theme.transcriptTheme.name]?.data == data)
-		let model = SettingsModel(themeStore: controller)
+		let model = SettingsModel(themeStore: controller, fileTransfers: AppServices.fileTransfers)
 		var replacement = TranscriptTheme.bubbles
 		replacement.fontSize = 24
 		replacement.fontName = "Menlo"

@@ -13,7 +13,7 @@ struct RenderAdmissionTests {
 	func declinedRenderReleasesTicket() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.enqueueRenderJob(render: { Int?.none }, apply: { _ in Issue.record("Absent output applied") })
 		#expect(session.renderAdmission.pendingCount == 1)
@@ -61,7 +61,7 @@ struct RenderAdmissionTests {
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
 		                        styleMask: .borderless, backing: .buffered, defer: false)
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		var applied = false
 		controller.enqueueRenderJob(render: { 42 }, apply: { _ in applied = true })

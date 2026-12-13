@@ -21,7 +21,7 @@ struct TranscriptSenderProfileTests {
 		window.isReleasedWhenClosed = false
 		defer { window.close() }
 		let conversation = Conversation(config: ConversationConfig(name: "#swift"))
-		let controller = TranscriptController(conversation: conversation, in: window)
+		let controller = TranscriptController(conversation: conversation, in: window, settings: AppServices.transcriptSettings)
 		let transcript = controller.ensureBackingView()
 		window.contentView = transcript
 		transcript.senderProfile = { profiles[$0] }

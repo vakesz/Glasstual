@@ -57,7 +57,7 @@ struct TranscriptControllerHistoryLatchTests {
 	func droppedHistoryJobDoesNotLatchTheReload() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		controller.reloadsScrollbackOnLaunch = { true }
 		defer { controller.tearDown(.permanentRemoval) }
@@ -86,7 +86,7 @@ struct TranscriptControllerHistoryLatchTests {
 	func reloadWithoutAnItemDoesNotLatchTheFlag() async throws {
 		var session: ServerSession? = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = try TranscriptController(session: #require(session), in: window)
+		let controller = try TranscriptController(session: #require(session), in: window, settings: AppServices.transcriptSettings)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .failed(.unavailable) }
@@ -126,6 +126,7 @@ struct TranscriptControllerHistoryLatchTests {
 		let window = window()
 		let controller = TranscriptController(
 			session: session, in: window, inlineImageLoader: InlineImageLoader(),
+			settings: AppServices.transcriptSettings,
 			scrollback: Scrollback(session: historySession)
 		)
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -161,7 +162,7 @@ struct TranscriptControllerHistoryLatchTests {
 		channel.associatedSession = session
 		channel.activate()
 		let window = window()
-		let controller = TranscriptController(conversation: channel, in: window)
+		let controller = TranscriptController(conversation: channel, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -188,7 +189,7 @@ struct TranscriptControllerHistoryLatchTests {
 		#expect(controller.serverHistoryRetryIsAvailable == false)
 		session.isLoggedIn = true
 
-		let console = TranscriptController(session: session, in: window)
+		let console = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		defer { console.tearDown(.permanentRemoval) }
 		#expect(console.serverHistoryRetryIsAvailable == false)
 

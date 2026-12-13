@@ -16,16 +16,29 @@ enum AppServices {
 	static let scenes = ApplicationScenes()
 	static let notifications = UserNotificationController()
 
-	/* What each windowed feature has open. The scene bridge above installs and
+	/** What each windowed feature has open. The scene bridge above installs and
 	 opens the windows; these own what is inside them. */
-	static let serverChannelLists = ServerChannelListWindowSessions()
-	static let highlightLogs = HighlightLogWindowSessions()
-	static let addressBooks = AddressBookWindowSessions()
-	static let channelSpotlight = ChannelSpotlightWindow()
-	static let channelMaskList = ChannelMaskListWindow()
-	static let transcriptLogViewer = TranscriptLogViewerWindow()
-	static let scrollbackSearch = ScrollbackSearchWindow()
-	static let serverProperties = ServerPropertiesWindows(save: MenuSheetPresenter.saveServerProperties)
+	static let serverChannelLists = ServerChannelListWindowSessions(
+		scenes: AppServices.scenes,
+		restore: { AppServices.chatSession?.findSession(withId: $0) }
+	)
+	static let highlightLogs = HighlightLogWindowSessions(
+		scenes: AppServices.scenes,
+		restore: { AppServices.chatSession?.findSession(withId: $0) }
+	)
+	static let addressBooks = AddressBookWindowSessions(
+		scenes: AppServices.scenes,
+		restore: { AppServices.chatSession?.findSession(withId: $0) }
+	)
+	static let channelSpotlight = ChannelSpotlightWindow(scenes: AppServices.scenes)
+	static let channelMaskList = ChannelMaskListWindow(scenes: AppServices.scenes)
+	static let transcriptLogViewer = TranscriptLogViewerWindow(scenes: AppServices.scenes)
+	static let scrollbackSearch = ScrollbackSearchWindow(model: ScrollbackSearchModel(), scenes: AppServices.scenes)
+	static let serverProperties = ServerPropertiesWindows(
+		scenes: AppServices.scenes,
+		restore: { AppServices.chatSession?.findSession(withId: $0) },
+		save: MenuSheetPresenter.saveServerProperties
+	)
 
 	/// Every question waiting for an answer, and the one place questions are
 	/// asked, as alerts or in the conversation.

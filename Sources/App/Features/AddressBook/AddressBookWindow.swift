@@ -44,45 +44,47 @@ struct AddressBookDestination {
  to this feature. */
 @MainActor
 final class AddressBookWindowSessions {
-	private let scenes: ApplicationScenes
-	private var windows = SceneSessions<String, AddressBookWindow>()
+	private var windows: KeyedWindowSessions<AddressBookWindow>
 
-	init(scenes: ApplicationScenes = AppServices.scenes) {
-		self.scenes = scenes
+	init(
+		scenes: ApplicationScenes,
+		restore: @escaping @MainActor (String) -> ServerSession?
+	) {
+		windows = KeyedWindowSessions(
+			scenes: scenes,
+			sceneID: ApplicationSceneID.addressBook,
+			makeRestored: { AddressBookWindow(session: $0) },
+			restore: restore
+		)
 	}
 
 	/// Opens `session`'s People window, or brings it forward, starting on
 	/// `request` when one is given.
 	func open(for session: ServerSession, request: AddressBookEditRequest? = nil) {
 		let sessionIdentifier = session.uniqueIdentifier
-		let book = windows.open(sessionIdentifier) { AddressBookWindow(session: session) }
+		/* Beginning the request stays between making the book and opening its
+		 window, as it always has, so the window arrives already starting on
+		 what the command asked for. */
+		let book = windows.session(key: sessionIdentifier) { AddressBookWindow(session: session) }
 		if let request {
 			book.begin(request)
 		}
-		scenes.open(ApplicationSceneID.addressBook, value: sessionIdentifier)
+		windows.show(key: sessionIdentifier)
 	}
 
 	/// What the window for `sessionIdentifier` shows, made on the spot for a
 	/// window the system restores on its own.
 	func book(for sessionIdentifier: String) -> AddressBookWindow? {
-		if let existing = windows[sessionIdentifier] {
-			return existing
-		}
-		guard let session = AppServices.chatSession?.findSession(withId: sessionIdentifier) else {
-			return nil
-		}
-
-		return windows.open(sessionIdentifier) { AddressBookWindow(session: session) }
+		windows.restore(key: sessionIdentifier)
 	}
 
 	/// A connection that is being taken away takes its People window with it.
 	func close(for sessionIdentifier: String) {
-		guard windows.close(sessionIdentifier) != nil else { return }
-		scenes.dismiss(ApplicationSceneID.addressBook, value: sessionIdentifier)
+		windows.close(key: sessionIdentifier)
 	}
 
 	func didClose(for sessionIdentifier: String) {
-		windows.close(sessionIdentifier)
+		windows.didClose(key: sessionIdentifier)
 	}
 }
 

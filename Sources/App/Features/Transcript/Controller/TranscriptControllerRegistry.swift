@@ -39,7 +39,7 @@ final class TranscriptControllerRegistry {
 	@discardableResult
 	func controller(for session: ServerSession) -> TranscriptController {
 		controllers[session.uniqueIdentifier] ?? register(
-			TranscriptController(session: session, in: window, commands: commands), for: session
+			TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings, commands: commands), for: session
 		)
 	}
 
@@ -47,7 +47,8 @@ final class TranscriptControllerRegistry {
 	@discardableResult
 	func controller(for conversation: Conversation) -> TranscriptController {
 		controllers[conversation.uniqueIdentifier] ?? register(
-			TranscriptController(conversation: conversation, in: window, commands: commands), for: conversation
+			TranscriptController(conversation: conversation, in: window, settings: AppServices.transcriptSettings, commands: commands),
+			for: conversation
 		)
 	}
 

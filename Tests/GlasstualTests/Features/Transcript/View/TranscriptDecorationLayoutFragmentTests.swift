@@ -21,7 +21,7 @@ struct TranscriptDecorationLayoutFragmentTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		let view = controller.ensureBackingView()
 		view.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = view

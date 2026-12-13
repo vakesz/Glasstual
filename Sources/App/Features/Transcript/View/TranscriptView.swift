@@ -118,7 +118,7 @@ final class TranscriptView: NSView, NSTextViewDelegate, NSTextLayoutManagerDeleg
 	/// light half: paper is white, and a dark transcript prints as ink.
 	private(set) var rendersForPrint = false
 
-	init(viewController: TranscriptController, themeStore: ThemeStore = AppServices.theme) {
+	init(viewController: TranscriptController, themeStore: ThemeStore) {
 		self.themeStore = themeStore
 		topicBar = TranscriptTopicBar(themeStore: themeStore)
 		self.viewController = viewController

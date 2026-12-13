@@ -172,8 +172,8 @@ final class SettingsModel {
 	private var notificationsAreActive = false
 
 	init(
-		themeStore: ThemeStore = AppServices.theme,
-		fileTransfers: FileTransferStore = AppServices.fileTransfers,
+		themeStore: ThemeStore,
+		fileTransfers: FileTransferStore,
 		readThemeDocument: @escaping @Sendable (URL) async throws -> Data = { try await SettingsDocumentReader.read(from: $0) }
 	) {
 		self.themeStore = themeStore

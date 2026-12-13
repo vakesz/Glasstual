@@ -55,7 +55,7 @@ final class MainWindowColumnModel {
 	@ObservationIgnored weak var window: MainWindow?
 	@ObservationIgnored private let theme: ThemeStore
 
-	init(theme: ThemeStore = AppServices.theme) {
+	init(theme: ThemeStore) {
 		self.theme = theme
 	}
 

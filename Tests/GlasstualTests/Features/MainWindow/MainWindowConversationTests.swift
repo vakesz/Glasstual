@@ -31,7 +31,11 @@ struct MainWindowConversationTests {
 		)
 		window.isReleasedWhenClosed = false
 		let columns = MainWindowColumnModel(theme: theme)
-		let controller = TranscriptController(session: ServerSession(config: ServerConfig()), in: window)
+		let controller = TranscriptController(
+			session: ServerSession(config: ServerConfig()),
+			in: window,
+			settings: AppServices.transcriptSettings
+		)
 		let transcriptView = controller.ensureBackingView()
 		columns.transcript = transcriptView
 		let hostingView = NSHostingView(rootView: MainWindowConversation(

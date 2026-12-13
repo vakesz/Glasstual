@@ -77,7 +77,10 @@ struct ServerChannelListTests {
 	 listing asked the server for the whole thing a second time. */
 	@Test("A listing reply for a list nobody has open neither opens one nor asks the server again")
 	func replyWithoutAnOpenListIsDropped() {
-		let windows = ServerChannelListWindowSessions()
+		let windows = ServerChannelListWindowSessions(
+			scenes: AppServices.scenes,
+			restore: { AppServices.chatSession?.findSession(withId: $0) }
+		)
 		let session = TestServerSession()
 		session.markAsLoggedIn()
 

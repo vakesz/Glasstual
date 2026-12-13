@@ -164,7 +164,7 @@ struct TranscriptViewTopicTests {
 		)
 		/* The view holds its controller weakly, so the controller has to outlive
 		 the assertions for the bar to have a channel behind it. */
-		let controller = TranscriptController(conversation: channel, in: window)
+		let controller = TranscriptController(conversation: channel, in: window, settings: AppServices.transcriptSettings)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.setTopic("House rules")
 		transcriptView.refreshTopicBar()
@@ -193,7 +193,7 @@ struct TranscriptViewTopicTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(conversation: channel, in: window)
+		let controller = TranscriptController(conversation: channel, in: window, settings: AppServices.transcriptSettings)
 		let transcriptView = controller.ensureBackingView()
 		#expect(transcriptView.textView.accessibilityLabel()?.contains("#before") == true)
 
@@ -212,7 +212,7 @@ struct TranscriptViewTopicTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: session, in: window)
+		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = transcriptView

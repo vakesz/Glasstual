@@ -41,7 +41,7 @@ struct SettingsScene: Scene {
 
 private struct SettingsSceneRoot: View {
 	let request: SettingsSceneRequest
-	@State private var model = SettingsModel()
+	@State private var model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
 
 	var body: some View {
 		/* No frame here: `SettingsRootView` declares the window's minimum,

@@ -90,7 +90,12 @@ struct TranscriptViewAccessibilityTests {
 		commands.joinChannel = { recorder.joined.append($0) }
 		commands.openConversation = { recorder.opened.append($0) }
 		let conversation = Conversation(config: ConversationConfig(name: "#swift"))
-		let controller = TranscriptController(conversation: conversation, in: window, commands: commands)
+		let controller = TranscriptController(
+			conversation: conversation,
+			in: window,
+			settings: AppServices.transcriptSettings,
+			commands: commands
+		)
 		let transcript = controller.ensureBackingView()
 		window.contentView = transcript
 		transcript.appendLines([line()])
@@ -150,7 +155,12 @@ struct TranscriptViewRotorTests {
 		window.isReleasedWhenClosed = false
 		defer { window.close() }
 		let conversation = Conversation(config: ConversationConfig(name: "#swift"))
-		let controller = TranscriptController(conversation: conversation, in: window, commands: TranscriptCommandSink())
+		let controller = TranscriptController(
+			conversation: conversation,
+			in: window,
+			settings: AppServices.transcriptSettings,
+			commands: TranscriptCommandSink()
+		)
 		let transcript = controller.ensureBackingView()
 		window.contentView = transcript
 		transcript.appendLines([

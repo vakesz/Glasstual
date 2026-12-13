@@ -59,7 +59,11 @@ struct TranscriptControllerReactionTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: ServerSession(config: ServerConfig()), in: window)
+		let controller = TranscriptController(
+			session: ServerSession(config: ServerConfig()),
+			in: window,
+			settings: AppServices.transcriptSettings
+		)
 		controller.redactions.record("gone")
 
 		controller.noteReaction("\u{1f44d}", fromNickname: "bob", toMessageIdentifier: "gone")

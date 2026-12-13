@@ -74,7 +74,7 @@ final class TranscriptCommands: NSObject {
 	/// The picker behind the Share item of the menu that is open.
 	private var sharingPicker: NSSharingServicePicker?
 
-	init(sink: TranscriptCommandSink, settings: TranscriptSettingsStore = AppServices.transcriptSettings) {
+	init(sink: TranscriptCommandSink, settings: TranscriptSettingsStore) {
 		self.sink = sink
 		self.settings = settings
 		super.init()

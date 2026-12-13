@@ -448,11 +448,19 @@ private nonisolated struct ServerChannelListSnapshot: Sendable {
  and asks the server for a listing. */
 @MainActor
 final class ServerChannelListWindowSessions: ChannelListPresenting {
-	private let scenes: ApplicationScenes
-	private var sessions = SceneSessions<String, ServerChannelList>()
+	private var windows: KeyedWindowSessions<ServerChannelList>
 
-	init(scenes: ApplicationScenes = AppServices.scenes) {
-		self.scenes = scenes
+	init(
+		scenes: ApplicationScenes,
+		restore: @escaping @MainActor (String) -> ServerSession?
+	) {
+		windows = KeyedWindowSessions(
+			scenes: scenes,
+			sceneID: ApplicationSceneID.serverChannelList,
+			makeRestored: { ServerChannelList(session: $0) },
+			restore: restore,
+			onClose: { $0.close() }
+		)
 	}
 
 	/** The channel list open for a session, if there is one.
@@ -461,24 +469,27 @@ final class ServerChannelListWindowSessions: ChannelListPresenting {
 	 lookup that made a missing list sent the server another `LIST` for every row
 	 still arriving after the window closed. */
 	func list(for sessionIdentifier: String) -> ServerChannelList? {
-		sessions[sessionIdentifier]
+		windows.visible(key: sessionIdentifier)
 	}
 
 	/// The window has gone, so the session it was showing goes with it.
 	func didClose(for sessionIdentifier: String) {
-		sessions.close(sessionIdentifier)?.close()
+		windows.didClose(key: sessionIdentifier)
 	}
 
 	func openChannelList(for session: ServerSession) {
 		let sessionIdentifier = session.uniqueIdentifier
-		sessions.open(sessionIdentifier) { ServerChannelList(session: session) }.beginRefresh()
-		scenes.open(ApplicationSceneID.serverChannelList, value: sessionIdentifier)
+		/* Refreshing stays between making the session and opening its window,
+		 as it always has: opening a list is the one path that asks the server
+		 for a listing, so the ask goes out before the window appears. */
+		windows.session(key: sessionIdentifier) { ServerChannelList(session: session) }.beginRefresh()
+		windows.show(key: sessionIdentifier)
 	}
 
 	func closeChannelList(for session: ServerSession) {
 		let sessionIdentifier = session.uniqueIdentifier
 		didClose(for: sessionIdentifier)
-		scenes.dismiss(ApplicationSceneID.serverChannelList, value: sessionIdentifier)
+		windows.dismiss(key: sessionIdentifier)
 	}
 
 	func channelListDidStart(for session: ServerSession) {

@@ -60,6 +60,103 @@ struct SceneSessions<Key: Hashable, Session> {
 	}
 }
 
+/** One keyed window group, spelled once.
+
+ Every per-connection window wants the same moves: open its window, making a
+ session where there is none; look one up without making one; make one on the
+ spot for a window the system is restoring; close it because its connection
+ went; and forget it because the window went. What a session is made from, how a
+ restored window finds its connection, and what forgetting a session does are
+ the only differences between the groups, so those three are handed in.
+
+ `open`, `close` and `didClose` are the whole move. `session`, `show` and
+ `dismiss` are the halves, for façades that must do something between the
+ bookkeeping and the scene: refresh a channel list before its window appears,
+ begin an edit request, or dismiss whether or not anything was open. `close`
+ forgets before it dismisses, and only dismisses a window that was open;
+ `didClose` forgets and runs `onClose`, and never dismisses, because the window
+ already went. */
+@MainActor
+struct KeyedWindowSessions<Session> {
+	private let scenes: ApplicationScenes
+	private let sceneID: String
+	private let makeRestored: @MainActor (ServerSession) -> Session
+	private let restoreLookup: @MainActor (String) -> ServerSession?
+	private let onClose: @MainActor (Session) -> Void
+	private var sessions = SceneSessions<String, Session>()
+
+	init(
+		scenes: ApplicationScenes,
+		sceneID: String,
+		makeRestored: @escaping @MainActor (ServerSession) -> Session,
+		restore: @escaping @MainActor (String) -> ServerSession? = { _ in nil },
+		onClose: @escaping @MainActor (Session) -> Void = { _ in }
+	) {
+		self.scenes = scenes
+		self.sceneID = sceneID
+		self.makeRestored = makeRestored
+		restoreLookup = restore
+		self.onClose = onClose
+	}
+
+	/// The session `key` has open, or nil when no window is showing one.
+	/// A lookup never makes one.
+	func visible(key: String) -> Session? {
+		sessions[key]
+	}
+
+	/// The session `key` already has, or a new one put in its place. No scene
+	/// yet: the caller may still have work to do first.
+	@discardableResult
+	mutating func session(key: String, making make: @escaping () -> Session) -> Session {
+		sessions.open(key, making: make)
+	}
+
+	/// Opens the window for `key`, or brings it forward when it is already up.
+	@discardableResult
+	mutating func open(key: String, making make: @escaping () -> Session) -> Session {
+		let session = session(key: key, making: make)
+		show(key: key)
+		return session
+	}
+
+	/// What the window for `key` shows, made on the spot for a window the
+	/// system is opening on its own.
+	mutating func restore(key: String) -> Session? {
+		if let existing = sessions[key] {
+			return existing
+		}
+		guard let restoredSession = restoreLookup(key) else { return nil }
+		return sessions.open(key) { makeRestored(restoredSession) }
+	}
+
+	/// Sends the scene-opening command for `key` and nothing else.
+	func show(key: String) {
+		scenes.open(sceneID, value: key)
+	}
+
+	/// Sends the dismissal for `key` and nothing else.
+	func dismiss(key: String) {
+		scenes.dismiss(sceneID, value: key)
+	}
+
+	/// Closes `key`'s window because its connection went: forgets the session,
+	/// then dismisses. Nothing dismisses when nothing was open.
+	mutating func close(key: String) {
+		guard sessions[key] != nil else { return }
+		didClose(key: key)
+		dismiss(key: key)
+	}
+
+	/// The window has gone, so the session it was showing goes with it.
+	@discardableResult
+	mutating func didClose(key: String) -> Session? {
+		guard let session = sessions.close(key) else { return nil }
+		onClose(session)
+		return session
+	}
+}
+
 /** Every scene the application declares.
 
  Each feature's scene is handed the window sessions that feature owns, so the

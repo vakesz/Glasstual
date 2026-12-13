@@ -27,7 +27,7 @@ struct MainWindowSelectionChanged: SubjectMessage {
 final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomKeyboardEventResponder {
 	private(set) var formattingMenu: TextFormattingMenu!
 	private(set) var inputContentView: InputFieldContentView!
-	let columnModel = MainWindowColumnModel()
+	let columnModel = MainWindowColumnModel(theme: AppServices.theme)
 	let sheetModel = MainWindowSheetModel()
 	let chrome = MainWindowChrome()
 	private var hostingController: NSHostingController<MainWindowRootView>?

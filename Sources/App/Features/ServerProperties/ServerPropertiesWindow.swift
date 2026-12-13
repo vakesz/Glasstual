@@ -123,72 +123,81 @@ private struct ServerPropertiesWindowContent: View {
  and quitting all ask about; the window only draws it. */
 @MainActor
 final class ServerPropertiesWindows {
-	private let scenes: ApplicationScenes
+	private var windows: KeyedWindowSessions<ServerPropertiesEditor>
 	private let save: @MainActor (ServerConfig, ServerSession?) -> Void
-	private var editors = SceneSessions<String, ServerPropertiesEditor>()
 	/// The windows in the order they were opened, so a review starts with the
-	/// oldest edits.
+	/// oldest edits. The order stays here rather than in the keyed group,
+	/// which answers by key and keeps no sequence: only this façade needs one,
+	/// to walk the unsaved editors oldest first. It appends when an editor is
+	/// made — by `open` or by a restore — and removes when its window goes.
 	private var order: [String] = []
 
-	init(scenes: ApplicationScenes = AppServices.scenes, save: @escaping @MainActor (ServerConfig, ServerSession?) -> Void) {
-		self.scenes = scenes
+	init(
+		scenes: ApplicationScenes,
+		restore: @escaping @MainActor (String) -> ServerSession?,
+		save: @escaping @MainActor (ServerConfig, ServerSession?) -> Void
+	) {
 		self.save = save
+		windows = KeyedWindowSessions(
+			scenes: scenes,
+			sceneID: ApplicationSceneID.serverProperties,
+			makeRestored: { ServerPropertiesEditor(session: $0, onSave: save) },
+			restore: restore,
+			onClose: { $0.windowDidClose() }
+		)
 	}
 
 	/** The editor a window shows. A restored window has none yet, and gets one
 	 for its connection as long as that connection still exists. */
 	func editor(forWindow windowID: String) -> ServerPropertiesEditor? {
-		if let editor = editors[windowID] {
+		if let editor = windows.visible(key: windowID) {
 			return editor
 		}
-		guard let session = AppServices.chatSession?.sessions.first(where: { $0.uniqueIdentifier == windowID }) else {
+		guard let editor = windows.restore(key: windowID) else {
 			return nil
 		}
-		return register(makeEditor(for: session))
+		order.append(windowID)
+		return editor
 	}
 
 	/** Opens the properties of `session`, or a new connection's when it is nil.
 	 A connection's window that is already open comes forward with its edits.
 	 The address book is the People window's, so no pane is chosen here. */
 	func open(for session: ServerSession?) {
-		let editor = if let session, let existing = editors[session.uniqueIdentifier] {
-			existing
+		if let session, let existing = windows.visible(key: session.uniqueIdentifier) {
+			windows.show(key: existing.windowID)
 		} else {
-			register(makeEditor(for: session))
+			let created = makeEditor(for: session)
+			order.append(created.windowID)
+			windows.open(key: created.windowID) { created }
 		}
-		scenes.open(ApplicationSceneID.serverProperties, value: editor.windowID)
 	}
 
 	/// The window has gone, so the editor it was showing goes with it.
 	func didClose(_ windowID: String) {
 		order.removeAll { $0 == windowID }
-		editors.close(windowID)?.windowDidClose()
+		windows.didClose(key: windowID)
 	}
 
 	/// Closes the window of a connection that is being removed. Its edits have
 	/// nowhere left to be saved.
 	func close(forSession sessionIdentifier: String) {
-		guard editors[sessionIdentifier] != nil else { return }
+		guard windows.visible(key: sessionIdentifier) != nil else { return }
 		didClose(sessionIdentifier)
-		scenes.dismiss(ApplicationSceneID.serverProperties, value: sessionIdentifier)
+		windows.dismiss(key: sessionIdentifier)
 	}
 
 	/// The windows holding edits nothing has saved, oldest first.
 	var editorsWithUnsavedChanges: [ServerPropertiesEditor] {
-		order.compactMap { editors[$0] }.filter(\.model.hasUnsavedChanges)
+		order.compactMap { windows.visible(key: $0) }.filter(\.model.hasUnsavedChanges)
 	}
 
 	/// Brings a window forward, for the review quitting asks for.
 	func bringForward(_ editor: ServerPropertiesEditor) {
-		scenes.open(ApplicationSceneID.serverProperties, value: editor.windowID)
+		windows.show(key: editor.windowID)
 	}
 
 	private func makeEditor(for session: ServerSession?) -> ServerPropertiesEditor {
 		ServerPropertiesEditor(session: session, onSave: save)
-	}
-
-	private func register(_ editor: ServerPropertiesEditor) -> ServerPropertiesEditor {
-		order.append(editor.windowID)
-		return editors.open(editor.windowID) { editor }
 	}
 }

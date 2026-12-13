@@ -14,7 +14,7 @@ final class ScrollbackSearchWindow {
 
 	private let scenes: ApplicationScenes
 
-	init(model: ScrollbackSearchModel = ScrollbackSearchModel(), scenes: ApplicationScenes = AppServices.scenes) {
+	init(model: ScrollbackSearchModel, scenes: ApplicationScenes) {
 		self.model = model
 		self.scenes = scenes
 	}

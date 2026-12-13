@@ -79,7 +79,7 @@ struct TranscriptRecoveredHistoryTests {
 		let controller: TranscriptController
 
 		init() {
-			controller = TranscriptController(session: session, in: window)
+			controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
 			controller.loadsHistoryLazily = { false }
 			controller.reloadsScrollbackOnLaunch = { true }
 		}

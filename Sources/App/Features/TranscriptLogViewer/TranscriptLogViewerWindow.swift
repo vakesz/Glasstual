@@ -15,7 +15,7 @@ final class TranscriptLogViewerWindow {
 
 	private let scenes: ApplicationScenes
 
-	init(scenes: ApplicationScenes = AppServices.scenes) {
+	init(scenes: ApplicationScenes) {
 		self.scenes = scenes
 	}
 

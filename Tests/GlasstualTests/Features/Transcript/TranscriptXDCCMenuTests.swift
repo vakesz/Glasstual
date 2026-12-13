@@ -42,7 +42,7 @@ struct TranscriptXDCCMenuTests {
 		var requested: [(XDCCPackReference, Bool)] = []
 		var sink = TranscriptCommandSink()
 		sink.requestXDCCPack = { _, pack, info in requested.append((pack, info)) }
-		let commands = TranscriptCommands(sink: sink)
+		let commands = TranscriptCommands(sink: sink, settings: AppServices.transcriptSettings)
 		let session = TestServerSession()
 		let pack = XDCCPackReference(bot: "Bot", pack: 12, filename: "file.mkv", sizeText: nil, gets: nil)
 

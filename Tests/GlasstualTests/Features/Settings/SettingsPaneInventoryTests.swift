@@ -154,7 +154,7 @@ struct SettingsPaneInventoryTests {
 	func everyRowIsSelectable() {
 		let rememberedSelection = SettingsKeys.Internals.selectedSettingsPane.value
 		defer { SettingsKeys.Internals.selectedSettingsPane.value = rememberedSelection }
-		let model = SettingsModel()
+		let model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
 		model.destinations = SettingsDestination.builtIn
 
 		for destination in model.destinations where destination.id != model.selection {
@@ -171,7 +171,7 @@ struct SettingsPaneInventoryTests {
 	func gatheredPaneSelectsItsRow() {
 		let rememberedSelection = SettingsKeys.Internals.selectedSettingsPane.value
 		defer { SettingsKeys.Internals.selectedSettingsPane.value = rememberedSelection }
-		let model = SettingsModel()
+		let model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
 		model.destinations = SettingsDestination.builtIn
 
 		#expect(model.select(.hidden))
@@ -187,7 +187,7 @@ struct SettingsPaneInventoryTests {
 	func invalidSelectionIsRejected() {
 		let rememberedSelection = SettingsKeys.Internals.selectedSettingsPane.value
 		defer { SettingsKeys.Internals.selectedSettingsPane.value = rememberedSelection }
-		let model = SettingsModel()
+		let model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
 		model.destinations = SettingsDestination.builtIn.filter { $0.id != .fileTransfers }
 		let original = model.selection
 		let marker = "__glasstual_unwritten_pane__"

@@ -20,7 +20,7 @@ struct SettingsSessionTests {
 	])
 	func externalNavigationClearsSearch(_ request: SettingsSceneSelection) {
 		let rememberedSelection = SettingsKeys.Internals.selectedSettingsPane.value
-		let model = SettingsModel()
+		let model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
 		defer {
 			model.deactivate()
 			SettingsKeys.Internals.selectedSettingsPane.value = rememberedSelection
@@ -54,7 +54,7 @@ struct SettingsSessionTests {
 
 	@Test("File importer dismissal retains the request until its completion is applied")
 	func importCompletionSurvivesDismissal() throws {
-		let model = SettingsModel()
+		let model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
 		var pending = PendingFileRequest<SettingsImportRequest>()
 		pending.present(.transcriptTheme)
 		let request = try #require(pending.request)
@@ -70,7 +70,7 @@ struct SettingsSessionTests {
 
 	@Test("Cancelled imports finish quietly and stale callbacks cannot consume a newer request")
 	func importCancellationAndStaleCallbacks() throws {
-		let model = SettingsModel()
+		let model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
 		var pending = PendingFileRequest<SettingsImportRequest>()
 		pending.present(.transcriptFolder)
 		let first = try #require(pending.request)
@@ -96,7 +96,7 @@ struct SettingsSessionTests {
 
 	@Test("A replaced picker ignores a late success instead of opening its URL")
 	func supersededImportIgnoresSuccess() throws {
-		let model = SettingsModel()
+		let model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
 		var pending = PendingFileRequest<SettingsImportRequest>()
 		pending.present(.transcriptTheme)
 		let first = try #require(pending.request)
@@ -110,7 +110,7 @@ struct SettingsSessionTests {
 
 	@Test("A selected theme URL is processed after the picker has dismissed")
 	func selectedURLSurvivesDismissal() async throws {
-		let model = SettingsModel()
+		let model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
 		var pending = PendingFileRequest<SettingsImportRequest>()
 		pending.present(.transcriptTheme)
 		let request = try #require(pending.request)

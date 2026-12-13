@@ -23,7 +23,8 @@ private final class TranscriptMediaFixture {
 		window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		controller = TranscriptController(
 			session: session, in: window,
-			inlineImageLoader: InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self])
+			inlineImageLoader: InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self]),
+			settings: AppServices.transcriptSettings
 		)
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }

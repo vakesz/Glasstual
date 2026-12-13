@@ -52,7 +52,7 @@ final class TranscriptTopicBar: NSView {
 	/// now that both are drawn on the same colour.
 	private let separator = NSBox()
 
-	init(themeStore: ThemeStore = AppServices.theme) {
+	init(themeStore: ThemeStore) {
 		self.themeStore = themeStore
 		super.init(frame: .zero)
 		translatesAutoresizingMaskIntoConstraints = false

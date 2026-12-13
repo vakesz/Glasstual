@@ -128,48 +128,46 @@ final class HighlightLogModel {
  highlight log. */
 @MainActor
 final class HighlightLogWindowSessions {
-	private let scenes: ApplicationScenes
-	private var windows = SceneSessions<String, HighlightLogWindow>()
+	private var windows: KeyedWindowSessions<HighlightLogWindow>
 
-	init(scenes: ApplicationScenes = AppServices.scenes) {
-		self.scenes = scenes
+	init(
+		scenes: ApplicationScenes,
+		restore: @escaping @MainActor (String) -> ServerSession?
+	) {
+		windows = KeyedWindowSessions(
+			scenes: scenes,
+			sceneID: ApplicationSceneID.highlightLog,
+			makeRestored: { HighlightLogWindow(session: $0) },
+			restore: restore
+		)
 	}
 
 	/// Opens `session`'s log, or brings the window it already has forward.
 	func open(for session: ServerSession) {
 		let sessionIdentifier = session.uniqueIdentifier
-		_ = windows.open(sessionIdentifier) { HighlightLogWindow(session: session) }
-		scenes.open(ApplicationSceneID.highlightLog, value: sessionIdentifier)
+		windows.open(key: sessionIdentifier) { HighlightLogWindow(session: session) }
 	}
 
 	/// The log of a window that is open, and nothing more: a highlight logged
 	/// while no window is showing has nowhere to go.
 	func visible(for sessionIdentifier: String) -> HighlightLogWindow? {
-		windows[sessionIdentifier]
+		windows.visible(key: sessionIdentifier)
 	}
 
 	/// What the window for `sessionIdentifier` shows, made on the spot for a
 	/// window the system is opening on its own.
 	func log(for sessionIdentifier: String) -> HighlightLogWindow? {
-		if let existing = windows[sessionIdentifier] {
-			return existing
-		}
-		guard let session = AppServices.chatSession?.findSession(withId: sessionIdentifier) else {
-			return nil
-		}
-
-		return windows.open(sessionIdentifier) { HighlightLogWindow(session: session) }
+		windows.restore(key: sessionIdentifier)
 	}
 
 	/// The log of a connection that is being taken away has nothing left to jump
 	/// into, so the window goes with it.
 	func close(for sessionIdentifier: String) {
-		guard windows.close(sessionIdentifier) != nil else { return }
-		scenes.dismiss(ApplicationSceneID.highlightLog, value: sessionIdentifier)
+		windows.close(key: sessionIdentifier)
 	}
 
 	func didClose(for sessionIdentifier: String) {
-		windows.close(sessionIdentifier)
+		windows.didClose(key: sessionIdentifier)
 	}
 }
 

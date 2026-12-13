@@ -11,7 +11,7 @@ import Testing
 struct MainWindowPersistenceTests {
 	@Test("Native inspector visibility changes preserve the preference on unavailable selections")
 	func inspectorVisibilityTracksAvailableSelection() {
-		let model = MainWindowColumnModel()
+		let model = MainWindowColumnModel(theme: AppServices.theme)
 		model.setMemberListVisible(false)
 		#expect(model.userPrefersMemberList)
 		model.applyMemberListAvailability(true)
@@ -77,7 +77,7 @@ struct MainWindowPersistenceTests {
 	 member list recorded "hide it". */
 	@Test("The member list only opens for a channel on a session that has logged in")
 	func memberListOpensOnlyForAJoinedChannel() {
-		let model = MainWindowColumnModel()
+		let model = MainWindowColumnModel(theme: AppServices.theme)
 
 		model.applyMemberListAvailability(false)
 		#expect(model.isMemberListAvailable == false)
@@ -89,7 +89,7 @@ struct MainWindowPersistenceTests {
 
 	@Test("Closing the column is remembered across selections, and reopening it restores it")
 	func memberListRemembersTheReadersChoice() {
-		let model = MainWindowColumnModel()
+		let model = MainWindowColumnModel(theme: AppServices.theme)
 		model.applyMemberListAvailability(true)
 
 		model.toggleMemberList()
@@ -111,7 +111,7 @@ struct MainWindowPersistenceTests {
 	 reopening, and the inspector is closed by then. */
 	@Test("A collapse reported after the channel came back reopens the list and keeps the reader's choice")
 	func lateCollapseReportReopensTheList() {
-		let model = MainWindowColumnModel()
+		let model = MainWindowColumnModel(theme: AppServices.theme)
 		model.applyMemberListAvailability(true)
 		model.applyMemberListAvailability(false)
 		model.applyMemberListAvailability(true)
@@ -127,7 +127,7 @@ struct MainWindowPersistenceTests {
 
 	@Test("A collapse reported on time is not the reader's choice, and a later close is")
 	func timelyCollapseReportAndReaderClose() {
-		let model = MainWindowColumnModel()
+		let model = MainWindowColumnModel(theme: AppServices.theme)
 		model.applyMemberListAvailability(true)
 		model.applyMemberListAvailability(false)
 		model.inspectorDidChangePresentation(false)
@@ -143,7 +143,7 @@ struct MainWindowPersistenceTests {
 
 	@Test("The toggle does nothing where there is no member list to show")
 	func memberListToggleIsInertWithoutAChannel() {
-		let model = MainWindowColumnModel()
+		let model = MainWindowColumnModel(theme: AppServices.theme)
 		model.applyMemberListAvailability(false)
 
 		model.toggleMemberList()
@@ -154,7 +154,7 @@ struct MainWindowPersistenceTests {
 
 	@Test("Restoring the saved layout restores the reader's choice, not the column's last state")
 	func memberListRestoresTheStoredPreference() {
-		let model = MainWindowColumnModel()
+		let model = MainWindowColumnModel(theme: AppServices.theme)
 
 		model.restoreColumns(MainWindowLayoutState(isSidebarVisible: false, isMemberListVisible: false))
 		#expect(model.isSidebarVisible == false)
@@ -166,7 +166,7 @@ struct MainWindowPersistenceTests {
 
 	@Test("Restoring an open member list waits until a channel is available", arguments: [false, true])
 	func restoredMemberListRespectsAvailability(_ isAvailable: Bool) {
-		let model = MainWindowColumnModel()
+		let model = MainWindowColumnModel(theme: AppServices.theme)
 		#expect(model.isMemberListVisible == false)
 		model.applyMemberListAvailability(isAvailable)
 
