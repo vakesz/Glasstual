@@ -20,19 +20,13 @@ nonisolated struct TranscriptSettings: Sendable, Equatable {
 
 	/** Every key `current()` reads.
 
-	 One list, so that the reload mapping and the test that checks it cannot
-	 drift from what is actually read. A key added to `current()` and not here
-	 would be stale for an in-app write until the catch-all caught up. */
-	static let keys: [any AnySettingsKey] = [
-		SettingsKeys.Messages.filterUnicodeTextSpam,
-		SettingsKeys.Messages.detectHighlightSpam,
-		SettingsKeys.Messages.showDateChanges,
-		SettingsKeys.Messages.showInlineMedia,
-		SettingsKeys.Highlights.matchingMethod,
-		SettingsKeys.LinkSchemes.permitAny,
-		SettingsKeys.LinkSchemes.permittedDefault,
-		SettingsKeys.LinkSchemes.permitted,
-	]
+	 The list lives with the settings declarations; this alias keeps the name
+	 so the reload mapping and the test that checks it cannot drift from what
+	 is actually read. A key added to `current()` and not there would be stale
+	 for an in-app write until the catch-all caught up. */
+	static var keys: [any AnySettingsKey] {
+		SettingsKeys.TranscriptSnapshot.keys
+	}
 
 	/// The settings as the reader has them right now.
 	@MainActor static func current() -> TranscriptSettings {

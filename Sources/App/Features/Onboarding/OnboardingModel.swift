@@ -409,7 +409,7 @@ final class OnboardingModel {
 			AppServices.theme.apply(appearance.theme)
 			if SettingsKeys.Appearance.preferredAppearance.value != appearance.preferredAppearance {
 				SettingsKeys.Appearance.preferredAppearance.value = appearance.preferredAppearance
-				SettingsReload.perform(.appearance)
+				SettingsReloadPerformer.perform(.appearance)
 			}
 		}
 		if let interaction = model.accepted.interaction {

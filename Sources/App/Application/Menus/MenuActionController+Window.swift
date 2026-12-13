@@ -91,7 +91,7 @@ extension MenuActionController {
 	@objc func changeAppearance(_ sender: NSMenuItem?) {
 		guard let appearance = sender?.command?.preferredAppearance else { return }
 		SettingsKeys.Appearance.preferredAppearance.value = appearance
-		SettingsReload.perform(.appearance)
+		SettingsReloadPerformer.perform(.appearance)
 	}
 
 	@objc func toggleSidebarVisibility(_: Any?) {

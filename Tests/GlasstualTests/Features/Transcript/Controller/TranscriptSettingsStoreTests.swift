@@ -107,11 +107,11 @@ struct TranscriptSettingsStoreTests {
 		let original = key.value
 		defer {
 			key.value = original
-			SettingsReload.perform(.transcriptSettings)
+			SettingsReloadPerformer.perform(.transcriptSettings)
 		}
 
 		key.value = !original
-		SettingsReload.perform(SettingsReload.action(forKeys: [key.name]).subtracting(.wholeSessionOnly))
+		SettingsReloadPerformer.perform(SettingsReload.action(forKeys: [key.name]).subtracting(.wholeSessionOnly))
 
 		#expect(AppServices.transcriptSettings.current.textRules.detectsHighlightSpam == !original)
 	}

@@ -191,7 +191,7 @@ struct SettingsTransferCommit {
 		           for: SettingsKeys.Sessions.serverSessions)
 		if usesApplication {
 			ObservableSettings.shared.invalidate()
-			SettingsReload.perform(forKeys: plan.changedKeys)
+			SettingsReloadPerformer.perform(forKeys: plan.changedKeys)
 		}
 	}
 }

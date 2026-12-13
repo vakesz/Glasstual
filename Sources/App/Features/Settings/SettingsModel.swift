@@ -206,7 +206,7 @@ final class SettingsModel {
 		fontPanel.release()
 		notifications.cancelAll()
 		notificationsAreActive = false
-		SettingsReload.perform([.highlightKeywords, .settingsChanged])
+		SettingsReloadPerformer.perform([.highlightKeywords, .settingsChanged])
 	}
 
 	private func prepareNotifications() {
@@ -470,7 +470,7 @@ extension SettingsModel {
 	private func setTranscriptFolder(_ bookmark: Data?) {
 		ApplicationPaths.setTranscriptFolderURL(bookmark)
 		AppServices.chatSession?.refreshEnvironmentSettings()
-		SettingsReload.perform(.logTranscripts)
+		SettingsReloadPerformer.perform(.logTranscripts)
 		refreshFolders()
 	}
 

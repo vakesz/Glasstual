@@ -81,10 +81,11 @@ nonisolated struct SettingsReloadRequest: NotificationCenter.MainActorMessage, S
  anything else carries only `settingsChanged`.
 
  Nothing here reaches into a window, a list or a connection: the obligations are
- announced and each owner answers the ones that are its own. What this type
- still does itself are the two application-wide services -- the appearance and
- the transcript theme -- which have to have moved before anything redraws
- against them, and the keyword store, which is a setting. */
+ announced and each owner answers the ones that are its own. Performing them
+ lives in `Application` (`SettingsReloadPerformer`), the one place that
+ sequences the application-wide services -- the appearance and the transcript
+ theme -- which have to have moved before anything redraws against them; this
+ type only maps keys to obligations and announces them. */
 @MainActor
 enum SettingsReload {
 	/// What a change to each key has to reload. A key that is not listed needs
@@ -113,7 +114,7 @@ enum SettingsReload {
 		/* What a line is rendered against is kept in one snapshot rather than read
 		 from the store for every line. It changes what is printed next, not what
 		 is already on screen, so the keys that also redraw carry `.style` above. */
-		reload(.transcriptSettings, on: TranscriptSettings.keys)
+		reload(.transcriptSettings, on: SettingsKeys.TranscriptSnapshot.keys)
 		reload(.highlightKeywords, on: [
 			SettingsKeys.Highlights.matchKeywords,
 			SettingsKeys.Highlights.excludeKeywords,
@@ -147,10 +148,6 @@ enum SettingsReload {
 		return actions
 	}()
 
-	static func perform(forKeys keys: [String]) {
-		perform(action(forKeys: keys))
-	}
-
 	/// The mapping is kept separate from performing it so it can be checked
 	/// without a main window.
 	static func action(forKeys keys: [String]) -> SettingsReloadAction {
@@ -162,42 +159,23 @@ enum SettingsReload {
 
 		return action
 	}
+}
 
-	/** Reloads what `reloadAction` names.
+nonisolated extension SettingsKeys {
+	/** Every key `TranscriptSettings.current()` reads.
 
-	 The order is the only reason this is a sequence rather than one post: the
-	 appearance and the theme are what everything else resolves its colours
-	 against, and the connections hold the counts and the orderings the window
-	 draws, so both have to be current before an owner is told to redraw. What an
-	 owner does with the announcement is that owner's own business. */
-	static func perform(_ reloadAction: SettingsReloadAction) {
-		guard reloadAction.isEmpty == false else { return }
-
-		/* First, and not by an observer of the request below: the `.style`
-		 redraw runs in whichever order the observers are called, and it reads
-		 this snapshot to render. */
-		if reloadAction.contains(.transcriptSettings) {
-			AppServices.transcriptSettings.refresh()
-		}
-
-		if reloadAction.contains(.appearance) {
-			AppServices.appearance.updateAppearance()
-			/* Ahead of the redraws: they resolve theme colours against the
-			 snapshot the controller publishes, and the notification
-			 `updateAppearance` posts would only reach it a turn later. */
-			AppServices.theme.appearanceDidChange()
-		}
-
-		if reloadAction.contains(.style) {
-			AppServices.theme.reload()
-		}
-
-		if reloadAction.contains(.highlightKeywords) {
-			SettingsKeys.Highlights.cleanUpStoredKeywords()
-		}
-
-		AppServices.chatSession?.settingsChanged(reloadAction)
-
-		NotificationCenter.default.post(SettingsReloadRequest(action: reloadAction))
+	 One list, so the mapping and the snapshot cannot drift from what is
+	 actually read. */
+	enum TranscriptSnapshot {
+		static let keys: [any AnySettingsKey] = [
+			SettingsKeys.Messages.filterUnicodeTextSpam,
+			SettingsKeys.Messages.detectHighlightSpam,
+			SettingsKeys.Messages.showDateChanges,
+			SettingsKeys.Messages.showInlineMedia,
+			SettingsKeys.Highlights.matchingMethod,
+			SettingsKeys.LinkSchemes.permitAny,
+			SettingsKeys.LinkSchemes.permittedDefault,
+			SettingsKeys.LinkSchemes.permitted,
+		]
 	}
 }

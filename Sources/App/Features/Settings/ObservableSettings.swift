@@ -95,7 +95,7 @@ final class ObservableSettings {
 		/* Every branch the connection code takes on a setting reads the
 		 snapshot, so it is refreshed before anything else reacts to the write. */
 		AppServices.chatSession?.refreshEnvironmentSettings()
-		SettingsReload.perform(
+		SettingsReloadPerformer.perform(
 			SettingsReload.action(forKeys: [key.name]).subtracting(.wholeSessionOnly)
 		)
 		/* The store drops a write that matches what is already stored, so it
