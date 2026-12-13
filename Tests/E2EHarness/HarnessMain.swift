@@ -131,7 +131,7 @@ struct Options {
 		// The checkout this harness was compiled from: Tests/E2EHarness/HarnessMain.swift.
 		checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 			.deletingLastPathComponent()
-		self.output = output ?? checkout.appendingPathComponent(".github/website/assets", isDirectory: true)
+		self.output = output ?? checkout.appendingPathComponent("website/assets", isDirectory: true)
 	}
 
 	var corpora: URL {

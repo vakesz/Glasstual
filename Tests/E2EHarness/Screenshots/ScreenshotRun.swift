@@ -6,7 +6,7 @@ import Foundation
  Each scene group is one launch of the application in one appearance, run by
  ``Runner`` like any end-to-end scenario: its own sandbox, loopback servers
  that script a fictional conversation, controls found by identifier and waits
- on conditions. The pictures go to `.github/website/assets` under the names
+ on conditions. The pictures go to `website/assets` under the names
  the pages already use, one pixel per point. The application icon is drawn
  again at the two sizes the pages use, so those files follow the icon. */
 enum ScreenshotRun {

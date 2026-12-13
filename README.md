@@ -7,8 +7,8 @@ SwiftUI and AppKit.
 Updates are installed manually.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/website/assets/main-window-dark.png">
-  <img src=".github/website/assets/main-window-light.png" alt="Glasstual showing servers, a conversation and the member list">
+  <source media="(prefers-color-scheme: dark)" srcset="website/assets/main-window-dark.png">
+  <img src="website/assets/main-window-light.png" alt="Glasstual showing servers, a conversation and the member list">
 </picture>
 
 ## Features

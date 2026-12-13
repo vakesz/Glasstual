@@ -100,9 +100,10 @@ Keep isolation lint findings at zero by fixing ownership.
 
 ## Skills
 
-Use repository skills under `.agents/skills`. These rules override conflicting
-skill examples. Use macOS 26 APIs directly and verify unfamiliar APIs against
+Skills are installed machine-locally (for example under `~/.agents/skills`) and
+are not tracked in this repository. These rules override conflicting skill
+examples. Use macOS 26 APIs directly and verify unfamiliar APIs against
 the installed SDK.
 For slow-type-check diagnostics only, set `SWIFT_TREAT_WARNINGS_AS_ERRORS=NO`.
-Web quality checks apply only to `.github/website`; header-only checks such as
+Web quality checks apply only to `website`; header-only checks such as
 CSP and HSTS are out of scope on GitHub Pages.

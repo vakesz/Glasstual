@@ -84,7 +84,7 @@ e2e-fixtures: generate ## Check the loopback peers with synthetic clients; no ap
 # SCREENSHOT_ARGS="--only windows,prompt,welcome --output <directory>" to narrow a run.
 SCREENSHOT_ARGS ?=
 
-website-screenshots: generate ## Regenerate .github/website/assets from a seeded demo (needs Accessibility + Screen Recording, an unlocked screen)
+website-screenshots: generate ## Regenerate website/assets from a seeded demo (needs Accessibility + Screen Recording, an unlocked screen)
 	$(E2E_BUILD)
 	@set -e; CONFIG=Debug; source scripts/build-paths.sh; "$$BUILD_PRODUCTS/glasstual-e2e" screenshots $(SCREENSHOT_ARGS)
 

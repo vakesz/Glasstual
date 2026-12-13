@@ -11,11 +11,6 @@ indent_style = tab
 indent_size = 4
 tab_width = 4
 
-# shfmt reads these, so `shfmt -d scripts/*.sh` and the editor agree.
-[*.sh]
-switch_case_indent = true
-space_redirects = true
-
 [*.{css,js,json,yaml,yml}]
 indent_style = space
 indent_size = 2
