@@ -135,7 +135,7 @@ extension ServerSession {
 			return DateFormatting.iso8601String(from: Date())
 		case .userInfo:
 			// Any peer may ask, so the real name is not the default answer.
-			return SettingsKeys.Messages.ctcpUserInfoReply.value
+			return environment.settings.ctcpUserInfoReply
 		case .version:
 			let masquerade = config.ctcpVersionReply?.nonEmpty ?? environment.settings.masqueradeCTCPVersion?
 				.nonEmpty
@@ -144,7 +144,7 @@ extension ServerSession {
 				return masquerade
 			}
 
-			guard SettingsKeys.Messages.ctcpRevealsClientVersion.value else {
+			guard environment.settings.ctcpRevealsClientVersion else {
 				return String(localized: .IRC.ircClientNameOnly(ApplicationInfo.applicationName()))
 			}
 

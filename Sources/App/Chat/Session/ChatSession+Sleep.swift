@@ -18,7 +18,7 @@ extension ChatSession {
 
 	func refreshSleepPrevention() {
 		sleepPrevention.refresh(
-			shouldHold: SettingsKeys.Connection.preventSleepWhileConnected.value
+			shouldHold: environment.settings.preventSleepWhileConnected
 				&& sessions.contains(where: \.isLoggedIn)
 		)
 	}

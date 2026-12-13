@@ -156,7 +156,7 @@ extension ServerSession {
 		guard nickname.isEmpty == false, targetConversation != nil, let member = findUser(nickname) else {
 			/* In the conversation style the address book is edited here rather
 			 than opened: a nickname nobody here uses is ignored by its mask. */
-			if SettingsKeys.Interaction.style.value == .conversation {
+			if environment.settings.interactionStyle == .conversation {
 				switch (nickname.isEmpty, isIgnore) {
 				case (true, true): performIgnoreCommand(.list)
 				case (true, false): printInvalidSyntaxMessage(for: parsed.command)

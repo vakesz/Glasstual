@@ -19,6 +19,8 @@ extension ChatSettings {
 		snapshot.autojoinOnInvite = stores[SettingsKeys.Connection.autojoinOnInvite]
 		snapshot.rejoinOnKick = stores[SettingsKeys.Connection.rejoinOnKick]
 		snapshot.disconnectOnSleep = stores[SettingsKeys.Connection.disconnectOnSleep]
+		snapshot.preventSleepWhileConnected = stores[SettingsKeys.Connection.preventSleepWhileConnected]
+		snapshot.appSleepDisabled = stores[SettingsKeys.Internals.appSleepDisabled]
 		snapshot.awayOnScreenSleep = stores[SettingsKeys.Connection.awayOnScreenSleep]
 		snapshot.awayOnIdle = stores[SettingsKeys.Connection.awayOnIdle]
 		snapshot.idleAwayMinutes = IdleAwayDecision.clampedMinutes(
@@ -39,6 +41,8 @@ extension ChatSettings {
 		snapshot.showJoinLeave = stores[SettingsKeys.Messages.showJoinLeave]
 		snapshot.displayServerMOTD = stores[SettingsKeys.Connection.displayServerMOTD]
 		snapshot.replyToCTCPRequests = stores[SettingsKeys.Messages.replyToCTCPRequests]
+		snapshot.ctcpRevealsClientVersion = stores[SettingsKeys.Messages.ctcpRevealsClientVersion]
+		snapshot.ctcpUserInfoReply = stores[SettingsKeys.Messages.ctcpUserInfoReply]
 		snapshot.masqueradeCTCPVersion = stores[stored: SettingsKeys.Identity.ctcpVersionMasquerade]
 		snapshot.locationToSendNotices = stores[SettingsKeys.Commands.noticeDestination]
 		snapshot.sendTypingNotifications = stores[SettingsKeys.Connection.sendTypingNotifications]
@@ -54,6 +58,7 @@ extension ChatSettings {
 		snapshot.nickAllConnections = stores[SettingsKeys.Commands.nickAllConnections]
 		snapshot.clearAllConnections = stores[SettingsKeys.Commands.clearAllConnections]
 
+		snapshot.interactionStyle = stores[SettingsKeys.Interaction.style]
 		snapshot.displayPublicMessageCountOnDockBadge = stores[SettingsKeys.Notifications.publicMessageCountOnDockBadge]
 		snapshot.memberListSortFavorsServerStaff = stores[SettingsKeys.Appearance.memberListSortFavorsServerStaff]
 		snapshot.disableNicknameColorHashing = stores[SettingsKeys.Messages.disableNicknameColorHashing]
@@ -74,6 +79,7 @@ extension ChatSettings {
 		 from the store it was handed, which a transfer preview replaces. */
 		snapshot.logToDiskIsEnabled = stores[SettingsKeys.Logging.logToDisk]
 			&& ApplicationPaths.transcriptFolderURL != nil
+		snapshot.transcriptFolderBookmark = stores[SettingsKeys.Logging.transcriptFolderBookmark]
 		snapshot.developerModeEnabled = stores[SettingsKeys.Commands.developerMode]
 		snapshot.fileTransferRequestReplyAction = stores[SettingsKeys.FileTransfers.requestReplyAction]
 		snapshot.fileTransferPortRangeStart = stores[SettingsKeys.FileTransfers.portRangeStart]

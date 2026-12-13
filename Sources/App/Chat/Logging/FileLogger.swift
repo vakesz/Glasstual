@@ -65,14 +65,14 @@ final class FileLogger {
 		if let fixedDestination {
 			return fixedDestination
 		}
-		let bookmark = SettingsKeys.Logging.transcriptFolderBookmark.value
-		guard !bookmark.isEmpty else { return nil }
 		let item: ChatItem? = if let conversation {
 			conversation
 		} else {
 			session
 		}
 		guard let item, let relativePath = TranscriptPath.relative(for: item) else { return nil }
+		let bookmark = item.chatSettings.transcriptFolderBookmark
+		guard !bookmark.isEmpty else { return nil }
 		return FileLogDestination(folder: .bookmark(bookmark), relativePath: relativePath)
 	}
 

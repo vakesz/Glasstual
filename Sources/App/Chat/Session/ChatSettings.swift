@@ -13,10 +13,10 @@ import Foundation
 
  What it deliberately does not cover: the stored collections and identity
  defaults the IRC layer reads from their declaration directly — the connection
- list, the STS policies, the transcript folder bookmark, the sleep switches and
- the identity a fresh `ServerConfig` starts from. Those are read once at the
- point they are persisted or seeded, not branched on per line, so a snapshot of
- them would only be a second copy to keep in step. */
+ list, the STS policies and the identity a fresh `ServerConfig` starts from.
+ Those are read once at the point they are persisted or seeded, not branched
+ on per line, so a snapshot of them would only be a second copy to keep in
+ step. */
 nonisolated struct ChatSettings: Sendable, Equatable {
 	// MARK: Connection
 
@@ -24,6 +24,10 @@ nonisolated struct ChatSettings: Sendable, Equatable {
 	var autojoinOnInvite = false
 	var rejoinOnKick = false
 	var disconnectOnSleep = false
+	/// Holds off idle system sleep while a server is logged in.
+	var preventSleepWhileConnected = false
+	/// Whether App Nap is disabled for the connection service.
+	var appSleepDisabled = false
 	var awayOnScreenSleep = false
 	var awayOnIdle = false
 	var idleAwayMinutes = IdleAwayDecision.defaultMinutes
@@ -46,6 +50,12 @@ nonisolated struct ChatSettings: Sendable, Equatable {
 	var showJoinLeave = false
 	var displayServerMOTD = false
 	var replyToCTCPRequests = false
+	/// Whether a CTCP `VERSION` reply names the version number as well as
+	/// the application.
+	var ctcpRevealsClientVersion = false
+	/// What a CTCP `USERINFO` query is answered with. Empty by default: the
+	/// real name is shown to the server already, and any peer may ask.
+	var ctcpUserInfoReply = ""
 	var masqueradeCTCPVersion: String?
 	var locationToSendNotices: NoticeSendLocation = .selectedConversation
 	var sendTypingNotifications = false
@@ -65,6 +75,9 @@ nonisolated struct ChatSettings: Sendable, Equatable {
 
 	// MARK: Presentation
 
+	/// Whether questions open as dialogs or appear in the conversation, and
+	/// whether editors open as sheets or as a command in the message field.
+	var interactionStyle: InteractionStyle = .dialogs
 	var displayPublicMessageCountOnDockBadge = false
 	var memberListSortFavorsServerStaff = false
 	var disableNicknameColorHashing = false
@@ -85,6 +98,9 @@ nonisolated struct ChatSettings: Sendable, Equatable {
 	// MARK: Logging and transfers
 
 	var logToDiskIsEnabled = false
+	/// A security-scoped bookmark for the folder the user picked for
+	/// transcripts. Empty means no folder was chosen.
+	var transcriptFolderBookmark = Data()
 	var developerModeEnabled = false
 	var fileTransferRequestReplyAction: FileTransferRequestBehavior = .ignore
 	var fileTransferPortRangeStart: UInt16 = 0

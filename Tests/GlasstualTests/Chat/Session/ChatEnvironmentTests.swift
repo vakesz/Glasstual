@@ -98,6 +98,49 @@ struct ChatEnvironmentTests {
 		#expect(ChatSettings.current().disabledCapabilities.isEmpty)
 	}
 
+	/// The CTCP replies, the sleep switches, the interaction style and the
+	/// transcript folder bookmark are branched on from the snapshot too, so
+	/// each is read from its key here rather than left at its default.
+	@Test("The snapshot carries the CTCP, sleep, interaction and bookmark settings")
+	func liveSnapshotReadsFoldedSettings() {
+		let userInfoReply = SettingsKeys.Messages.ctcpUserInfoReply
+		let revealsVersion = SettingsKeys.Messages.ctcpRevealsClientVersion
+		let preventSleep = SettingsKeys.Connection.preventSleepWhileConnected
+		let appSleepDisabled = SettingsKeys.Internals.appSleepDisabled
+		let interactionStyle = SettingsKeys.Interaction.style
+		let transcriptBookmark = SettingsKeys.Logging.transcriptFolderBookmark
+		let storedUserInfoReply = userInfoReply.storedValue
+		let storedRevealsVersion = revealsVersion.storedValue
+		let storedPreventSleep = preventSleep.storedValue
+		let storedAppSleepDisabled = appSleepDisabled.storedValue
+		let storedInteractionStyle = interactionStyle.storedValue
+		let storedTranscriptBookmark = transcriptBookmark.storedValue
+		defer {
+			userInfoReply.storedValue = storedUserInfoReply
+			revealsVersion.storedValue = storedRevealsVersion
+			preventSleep.storedValue = storedPreventSleep
+			appSleepDisabled.storedValue = storedAppSleepDisabled
+			interactionStyle.storedValue = storedInteractionStyle
+			transcriptBookmark.storedValue = storedTranscriptBookmark
+		}
+
+		userInfoReply.value = "a userinfo reply no other key holds"
+		revealsVersion.value = true
+		preventSleep.value = true
+		appSleepDisabled.value = true
+		interactionStyle.value = .conversation
+		transcriptBookmark.value = Data([1, 2, 3])
+
+		let snapshot = ChatSettings.current()
+
+		#expect(snapshot.ctcpUserInfoReply == "a userinfo reply no other key holds")
+		#expect(snapshot.ctcpRevealsClientVersion)
+		#expect(snapshot.preventSleepWhileConnected)
+		#expect(snapshot.appSleepDisabled)
+		#expect(snapshot.interactionStyle == .conversation)
+		#expect(snapshot.transcriptFolderBookmark == Data([1, 2, 3]))
+	}
+
 	@Test("Services are shared by reference, so installing a window reaches the sessions")
 	func servicesAreSharedByReference() {
 		let fixture = ChatEnvironmentFixture()

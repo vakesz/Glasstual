@@ -412,7 +412,7 @@ final class Connection {
 		}
 		proxy.open(with: envelope)
 
-		if SettingsKeys.Internals.appSleepDisabled.value {
+		if session?.environment.settings.appSleepDisabled == true {
 			proxy.disableAppNap()
 		}
 
