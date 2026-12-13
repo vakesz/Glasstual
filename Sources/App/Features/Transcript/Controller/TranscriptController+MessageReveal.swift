@@ -56,7 +56,7 @@ extension TranscriptController {
 	/// server can be asked for it. A stored line is found either way, so this
 	/// only rules out what can never be found.
 	func canRevealMessage(identifier: String) -> Bool {
-		if backingView?.displayedLines.contains(where: { MessageIdentifierKey.equal($0.messageIdentifier, identifier) }) == true {
+		if backingView?.containsMessageIdentifier(identifier) == true {
 			return true
 		}
 		guard let session = associatedSession, let conversation = associatedConversation else { return false }
@@ -87,8 +87,8 @@ extension TranscriptController {
 	}
 
 	private func jumpToDisplayedMessage(_ identifier: String) -> Bool {
-		guard let line = backingView?.displayedLines.first(where: { MessageIdentifierKey.equal($0.messageIdentifier, identifier) })
+		guard let lineNumber = backingView?.firstDisplayedLineNumber(forMessageIdentifier: identifier)
 		else { return false }
-		return backingView?.jump(to: line.lineNumber) == true
+		return backingView?.jump(to: lineNumber) == true
 	}
 }

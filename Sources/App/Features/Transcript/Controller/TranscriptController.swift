@@ -109,8 +109,8 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	var lastLineStorage: ChatLine?
 	/** The lines handed to `print` that have not been applied to the view yet.
 
-	 Rendering continues off the main actor, so `displayedLines` is empty for a
-	 line printed in this turn. The read marker a server sends arrives in the same
+	 Rendering continues off the main actor, so a line printed in this turn is
+	 not shown yet. The read marker a server sends arrives in the same
 	 turn as the burst it refers to, and answering it from the view alone would
 	 miss every line of that burst.
 

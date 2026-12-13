@@ -60,7 +60,7 @@ private extension TranscriptController {
 			return false
 		}
 		let viewIdentifier = associatedItem.uniqueIdentifier
-		let replayedResults = transcriptProjection.beginReplay(displaying: backingView?.displayedLines ?? [])
+		let replayedResults = transcriptProjection.beginReplay(displaying: backingView?.replayLines ?? [])
 		let context = makeHistoryRenderContext()
 		let generation = renderScheduler.generation
 		let fetch = historyPageFetcher
@@ -185,8 +185,7 @@ private extension TranscriptController {
 	}
 
 	private func continueHistoryReplay(fetchSucceeded: Bool) {
-		let displayed = Set(backingView?.displayedLines
-			.flatMap { [$0.lineNumber, $0.historyCursor?.lineIdentifier].compactMap(\.self) } ?? [])
+		let displayed = backingView?.displayedLineIdentifiers ?? []
 		var pending = transcriptProjection.takePendingResults(displaying: displayed)
 		if let pendingIndex = pending.firstIndex(where: { transcriptSessionBoundary.consumePendingMarker(for: $0) }) {
 			pending[pendingIndex].transcriptLine.markers.insert(

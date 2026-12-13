@@ -124,7 +124,7 @@ extension TranscriptController {
 			lineNumber: lineNumber
 		)
 		context.isDuplicate = isDuplicate
-		context.isDisplayed = alreadyDisplayed || backingView?.displayedLines.last?
+		context.isDisplayed = alreadyDisplayed || backingView?.newestDisplayedLine?
 			.matches(identifier: lineNumber) == true
 		postPrintBlock?(context)
 	}

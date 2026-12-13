@@ -28,7 +28,7 @@ extension TranscriptController {
 		let viewIdentifier = associatedItem.uniqueIdentifier
 		let kind: ScrollbackFetchRequest.Kind
 		let limit = UInt(min(Int(HistoryFetch.pageSize), backingView.displayedBounds.remainingCapacity))
-		if let cursor = backingView.displayedLines.first?.historyCursor {
+		if let cursor = backingView.oldestDisplayedLine?.historyCursor {
 			kind = .rowPage(before: cursor, fetchLimit: limit, limitToDate: nil)
 		} else {
 			kind = .before(uniqueIdentifier: oldestDisplayedLineNumber, fetchLimit: limit, limitToDate: nil)
@@ -81,13 +81,13 @@ extension TranscriptController {
 		guard let conversation = associatedConversation,
 		      let session = associatedSession,
 		      session.chatHistoryIsAvailable(for: conversation),
-		      let oldestDate = backingView?.displayedLines.first?.receivedAt,
+		      let oldestDate = backingView?.oldestDisplayedLine?.receivedAt,
 		      serverHistory.canAsk(before: oldestDate, lineNumber: oldestLineNumber)
 		else {
 			return
 		}
 		let request = ServerHistoryRequest(id: UUID(), before: oldestDate, oldestLineNumber: oldestLineNumber,
-		                                   messageIdentifier: backingView?.displayedLines.first?.messageIdentifier)
+		                                   messageIdentifier: backingView?.oldestDisplayedLine?.messageIdentifier)
 		serverHistory.request = request
 		if session.requestServerHistory(request, in: conversation, presentation: self) {
 			serverHistory.noteAdmitted()
@@ -99,7 +99,7 @@ extension TranscriptController {
 	func receiveServerHistory(_ outcome: ServerHistoryOutcome, for request: ServerHistoryRequest) {
 		guard !terminating, serverHistory.isCurrent(request) else { return }
 		guard oldestLineNumber == request.oldestLineNumber,
-		      backingView?.displayedLines.first?.receivedAt == request.before
+		      backingView?.oldestDisplayedLine?.receivedAt == request.before
 		else {
 			serverHistory.retire()
 			return
@@ -131,7 +131,7 @@ extension TranscriptController {
 					serverHistory.noteAnswered(
 						before: request.before,
 						extent: extent,
-						oldestCursor: backingView?.displayedLines.first?.receivedAt,
+						oldestCursor: backingView?.oldestDisplayedLine?.receivedAt,
 						lineNumber: request.oldestLineNumber, oldestLineNumber: oldestLineNumber
 					)
 				}
@@ -151,7 +151,7 @@ extension TranscriptController {
 	var serverHistoryRetryIsAvailable: Bool {
 		guard !terminating, serverHistory.request == nil,
 		      let session = associatedSession, let conversation = associatedConversation,
-		      let oldest = backingView?.displayedLines.first else { return false }
+		      let oldest = backingView?.oldestDisplayedLine else { return false }
 		let request = ServerHistoryRequest(id: UUID(), before: oldest.receivedAt, oldestLineNumber: oldest.lineNumber,
 		                                   messageIdentifier: oldest.messageIdentifier)
 		return session.canRetryServerHistory(for: conversation, request: request)

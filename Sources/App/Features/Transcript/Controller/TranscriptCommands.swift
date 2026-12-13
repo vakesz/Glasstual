@@ -374,7 +374,7 @@ final class TranscriptCommands: NSObject {
 	/// "Show Original Message" for a line that replies to another.
 	private func originalMessageItems(for target: TranscriptContextTarget, in view: TranscriptView) -> [NSMenuItem] {
 		guard let lineNumber = target.lineNumber,
-		      let identifier = view.displayedLines.first(where: { $0.matches(identifier: lineNumber) })?.replyToMessageIdentifier,
+		      let identifier = view.replyToMessageIdentifier(forLineNumber: lineNumber),
 		      identifier.isEmpty == false,
 		      let controller = view.viewController
 		else { return [] }

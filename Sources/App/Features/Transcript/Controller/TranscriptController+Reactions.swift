@@ -31,7 +31,7 @@ extension TranscriptController {
 	 a printed line still rendering, or a replay that is still loading. */
 	private func holdsMessage(withIdentifier identifier: String) -> Bool {
 		transcriptProjection.phase != .active
-			|| backingView?.document.ordinals(ofMessage: identifier) != nil
+			|| backingView?.containsMessageIdentifier(identifier) == true
 			|| transcriptProjection.containsMessage(withIdentifier: identifier)
 			|| awaitingRender.lines.contains { MessageIdentifierKey.equal($0.messageIdentifier, identifier) }
 	}
@@ -47,7 +47,7 @@ extension TranscriptController {
 
 	func forgetReactions(for identifiers: [String]) {
 		reactions.forget(identifiers) { [self] identifier in
-			backingView?.document.ordinals(ofMessage: identifier) != nil
+			backingView?.containsMessageIdentifier(identifier) == true
 				|| transcriptProjection.containsMessage(withIdentifier: identifier)
 		}
 	}

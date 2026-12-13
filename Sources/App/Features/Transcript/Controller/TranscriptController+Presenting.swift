@@ -19,7 +19,7 @@ extension TranscriptController {
 	}
 
 	func lastRenderedLineDate() -> Date? {
-		backingView?.displayedLines.filter(\.lineType.isConversation).compactMap(\.serverTimestamp).max()
+		backingView?.lastRenderedConversationLineDate
 	}
 
 	/** Both conversation seams answer from the union of what the view is showing
@@ -31,10 +31,10 @@ extension TranscriptController {
 	 duplicate index: history seeding fills that index synchronously, so it already
 	 accounts for the scrollback. */
 	func newestConversationLineDate() -> Date? {
-		let displayed = backingView?.displayedLines.filter(\.lineType.isConversation).map(\.receivedAt) ?? []
-		let awaiting = awaitingRender.lines.filter(\.lineType.isConversation).map(\.receivedAt)
+		let displayed = backingView?.newestDisplayedConversationLineDate
+		let awaiting = awaitingRender.lines.filter(\.lineType.isConversation).map(\.receivedAt).max()
 
-		return (displayed + awaiting).max()
+		return [displayed, awaiting].compactMap(\.self).max()
 	}
 
 	/** The newest line the person sent that the view holds and has not deleted.
@@ -58,17 +58,13 @@ extension TranscriptController {
 				return found
 			}
 		}
-		for row in (backingView?.displayedLines ?? []).reversed() {
-			if let found = identifier(of: row.lineType, nickname: row.nickname, messageIdentifier: row.messageIdentifier) {
-				return found
-			}
-		}
-		return nil
+		return backingView?.newestMessageIdentifier(matching: { row in
+			identifier(of: row.lineType, nickname: row.nickname, messageIdentifier: row.messageIdentifier)
+		})
 	}
 
 	func conversationLineCount(after date: Date) -> Int {
-		let displayed = backingView?.displayedLines
-			.count { $0.lineType.isConversation && $0.receivedAt > date } ?? 0
+		let displayed = backingView?.conversationLineCount(after: date) ?? 0
 
 		return displayed + awaitingRender.lines.count { $0.lineType.isConversation && $0.receivedAt > date }
 	}

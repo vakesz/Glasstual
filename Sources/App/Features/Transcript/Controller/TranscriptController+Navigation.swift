@@ -84,17 +84,14 @@ extension TranscriptController {
 		case .none: break
 		case .latest: jumpToPresent()
 		case let .line(identifier):
-			jump(toLine: backingView?.displayedLines
-				.first(where: { $0.matches(identifier: identifier) })?.lineNumber
+			jump(toLine: backingView?.firstDisplayedLineNumber(matching: identifier)
 				?? oldestLineNumber ?? identifier)
 		case let .before(identifier):
-			if let line = backingView?.displayedLines.first(where: { $0.matches(identifier: identifier) })?.lineNumber {
+			if let line = backingView?.firstDisplayedLineNumber(matching: identifier) {
 				jump(toLine: line)
 			}
 		case let .after(date):
-			if let line = backingView?.displayedLines
-				.first(where: { $0.receivedAt >= date && $0.lineType.isConversation })?.lineNumber
-			{
+			if let line = backingView?.firstDisplayedConversationLineNumber(onOrAfter: date) {
 				jump(toLine: line)
 			}
 		}
@@ -140,7 +137,7 @@ extension TranscriptController {
 	/// The highlights in the order they are drawn, for the commands that step
 	/// through them. Walked on demand, once per keystroke.
 	private var highlightedLineNumbers: [String] {
-		backingView?.displayedLines.compactMap { $0.body.isHighlight ? $0.lineNumber : nil } ?? []
+		backingView?.highlightedLineNumbers ?? []
 	}
 
 	private func visitHighlight(offset: Int) {

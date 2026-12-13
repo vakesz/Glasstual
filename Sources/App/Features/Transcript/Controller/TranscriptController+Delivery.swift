@@ -27,11 +27,7 @@ extension TranscriptController {
 	}
 
 	func applyDeliveryUpdate(_ update: TranscriptDeliveryUpdate) {
-		let previousIdentifier: String? = if let backingView, let index = backingView.document.index(ofLine: update.lineNumber) {
-			backingView.document[index].messageIdentifier
-		} else {
-			nil
-		}
+		let previousIdentifier = backingView?.messageIdentifier(forLineNumber: update.lineNumber)
 		backingView?.updateDelivery(update)
 		transcriptProjection.deliveryWasApplied(update)
 		forgetRetiredProjectionMessages()
