@@ -59,6 +59,26 @@ struct ISupportTests {
 			== (limit == 3 ? "al_" : "alice_"))
 	}
 
+	/// `NICKLEN` counts bytes, and a cut never lands inside a character.
+	@Test("A padded nickname stays within the byte limit", arguments: [
+		("alice", UInt(5), "alic_"),
+		("al___", 5, "a____"),
+		("\u{e9}\u{e9}", 5, "\u{e9}\u{e9}_"),
+		("\u{e9}\u{e9}", 4, "\u{e9}_"),
+		("\u{e9}\u{e9}", 3, "\u{e9}_"),
+	])
+	func paddingCountsBytes(_ nickname: String, _ limit: UInt, _ expected: String) {
+		let padded = nickname.padNickname(withCharacter: 95, maximumLength: limit)
+
+		#expect(padded == expected)
+		#expect((padded?.utf8.count ?? .max) <= Int(limit))
+	}
+
+	@Test("A nickname already made of padding cannot be padded further")
+	func paddingRunsOut() {
+		#expect("___".padNickname(withCharacter: 95, maximumLength: 3) == nil)
+	}
+
 	@Test("A NICKLEN wider than the default lets a longer nickname parse as a user", arguments: [true, false])
 	func widerNicknameLimitWidensParsing(_ advertisesWiderLimit: Bool) throws {
 		let session = TestServerSession()
@@ -78,9 +98,11 @@ struct ISupportTests {
 	func targetCountsReachTheChunkingConsumer(_ limit: UInt) {
 		let info = supportInfoWithConfiguration("TARGMAX=PRIVMSG:\(limit)")
 		let targets = ["a", "b", "c", "d", "e"]
-		let expected = limit <= 1 ? targets.map { [$0] }
+		// A limit of zero says nothing usable, and no count limit is left.
+		let expected = limit == 1 ? targets.map { [$0] }
 			: limit == 2 ? [["a", "b"], ["c", "d"], ["e"]] : [targets]
 
+		#expect(info.groupsMultipleTargets(forCommand: "PRIVMSG") == (limit > 1))
 		#expect(info.maximumTargets(forCommand: "PRIVMSG") == limit)
 		#expect(WireBatching
 			.chunkTargets(targets, limit: info.maximumTargets(forCommand: "PRIVMSG")) == expected)
@@ -190,9 +212,7 @@ struct ISupportTests {
 
 		#expect(WireBatching.chunkTargets(targets, limit: 2) == [["a", "b"], ["c", "d"], ["e"]])
 
-		let conservativeChunks = WireBatching.chunkTargets(["a", "b"], limit: 0)
-
-		#expect(conservativeChunks == [["a"], ["b"]])
+		#expect(WireBatching.chunkTargets(targets, limit: 0) == [targets])
 	}
 
 	@Test("A wildcard client tag denial can still name its exceptions")
@@ -243,17 +263,71 @@ struct ISupportTests {
 		#expect(supportInfo.descriptionForExtendedBanMask("$q:quiet") == nil)
 	}
 
-	@Test("Resetting SILENCE clears both the support flag and the limit")
-	func resettingSilenceClearsSupportAndLimitTogether() {
+	/// A value each token accepts, all of them different from the default. The
+	/// switch has no default, so a new token needs its sample here.
+	private static func sampleValue(for token: ISupportToken) -> String? {
+		switch token {
+		case .accountrequired, .excepts, .invex, .namesx, .silence, .uhnames, .utf8only, .whox: nil
+		case .awaylen, .channellen, .chathistory, .keylen, .kicklen, .linelen, .maxtargets, .modes, .monitor,
+		     .nicklen, .topiclen, .watch: "7"
+		case .accountextban: "account"
+		case .bot: "B"
+		case .casemapping: "ascii"
+		case .chanlimit, .maxlist: "b:5"
+		case .chanmodes: "b,k,l,i"
+		case .chantypes: "&"
+		case .clienttagdeny: "*"
+		case .elist: "CTU"
+		case .extban: "~,a"
+		case .icon: "https://example.net/icon.png"
+		case .msgreftypes: "timestamp"
+		case .network: "Example"
+		case .prefix: "(q)~"
+		case .statusmsg: "@"
+		case .targmax: "PRIVMSG:4"
+		}
+	}
+
+	@Test("Withdrawing a token puts back exactly what the protocol assumes", arguments: ISupportToken.allCases)
+	func withdrawalRestoresTheDefaults(_ token: ISupportToken) {
+		let supportInfo = SupportInfo()
+		let sample = Self.sampleValue(for: token).map { "\(token.rawValue)=\($0)" } ?? token.rawValue
+
+		supportInfo.processConfigurationData(sample)
+		// These two hold no value: all they do is ask for a capability.
+		if token != .namesx, token != .uhnames {
+			#expect(supportInfo.table != ISupportTable())
+		}
+
+		let effects = supportInfo.processConfigurationData("-\(token.rawValue)")
+
+		#expect(supportInfo.table == ISupportTable())
+		#expect(effects.withdrawnCapabilities == token.announcedCapability)
+	}
+
+	@Test("A quiet list needs q among the list modes of CHANMODES", arguments: [
+		("CHANMODES=beq,k,l,imnpst", true),
+		("CHANMODES=be,k,l,imnpst", false),
+		("CHANMODES=be,k,l,imnpqst", false),
+		("CHANMODES=beq,k,l,imnpst PREFIX=(qov)~@+", false),
+		("NETWORK=Example", false),
+	])
+	func quietListSupport(_ configuration: String, _ isSupported: Bool) {
+		let supportInfo = supportInfoWithConfiguration(configuration)
+
+		#expect(supportInfo.isListSupported(.quiet) == isSupported)
+		#expect(supportInfo.modeSymbol(forList: .quiet) == (isSupported ? "q" : nil))
+	}
+
+	@Test("Withdrawing SILENCE clears its support")
+	func withdrawingSilenceClearsSupport() {
 		let supportInfo = supportInfoWithConfiguration("SILENCE=25")
 
 		#expect(supportInfo.silenceSupported)
-		#expect(supportInfo.maximumSilenceEntries == 25)
 
-		supportInfo.resetSetting("silence")
+		supportInfo.processConfigurationData("-SILENCE")
 
 		#expect(supportInfo.silenceSupported == false)
-		#expect(supportInfo.maximumSilenceEntries == 0)
 	}
 
 	/// `MONITOR=5` says both that the server takes the command and how many
@@ -278,6 +352,15 @@ struct ISupportTests {
 
 		#expect(supportInfo.maximumMonitorEntries == 0)
 		#expect(supportInfo.maximumWatchEntries == 0)
+	}
+
+	@Test("A re-sent MONITOR without a count forgets the earlier count")
+	func resentPresenceTokenReplacesItsCount() {
+		let supportInfo = supportInfoWithConfiguration("MONITOR=5")
+
+		supportInfo.processConfigurationData("MONITOR")
+
+		#expect(supportInfo.maximumMonitorEntries == 0)
 	}
 
 	/** `ServerSession.supportInfo` is `lazy`, so the table is built the first time

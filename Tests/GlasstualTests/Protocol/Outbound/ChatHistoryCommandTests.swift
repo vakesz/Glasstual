@@ -50,6 +50,26 @@ struct ChatHistoryCommandTests {
 		) == nil)
 	}
 
+	@Test("The server's preferred reference type is used first, and the other when it is missing")
+	func preferredOrder() {
+		let timestampsFirst = ChatHistoryReferenceSupport(prefersTimestamps: true)
+		func preferred(_ identifier: String?, _ date: Date?, _ support: ChatHistoryReferenceSupport) -> ChatHistoryReference? {
+			.preferred(messageIdentifier: identifier, timestamp: date, support: support)
+		}
+
+		#expect(preferred("a", Self.date, timestampsFirst) == .timestamp(Self.date))
+		#expect(preferred("a", nil, timestampsFirst) == .messageIdentifier("a"))
+		#expect(preferred("a", Self.date, Self.both) == .messageIdentifier("a"))
+		#expect(preferred(nil, Self.date, Self.both) == .timestamp(Self.date))
+	}
+
+	@Test("A target that is not one wire parameter is refused", arguments: ["", "a b", ":a", "a \u{301}b"])
+	func invalidTargets(_ target: String) {
+		#expect(throws: ChatHistoryCommandError.invalidTarget) {
+			try ChatHistoryCommand.latest(target: target, after: .unbounded, limit: 1).arguments(support: Self.both)
+		}
+	}
+
 	@Test("A message identifier that would break the line is refused", arguments: [":abc", "a b", "a\rb", ""])
 	func invalidMessageIdentifiers(_ identifier: String) {
 		#expect(throws: ChatHistoryCommandError.invalidMessageIdentifier) {
@@ -57,12 +77,12 @@ struct ChatHistoryCommandTests {
 		}
 	}
 
-	@Test("A limit of zero and an empty target are refused")
-	func limitAndTarget() {
+	@Test("A limit of zero is refused")
+	func zeroLimit() {
 		#expect(throws: ChatHistoryCommandError.invalidLimit) {
 			try ChatHistoryCommand.latest(target: "#c", after: .unbounded, limit: 0).arguments(support: Self.both)
 		}
-		#expect(throws: ChatHistoryCommandError.emptyTarget) {
+		#expect(throws: ChatHistoryCommandError.invalidTarget) {
 			try ChatHistoryCommand.latest(target: "", after: .unbounded, limit: 1).arguments(support: Self.both)
 		}
 	}

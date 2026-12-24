@@ -55,26 +55,6 @@ nonisolated enum BatchKind: Sendable, Equatable {
 		}
 	}
 
-	/// The canonical spelling of a known kind, and the original text of an
-	/// unknown one.
-	var wireType: String {
-		switch self {
-		case .chatHistory: "chathistory"
-		case .multiline: MultilineLimits.batchType
-		case .bouncerNetworks: "soju.im/bouncer-networks"
-		case .netsplit: "netsplit"
-		case .netjoin: "netjoin"
-		case .playback: "playback"
-		case .zncPlayback: "znc.in/playback"
-		case .zncTLSInfo: "znc.in/tlsinfo"
-		case .isupport: "draft/isupport"
-		case .chatHistoryTargets: "draft/chathistory-targets"
-		case .metadata: "metadata"
-		case .metadataSubs: "metadata-subs"
-		case let .other(type): type
-		}
-	}
-
 	/// A batch whose contents were said before the session asked for them:
 	/// `chathistory` (IRCv3) or a bouncer's playback batch (ZNC).
 	var isReplay: Bool {

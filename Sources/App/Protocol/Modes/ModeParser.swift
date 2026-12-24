@@ -4,40 +4,13 @@
 
 import Foundation
 
-/** One `MODE` command's arguments after the channel name.
-
- A mode change is a mode string and the parameters that pair with it, and the
- two are separate tokens on the wire. Carrying them as one space-joined string
- meant the compiler built `"+ooo alice bob carol"` and `sendModes` took it apart
- again with the wire tokeniser — a round trip through text whose only job was to
- be undone, and one that could not carry a parameter containing a space. */
-nonisolated struct ModeChangeGroup: Sendable, Equatable {
-	/// The mode string, signs included: `+ooo`, `-k+l`, `+nt`.
-	var symbols: String
-	/// The parameters the mode string's letters pair with, in order.
-	var parameters: [String]
-
-	init(symbols: String, parameters: [String] = []) {
-		self.symbols = symbols
-		self.parameters = parameters
-	}
-
-	/// The group as the wire arguments that follow the channel name.
-	var wireArguments: [String] {
-		[symbols] + parameters
-	}
-}
-
 nonisolated enum ModeParser {
 	/** The channel modes RFC 1459 2.3 defines, for a server that has not said
 	 which it has.
 
-	 `CHANMODES` arrives in 005, which is after the session has already joined
-	 nothing and before it has joined anything — but a server may never send one
-	 at all, and a `MODE` or `RPL_CHANNELMODEIS` can arrive before it does. With
-	 no table every letter parsed as a plain flag, so `+b nick!*@*` recorded a
-	 ban with no mask and then read the mask as another run of modes, and
-	 `+kl secret 50` lost both the key and the limit. `e` and `I` are listed
+	 A server may never send `CHANMODES`, and a `MODE` or `RPL_CHANNELMODEIS`
+	 can arrive before it does. Without a table every letter would read as a plain
+	 flag, and `+b nick!*@*` as a ban with no mask. `e` and `I` are listed
 	 because a server that supports them and advertises nothing at all still
 	 parameterises them; one that advertises `CHANMODES` overrides every letter
 	 it names. */

@@ -3,67 +3,13 @@
 
 import Foundation
 
-/// A point in a conversation's history a `CHATHISTORY` request counts from.
-nonisolated enum ChatHistoryReference: Equatable, Sendable {
-	/// `msgid=<id>`
-	case messageIdentifier(String)
-	/// `timestamp=<ISO 8601 with milliseconds>`
-	case timestamp(Date)
-	/// `*`: no bound, which only `LATEST` accepts.
-	case unbounded
-
-	/// Whether `identifier` can go on the wire as a `msgid=` reference: not
-	/// empty, not taken for a trailing parameter, and with nothing that would
-	/// end the parameter or the line.
-	static func isValidMessageIdentifier(_ identifier: String) -> Bool {
-		identifier.isEmpty == false && identifier.hasPrefix(":") == false
-			&& identifier.utf8.contains(where: { $0 == 0 || $0 == 10 || $0 == 13 || $0 == 32 }) == false
-	}
-
-	/// The message identifier when the server takes those, and otherwise the
-	/// timestamp when it takes those; `nil` when neither is possible.
-	static func preferred(
-		messageIdentifier: String?,
-		timestamp: Date?,
-		support: ChatHistoryReferenceSupport
-	) -> ChatHistoryReference? {
-		if support.messageIdentifiers, let messageIdentifier, isValidMessageIdentifier(messageIdentifier) {
-			return .messageIdentifier(messageIdentifier)
-		}
-		if support.timestamps, let timestamp {
-			return .timestamp(timestamp)
-		}
-		return nil
-	}
-
-	func wireValue(support: ChatHistoryReferenceSupport) throws(ChatHistoryCommandError) -> String {
-		switch self {
-		case let .messageIdentifier(identifier):
-			guard support.messageIdentifiers else { throw .unsupportedReference }
-			guard Self.isValidMessageIdentifier(identifier) else { throw .invalidMessageIdentifier }
-			return "msgid=\(identifier)"
-		case let .timestamp(date):
-			guard support.timestamps else { throw .unsupportedReference }
-			return "timestamp=\(DateFormatting.iso8601String(from: date))"
-		case .unbounded:
-			return "*"
-		}
-	}
-}
-
-/// Which reference types the server takes (`MSGREFTYPES`). A server that does
-/// not say takes both.
-nonisolated struct ChatHistoryReferenceSupport: Equatable, Sendable {
-	var timestamps = true
-	var messageIdentifiers = true
-}
-
 nonisolated enum ChatHistoryCommandError: Error, Equatable {
 	case unsupportedReference
 	case invalidMessageIdentifier
 	case invalidLimit
 	case unboundedNotAllowed
-	case emptyTarget
+	/// Empty, holding a space, or starting with a colon: not one parameter.
+	case invalidTarget
 }
 
 /** One `CHATHISTORY` request (IRCv3 chathistory).
@@ -130,8 +76,9 @@ nonisolated enum ChatHistoryCommand: Equatable, Sendable {
 	}
 
 	private static func checked(_ target: String) throws(ChatHistoryCommandError) -> String {
-		guard target.isEmpty == false, target.contains(" ") == false, target.hasPrefix(":") == false else {
-			throw .emptyTarget
+		let scalars = target.unicodeScalars
+		guard scalars.isEmpty == false, scalars.contains(" ") == false, scalars.first != ":" else {
+			throw .invalidTarget
 		}
 		return target
 	}

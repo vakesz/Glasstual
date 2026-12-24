@@ -17,8 +17,9 @@ import Foundation
 final class AXDriver {
 	/// How long the application may take to answer one Accessibility request.
 	static let responsivenessLimit = Duration.seconds(2)
-	/// The longest one request may block the harness. Longer than the limit, so
-	/// a slow answer is measured rather than cut off.
+	/// The longest one request may block the harness, whichever element it is
+	/// sent to. Longer than the limit, so a slow answer is measured rather than
+	/// cut off.
 	private static let messagingTimeout: Float = 3
 
 	let pid: pid_t
@@ -39,7 +40,9 @@ final class AXDriver {
 		self.pid = pid
 		self.isAlive = isAlive
 		application = AXUIElementCreateApplication(pid)
-		AXUIElementSetMessagingTimeout(application, Self.messagingTimeout)
+		// Set on the system-wide element, a timeout is this process's default;
+		// set on any other, it holds for that one reference only.
+		AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), Self.messagingTimeout)
 	}
 
 	/// Starts counting round trips towards responsiveness, once the application
@@ -367,12 +370,17 @@ final class AXDriver {
 
 	/** Performs `action` on `element`. A reply that says the element went
 	 away during the request is transient: the action may or may not have
-	 landed, and the caller's wait decides by looking again. */
-	func perform(_ action: String, on element: AXUIElement) throws {
+	 landed, and the caller's wait decides by looking again.
+
+	 `cannotComplete` means the request reached an application too busy to
+	 answer in time. An action that must not run twice passes
+	 `acceptsLostReply` and counts as delivered. */
+	func perform(_ action: String, on element: AXUIElement, acceptsLostReply: Bool = false) throws {
 		try refuseLink(element, action)
 		let status = timed { AXUIElementPerformAction(element, action as CFString) }
 		switch status {
 		case .success: return
+		case .cannotComplete where acceptsLostReply: return
 		case .cannotComplete, .invalidUIElement, .attributeUnsupported, .failure:
 			throw TransientAXError(code: status.rawValue)
 		default: throw HarnessFailure.assertion("\(action) was refused (AXError \(status.rawValue)) at: \(currentStep)")
@@ -400,6 +408,8 @@ final class AXDriver {
 	func showMenu(_ element: AXUIElement, action: String = kAXShowMenuAction) throws {
 		try refuseLink(element, action)
 		AXUIElementSetMessagingTimeout(element, 0.5)
+		// Zero returns the reference to the process's default.
+		defer { AXUIElementSetMessagingTimeout(element, 0) }
 		let status = AXUIElementPerformAction(element, action as CFString)
 		guard status == .success || status == .cannotComplete else {
 			throw HarnessFailure.assertion("\(action) was refused (AXError \(status.rawValue)) at: \(currentStep)")
@@ -422,13 +432,18 @@ final class AXDriver {
 	 AppKit validates a menu's items only when the menu opens, so an item's
 	 enabled state can be stale when nobody has opened its menu since the state
 	 changed. When the item reads disabled, its menu is opened and closed once
-	 to validate it, then read again. */
+	 to validate it, then read again.
+
+	 A press whose reply was lost is not repeated, because a second one would
+	 undo a command that toggles. If it never landed, the caller's next wait
+	 says what did not happen. */
 	@discardableResult
 	func menu(_ command: String, timeout: Duration = .seconds(20)) async throws -> ContinuousClock.Instant {
-		let item = try await enabledMenuItem(command, timeout: timeout)
+		_ = try await enabledMenuItem(command, timeout: timeout)
 		return try await until("press menu item \(command)", timeout: timeout) {
+			guard let item = try menuItem(command) else { return nil }
 			let pressed = ContinuousClock.now
-			try press(item)
+			try perform(kAXPressAction, on: item, acceptsLostReply: true)
 			return pressed
 		}
 	}
@@ -436,13 +451,12 @@ final class AXDriver {
 	/// Waits until the main-menu item for `command` is there and enabled,
 	/// validating its menu the way ``menu(_:timeout:)`` does, without pressing it.
 	func enabledMenuItem(_ command: String, timeout: Duration = .seconds(20)) async throws -> AXUIElement {
-		var validatedAt: ContinuousClock.Instant?
+		var validation = RetryInterval(.seconds(1))
 		return try await until("enabled menu item \(command)", timeout: timeout) {
 			guard let item = try menuItem(command) else { return nil }
 			guard try isEnabled(item) else {
-				if validatedAt.map({ ContinuousClock.now - $0 > .seconds(1) }) ?? true {
+				if validation.isDue() {
 					try validateMenu(containing: command)
-					validatedAt = .now
 				}
 				return nil
 			}
@@ -548,15 +562,20 @@ final class AXDriver {
 	}
 
 	/// Sets a checkbox or switch to `on` and waits for the value to read back.
+	/// A value that is slow to change is given time before a second press,
+	/// which would turn it back.
 	func toggle(_ identifier: String, inWindow window: String, to on: Bool) async throws {
+		let wanted = on ? 1 : 0
+		var pressing = RetryInterval(.seconds(2))
 		try await until("set \(identifier) to \(on)") {
 			guard let toggle = try element(identifier, inWindow: window), let value = try number(toggle) else {
 				return false
 			}
-			if value != (on ? 1 : 0) {
+			guard value != wanted else { return true }
+			if pressing.isDue() {
 				try press(toggle)
 			}
-			return try number(toggle) == (on ? 1 : 0)
+			return try number(toggle) == wanted
 		}
 	}
 

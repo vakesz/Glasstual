@@ -112,7 +112,7 @@ struct ServerSessionAutojoinIdentificationTests {
 		session.setConnectionShutdownForTesting(.disconnecting)
 		try receive(":irc.example.org 001 swift-user :Welcome", on: session)
 		#expect(!session.isLoggedIn)
-		#expect(!session.didPerformConnectCommands)
+		#expect(session.startup.commands == .pending)
 		#expect(session.sentLines.count == 0)
 	}
 

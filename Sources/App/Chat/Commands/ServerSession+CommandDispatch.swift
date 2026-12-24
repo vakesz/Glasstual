@@ -62,8 +62,8 @@ extension ServerSession {
 			dispatchChannelModeCommand(command, parsed: parsed, targetConversation: targetConversation)
 		case .conversation:
 			dispatchConversationCommand(command, parsed: parsed, targetConversation: targetConversation)
-		case .bouncer:
-			dispatchBouncerCommand(command, parsed: parsed, targetConversation: targetConversation)
+		case .znc:
+			dispatchZNCCommand(command, parsed: parsed, targetConversation: targetConversation)
 		case .raw:
 			dispatchRawCommand(command, parsed: parsed)
 		default:
@@ -98,7 +98,7 @@ extension ServerSession {
 		case .prompt:
 			refuseUntypedPromptAnswer()
 		case .directChat, .xdcc, .message, .broadcast, .ctcp, .configuration, .timer, .moderation, .lifecycle,
-		     .window, .mode, .conversation, .bouncer, .raw:
+		     .window, .mode, .conversation, .znc, .raw:
 			assertionFailure("Dispatched by the first half")
 		}
 	}
@@ -117,12 +117,12 @@ extension ServerSession {
 	}
 
 	private func dispatchScriptOrRawCommand(_ parsed: ParsedUserCommand, targetConversation: Conversation?) {
-		let ranScript = environment.services.scripts?.runScript(
-			forOutgoingCommand: parsed.command,
-			input: parsed.arguments.rest,
-			target: targetConversation?.name,
-			on: self
-		) == true
+		let ranScript = environment.services.runScript(
+			parsed.command,
+			parsed.arguments.rest,
+			targetConversation?.name,
+			self
+		)
 
 		guard ranScript == false else { return }
 

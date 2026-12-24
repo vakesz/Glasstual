@@ -66,28 +66,51 @@ final class TranscriptHistoryRecovery {
 		loadPhase = wasLoaded ? .loaded : .unloaded
 	}
 
-	func clearLoadedHistory() {
-		loadPhase = .unloaded
+	/// What part of the conversation the transcript shows.
+	enum Position {
+		/// The live end, where new lines are drawn as they arrive.
+		case live
+		/// A window of stored history. New lines are stored and not drawn, and
+		/// the banner offers the way back.
+		case window
 	}
 
-	/** Whether the transcript shows a window of stored history rather than the
-	 live end of the conversation. While it does, new lines are stored and not
-	 drawn, and the banner offers the way back. */
-	private(set) var isDetachedFromLive = false
+	private(set) var position = Position.live
+
+	var isDetachedFromLive: Bool {
+		position == .window
+	}
 
 	/// A window replaces whatever the view held, so a load that has not run yet
 	/// has nothing left to add and must not run later on top of it. Coming back
 	/// reads stored history as any later reload does.
-	func beginDetached() {
-		isDetachedFromLive = true
+	func showWindow() {
+		position = .window
 		hasEverLoaded = true
 		if case .unloaded = loadPhase {
 			loadPhase = .loaded
 		}
 	}
 
-	func endDetached() {
-		isDetachedFromLive = false
+	/// The window is gone, and what the view shows next has yet to be read.
+	func returnToLive() {
+		position = .live
+		loadPhase = .unloaded
+	}
+
+	/** Starts over for a transcript that was emptied: back at the live end, with
+	 nothing loaded, nothing in flight and nothing to report.
+
+	 ``hasEverLoaded`` stays, so the reload that follows is not a first load. */
+	func reset() {
+		returnToLive()
+		olderPagePhase = .idle
+		initialFailure = nil
+		olderFailure = nil
+		serverFailed = false
+		serverFailureReason = nil
+		missingServerHistory = .none
+		unavailableMessageNotice = false
 	}
 
 	func beginOlderPage() {

@@ -298,8 +298,8 @@ extension ServerSession {
 	func sendText(_ text: NSAttributedString, as command: RemoteCommand, toConversations conversations: [Conversation]) {
 		guard text.length > 0, conversations.isEmpty == false,
 		      let policy = OutboundMessageOptions(remoteCommand: command) else { return }
-		/* Grouping needs the server's word for it: without an advertised limit
-		 above one, every channel gets its own line. A direct conversation is
+		/* Grouping needs the server's word for it: unless it advertised a limit
+		 above one or no limit at all, every channel gets its own line. A direct conversation is
 		 never grouped even where the server would take the targets, because the
 		 transcript the user reads is per-conversation. */
 		let groupsTargets = supportInfo.groupsMultipleTargets(forCommand: policy.remoteCommand.wireName)
@@ -313,7 +313,13 @@ extension ServerSession {
 			}
 		}
 		guard groupedChannels.isEmpty == false else { return }
-		let targetGroups = WireBatching.chunkTargets(groupedChannels.map(\.name), limit: targetLimit)
+		/* The target list gets at most half of the line, so that however many
+		 channels the server takes there is room left for the message. */
+		let targetGroups = WireBatching.chunkTargets(
+			groupedChannels.map(\.name),
+			limit: targetLimit,
+			budget: outboundParameterBudget(forCommand: policy.remoteCommand.wireName, fixedArguments: []) / 2
+		)
 		var groupOffset = 0
 		var groupIndex = 0
 		let source = NSAttributedString(attributedString: text)

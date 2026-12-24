@@ -169,6 +169,11 @@ extension MenuActionController {
 		mainWindow.select(item)
 	}
 
+	/// Shows one of the application's folders in the Finder.
+	func revealInFinder(_ url: URL) {
+		SystemHandoff.open(url)
+	}
+
 	/** The Navigation menu's list of every conversation.
 
 	 No key equivalents: the list is ordered by where a conversation happens to
@@ -259,12 +264,8 @@ extension MenuActionController: ChatSessionPresenting {
 	}
 }
 
-/// The sheets the IRC layer raises, and the one folder it asks to be shown.
+/// The sheets the IRC layer raises.
 extension MenuActionController: MenuPresenting {
-	func revealInFinder(_ url: URL) {
-		SystemHandoff.open(url)
-	}
-
 	func toggleMuteOnNotificationSoundsShortcut(on muted: Bool) {
 		setNotificationSoundsMuted(muted)
 	}

@@ -16,9 +16,11 @@ nonisolated enum InlineImageError: Error, Sendable {
 	case resourceLimit
 	case hostNotAllowed
 	case proxyUnavailable
+	case noLongerWanted
 
 	var logDescription: String {
 		switch self {
+		case .noLongerWanted: "the settings it was asked for under changed while it waited"
 		case .invalidResponse: "the server returned an invalid response"
 		case .unsupportedContent: "the address does not contain a supported image"
 		case .bodyTooLarge: "the body exceeds the download limit"
@@ -39,9 +41,26 @@ final class InlineImageLoader {
 		let link: String
 	}
 
+	private enum LoadState {
+		/// The budget has no place for it yet.
+		case waiting
+		case running(Task<Void, Never>)
+		/// The preview was handed over and is on screen.
+		case resident
+	}
+
 	private struct Entry {
+		/// The budget's identifier, held in every state.
 		let reservation: UUID
-		var task: Task<Void, Never>?
+		var state: LoadState
+	}
+
+	private struct Request {
+		let key: Key
+		let url: URL
+		let route: InlineImageRoute
+		let isStillWanted: @MainActor () -> Bool
+		let completion: @MainActor (Result<TranscriptInlineImage, Error>) -> Void
 	}
 
 	private let limits: InlineImageLimits
@@ -65,17 +84,20 @@ final class InlineImageLoader {
 
 	isolated deinit {
 		for entry in entries.values {
-			if let task = entry.task {
-				task.cancel()
-			} else {
-				budget.release(entry.reservation)
-			}
+			end(entry)
 		}
 	}
 
-	/// Returns nil on admission rejection, and reports the rejection to completion.
-	/// No work is queued. Cancellation deliberately does not invoke completion.
-	/// `route` is the proxy of the session the image is fetched for.
+	/** Fetches the image at `url`, over the proxy of the session it is for.
+
+	 A request the budget has no place for waits its turn. A view that already
+	 holds as many previews as it may keeps its later ones waiting until older
+	 lines are trimmed. That can take long enough for the reader to change the
+	 proxy or turn previews off, so `isStillWanted` is asked when a request that
+	 waited is about to start, and one that is not is refused.
+
+	 Answers with `nil` when the request is refused at once, and reports that
+	 refusal to `completion`. Cancellation deliberately does not call it. */
 	@discardableResult
 	func load(
 		url: URL,
@@ -83,6 +105,7 @@ final class InlineImageLoader {
 		viewIdentifier: String,
 		lineNumber: String,
 		linkIdentifier: String,
+		isStillWanted: @escaping @MainActor () -> Bool = { true },
 		completion: @escaping @MainActor (Result<TranscriptInlineImage, Error>) -> Void
 	) -> UUID? {
 		let key = Key(view: viewIdentifier, line: lineNumber, link: linkIdentifier)
@@ -90,7 +113,7 @@ final class InlineImageLoader {
 			completion(.failure(InlineImageError.proxyUnavailable))
 			return nil
 		}
-		guard LinkSchemeRules.isWebURL(url) else {
+		guard InlineImageHostPolicy.allowsScheme(of: url) else {
 			completion(.failure(InlineImageError.unsupportedContent))
 			return nil
 		}
@@ -99,11 +122,38 @@ final class InlineImageLoader {
 			completion(.failure(InlineImageError.hostNotAllowed))
 			return nil
 		}
+		let request = Request(key: key, url: url, route: route, isStillWanted: isStillWanted, completion: completion)
 		guard entries[key] == nil,
-		      let reservation = budget.reserve(view: viewIdentifier, bytes: limits.workingByteCount)
+		      let reservation = budget.request(
+		      	view: viewIdentifier,
+		      	bytes: limits.workingByteCount,
+		      	start: { [weak self, weak budget] reservation in
+		      		guard let self else {
+		      			budget?.release(reservation)
+		      			return
+		      		}
+		      		start(request, reservation: reservation)
+		      	}
+		      )
 		else {
 			completion(.failure(InlineImageError.resourceLimit))
 			return nil
+		}
+		// A request with a place has started by now, and has its entry.
+		if entries[key] == nil {
+			entries[key] = Entry(reservation: reservation, state: .waiting)
+		}
+		return reservation
+	}
+
+	private func start(_ request: Request, reservation: UUID) {
+		let key = request.key
+		// Only a request that waited has an entry before it starts.
+		if entries[key] != nil, request.isStillWanted() == false {
+			entries.removeValue(forKey: key)
+			budget.release(reservation)
+			request.completion(.failure(InlineImageError.noLongerWanted))
+			return
 		}
 		let limits = limits
 		let protocolClasses = protocolClasses
@@ -113,35 +163,32 @@ final class InlineImageLoader {
 			var retained = false
 			defer {
 				if !retained {
-					budget.release(reservation)
-				}
-				if self?.entries[key]?.reservation == reservation {
-					if retained {
-						self?.entries[key]?.task = nil
-					} else {
+					if self?.entries[key]?.reservation == reservation {
 						self?.entries.removeValue(forKey: key)
 					}
+					budget.release(reservation)
 				}
 			}
 			do {
 				let data = try await InlineImageTransfer.download(
-					url,
+					request.url,
 					limits: limits,
-					route: route,
+					route: request.route,
 					protocolClasses: protocolClasses,
 					resolver: hostResolver
 				)
 				let preview = try await InlineImageDecoder.prepare(data, limits: limits)
 				try Task.checkCancellation()
 				guard self?.entries[key]?.reservation == reservation else { return }
-				budget.retain(reservation, bytes: preview.residentByteCount)
+				// Resident before anything that may synchronously clear it: the
+				// receiver, or a request that starts in the place this frees.
+				self?.entries[key]?.state = .resident
 				retained = true
-				// Mark resident before invoking a receiver that may synchronously clear it.
-				self?.entries[key]?.task = nil
-				completion(.success(TranscriptInlineImage(
-					lineNumber: lineNumber,
-					linkIdentifier: linkIdentifier,
-					sourceURL: url,
+				budget.retain(reservation, bytes: preview.residentByteCount)
+				request.completion(.success(TranscriptInlineImage(
+					lineNumber: key.line,
+					linkIdentifier: key.link,
+					sourceURL: request.url,
 					imageData: preview.data
 				)))
 			} catch is CancellationError {
@@ -150,11 +197,10 @@ final class InlineImageLoader {
 				guard !Task.isCancelled, self?.entries[key]?.reservation == reservation else { return }
 				self?.entries.removeValue(forKey: key)
 				budget.release(reservation)
-				completion(.failure(error))
+				request.completion(.failure(error))
 			}
 		}
-		entries[key] = Entry(reservation: reservation, task: task)
-		return reservation
+		entries[key] = Entry(reservation: reservation, state: .running(task))
 	}
 
 	/// Also releases completed previews. Call only when their attachments are gone.
@@ -171,12 +217,6 @@ final class InlineImageLoader {
 		}
 	}
 
-	func cancelAll() {
-		for key in Array(entries.keys) {
-			remove(key)
-		}
-	}
-
 	/// Releases a refused completion without touching a replacement's reservation.
 	func cancelLoad(_ requestIdentifier: UUID) {
 		guard let key = entries.first(where: { $0.value.reservation == requestIdentifier })?.key else { return }
@@ -185,11 +225,16 @@ final class InlineImageLoader {
 
 	private func remove(_ key: Key) {
 		guard let entry = entries.removeValue(forKey: key) else { return }
-		if let task = entry.task {
+		end(entry)
+	}
+
+	private func end(_ entry: Entry) {
+		switch entry.state {
+		case .waiting, .resident:
+			budget.release(entry.reservation)
+		case let .running(task):
 			// The worker, not cancellation, releases memory still used by ImageIO.
 			task.cancel()
-		} else {
-			budget.release(entry.reservation)
 		}
 	}
 }

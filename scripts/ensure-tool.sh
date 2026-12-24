@@ -74,11 +74,24 @@ installed_version_matches() {
 bin_dir="$tools_root/bin"
 install_dir="$tools_root/$tool-$version"
 target="$install_dir/$executable"
-if found="$(command -v "$tool")" && installed_version_matches "$found"; then
+# Every match on PATH is a candidate except the wrapper this script writes: a
+# wrapper that ran itself would never return.
+found=""
+rejected=""
+while IFS= read -r candidate; do
+	[ "$candidate" -ef "$bin_dir/$tool" ] && continue
+	if installed_version_matches "$candidate"; then
+		found="$candidate"
+		break
+	fi
+	rejected="${rejected:-$candidate}"
+done < <(type -aP "$tool")
+
+if [ -n "$found" ]; then
 	target="$found"
 elif [ ! -x "$target" ]; then
-	if [ -n "${found:-}" ]; then
-		echo "ensure-tool: $found is not $tool $version; installing the pinned release under $tools_root" >&2
+	if [ -n "$rejected" ]; then
+		echo "ensure-tool: $rejected is not $tool $version; installing the pinned release under $tools_root" >&2
 	else
 		echo "ensure-tool: installing $tool $version under $tools_root" >&2
 	fi

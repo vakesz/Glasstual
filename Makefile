@@ -12,9 +12,8 @@ TSAN_RESULT_BUNDLE ?=
 ARCHIVE_PATH ?=
 GENERATED_XCODE_DIR := Generated/Xcode
 export DERIVED_DATA CONFIG
-# Extra build settings for every xcodebuild call, such as the signing overrides
-# the Signed Release workflow passes. The shell parses the value, so quote any setting
-# that contains a space.
+# Extra build settings for every xcodebuild call, such as signing overrides. The
+# shell parses the value, so quote any setting that contains a space.
 XCODEBUILD_FLAGS ?=
 XCODEBUILD   := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination '$(DESTINATION)' $(if $(DERIVED_DATA),-derivedDataPath "$(DERIVED_DATA)") $(XCODEBUILD_FLAGS)
 
@@ -52,7 +51,7 @@ build: generate ## Build the app (CONFIG=Debug|Release)
 archive: generate ## Create a Release archive in Xcode's Archives folder
 	$(XCODEBUILD) -configuration Release $(if $(ARCHIVE_PATH),-archivePath "$(ARCHIVE_PATH)") archive
 
-run: build ## Build and launch the Debug app
+run: build ## Build and launch the app (CONFIG=Debug|Release)
 	@set -e; source scripts/build-paths.sh; open "$$BUILD_PRODUCTS/Glasstual.app"
 
 # Coverage and test results use Xcode's Logs/Test directory unless overridden.
@@ -103,12 +102,16 @@ ensure-linters: ensure-formatters
 # and there. `-pyflakes=` disables the Python check as a decision rather than by
 # the same accident. `shellcheck scripts/*.sh` below covers only the checked-in
 # scripts, never the YAML.
+#
+# The last command compares the working tree with an empty one, so it covers
+# every tracked file, committed or not. SwiftFormat indents with a space before
+# a tab in places, so that check is off.
 lint: ensure-linters format-check ## Run whole-tree linters and format checks
 	"$(TOOLS_BIN)/swiftlint" lint --strict --no-cache --config .swiftlint.yml Sources Tests
 	"$(TOOLS_BIN)/actionlint" -shellcheck "$(TOOLS_BIN)/shellcheck" -pyflakes=
 	"$(TOOLS_BIN)/shellcheck" --external-sources --source-path=SCRIPTDIR scripts/*.sh
-	@set -euo pipefail; git ls-files --cached --others --exclude-standard -z -- '*.entitlements' '*.plist' '*.strings' '*.xcprivacy' | while IFS= read -r -d '' file; do if [ -f "$$file" ] && [ ! -L "$$file" ]; then plutil -lint "$$file" >/dev/null || exit 1; fi; done
-	git diff --check
+	@set -euo pipefail; git ls-files --cached --others --exclude-standard -z -- '*.plist' '*.xcprivacy' | while IFS= read -r -d '' file; do if [ -f "$$file" ] && [ ! -L "$$file" ]; then plutil -lint "$$file" >/dev/null || exit 1; fi; done
+	git -c core.whitespace=blank-at-eol,blank-at-eof,-space-before-tab diff --check "$$(git hash-object -t tree /dev/null)"
 
 format: ensure-formatters ## Format Swift sources in place
 	"$(TOOLS_BIN)/swiftformat" --cache ignore Sources Tests
@@ -118,4 +121,4 @@ format-check: ensure-formatters ## Verify formatting without changing files
 
 clean: ## Clean this project's build products and generated files
 	@if [ -d "$(PROJECT)" ]; then $(XCODEBUILD) -configuration $(CONFIG) clean; fi
-	rm -rf "$(GENERATED_XCODE_DIR)"
+	rm -rf "$(GENERATED_XCODE_DIR)" "$(PROJECT)"

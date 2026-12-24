@@ -283,7 +283,7 @@ final class ApplicationTermination {
 		}
 		stage = .finishingSettings
 		SettingsEditingSession.shared.finishEditing()
-		ServerConnection.cancelPendingRequests()
+		ServerConnectionRequests.cancelPendingRequests()
 		var acceptedSaves = SettingsSaveQueue.shared.waitForSaves()
 		settingsTask = Task { @MainActor [weak self] in
 			while true {

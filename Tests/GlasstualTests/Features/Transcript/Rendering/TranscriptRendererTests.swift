@@ -99,6 +99,25 @@ struct TranscriptRendererTests {
 		#expect(body.runs == [TranscriptTextRun(text: "plain", foreground: .palette(3), background: .palette(2))])
 	}
 
+	/// Naming more than ten people in over three quarters of the text is spam.
+	@Test("A message that lists nicknames is neither flagged nor drawn as a highlight", arguments: [
+		(10, true, true), (11, true, false), (11, false, true),
+	])
+	func highlightSpam(mentions: Int, detectsSpam: Bool, isHighlight: Bool) {
+		let body = TranscriptRenderer.renderNativeBody(
+			"look " + Array(repeating: "alice", count: mentions).joined(separator: " "),
+			withAttributes: TranscriptRenderOptions(
+				lineType: .privateMessage,
+				highlightKeywords: ["look"],
+				textPolicy: TranscriptTextRules(detectsHighlightSpam: detectsSpam)
+			),
+			members: [RenderedMember(nickname: "alice")]
+		)
+
+		#expect(body.isHighlight == isHighlight)
+		#expect(body.runs.contains { $0.traits.contains(.highlighted) } == isHighlight)
+	}
+
 	@Test("Formatting splits retain the complete channel and canonical nickname targets")
 	func formattedAnnotationsKeepCompleteTargets() {
 		let body = TranscriptRenderer.renderNativeBody(

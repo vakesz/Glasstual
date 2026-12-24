@@ -7,10 +7,8 @@ import Foundation
 /** A token the session reads out of an ISUPPORT line.
 
  The raw value is the token name as the server writes it, upper-cased. Only a
- token with a case here is read at all, and every one of them is cleared by
- `reset` — the reset switch is exhaustive, so a case added below is a token the
- session both reads and forgets.
- */
+ token with a case here is read at all; any other is shown and otherwise
+ ignored. */
 nonisolated enum ISupportToken: String, CaseIterable, Sendable {
 	case accountextban = "ACCOUNTEXTBAN"
 	/// `draft/account-registration`: the server only lets in users who are
@@ -18,7 +16,6 @@ nonisolated enum ISupportToken: String, CaseIterable, Sendable {
 	case accountrequired = "ACCOUNTREQUIRED"
 	case awaylen = "AWAYLEN"
 	case bot = "BOT"
-	case callerid = "CALLERID"
 	case casemapping = "CASEMAPPING"
 	case chanlimit = "CHANLIMIT"
 	case chanmodes = "CHANMODES"
@@ -26,7 +23,6 @@ nonisolated enum ISupportToken: String, CaseIterable, Sendable {
 	case chantypes = "CHANTYPES"
 	case chathistory = "CHATHISTORY"
 	case clienttagdeny = "CLIENTTAGDENY"
-	case deaf = "DEAF"
 	case elist = "ELIST"
 	case excepts = "EXCEPTS"
 	case extban = "EXTBAN"
@@ -44,7 +40,6 @@ nonisolated enum ISupportToken: String, CaseIterable, Sendable {
 	case network = "NETWORK"
 	case nicklen = "NICKLEN"
 	case prefix = "PREFIX"
-	case safelist = "SAFELIST"
 	case silence = "SILENCE"
 	case statusmsg = "STATUSMSG"
 	case targmax = "TARGMAX"
@@ -77,6 +72,18 @@ nonisolated enum ISupportToken: String, CaseIterable, Sendable {
 		switch self {
 		case .chantypes, .msgreftypes, .prefix, .statusmsg: true
 		default: false
+		}
+	}
+
+	/// The capability the token's presence is the only evidence for, which the
+	/// session loses when the token goes away.
+	var announcedCapability: CapabilitySet {
+		switch self {
+		case .monitor: .monitorCommand
+		case .watch: .watchCommand
+		case .namesx: .multiPrefix
+		case .uhnames: .userhostInNames
+		default: []
 		}
 	}
 

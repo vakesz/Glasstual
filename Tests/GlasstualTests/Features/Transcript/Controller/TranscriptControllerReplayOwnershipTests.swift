@@ -15,7 +15,7 @@ struct TranscriptControllerReplayOwnershipTests {
 			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
 			styleMask: .borderless, backing: .buffered, defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -28,12 +28,10 @@ struct TranscriptControllerReplayOwnershipTests {
 		first.lineType = .privateMessage
 		controller.print(first)
 		await controller.drainRenderJobs()
-		controller.updateDeliveryState(
-			forLineNumber: first.uniqueIdentifier,
-			state: .delivered,
-			messageIdentifier: "server-ack",
-			reason: nil
-		)
+		first.deliveryState = .delivered
+		first.messageIdentifier = "server-ack"
+		controller.replacePendingLine(first, reason: nil)
+		await controller.drainRenderJobs()
 		controller.noteReaction("+1", fromNickname: "bob", toMessageIdentifier: "server-ack")
 		#expect(controller.reactions.reactions(forMessage: "server-ack") != nil)
 
@@ -56,7 +54,7 @@ struct TranscriptControllerReplayOwnershipTests {
 			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
 			styleMask: .borderless, backing: .buffered, defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -73,12 +71,9 @@ struct TranscriptControllerReplayOwnershipTests {
 		let provisionalIdentifier = try #require(message.messageIdentifier)
 		controller.noteReaction("+1", fromNickname: "carol", toMessageIdentifier: provisionalIdentifier)
 		await controller.drainRenderJobs()
-		controller.updateDeliveryState(
-			forLineNumber: message.uniqueIdentifier,
-			state: .delivered,
-			messageIdentifier: "server-ack",
-			reason: nil
-		)
+		message.deliveryState = .delivered
+		message.messageIdentifier = "server-ack"
+		controller.replacePendingLine(message, reason: nil)
 		await controller.drainRenderJobs()
 		#expect(controller.reactions.reactions(forMessage: provisionalIdentifier) == nil)
 		controller.noteReaction("+1", fromNickname: "bob", toMessageIdentifier: "server-ack")

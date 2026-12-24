@@ -32,23 +32,34 @@ views, models, strings and platform adapters together.
 - `Sources/Shared` contains only XPC contract declarations compiled by both
   the app and the IRC connection host. Shared framing and logging belong in
   `Sources/CocoaExtensions`.
+- `Sources/ConnectionCore` is a static library of connection rules and codecs:
+  peer admission, flood control, disconnect reasons and WebSocket framing.
+- `Sources/ConnectionHost` is the XPC service that owns the IRC sockets. It has
+  a keychain group of its own and none of the app's.
 
 ## Notable owners
 
-- `Chat/Bouncer`: soju network discovery, one connection per network and the
-  sidebar hierarchy.
+- `Chat/Bouncer`: soju network discovery, one connection per network, the
+  sidebar hierarchy, and ZNC commands, playback and module messages.
+- `Chat/DirectConnection`: DCC file transfers, direct chats, their encryption
+  and XDCC requests.
 - `Chat/Session/Config`: persisted server and conversation configuration.
   `Chat/Session/Keychain` stores its secrets.
 - `Application/Intents`: Shortcuts actions and entities.
 - `Application/FocusFilter`: the Focus filter intent.
 - `Features/ScrollbackSearch`: search across stored history and its window.
 - `Features/TranscriptLogViewer`: browsing transcript log files.
+- `Features/InlinePrompts`: questions waiting for an answer, their cards in the
+  conversation and the commands that answer them.
 - `Features/Scripts`: script discovery, execution, installation prompts and
   strings.
+- `Features/SettingsTransfer`: settings export, import preview and commit, and
+  recovery backups.
 - `Features/Transcript`: `Controller` owns line delivery, history loading,
   reactions and redactions; `Rendering` turns lines into semantic
   `TranscriptRow` values; `View` holds the TextKit adapter; `InlineImages` owns
-  bounded image fetching and decoding.
+  bounded image fetching and decoding; `Theme` owns the transcript theme, its
+  presets and its storage.
 
 ## UI
 

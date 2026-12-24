@@ -30,14 +30,35 @@ nonisolated struct InlineImageLimits: Sendable {
 		return result.overflow ? nil : result.partialValue
 	}
 
-	func footprint(width: Int, height: Int) throws -> Int {
+	/// How many pixels a canvas has, refused past the dimension and pixel limits.
+	func pixelCount(width: Int, height: Int) throws -> Int {
 		guard width > 0, height > 0, width <= maximumDimension, height <= maximumDimension,
-		      let pixels = Self.product(width, height), pixels <= maximumPixels,
-		      let row = Self.product(width, 16), row <= Int.max - 256,
+		      let pixels = Self.product(width, height), pixels <= maximumPixels
+		else { throw InlineImageError.resourceLimit }
+		return pixels
+	}
+
+	/// The memory a decoded image takes, row padding included. Unless told
+	/// otherwise it allows for 128-bit pixels.
+	func footprint(width: Int, height: Int, bytesPerPixel: Int = 16) throws -> Int {
+		_ = try pixelCount(width: width, height: height)
+		guard let row = Self.product(width, bytesPerPixel), row <= Int.max - 256,
 		      let bytes = Self.product(row + 256, height), bytes <= maximumDecodedBytes
 		else { throw InlineImageError.resourceLimit }
-		// Allow 128-bit pixels and row padding, not merely compressed size or RGBA8.
 		return bytes
+	}
+
+	/** Refuses a still image whose source could not be held while it is scaled.
+
+	 A preview is scaled down from the source, and for some formats, PNG among
+	 them, ImageIO decodes the whole source first. ``workingByteCount`` reserves
+	 twice ``maximumDecodedBytes`` for that: 16 Mi pixels at 4 bytes each is 64
+	 MiB and fits. Samples deeper than 8 bits take 8 bytes a pixel. */
+	func checkStillSource(width: Int, height: Int, depth: Int) throws {
+		let pixels = try pixelCount(width: width, height: height)
+		guard let bytes = Self.product(pixels, depth > 8 ? 8 : 4),
+		      let reservation = Self.product(maximumDecodedBytes, 2), bytes <= reservation
+		else { throw InlineImageError.resourceLimit }
 	}
 }
 
@@ -87,8 +108,14 @@ nonisolated enum InlineImageDecoder {
 				      let depth = properties[kCGImagePropertyDepth] as? NSNumber,
 				      depth.intValue > 0, depth.intValue <= 16
 				else { throw InlineImageError.unsupportedContent }
+				let fullWidth = max(canvasWidth, width.intValue)
+				let fullHeight = max(canvasHeight, height.intValue)
+				guard animated else {
+					try limits.checkStillSource(width: fullWidth, height: fullHeight, depth: depth.intValue)
+					continue
+				}
 				let footprint = try limits.footprint(
-					width: max(canvasWidth, width.intValue), height: max(canvasHeight, height.intValue)
+					width: fullWidth, height: fullHeight, bytesPerPixel: depth.intValue > 8 ? 16 : 4
 				)
 				guard footprint <= limits.maximumDecodedBytes - aggregate
 				else { throw InlineImageError.resourceLimit }
@@ -146,7 +173,7 @@ nonisolated enum InlineImageDecoder {
 	}
 
 	private static func validate(_ image: CGImage, limits: InlineImageLimits) throws {
-		_ = try limits.footprint(width: image.width, height: image.height)
+		_ = try limits.pixelCount(width: image.width, height: image.height)
 		guard let bytes = InlineImageLimits.product(image.bytesPerRow, image.height),
 		      bytes <= limits.maximumDecodedBytes, image.bitsPerPixel <= 128
 		else { throw InlineImageError.resourceLimit }

@@ -10,10 +10,7 @@ struct AccountRegistrationScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let fixture = AccountRegistrationFixture.self
-		try await context.launchAgainstPeer(.accountRegistration)
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		try await context.launchRegistered(.accountRegistration)
 
 		try await context.driver.menu("registerAccount")
 		try await context.fillSheetField(AXID.accountRegistrationAccount, with: fixture.account)

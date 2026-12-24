@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Add slash commands with scripts</title>
+	<meta name="description" content="Install an AppleScript and run it as a slash command.">
+	<meta name="keywords" content="scripts, AppleScript, scpt, add-ons, custom commands, automation">
+	<link rel="stylesheet" href="../../Shared/help.css">
+</head>
+<body>
+<a name="user-scripts"></a>
+<h1>Add slash commands with scripts</h1>
+<p>A script you install becomes a slash command. Install scripts only from people you trust.</p>
+
+<h2>Install a script</h2>
+<ol>
+	<li>In the Finder, open the AppleScript file (its name ends in .scpt) with Glasstual. Glasstual shows the folder scripts belong in.</li>
+	<li>Copy the script into that folder. If the folder doesn’t exist, create it. Glasstual can’t copy the script for you.</li>
+	<li>Return to Glasstual, which then updates its list of scripts.</li>
+</ol>
+
+<h2>Run a script</h2>
+<p>The script’s file name, without its extension, is the command. For example, <code>weather.scpt</code> runs when you type <code>/weather</code>, and anything you type after the command is passed to the script.</p>
+<p>A script can’t replace a built-in command. If it has the same name as one, rename the file.</p>
+
+<h2>What a script sends</h2>
+<p>Text the script returns is sent to the conversation you ran it in, as if you had typed it. Lines that start with a slash run as commands.</p>
+
+<h2>Write a script</h2>
+<p>Glasstual calls a handler named <code>glasstualcmd</code> with the text typed after the command and the name of the conversation:</p>
+<p><code>on glasstualcmd(inputText, destination)</code></p>
+
+<nav class="related">
+	<p><a href="../index.html">Glasstual Help</a> · <a href="commands.html">Slash commands</a> · <a href="message-rules.html">Use rules</a></p>
+</nav>
+</body>
+</html>

@@ -93,8 +93,8 @@ struct ServerConfigPersistenceTests {
 	@Test("A unique copy renames every identity and keeps the secrets")
 	func uniqueCopyRenamesEveryIdentityAndKeepsSecrets() {
 		var config = ServerConfig(connectionName: "SwiftNet")
-		config.nicknamePassword = "nick-password"
-		config.proxyPassword = "proxy-password"
+		config.pendingNicknamePassword = PendingKeychainSecret("nick-password")
+		config.pendingProxyPassword = PendingKeychainSecret("proxy-password")
 
 		let serverCopy = ServerEndpoint(serverAddress: "irc.example.test")
 		config.serverList = [serverCopy]
@@ -102,14 +102,46 @@ struct ServerConfigPersistenceTests {
 		let channelCopy = ConversationConfig(name: "#swift")
 		config.conversationList = [channelCopy]
 
-		let unique = config.uniqueCopy()
+		let unique = config.uniqueCopy(carrying: KeychainSecrets())
 
 		#expect(unique.connectionName == "SwiftNet")
-		#expect(unique.nicknamePassword == "nick-password")
-		#expect(unique.proxyPassword == "proxy-password")
+		#expect(unique.pendingNicknamePassword == .set("nick-password"))
+		#expect(unique.pendingProxyPassword == .set("proxy-password"))
 		#expect(unique.uniqueIdentifier != config.uniqueIdentifier)
 		#expect(unique.serverList.first?.uniqueIdentifier != serverCopy.uniqueIdentifier)
 		#expect(unique.conversationList.first?.uniqueIdentifier != channelCopy.uniqueIdentifier)
+	}
+
+	private enum Copying: CaseIterable {
+		case duplicate
+		case reidentify
+
+		func copy(_ config: ServerConfig) -> ServerConfig {
+			switch self {
+			case .duplicate: config.uniqueCopy(carrying: KeychainSecrets())
+			case .reidentify: config.reidentified(derivedFrom: "irc.other.test:6697")
+			}
+		}
+	}
+
+	@Test("A highlight rule scoped to a channel follows the channel into the copy", arguments: Copying.allCases)
+	private func scopedHighlightRulesFollowTheirChannel(_ copying: Copying) {
+		let first = ConversationConfig(name: "#first")
+		let second = ConversationConfig(name: "#second")
+		var config = ServerConfig(connectionName: "SwiftNet")
+		config.conversationList = [first, second]
+		config.highlightList = [
+			HighlightMatchCondition(matchKeyword: "scoped", matchChannelId: second.uniqueIdentifier),
+			HighlightMatchCondition(matchKeyword: "everywhere"),
+			HighlightMatchCondition(matchKeyword: "orphan", matchChannelId: "removed-channel"),
+		]
+
+		let copy = copying.copy(config)
+
+		#expect(copy.conversationList[1].uniqueIdentifier != second.uniqueIdentifier)
+		#expect(copy.highlightList.map(\.matchChannelId) == [
+			copy.conversationList[1].uniqueIdentifier, nil, "removed-channel",
+		])
 	}
 
 	/// A configuration that must not inherit another one's secrets gets
@@ -117,7 +149,7 @@ struct ServerConfigPersistenceTests {
 	@Test("A re-identified copy has fresh, stable identities and no secrets")
 	func reidentifiedCopyCarriesNoSecrets() {
 		var config = ServerConfig(connectionName: "SwiftNet")
-		config.nicknamePassword = "nick-password"
+		config.pendingNicknamePassword = PendingKeychainSecret("nick-password")
 		config.serverList = [ServerEndpoint(serverAddress: "irc.example.test")]
 		config.conversationList = [ConversationConfig(name: "#swift")]
 

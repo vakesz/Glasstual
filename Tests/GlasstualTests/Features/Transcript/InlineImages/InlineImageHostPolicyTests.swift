@@ -169,7 +169,7 @@ struct InlineImageHostPolicyTests {
 
 	@Test("A download from a private host is refused before any request", .timeLimit(.minutes(1)))
 	func downloadRefusesPrivateHost() async throws {
-		let url = try #require(URL(string: "http://127.0.0.1:8080/a.png"))
+		let url = try #require(URL(string: "https://127.0.0.1:8080/a.png"))
 
 		await #expect(throws: InlineImageError.self) {
 			try await InlineImageTransfer.download(url, limits: InlineImageLimits(), route: .system, protocolClasses: [])
@@ -208,7 +208,7 @@ struct InlineImageHostPolicyTests {
 	}
 
 	@Test("Through a proxy local and private hosts are still refused", arguments: [
-		"http://127.0.0.1/a.png", "https://192.168.1.1/a.png", "https://localhost/a.png",
+		"https://127.0.0.1/a.png", "https://192.168.1.1/a.png", "https://localhost/a.png",
 		"https://printer.local/a.png", "https://[::1]/a.png",
 	])
 	func proxiedPrivateHostIsRefused(address: String) async throws {

@@ -226,8 +226,10 @@ class FormattedTextView: NSTextView, NSTextViewDelegate, CustomKeyboardEventResp
 		self.typingAttributes = typingAttributesMutable
 	}
 
+	/// Puts the preferred font back under `range`, keeping what the formatting
+	/// still set there asks of it.
 	func resetFont(in range: NSRange) {
-		textStorage?.addAttributes([.font: preferredFont], range: range)
+		textStorage?.setIRCBaseFont(preferredFont, range: range)
 	}
 
 	func resetFontColor(in range: NSRange) {

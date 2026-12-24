@@ -12,13 +12,23 @@ import Testing
 @Suite("Transcript XDCC menu")
 struct TranscriptXDCCMenuTests {
 	private func row(_ text: String, from nickname: String = "Bot", type: ChatLineKind = .privateMessage) -> TranscriptRow {
-		TranscriptRow(
-			lineNumber: "1", receivedAt: Date(timeIntervalSince1970: 0),
-			nickname: nickname, memberType: .normal, lineType: type, command: "PRIVMSG",
-			messageIdentifier: nil, replyToMessageIdentifier: nil,
-			deliveryState: .none, deliveryFailureReason: nil, reactions: [:], markers: [],
-			body: TranscriptBody(plainText: text, runs: [TranscriptTextRun(text: text)])
-		)
+		var line = ChatLine()
+		line.messageBody = text
+		line.nickname = nickname
+		line.lineType = type
+		let context = TranscriptRenderContext()
+		let request = TranscriptRenderRequest(line: ChatLineSnapshot(line, in: context), context: context)
+		return TranscriptController.renderJob(request).transcriptLine
+	}
+
+	@Test("A redacted offer has no pack")
+	func redactedOfferCarriesNothing() {
+		var offer = row("#12  5x [1.2G] Some.File.mkv")
+		#expect(offer.xdccPack != nil)
+
+		offer.redact(placeholder: "deleted")
+
+		#expect(offer.xdccPack == nil)
 	}
 
 	@Test("A listing line or an announcement carries its pack", arguments: [
@@ -42,15 +52,15 @@ struct TranscriptXDCCMenuTests {
 		var requested: [(XDCCPackReference, Bool)] = []
 		var sink = TranscriptCommandSink()
 		sink.requestXDCCPack = { _, pack, info in requested.append((pack, info)) }
-		let commands = TranscriptCommands(sink: sink, settings: AppServices.transcriptSettings)
+		let menu = TranscriptContextMenu(sink: sink, imageActions: TranscriptImageActions { _ in }, requestDeletion: { _ in })
 		let session = TestServerSession()
 		let pack = XDCCPackReference(bot: "Bot", pack: 12, filename: "file.mkv", sizeText: nil, gets: nil)
 
-		#expect(commands.xdccMenuItems(for: pack, session: session).isEmpty)
-		#expect(commands.xdccMenuItems(for: nil, session: session).isEmpty)
+		#expect(menu.xdccItems(for: pack, session: session).isEmpty)
+		#expect(menu.xdccItems(for: nil, session: session).isEmpty)
 
 		session.markAsLoggedIn()
-		let items = commands.xdccMenuItems(for: pack, session: session).filter { $0.isSeparatorItem == false }
+		let items = menu.xdccItems(for: pack, session: session).filter { $0.isSeparatorItem == false }
 		#expect(items.map(\.title) == [
 			String(localized: .Transcript.requestPackFromBot("12", "Bot")),
 			String(localized: .Transcript.getPackInfo),

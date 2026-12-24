@@ -20,7 +20,7 @@ struct TranscriptControllerUnreadBoundaryTests {
 			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
 			styleMask: .borderless, backing: .buffered, defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }

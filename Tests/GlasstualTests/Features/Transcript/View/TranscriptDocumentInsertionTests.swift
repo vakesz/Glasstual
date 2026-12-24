@@ -16,7 +16,7 @@ struct TranscriptDocumentInsertionTests {
 		document.insert([row("x"), row("y")], at: 1, starts: [2, 5], totalLength: 7)
 
 		#expect(document.lines.map(\.lineNumber) == ["a", "x", "y", "b", "c"])
-		#expect(document.lineStarts == [0, 2, 5, 9, 11, 13])
+		#expect((0 ... document.count).map(document.location(ofLineAt:)) == [0, 2, 5, 9, 11, 13])
 		for (index, identifier) in ["a", "x", "y", "b", "c"].enumerated() {
 			#expect(document.index(ofLine: identifier) == index)
 		}
@@ -61,7 +61,6 @@ struct TranscriptDocumentInsertionTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: message ?? "id-\(text)",
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

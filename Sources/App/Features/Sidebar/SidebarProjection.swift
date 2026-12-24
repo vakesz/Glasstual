@@ -126,10 +126,10 @@ struct SidebarProjection {
 		if binding.isRemoved {
 			return .removed
 		}
-		if let error = session.bouncer.networkError {
+		if let error = session.soju.networkError {
 			return .failed(error)
 		}
-		switch session.bouncer.networkState {
+		switch session.soju.networkState {
 		case .connecting: return .connecting
 		case .disconnected: return .disconnected
 		case .connected, nil: return nil

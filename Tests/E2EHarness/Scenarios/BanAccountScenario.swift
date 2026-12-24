@@ -9,10 +9,7 @@ struct BanAccountScenario: Scenario {
 	let budget = Duration.seconds(120)
 
 	func run(_ context: ScenarioContext) async throws {
-		let peer = try await context.launchAgainstPeer(.banAccount)
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		try await context.launchRegistered(.banAccount)
 		try await context.send("/join #e2e")
 		try await context.transcript(contains: "E2E_CHANNEL_READY")
 
@@ -39,10 +36,7 @@ struct BanAccountScenario: Scenario {
 				try context.driver.find(AXID.alertDefault(AXID.moderationConfirmation), in: $0)
 			}
 		}
-		try await context.until("peer received the account ban") { peer.evidence.banLine != nil }
-		guard peer.evidence.banLine == BanAccountFixture.expectedBan else {
-			throw HarnessFailure.assertion("The account ban was not the one ACCOUNTEXTBAN announced")
-		}
+		try await context.scriptedEvidence(BanAccountFixture.expectedEvidence)
 		try await context.quit(peerSeesQuit: true)
 	}
 }

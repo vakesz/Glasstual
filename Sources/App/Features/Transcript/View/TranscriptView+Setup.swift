@@ -44,7 +44,7 @@ extension TranscriptView {
 		/* The separators, row tints and reaction capsules are drawn by layout
 		 fragments of their own; see
 		 `TranscriptDecorationLayoutFragment`. */
-		textView.textLayoutManager?.delegate = self
+		textView.textLayoutManager?.delegate = decorationLayoutDelegate
 		textView.isEditable = false
 		textView.isSelectable = true
 		textView.setAccessibilityIdentifier("channel-transcript")
@@ -245,46 +245,6 @@ extension TranscriptView {
 			}
 		}
 		renderedInlineImageWidth = width
-	}
-
-	// Starts a batch of renders: the colours resolved for the last one, and the
-	// pinned-colour table they were resolved against, both belong to it alone.
-}
-
-extension TranscriptView {
-	/** Hands a decorated paragraph the fragment that draws its decorations:
-	 a marker's hairlines, a mentioning row's tint, reaction capsules. Pure:
-	 the answer comes from the paragraph's own attributes, and nothing of the
-	 view is read. */
-	nonisolated func textLayoutManager( // nonisolated: pure
-		_: NSTextLayoutManager,
-		textLayoutFragmentFor _: any NSTextLocation,
-		in textElement: NSTextElement
-	) -> NSTextLayoutFragment {
-		guard let paragraph = textElement as? NSTextParagraph,
-		      paragraph.attributedString.length > 0
-		else {
-			return NSTextLayoutFragment(textElement: textElement, range: textElement.elementRange)
-		}
-		let string = paragraph.attributedString
-		let ruleColor = string.attribute(.transcriptRuleColor, at: 0, effectiveRange: nil) as? NSColor
-		let rowTint = string.attribute(.transcriptRowTint, at: 0, effectiveRange: nil) as? NSColor
-		var hasPill = false
-		string.enumerateAttribute(.transcriptPill, in: NSRange(location: 0, length: string.length)) { value, _, stop in
-			if value != nil {
-				hasPill = true
-				stop.pointee = true
-			}
-		}
-		guard ruleColor != nil || rowTint != nil || hasPill else {
-			return NSTextLayoutFragment(textElement: textElement, range: textElement.elementRange)
-		}
-		return TranscriptDecorationLayoutFragment(
-			textElement: textElement,
-			range: textElement.elementRange,
-			ruleColor: ruleColor,
-			rowTint: rowTint
-		)
 	}
 }
 

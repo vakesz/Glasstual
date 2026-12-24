@@ -30,7 +30,7 @@ nonisolated struct TranscriptReactionLedger: Sendable {
 
 	private var reactionsByMessage: [MessageIdentifierKey: ReactionsByEmoji] = [:]
 
-	/// Everything recorded, as a render job reads it.
+	/// Everything recorded, for joining to the rows a replay drew.
 	var all: [MessageIdentifierKey: ReactionsByEmoji] {
 		reactionsByMessage
 	}
@@ -69,11 +69,9 @@ nonisolated struct TranscriptReactionLedger: Sendable {
 
 	/** Copies what `previousIdentifier` recorded onto `messageIdentifier`, for a
 	 row whose identity changed — a local echo the server acknowledged under
-	 its own identifier. The earlier reactors come first, as they were drawn,
-	 and each reaction keeps the per-reaction cap. A reaction the target does
-	 not hold yet is added, in sorted order, only while the target is under the
-	 per-message cap. The previous entry stays
-	 until `forget(_:stillHeld:)` finds no row left for it. */
+	 its own identifier. The earlier reactors come first, as they were drawn.
+	 The previous entry stays until `forget(_:stillHeld:)` finds no row left
+	 for it. */
 	mutating func carry(from previousIdentifier: String, to messageIdentifier: String) {
 		let previousKey = MessageIdentifierKey(previousIdentifier)
 		let key = MessageIdentifierKey(messageIdentifier)
@@ -82,18 +80,37 @@ nonisolated struct TranscriptReactionLedger: Sendable {
 		else {
 			return
 		}
-		var reactions = reactionsByMessage[key] ?? [:]
-		for emoji in previous.keys.sorted() {
-			guard let earlier = previous[emoji],
-			      reactions[emoji] != nil || reactions.count < Self.maximumReactionsPerMessage
-			else {
-				continue
+		reactionsByMessage[key] = Self.merging(
+			previous,
+			into: reactionsByMessage[key] ?? [:],
+			addedReactorsFirst: true
+		)
+	}
+
+	/** `existing` with `added` joined in, each person once per reaction.
+
+	 Both caps hold. A reaction `existing` does not have yet is added, in sorted
+	 order, only while there is room for another, and people are appended only
+	 up to the per-reaction cap. `addedReactorsFirst` puts the people in `added`
+	 ahead of the ones already there. */
+	static func merging(
+		_ added: ReactionsByEmoji,
+		into existing: ReactionsByEmoji,
+		addedReactorsFirst: Bool = false
+	) -> ReactionsByEmoji {
+		var merged = existing
+		for (emoji, reactors) in added.sorted(by: { $0.key < $1.key }) where !reactors.isEmpty {
+			guard merged[emoji] != nil || merged.count < maximumReactionsPerMessage else { continue }
+			let current = merged[emoji] ?? []
+			var nicknames = addedReactorsFirst ? reactors : current
+			for nickname in addedReactorsFirst ? current : reactors
+				where nicknames.count < maximumReactorsPerReaction && !nicknames.contains(nickname)
+			{
+				nicknames.append(nickname)
 			}
-			let later = reactions[emoji] ?? []
-			let merged = earlier + later.filter { !earlier.contains($0) }
-			reactions[emoji] = Array(merged.prefix(Self.maximumReactorsPerReaction))
+			merged[emoji] = nicknames
 		}
-		reactionsByMessage[key] = reactions
+		return merged
 	}
 
 	/// Drops what `identifiers` recorded, except where the transcript still

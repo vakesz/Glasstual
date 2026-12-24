@@ -15,7 +15,6 @@ struct TranscriptDocumentRedactionTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: identifier,
 			replyToMessageIdentifier: "parent",
 			deliveryState: .delivered,

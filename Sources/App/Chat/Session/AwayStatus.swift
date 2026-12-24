@@ -40,8 +40,7 @@ extension ServerSession {
 		away.autoReason = nil
 		guard isLoggedIn, setAway == false || comment != nil else { return }
 		/* `AWAYLEN` is measured here rather than at each caller: the menu, the
-		 screen-sleep timer and `/away` all end up on this line, and only the
-		 first of them used to bound the comment. */
+		 screen-sleep timer and `/away` all end up on this line. */
 		let comment = comment.map(truncatedAwayComment)
 		if setAway, let comment {
 			send(.away, arguments: [comment])
@@ -49,16 +48,36 @@ extension ServerSession {
 			send(.away, arguments: [])
 		}
 		away.message = setAway ? comment : nil
-		let newNickname: String?
 		if setAway {
-			newNickname = config.awayNickname
-			away.previousNickname = userNickname
+			takeAwayNickname()
 		} else {
-			newNickname = away.previousNickname ?? (config.awayNickname?.isEmpty == false ? config.nickname : nil)
-			away.previousNickname = nil
+			leaveAwayNickname()
 		}
-		if let newNickname {
-			changeNickname(newNickname)
+	}
+
+	/// Changes to the configured away nickname, if there is one. The nickname to
+	/// return to is recorded once per absence: a second `/away` arrives while the
+	/// away nickname is already in use.
+	private func takeAwayNickname() {
+		guard let awayNickname = config.awayNickname, awayNickname.isEmpty == false,
+		      nicknameIsMyself(awayNickname) == false
+		else { return }
+
+		if away.previousNickname == nil {
+			away.previousNickname = userNickname
+		}
+		changeNickname(awayNickname)
+	}
+
+	/// Returns to the nickname the away nickname stood in for. With none
+	/// recorded, as after a reconnect, the configured nickname replaces an away
+	/// nickname still in use, and any other nickname is left alone.
+	private func leaveAwayNickname() {
+		if let previousNickname = away.previousNickname {
+			away.previousNickname = nil
+			changeNickname(previousNickname)
+		} else if let awayNickname = config.awayNickname, awayNickname.isEmpty == false, nicknameIsMyself(awayNickname) {
+			changeNickname(config.nickname)
 		}
 	}
 

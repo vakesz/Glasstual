@@ -16,16 +16,16 @@ struct TranscriptDocumentOffsetsTests {
 
 		_ = document.remove(0 ..< 2)
 
-		#expect(document.lineStarts == [0, 5, 7, 13])
+		#expect((0 ... document.count).map(document.location(ofLineAt:)) == [0, 5, 7, 13])
 		#expect(document.location(ofLineAt: 0) == 0)
 		#expect(document.length(ofLineAt: 0) == 5)
 		#expect(document.length(ofLineAt: 2) == 6)
 
 		document.insert([row("tail")], at: document.lines.count, starts: [13], totalLength: 4)
-		#expect(document.lineStarts == [0, 5, 7, 13, 17])
+		#expect((0 ... document.count).map(document.location(ofLineAt:)) == [0, 5, 7, 13, 17])
 
 		_ = document.remove(0 ..< 3)
-		#expect(document.lineStarts == [0, 4])
+		#expect((0 ... document.count).map(document.location(ofLineAt:)) == [0, 4])
 	}
 
 	@Test("A redraw after a trim lands at the shifted location")
@@ -36,7 +36,7 @@ struct TranscriptDocumentOffsetsTests {
 
 		document.noteLineRedrawn(at: 0, newLength: 6)
 
-		#expect(document.lineStarts == [0, 6, 10])
+		#expect((0 ... document.count).map(document.location(ofLineAt:)) == [0, 6, 10])
 	}
 
 	private func row(_ text: String) -> TranscriptRow {
@@ -46,7 +46,6 @@ struct TranscriptDocumentOffsetsTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: "id-\(text)",
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

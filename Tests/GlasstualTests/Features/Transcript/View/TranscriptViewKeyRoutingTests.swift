@@ -22,14 +22,14 @@ struct TranscriptViewKeyRoutingTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		let view = controller.ensureBackingView()
 		view.frame = NSRect(x: 0, y: 0, width: 600, height: 200)
 		window.contentView = view
 		let rows = (0 ..< 80).map { index in
 			TranscriptRow(
 				lineNumber: String(index), receivedAt: Date(timeIntervalSince1970: 0), nickname: "alice",
-				memberType: .normal, lineType: .privateMessage, command: "PRIVMSG", messageIdentifier: nil,
+				memberType: .normal, lineType: .privateMessage, messageIdentifier: nil,
 				replyToMessageIdentifier: nil, deliveryState: .none, deliveryFailureReason: nil,
 				reactions: [:], markers: [],
 				body: TranscriptBody(plainText: "message \(index)", runs: [TranscriptTextRun(text: "message \(index)")])

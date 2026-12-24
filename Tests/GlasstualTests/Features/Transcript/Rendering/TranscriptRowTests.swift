@@ -15,7 +15,6 @@ struct TranscriptRowTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "privmsg",
 			messageIdentifier: nil,
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

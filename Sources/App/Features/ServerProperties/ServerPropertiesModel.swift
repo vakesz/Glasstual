@@ -289,9 +289,7 @@ final class ServerPropertiesModel {
 		forgetNetworkResolution()
 		/* The endpoint sheet answers with the edits it collected, so the primary
 		 endpoint's secret is whatever came back from it, resolved against the
-		 read this sheet already did. Asking `ServerEndpoint.serverPassword` was a
-		 synchronous keychain lookup on the main actor for a value that is
-		 already here. */
+		 read this sheet already did. */
 		editedSecretFields.remove(.serverPassword)
 		secretTexts[.serverPassword] = secret(primary?.pendingServerPassword ?? .unchanged, from: primary?.keychainItem)
 	}

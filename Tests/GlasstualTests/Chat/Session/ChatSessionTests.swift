@@ -171,18 +171,4 @@ struct ChatSessionTests {
 		#expect(session.away.autoReason == nil)
 		#expect(session.away.message == "Back tomorrow")
 	}
-
-	@Test("Traffic counters accumulate the lengths they are told about")
-	func trafficCountersAccumulateLengths() {
-		let chatSession = ChatSession()
-
-		chatSession.noteMessageSent(length: 12)
-		chatSession.noteMessageSent(length: 7)
-		chatSession.noteMessageReceived(length: 31)
-
-		#expect(chatSession.messagesSent == 2)
-		#expect(chatSession.messagesReceived == 1)
-		#expect(chatSession.bandwidthOut == 19)
-		#expect(chatSession.bandwidthIn == 31)
-	}
 }

@@ -33,7 +33,7 @@ private final class ProxiedChannelFixture {
 		window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		let lookups = lookups
 		controller = TranscriptController(
-			conversation: channel, in: window,
+			item: channel, in: window,
 			inlineImageLoader: InlineImageLoader(
 				budget: budget,
 				protocolClasses: [InlineImageTestProtocol.self],
@@ -215,7 +215,7 @@ struct TranscriptInlineImagePlaceholderTests {
 	}
 
 	@Test("A literal private address is refused even when the reader asks for it", arguments: [
-		"http://192.168.1.10/a.png", "http://127.0.0.1/a.png", "https://[::1]/a.png", "https://printer.local/a.png",
+		"https://192.168.1.10/a.png", "https://127.0.0.1/a.png", "https://[::1]/a.png", "https://printer.local/a.png",
 	])
 	func privateAddressIsRefusedOnRequest(address: String) async throws {
 		let fixture = ProxiedChannelFixture()

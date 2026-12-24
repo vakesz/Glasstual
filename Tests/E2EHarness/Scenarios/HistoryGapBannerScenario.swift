@@ -11,10 +11,7 @@ struct HistoryGapBannerScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let fixture = HistoryFixture.self
-		let peer = try await context.launchAgainstPeer(.historyGapBanner)
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		let peer = try await context.launchRegistered(.historyGapBanner)
 		try await context.send("/join #e2e")
 		try await context.transcript(contains: fixture.firstMarker)
 		guard try context.banner(AXID.missingHistoryBanner) == nil else {
@@ -73,12 +70,6 @@ extension HistoryGapBannerScenario {
 }
 
 extension ScenarioContext {
-	/// Everything the main window's transcript draws, oldest line first.
-	func transcriptText() throws -> String? {
-		guard let window = try mainWindow(), let transcript = try driver.find(AXID.transcript, in: window) else { return nil }
-		return try driver.value(transcript)
-	}
-
 	/// The banner identified `identifier` over the main window's transcript.
 	func banner(_ identifier: String) throws -> AXUIElement? {
 		try mainWindow().flatMap { try driver.find(identifier, in: $0) }

@@ -51,7 +51,7 @@ struct AlertRequestKeyRoleTests {
 			ServerSession.multilineChoiceAlert(for: MultilineProposal(lines: lines(11), limits: limits))
 		},
 		PromptKind(name: "connection link", roles: routine) {
-			ServerConnection.mergeChoiceRequest(
+			ServerConnectionRequests.mergeChoiceRequest(
 				address: "irc.example.test", channelNames: "#a", includesMultipleChannels: false, sessionName: "Example"
 			)
 		},

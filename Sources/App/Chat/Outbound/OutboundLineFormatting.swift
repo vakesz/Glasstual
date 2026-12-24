@@ -216,12 +216,20 @@ extension NSAttributedString {
 			let formatters = TextFormatterEffects(attributes: attributes)
 			let formattersLength = formatters.maximumLength
 
-			if segmentRange.location > 0, budget.fits(Int(formattersLength) + 2) == false {
+			var openedResult = result
+			formatters.appendToStart(of: &openedResult)
+			let separator = TextFormatterEffects.separator(
+				between: openedResult,
+				and: string.substring(with: segmentRange)
+			)
+			let framingLength = Int(formattersLength) + separator.utf8.count
+
+			if segmentRange.location > 0, budget.fits(framingLength + 2) == false {
 				break
 			}
 
-			budget.charge(Int(formattersLength))
-			formatters.appendToStart(of: &result)
+			budget.charge(framingLength)
+			result = openedResult + separator
 
 			/* Where this segment's own characters start in `result`.
 

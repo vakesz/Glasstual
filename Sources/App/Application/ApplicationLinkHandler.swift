@@ -174,7 +174,7 @@ enum ApplicationLinkHandler {
 			}
 			return confirm(action, source: source, prompts: prompts, perform: perform)
 		case let .connect(intent):
-			ServerConnection.connect(using: intent)
+			ServerConnectionRequests.connect(using: intent)
 		case nil:
 			/* A link the application was handed and could not read. It is not
 			 the reader's mistake to answer for, but dropping it without a
@@ -215,7 +215,7 @@ enum ApplicationLinkHandler {
 	}
 
 	private static func performAction(_ action: ApplicationLink.Action, source: URL) {
-		let menu = ChatServices.shared.menu
+		let menu = AppServices.delegate?.menuController
 
 		switch action {
 		case .acknowledgements:
@@ -230,9 +230,9 @@ enum ApplicationLinkHandler {
 		case .goto:
 			menu?.navigate(to: source)
 		case .supportChannel:
-			ServerConnection.connect(to: .help)
+			ServerConnectionRequests.connect(to: .help)
 		case .testingChannel:
-			ServerConnection.connect(to: .testing)
+			ServerConnectionRequests.connect(to: .testing)
 		case let .unknown(name):
 			/* A link naming something this build does not have. Say which,
 			 rather than dropping it silently. */
@@ -240,7 +240,7 @@ enum ApplicationLinkHandler {
 		}
 	}
 
-	private static func reveal(_ url: URL?, with menu: (any MenuPresenting)?) {
+	private static func reveal(_ url: URL?, with menu: MenuActionController?) {
 		guard let url else { return }
 		menu?.revealInFinder(url)
 	}

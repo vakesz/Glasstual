@@ -163,7 +163,6 @@ struct ISupportCorpusTests {
 		#expect(supportInfo.modeSymbol(forUserPrefix: testCase.character) == testCase.modeSymbol)
 		#expect(supportInfo.rankForUserPrefix(withMode: testCase.modeSymbol) == testCase.rank)
 		#expect(supportInfo.modeSymbolIsUserPrefix(testCase.modeSymbol))
-		#expect(supportInfo.characterIsUserPrefix(testCase.character))
 	}
 
 	@Test
@@ -172,7 +171,7 @@ struct ISupportCorpusTests {
 
 		#expect(supportInfo.rankForUserPrefix(withMode: "q") == 0)
 		#expect(supportInfo.modeSymbolIsUserPrefix("q") == false)
-		#expect(supportInfo.characterIsUserPrefix("~") == false)
+		#expect(supportInfo.modeSymbol(forUserPrefix: "~") == nil)
 		#expect(supportInfo.userPrefix(forModeSymbol: "q") == nil)
 	}
 
@@ -219,7 +218,7 @@ struct ISupportCorpusTests {
 		let supportInfo = ISupport()
 
 		#expect(supportInfo.maximumNicknameLength == UInt(ProtocolLimits.defaultNicknameMaximumLength))
-		#expect(supportInfo.maximumModeCount == UInt(ProtocolLimits.maximumNodesPerModeCommand))
+		#expect(supportInfo.maximumModeCount == UInt(ProtocolLimits.defaultModesPerCommand))
 		#expect(supportInfo.maximumAwayLength == 0)
 		#expect(supportInfo.channelNamePrefixes == ["#"])
 		#expect(supportInfo.caseMapping == .rfc1459)
@@ -266,9 +265,14 @@ struct ISupportCorpusTests {
 		/* Commands without a TARGMAX entry fall back to MAXTARGETS. */
 		TargetLimitCase("JOIN", 7),
 		TargetLimitCase("UNKNOWN", 7),
+		/* So do entries whose limit is neither a positive number nor empty. */
+		TargetLimitCase("WHOIS", 7),
+		TargetLimitCase("KICK", 7),
+		/* An empty limit is no limit, whatever MAXTARGETS says. */
+		TargetLimitCase("TAGMSG", 0),
 	])
 	func readsMaximumTargets(testCase: TargetLimitCase) {
-		let supportInfo = Self.supportInfo("MAXTARGETS=7 TARGMAX=PRIVMSG:4,NOTICE:3")
+		let supportInfo = Self.supportInfo("MAXTARGETS=7 TARGMAX=PRIVMSG:4,NOTICE:3,WHOIS:abc,KICK:0,TAGMSG:")
 
 		#expect(supportInfo.maximumTargets(forCommand: testCase.command) == testCase.limit)
 	}
@@ -278,8 +282,18 @@ struct ISupportCorpusTests {
 		let targets = ["a", "b", "c", "d", "e"]
 
 		#expect(WireBatching.chunkTargets(targets, limit: 2) == [["a", "b"], ["c", "d"], ["e"]])
-		#expect(WireBatching.chunkTargets(targets, limit: 0) == [["a"], ["b"], ["c"], ["d"], ["e"]])
+		#expect(WireBatching.chunkTargets(targets, limit: 0) == [targets])
 		#expect(WireBatching.chunkTargets([], limit: 3).isEmpty)
+	}
+
+	/// The commas between the targets are bytes on the line too.
+	@Test
+	func aByteBudgetSplitsAnUnlimitedTargetList() {
+		let targets = ["#aa", "#bb", "#cc", "#dd"]
+
+		#expect(WireBatching.chunkTargets(targets, limit: 0, budget: 7) == [["#aa", "#bb"], ["#cc", "#dd"]])
+		#expect(WireBatching.chunkTargets(targets, limit: 0, budget: 6) == targets.map { [$0] })
+		#expect(WireBatching.chunkTargets(["#longer-than-the-budget"], limit: 0, budget: 4).count == 1)
 	}
 
 	// MARK: - Other tokens and non-crash behaviour
@@ -303,9 +317,7 @@ struct ISupportCorpusTests {
 		#expect(supportInfo.isClientTagDenied("typing") == false)
 		#expect(supportInfo.networkName == "Example")
 		#expect(supportInfo.silenceSupported)
-		#expect(supportInfo.maximumSilenceEntries == 15)
 		#expect(supportInfo.whoxSupported)
-		#expect(supportInfo.safeListSupported)
 		#expect(supportInfo.utf8Only)
 		#expect(supportInfo.configurationReceived)
 	}

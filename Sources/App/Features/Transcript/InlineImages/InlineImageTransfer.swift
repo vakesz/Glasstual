@@ -46,7 +46,7 @@ final nonisolated class InlineImageTransfer: NSObject, Sendable { // nonisolated
 	{
 		try Task.checkCancellation()
 		guard route != .unavailable else { throw InlineImageError.proxyUnavailable }
-		guard LinkSchemeRules.isWebURL(url) else { throw InlineImageError.unsupportedContent }
+		guard InlineImageHostPolicy.allowsScheme(of: url) else { throw InlineImageError.unsupportedContent }
 		let localResolver = route.resolvesNamesLocally ? resolver : nil
 		guard await InlineImageHostPolicy.permits(url, resolver: localResolver) else {
 			throw InlineImageError.hostNotAllowed
@@ -123,7 +123,7 @@ nonisolated extension InlineImageTransfer: URLSessionDataDelegate { // nonisolat
 		completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
 	) {
 		let failure: InlineImageError? = if let response = response as? HTTPURLResponse,
-		                                    let url = response.url, LinkSchemeRules.isWebURL(url),
+		                                    let url = response.url, InlineImageHostPolicy.allowsScheme(of: url),
 		                                    (200 ..< 300).contains(response.statusCode)
 		{
 			if response.mimeType?.lowercased().hasPrefix("image/") != true {
@@ -198,7 +198,7 @@ nonisolated extension InlineImageTransfer: URLSessionDataDelegate { // nonisolat
 	) {
 		let withinLimit = state.withLock { state in
 			state.redirects += 1
-			return state.redirects <= 5 && request.url.map(LinkSchemeRules.isWebURL) == true
+			return state.redirects <= 5 && request.url.map(InlineImageHostPolicy.allowsScheme) == true
 		}
 		guard redirectHost.map({ $0 == request.url?.host()?.lowercased() }) ?? true else {
 			state.withLock { $0.failure = .hostNotAllowed }

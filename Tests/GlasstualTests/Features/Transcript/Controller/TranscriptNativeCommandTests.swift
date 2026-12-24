@@ -36,13 +36,13 @@ struct TranscriptNativeCommandTests {
 			let range = (transcript.textView.string as NSString).range(of: "second body")
 			try #require(range.location != NSNotFound)
 			transcript.textView.setSelectedRange(range)
-			transcript.contextMenuTarget.lineMessageIdentifier = "stale-pointer-message"
+			transcript.contextMenuTarget.line = .init(number: "stale", messageIdentifier: "stale-pointer-message")
 			let target = transcript.selectedContextTarget()
-			#expect(target.lineMessageIdentifier == "message-second")
-			#expect(target.lineNickname == "alice")
+			#expect(target.line?.messageIdentifier == "message-second")
+			#expect(target.line?.nickname == "alice")
 			let menu = try #require(transcript.textView.selectionContextMenu())
 			#expect(menu.items.contains { $0.representedObject as? String == "message-second" })
-			#expect(transcript.contextMenuTarget.lineMessageIdentifier == nil)
+			#expect(transcript.contextMenuTarget.line == nil)
 		}
 	}
 
@@ -59,7 +59,7 @@ struct TranscriptNativeCommandTests {
 			}
 			let range = try #require(chipRange)
 			transcript.textView.setSelectedRange(range)
-			#expect(transcript.selectedContextTarget().lineMessageIdentifier == "message-second")
+			#expect(transcript.selectedContextTarget().line?.messageIdentifier == "message-second")
 			let menu = try #require(transcript.textView.selectionContextMenu())
 			#expect(menu.items.contains { $0.representedObject as? String == "message-second" })
 		}
@@ -69,7 +69,7 @@ struct TranscriptNativeCommandTests {
 	func emptySelectionHasNoMessageTarget() throws {
 		try withTranscript { transcript in
 			transcript.clearLines()
-			#expect(transcript.selectedContextTarget().lineMessageIdentifier == nil)
+			#expect(transcript.selectedContextTarget().line == nil)
 			let items = try #require(transcript.textView.selectionContextMenu()).items
 			#expect(items.contains { ($0.representedObject as? String)?.hasPrefix("message-") == true } == false)
 		}
@@ -86,7 +86,7 @@ struct TranscriptNativeCommandTests {
 			return [item]
 		}
 		let controller = TranscriptController(
-			conversation: conversation,
+			item: conversation,
 			in: window,
 			settings: AppServices.transcriptSettings,
 			commands: commands
@@ -112,7 +112,7 @@ struct TranscriptNativeCommandTests {
 		let text = "\(identifier) body"
 		return TranscriptRow(
 			lineNumber: identifier, receivedAt: Date(timeIntervalSince1970: 0),
-			nickname: "alice", memberType: .normal, lineType: .privateMessage, command: "PRIVMSG",
+			nickname: "alice", memberType: .normal, lineType: .privateMessage,
 			messageIdentifier: "message-\(identifier)", replyToMessageIdentifier: nil,
 			deliveryState: .none, deliveryFailureReason: nil, reactions: reactions, markers: [],
 			body: TranscriptBody(plainText: text, runs: [TranscriptTextRun(text: text)])

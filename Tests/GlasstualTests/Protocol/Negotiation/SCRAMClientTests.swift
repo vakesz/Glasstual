@@ -48,12 +48,11 @@ struct SCRAMClientTests {
 		_ = session.clientFirstMessage
 		_ = try await session.clientFinalMessage(forServerFirstMessage: serverFirst)
 
-		let error = #expect(throws: (any Error).self) {
+		let error = #expect(throws: SCRAMClientError.self) {
 			try session.verifyServerFinalMessage("v=7rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4=")
 		}
-		let code = error.map { ($0 as NSError).code }
 
-		#expect(code == SCRAMClientErrorCode.serverSignatureMismatch.rawValue)
+		#expect(error?.code == .serverSignatureMismatch)
 		#expect(session.state == .failed)
 	}
 
@@ -78,6 +77,28 @@ struct SCRAMClientTests {
 		await expectFailure(for: "nonsense", code: .malformedServerMessage)
 	}
 
+	@Test("The key is derived from the prepared password")
+	func derivationReceivesThePreparedPassword() async throws {
+		let (passwords, received) = AsyncStream<String>.makeStream()
+		let session = SCRAMClient(
+			username: "user",
+			password: "\u{2168}\u{AD}\u{AA}",
+			clientNonce: "rOprNGfwEbeRWgbNEkqO"
+		) { password, _, _ in
+			received.yield(password)
+			received.finish()
+			return Data([1])
+		}
+		_ = session.clientFirstMessage
+		_ = try await session.clientFinalMessage(forServerFirstMessage: serverFirst)
+
+		var derived: [String] = []
+		for await password in passwords {
+			derived.append(password)
+		}
+		#expect(derived == ["IXa"])
+	}
+
 	private func exampleSession() -> SCRAMClient {
 		SCRAMClient(username: "user", password: "pencil", clientNonce: "rOprNGfwEbeRWgbNEkqO")
 	}
@@ -90,11 +111,10 @@ struct SCRAMClientTests {
 		let session = exampleSession()
 		_ = session.clientFirstMessage
 
-		let error = await #expect(throws: (any Error).self, sourceLocation: sourceLocation) {
+		let error = await #expect(throws: SCRAMClientError.self, sourceLocation: sourceLocation) {
 			try await session.clientFinalMessage(forServerFirstMessage: serverMessage)
 		}
-		let thrownCode = error.map { ($0 as NSError).code }
 
-		#expect(thrownCode == code.rawValue, sourceLocation: sourceLocation)
+		#expect(error?.code == code, sourceLocation: sourceLocation)
 	}
 }

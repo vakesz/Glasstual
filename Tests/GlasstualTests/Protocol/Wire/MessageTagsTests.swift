@@ -251,6 +251,11 @@ struct MessageTagsTests {
 		#expect(session.sentLines.count == 0)
 	}
 
+	@Test("A value that starts with a combining mark still belongs to its key")
+	func combiningMarkAfterTheEqualsSign() {
+		#expect(MessageTagParser.parsedTags(fromSection: "+draft/react=\u{301}").tags == ["+draft/react": "\u{301}"])
+	}
+
 	private func makeMessageTagsSession() -> TestServerSession {
 		let session = TestServerSession(configDictionary: ["nickname": "me", "username": "me"])
 		session.environment.settings.sendTypingNotifications = true

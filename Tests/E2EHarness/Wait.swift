@@ -60,11 +60,30 @@ struct TransientAXError: Error {
 	let code: Int32
 }
 
+/** Spaces out an action whose effect takes a moment to show, such as a press
+ that flips a switch: repeating it too soon would undo it. */
+struct RetryInterval {
+	let duration: Duration
+	private var last: ContinuousClock.Instant?
+
+	init(_ duration: Duration) {
+		self.duration = duration
+	}
+
+	/// Whether to act now: the first time, and then once per `duration`.
+	/// Answering `true` starts the next interval.
+	mutating func isDue() -> Bool {
+		if let last, ContinuousClock.now - last < duration {
+			return false
+		}
+		last = .now
+		return true
+	}
+}
+
 /// The one way the harness waits for anything.
 enum Wait {
-	/** The one way the harness waits for anything.
-
-	 `probe` runs until it returns a value or `timeout` passes. Transient AX errors
+	/** `probe` runs until it returns a value or `timeout` passes. Transient AX errors
 	 count as "not yet". Between evaluations the wait sleeps a bounded, growing
 	 interval, and wakes early when `signal` reports an Accessibility notification.
 	 Cancellation, which is how the scenario watchdog stops a run that is over its
@@ -73,14 +92,14 @@ enum Wait {
 		_ description: String,
 		timeout: Duration = .seconds(20),
 		signal: ChangeSignal? = nil,
-		_ probe: () throws -> Value?
+		_ probe: () async throws -> Value?
 	) async throws -> Value {
 		let deadline = Deadline(after: timeout)
 		var interval = Duration.milliseconds(20)
 		while true {
 			try Task.checkCancellation()
 			do {
-				if let value = try probe() {
+				if let value = try await probe() {
 					return value
 				}
 			} catch is TransientAXError {
@@ -106,9 +125,9 @@ enum Wait {
 		_ description: String,
 		timeout: Duration = .seconds(20),
 		signal: ChangeSignal? = nil,
-		_ condition: () throws -> Bool
+		_ condition: () async throws -> Bool
 	) async throws {
-		_ = try await until(description, timeout: timeout, signal: signal) { try condition() ? true : nil }
+		_ = try await until(description, timeout: timeout, signal: signal) { try await condition() ? true : nil }
 	}
 }
 

@@ -9,10 +9,7 @@ struct MetadataEditScenario: Scenario {
 	let budget = Duration.seconds(120)
 
 	func run(_ context: ScenarioContext) async throws {
-		try await context.launchAgainstPeer(.metadataEdit)
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		try await context.launchRegistered(.metadataEdit)
 		try await context.send("/join #e2e")
 		try await context.transcript(contains: "E2E_CHANNEL_READY")
 		try await context.scriptedEvidence("subscribed=true stored=false")

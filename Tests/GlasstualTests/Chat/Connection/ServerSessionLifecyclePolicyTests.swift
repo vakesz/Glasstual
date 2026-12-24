@@ -36,10 +36,10 @@ struct ServerSessionLifecyclePolicyTests {
 			didStart.finish()
 			session.disconnect()
 		}
-		session.credentialLoader = { _ in
+		session.sessionCredentials.load = { _ in
 			didStart.yield(())
 			for await _ in gate {}
-			return [:]
+			return KeychainSecrets()
 		}
 		session.connect()
 		let preparation = try #require(session.startup.credentialTask)

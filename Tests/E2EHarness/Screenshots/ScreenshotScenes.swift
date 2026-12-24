@@ -446,24 +446,19 @@ struct ScreenshotSession {
 		scratch: URL,
 		step: String
 	) async throws -> (CGImage, CGRect) {
-		try driver.currentStep = "\(step): window is still"
-		let deadline = Deadline(after: .seconds(20))
+		let description = "\(step): window is still"
+		try driver.currentStep = description
 		var last: (digest: String, frame: CGRect)?
-		while true {
-			try Task.checkCancellation()
-			if let frame = try? driver.frame(element),
-			   let number = WindowCapture.windowNumber(pid: pid, frame: frame),
-			   let image = await WindowCapture.capture(number, scratch: scratch)
-			{
-				let digest = WindowCapture.digest(image)
-				if last?.digest == digest, last?.frame == frame {
-					try? FileManager.default.removeItem(at: scratch)
-					return (image, frame)
-				}
-				last = (digest, frame)
-			}
-			guard deadline.hasPassed == false else { throw HarnessFailure.timeout("\(step): window is still") }
-			try await Task.sleep(for: .milliseconds(120))
+		let picture = try await Wait.until(description) { () async throws -> (CGImage, CGRect)? in
+			guard let frame = try driver.frame(element),
+			      let number = WindowCapture.windowNumber(pid: pid, frame: frame),
+			      let image = await WindowCapture.capture(number, scratch: scratch)
+			else { return nil }
+			let previous = last
+			last = (WindowCapture.digest(image), frame)
+			return previous?.digest == last?.digest && previous?.frame == frame ? (image, frame) : nil
 		}
+		try? FileManager.default.removeItem(at: scratch)
+		return picture
 	}
 }

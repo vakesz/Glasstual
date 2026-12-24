@@ -161,16 +161,6 @@ nonisolated struct UserProfile: Sendable, Hashable {
 		displayName == nil && avatar == nil && color == nil
 	}
 
-	/// The wire values, by key, of what is set.
-	var wireValues: [String: String] {
-		var values: [String: String] = [:]
-		values[MetadataKey.displayName] = displayName?.text
-		values[MetadataKey.avatar] = avatar?.template
-		values[MetadataKey.color] = color?.hexString
-
-		return values
-	}
-
 	/** Applies one key's value, or its removal for `nil`. Reports whether the
 	 profile changed. A key this profile does not hold is ignored, and a value
 	 that does not parse removes the key. */

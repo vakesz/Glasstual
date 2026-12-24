@@ -7,10 +7,9 @@ import AppKit
 /** The window's transcript controllers, keyed by the identifier of the chat item each
  one draws.
 
- The controllers used to hang off the chat items themselves, which meant the IRC
- layer both built a transcript and owned it for the rest of its life. They belong
- to the window that shows them, so the window keeps them here and the chat item
- holds only a weak `presentation` back-reference the registry installs. */
+ The controllers belong to the window that shows them, so the window keeps them
+ here and the chat item holds only a weak `presentation` back-reference the
+ registry installs. The IRC layer neither builds a transcript nor owns one. */
 @MainActor
 final class TranscriptControllerRegistry {
 	private unowned let window: MainWindow
@@ -31,28 +30,15 @@ final class TranscriptControllerRegistry {
 		controllers.count
 	}
 
-	/** The controller drawing `session`, made on first use.
-
-	 A chat item is a session or a conversation in one, so the two overloads are
-	 every kind there is and the registry never has to guess which it was
-	 handed. */
+	/// The controller drawing `item`, made on first use.
 	@discardableResult
-	func controller(for session: ServerSession) -> TranscriptController {
-		controllers[session.uniqueIdentifier] ?? register(
-			TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings, commands: commands), for: session
+	func controller(for item: ChatItem) -> TranscriptController {
+		if let controller = controllers[item.uniqueIdentifier] {
+			return controller
+		}
+		let controller = TranscriptController(
+			item: item, in: window, settings: AppServices.transcriptSettings, commands: commands
 		)
-	}
-
-	/// The controller drawing `conversation`, made on first use.
-	@discardableResult
-	func controller(for conversation: Conversation) -> TranscriptController {
-		controllers[conversation.uniqueIdentifier] ?? register(
-			TranscriptController(conversation: conversation, in: window, settings: AppServices.transcriptSettings, commands: commands),
-			for: conversation
-		)
-	}
-
-	private func register(_ controller: TranscriptController, for item: ChatItem) -> TranscriptController {
 		controllers[item.uniqueIdentifier] = controller
 		item.presentation = controller
 		return controller

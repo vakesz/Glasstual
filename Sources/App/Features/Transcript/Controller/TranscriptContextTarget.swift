@@ -5,10 +5,9 @@
 import AppKit
 
 enum TranscriptContextMenuSuppressionKey: String {
-	/** A key of its own rather than the one the question used to carry: the
-	 recorded answer is a button, and the buttons this alert offers changed
-	 sides, so a reader who once ticked "Do not ask again" for Open would have
-	 been answering Cancel from then on. */
+	/** The name the answer is recorded under. What is recorded is which button
+	 was pressed, so an alert whose buttons change sides needs a new name here:
+	 under the old one a recorded Open would answer Cancel. */
 	case openExternalURL = "Open Link In External Application"
 
 	/** The key one scheme's "Do not ask again" is recorded under.
@@ -34,21 +33,35 @@ final class TranscriptOriginalMessageRequest: NSObject {
 	}
 }
 
-final class TranscriptContextTarget: NSObject {
-	var foldLineNumber: String?
-	var anchorURL: String?
-	var channelName: String?
-	var nickname: String?
-	var lineNumber: String?
-	var lineMessageIdentifier: String?
-	var lineType: String?
-	var lineNickname: String?
-	var lineExcerpt: String?
-	/// The XDCC pack the line under the pointer offers.
-	var xdccPack: XDCCPackReference?
-	/// The address an inline image under the pointer was fetched from.
-	var inlineImageURL: String?
-	/// The decoded image itself, so the menu can copy or save what is on screen
-	/// rather than fetching it a second time.
-	var inlineImage: NSImage?
+/// What a click, the caret or a context menu names: the thing itself, and the
+/// line it belongs to.
+struct TranscriptContextTarget {
+	/// The line under the pointer. Text that carries nothing is nil, never empty.
+	struct Line {
+		var number: String
+		var messageIdentifier: String?
+		var kind: ChatLineKind?
+		/// The line's author, not whichever name the click landed on: a reply
+		/// raised from a message body answers the person who wrote it.
+		var nickname: String?
+		var excerpt: String?
+		/// The XDCC pack the line offers.
+		var xdccPack: XDCCPackReference?
+	}
+
+	/// The one thing the character stands for, which decides the menu.
+	enum Subject {
+		/// The summary of folded lines, named by the line it is drawn for.
+		case fold(String)
+		/// An inline image: the picture on screen, so a menu copies or saves it
+		/// without fetching it again, and the address it came from.
+		case image(NSImage, address: String)
+		case link(String)
+		case nickname(String)
+		case channel(String)
+		case text
+	}
+
+	var line: Line?
+	var subject: Subject = .text
 }

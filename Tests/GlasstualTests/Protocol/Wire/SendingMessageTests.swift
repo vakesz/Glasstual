@@ -71,6 +71,30 @@ struct SendingMessageTests {
 		#expect(message.messageTags == tags)
 	}
 
+	/// A receiver splits the line on the space scalar, so a combining mark
+	/// after the space does not make it part of the word.
+	@Test("A space under a combining mark still separates parameters")
+	func combiningMarksDoNotHideDelimiters() throws {
+		#expect(throws: SendingMessage.ArgumentError.malformedMiddleArgument(index: 1)) {
+			try SendingMessage.string(command: .mode, arguments: ["#c", "a \u{301}b", "x"])
+		}
+		#expect(throws: SendingMessage.ArgumentError.malformedMiddleArgument(index: 0)) {
+			try SendingMessage.string(command: .mode, arguments: [":\u{301}c", "x"])
+		}
+
+		let line = try SendingMessage.string(command: .mode, arguments: ["#c", "a \u{301}b"])
+		#expect(Array(line.unicodeScalars) == Array("MODE #c :a \u{301}b".unicodeScalars))
+	}
+
+	@Test("A tag value with a delimiter under a combining mark round-trips", arguments: ["a;\u{301}b", "a \u{301}b", "\\\u{301}"])
+	func combiningMarksSurviveTagEscaping(_ value: String) throws {
+		let line = try SendingMessage.string(command: .tagmsg, arguments: ["#c"], tags: ["k": value, "z": "last"])
+		let message = try #require(Message(line: line))
+
+		#expect(message.messageTags == ["k": value, "z": "last"])
+		#expect(message.params == ["#c"])
+	}
+
 	/// The transport is what turns a chat-history request into a line, so a
 	/// labelled one gets its tag through the same path as any other tagged
 	/// command.

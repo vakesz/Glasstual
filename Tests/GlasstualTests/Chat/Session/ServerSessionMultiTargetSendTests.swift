@@ -193,14 +193,10 @@ struct ServerSessionMultiTargetSendTests {
 		)
 	}
 
-	/** `TARGMAX=PRIVMSG:` — the command named with an empty value — is how a
-	 server says it imposes no limit for that command. It reads back as the same
-	 zero as a server that never mentioned `PRIVMSG` at all, and the session
-	 gives both the same conservative answer: one line per channel. A list a
-	 server never asked for is one it may answer with `ERR_TOOMANYTARGETS` or
-	 quietly truncate, and the user cannot see either happen. */
-	@Test("An empty TARGMAX value sends one command per channel")
-	func emptyTargmaxValueIsUngrouped() throws {
+	/// `TARGMAX=PRIVMSG:`, the command named with an empty value, is how a
+	/// server says it imposes no limit for that command.
+	@Test("An empty TARGMAX value sends one command for all channels")
+	func emptyTargmaxValueGroupsEveryChannel() throws {
 		let session = session()
 		session.supportInfo.processConfigurationData("TARGMAX=PRIVMSG:")
 		let targets = try channels(["#one", "#two"], on: session)
@@ -209,12 +205,23 @@ struct ServerSessionMultiTargetSendTests {
 
 		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: targets)
 
-		#expect(
-			session.sentLines.compactMap { $0 as? String } == [
-				"PRIVMSG #one :hello",
-				"PRIVMSG #two :hello",
-			]
-		)
+		#expect(session.sentLines.compactMap { $0 as? String } == ["PRIVMSG #one,#two :hello"])
+	}
+
+	@Test("An unlimited target list is still split where the line has no room for it")
+	func unlimitedTargetsAreSplitByBytes() throws {
+		let session = session()
+		session.supportInfo.processConfigurationData("TARGMAX=PRIVMSG:")
+		let names = (0 ..< 12).map { "#" + String(repeating: "c", count: 40) + "\($0)" }
+		let targets = try channels(names, on: session)
+
+		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: targets)
+
+		let lines = session.sentLines.compactMap { $0 as? String }
+		let lists = lines.map { $0.split(separator: " ")[1] }
+		#expect(lines.count > 1)
+		#expect(lines.allSatisfy { $0.hasSuffix(" :hello") && $0.utf8.count <= ProtocolLimits.maximumBodyLength / 2 + 20 })
+		#expect(lists.flatMap { $0.split(separator: ",").map(String.init) } == names)
 	}
 
 	/** A limit the server did advertise is used to the letter: the channels go

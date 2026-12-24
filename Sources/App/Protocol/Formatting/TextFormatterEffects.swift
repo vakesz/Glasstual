@@ -6,110 +6,12 @@ import AppKit
 import CocoaExtensions
 import Foundation
 
-enum TextFormatterEffectKind: Int, Sendable {
-	case none
-	case bold
-	case italic
-	case monospace
-	case strikethrough
-	case underline
-	case foregroundColor
-	case backgroundColor
-	case spoiler
-}
-
-nonisolated struct TextFormatterAttributeName: RawRepresentable, Hashable, Sendable {
-	let rawValue: String
-
-	static let boldAttributeName = Self(rawValue: "IRCTextFormatterBoldAttributeName")
-	static let italicAttributeName = Self(rawValue: "IRCTextFormatterItalicAttributeName")
-	static let monospaceAttributeName = Self(rawValue: "IRCTextFormatterMonospaceAttributeName")
-	static let strikethroughAttributeName = Self(rawValue: "IRCTextFormatterStrikethroughAttributeName")
-	static let underlineAttributeName = Self(rawValue: "IRCTextFormatterUnderlineAttributeName")
-	static let foregroundColorAttributeName = Self(rawValue: "IRCTextFormatterForegroundColorAttributeName")
-	static let backgroundColorAttributeName = Self(rawValue: "IRCTextFormatterBackgroundColorAttributeName")
-	static let spoilerAttributeName = Self(rawValue: "IRCTextFormatterSpoilerAttributeName")
-}
-
-/// The mIRC control codes a message body carries, as the UTF-16 code units the
-/// scanners and serialisers compare against.
-nonisolated enum TextFormatterControlCharacter {
-	static let colorDigit: unichar = 0x03
-	static let colorHex: unichar = 0x04
-	static let bold: unichar = 0x02
-	static let italic: unichar = 0x1D
-	/// Swaps the foreground and background colours. Some old clients drew it
-	/// as italic; modern ones, and the specification, mean reverse colours.
-	static let reverse: unichar = 0x16
-	static let monospace: unichar = 0x11
-	static let strikethrough: unichar = 0x1E
-	static let underline: unichar = 0x1F
-	static let terminator: unichar = 0x0F
-}
-
-nonisolated enum TextFormatterColor {
-	static let maximumPaletteIndex = 98
-}
-
 private func appendControlCharacter(_ character: unichar, to string: inout String) {
 	guard let scalar = Unicode.Scalar(character) else {
 		return
 	}
 
 	string.unicodeScalars.append(scalar)
-}
-
-func formatterKey(_ name: TextFormatterAttributeName) -> NSAttributedString.Key {
-	NSAttributedString.Key(name.rawValue)
-}
-
-/** Whether a formatting flag is set on an attribute run.
-
- An attribute set by this application is a `Bool`; one that came back out of an
- archive or a pasteboard is the `NSNumber` the archive wrote, so both read as
- the flag they stand for. */
-private func formatterFlag(
-	_ name: TextFormatterAttributeName,
-	in attributes: [NSAttributedString.Key: Any]
-) -> Bool {
-	switch attributes[formatterKey(name)] {
-	case let value as Bool: value
-	case let value as NSNumber: value.boolValue
-	default: false
-	}
-}
-
-private func formatterColorIsValid(_ value: Any?) -> Bool {
-	if let colorCode = (value as? NSNumber)?.intValue {
-		return (0 ... TextFormatterColor.maximumPaletteIndex).contains(colorCode)
-	}
-	return value is NSColor
-}
-
-private func formatterEffectIsSet(
-	_ effect: TextFormatterEffectKind,
-	in attributes: [NSAttributedString.Key: Any]
-) -> Bool {
-	switch effect {
-	case .none:
-		false
-	case .bold:
-		formatterFlag(.boldAttributeName, in: attributes)
-	case .italic:
-		formatterFlag(.italicAttributeName, in: attributes)
-	case .monospace:
-		formatterFlag(.monospaceAttributeName, in: attributes)
-	case .strikethrough:
-		formatterFlag(.strikethroughAttributeName, in: attributes)
-	case .underline:
-		formatterFlag(.underlineAttributeName, in: attributes)
-	case .foregroundColor:
-		formatterColorIsValid(attributes[formatterKey(.foregroundColorAttributeName)])
-	case .backgroundColor:
-		formatterColorIsValid(attributes[formatterKey(.backgroundColorAttributeName)])
-	case .spoiler:
-		formatterFlag(.spoilerAttributeName, in: attributes)
-	}
 }
 
 func monospaceFontMatching(_ baseFont: NSFont?) -> NSFont {
@@ -262,6 +164,42 @@ final class TextFormatterEffects {
 		self.maximumLength = maximumLength
 	}
 
+	/** What has to go between the text written so far and the text that follows
+	 it, so that a colour code at the end of `written` stays as it is.
+
+	 A colour code is read as long as it goes on: `123` behind the `\u{03}` that
+	 closes a run would be read as colour 12 and a 3, and `,5` behind `\u{03}04`
+	 as a background. Bold switched on and off again draws nothing and ends the
+	 code. */
+	static func separator(between written: String, and next: String) -> String {
+		let units = Array(written.utf16.suffix(longestColorCodeLength))
+
+		guard let start = units.lastIndex(where: { unit in
+			unit == TextFormatterControlCharacter.colorDigit || unit == TextFormatterControlCharacter.colorHex
+		}) else {
+			return ""
+		}
+
+		func lengthRead(from units: some Sequence<UInt16>) -> Int {
+			(String(decoding: Array(units), as: UTF16.self) as NSString)
+				.colorComponents(ofCharacter: Array(units)[0], startingAt: 0)
+				.charactersConsumed
+		}
+
+		let code = units[start...]
+		let extended = Array(code) + next.utf16.prefix(longestColorCodeLength)
+
+		guard lengthRead(from: code) == code.count, lengthRead(from: extended) > code.count else {
+			return ""
+		}
+
+		return "\u{02}\u{02}"
+	}
+
+	/// A hexadecimal foreground and background with the control character and
+	/// the comma.
+	private static let longestColorCodeLength = 14
+
 	func appendToStart(of string: inout String) {
 		for effect in effects {
 			effect.appendToStart(of: &string)
@@ -283,25 +221,14 @@ extension NSAttributedString {
 
 		enumerateAttributes(in: fullRange, options: []) { attributes, effectiveRange, _ in
 			let formatters = TextFormatterEffects(attributes: attributes)
+			let text = string.substring(with: effectiveRange)
 
 			formatters.appendToStart(of: &result)
-			result.append(string.substring(with: effectiveRange))
+			result.append(TextFormatterEffects.separator(between: result, and: text))
+			result.append(text)
 			formatters.appendToEnd(of: &result)
 		}
 
 		return result
-	}
-
-	func ircFormatterAttributeSet(inRange effect: TextFormatterEffectKind, range limitRange: NSRange) -> Bool {
-		var returnValue = false
-
-		enumerateAttributes(in: limitRange, options: []) { attributes, _, stop in
-			if formatterEffectIsSet(effect, in: attributes) {
-				returnValue = true
-				stop.pointee = true
-			}
-		}
-
-		return returnValue
 	}
 }

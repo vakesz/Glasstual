@@ -27,6 +27,29 @@ extension ScenarioContext {
 		return peer
 	}
 
+	/// ``launchAgainstPeer(_:passiveDCC:keepsState:)``, then connects and waits
+	/// for registration to finish.
+	@discardableResult
+	func launchRegistered(
+		_ mode: FixtureMode,
+		passiveDCC: Bool = false,
+		keepsState: Bool = false
+	) async throws -> LoopbackPeer {
+		let peer = try await launchAgainstPeer(mode, passiveDCC: passiveDCC, keepsState: keepsState)
+		try await server(AXID.RowState.disconnected)
+		try await connect()
+		try await awaitRegistered()
+		return peer
+	}
+
+	/// Launches again against what the previous launch kept, and waits for the
+	/// main window. ``quit(peerSeesQuit:)`` has already required that launch to
+	/// exit cleanly.
+	func relaunch() async throws {
+		try await launch(seed: nil)
+		try await until("main window after relaunch") { try mainWindow() != nil }
+	}
+
 	// MARK: - Main window
 
 	func mainWindow() throws -> AXUIElement? {
@@ -148,12 +171,15 @@ extension ScenarioContext {
 		return transcript
 	}
 
+	/// Everything the main window's transcript draws, oldest line first.
+	func transcriptText() throws -> String? {
+		guard let window = try mainWindow(), let transcript = try driver.find(AXID.transcript, in: window) else { return nil }
+		return try driver.value(transcript)
+	}
+
 	/// Whether the selected conversation's transcript contains `marker`.
 	func transcriptContains(_ marker: String) throws -> Bool {
-		guard let window = try mainWindow(), let transcript = try driver.find(AXID.transcript, in: window),
-		      let text = try driver.value(transcript)
-		else { return false }
-		return text.contains(marker)
+		try transcriptText()?.contains(marker) ?? false
 	}
 
 	/// What the scripted fixture has seen, which has to become `expected`.
@@ -230,50 +256,50 @@ extension ScenarioContext {
 	/** Opens the menu or pop-up button `menu` in the window `window` and
 	 presses its item `item`. The menu runs its own tracking loop, so the press
 	 that opens it does not wait for an answer; the item is pressed once the
-	 open menu lists it. */
+	 open menu lists it. A menu that is slow to list it is given time before a
+	 second press, which would close it. */
 	func choose(_ item: String, fromMenu menu: String, inWindow window: String) async throws {
+		var opening = RetryInterval(.seconds(2))
 		try await until("choose \(item) from \(menu)") {
 			guard let button = try driver.element(menu, inWindow: window) else { return false }
 			if let entry = try driver.find(item, in: button) {
 				try driver.press(entry)
 				return true
 			}
-			try driver.showMenu(button, action: kAXPressAction)
+			if opening.isDue() {
+				try driver.showMenu(button, action: kAXPressAction)
+			}
 			return false
 		}
 	}
 
-	/** Waits until the run's stored setting `key` satisfies `condition`. The
-	 suite is read through `defaults`, a process of its own, so this polls at
-	 the slowest interval `Wait` uses rather than on Accessibility changes. */
+	/// Waits until the run's stored setting `key` satisfies `condition`. The
+	/// suite is read through `defaults`, a process of its own, so no
+	/// Accessibility change wakes this wait.
 	func storedSetting(
 		_ key: String,
 		_ description: String,
 		timeout: Duration = .seconds(10),
 		_ condition: (Any?) -> Bool
 	) async throws {
-		let deadline = Deadline(after: timeout)
-		while true {
-			try Task.checkCancellation()
-			if await condition(sandbox.storedSettings()[key]) {
-				return
-			}
-			guard deadline.hasPassed == false else {
-				throw HarnessFailure.timeout("stored \(key) \(description)")
-			}
-			try await Task.sleep(for: min(.milliseconds(250), deadline.remaining))
+		try await Wait.until("stored \(key) \(description)", timeout: timeout) {
+			await condition(sandbox.storedSettings()[key])
 		}
+	}
+
+	/// The close button in `window`'s title bar.
+	private func closeButton(of window: AXUIElement) throws -> AXUIElement? {
+		guard let button = try driver.attribute(window, kAXCloseButtonAttribute), CFGetTypeID(button) == AXUIElementGetTypeID()
+		else { return nil }
+		return unsafeDowncast(button, to: AXUIElement.self)
 	}
 
 	/// Pushes the close button of the window identified `identifier`, without
 	/// waiting for the window to go.
 	func pressCloseButton(of identifier: String) async throws {
 		try await until("press the close button of \(identifier)") {
-			guard let window = try driver.window(identifier),
-			      let close = try driver.attribute(window, kAXCloseButtonAttribute),
-			      CFGetTypeID(close) == AXUIElementGetTypeID()
-			else { return false }
-			try driver.press(unsafeDowncast(close, to: AXUIElement.self))
+			guard let button = try driver.window(identifier).flatMap({ try closeButton(of: $0) }) else { return false }
+			try driver.press(button)
 			return true
 		}
 	}
@@ -310,10 +336,8 @@ extension ScenarioContext {
 	func close(window identifier: String) async throws {
 		try await until("close \(identifier)") {
 			guard let window = try driver.window(identifier) else { return true }
-			guard let close = try driver.attribute(window, kAXCloseButtonAttribute),
-			      CFGetTypeID(close) == AXUIElementGetTypeID()
-			else { return false }
-			try driver.press(unsafeDowncast(close, to: AXUIElement.self))
+			guard let button = try closeButton(of: window) else { return false }
+			try driver.press(button)
 			return try driver.window(identifier) == nil
 		}
 	}

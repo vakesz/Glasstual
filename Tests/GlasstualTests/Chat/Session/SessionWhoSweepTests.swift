@@ -30,12 +30,13 @@ struct SessionWhoSweepTests {
 			sentAt: now.addingTimeInterval(-UserTrackingWhoBatchPolicy.timerInterval),
 			expiresWithNextSweep: true
 		)
-		session.requestedCommands.recordWhoRequestOpenedAsVisible()
-		#expect(session.requestedCommands.visibleWhoRequest == false)
+		session.requestedCommands.recordWhoRequestOpenedAsVisible(for: "#visible")
 
 		session.onWhoTimer(now: now)
 
-		#expect(session.requestedCommands.visibleWhoRequest)
+		/* The visible request is the oldest one left: the unanswered sweep in
+		 front of it expired. */
+		#expect(session.requestedCommands.recordWhoRequestClosed() == false)
 		#expect(session.sentLines.contains { ($0 as? String)?.hasPrefix("WHO ") == true })
 	}
 

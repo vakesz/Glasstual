@@ -87,37 +87,16 @@ nonisolated struct TranscriptRenderContext: Sendable {
 	var caseMapping = ISupportCaseMapping.rfc1459
 	/// The server's `CHANTYPES`, which decide what begins a channel name.
 	var channelPrefixes = ["#"]
-	var sessionReactions: [MessageIdentifierKey: ReactionsByEmoji] = [:]
 	/** The compiled highlight keywords the body renderer matches with. A
 	 reference the application shares between every transcript, so a pattern
 	 compiles once however many views render it; it is immutable from here,
 	 and its cache is guarded by its own lock. */
 	var highlightExpressions = TranscriptHighlightExpressions()
-
-	func reactions(for line: ChatLineSnapshot) -> ReactionsByEmoji {
-		let archived = line.reactions ?? [:]
-		guard let identifier = line.messageIdentifier,
-		      let session = sessionReactions[MessageIdentifierKey(identifier)],
-		      session.isEmpty == false
-		else {
-			return archived
-		}
-		var merged = archived
-		for (emoji, nicknames) in session {
-			var values = merged[emoji] ?? []
-			for nickname in nicknames where values.contains(nickname) == false {
-				values.append(nickname)
-			}
-			merged[emoji] = values
-		}
-		return merged
-	}
 }
 
 nonisolated struct ChatLineSnapshot: Sendable {
 	var uniqueIdentifier = ""
 	var messageBody = ""
-	var command = ""
 	var receivedAt = Date()
 	var serverTimestamp: Date?
 	var lineType = ChatLineKind.undefined
@@ -129,7 +108,6 @@ nonisolated struct ChatLineSnapshot: Sendable {
 	var reactions: [String: [String]]?
 	var highlightKeywords: [String]?
 	var excludeKeywords: [String]?
-	var isEncrypted = false
 	var fromCurrentSession = true
 	var modeSymbol = ""
 	var historyCursor: ScrollbackRowCursor?
@@ -150,7 +128,6 @@ nonisolated struct ChatLineSnapshot: Sendable {
 		self.historyCursor = historyCursor
 		uniqueIdentifier = historyCursor?.rowURI ?? chatLine.uniqueIdentifier
 		messageBody = chatLine.messageBody
-		command = chatLine.command
 		receivedAt = chatLine.receivedAt
 		serverTimestamp = chatLine.serverTimestamp
 		lineType = chatLine.lineType
@@ -162,7 +139,6 @@ nonisolated struct ChatLineSnapshot: Sendable {
 		reactions = chatLine.reactions
 		highlightKeywords = chatLine.highlightKeywords
 		excludeKeywords = chatLine.excludeKeywords
-		isEncrypted = chatLine.isEncrypted
 		fromCurrentSession = chatLine.fromCurrentSession
 		statusMessageTarget = chatLine.statusMessageTarget
 		channelContext = chatLine.channelContext

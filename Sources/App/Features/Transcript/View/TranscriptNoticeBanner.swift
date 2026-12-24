@@ -8,10 +8,8 @@ import SwiftUI
  The history upgrade, a history that could not be loaded, and a window of
  stored history that is not the end of the conversation are three states with
  the same shape: a glyph, a line saying what happened, sometimes a second line
- or a progress bar, and one thing to do about it. They used to be three
- differently sized banners in `.headline`, stacked when more than one applied;
- this is the shape once, in `.subheadline`, so a notice reads as a notice and
- not as a second toolbar. */
+ or a progress bar, and one thing to do about it. This is that shape once, in
+ `.subheadline`, so a notice reads as a notice and not as a second toolbar. */
 struct TranscriptNoticeBanner: View {
 	struct Action {
 		let title: String

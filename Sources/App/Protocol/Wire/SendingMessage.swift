@@ -18,10 +18,9 @@ enum SendingMessage {
 	 The last argument travels as the trailing parameter whenever it has to — it
 	 is empty, holds a space, or starts with a colon — or wherever the command
 	 declares its text goes. Every argument before it has to be one wire token.
-	 An empty one used to be skipped, which moved every later argument up a
-	 place, and one holding a space went out as two; `/nick :foo` tripped a debug
-	 assertion. User input reaches here, so each of those is refused with an
-	 error instead. */
+	 User input such as `/nick :foo` reaches here, so an argument that is not one
+	 is refused with an error: it would move the arguments after it to other
+	 positions. */
 	static func string(
 		command: RemoteCommand,
 		arguments: [String]?,
@@ -56,7 +55,7 @@ enum SendingMessage {
 			line.append(" ")
 
 			guard index == arguments.count - 1 else {
-				guard argument.isEmpty == false, argument.hasPrefix(":") == false, argument.contains(" ") == false else {
+				guard isSingleToken(argument) else {
 					throw .malformedMiddleArgument(index: index)
 				}
 
@@ -70,9 +69,7 @@ enum SendingMessage {
 			 travel as the trailing one, whatever the command's declared position
 			 says: `RemoteCommand` knows where PRIVMSG puts its text, but not that
 			 this CAP REQ names eleven capabilities. */
-			if argument.isEmpty || argument.hasPrefix(":") || argument.contains(" ")
-				|| trailingParameter == .startsAtArgument(index)
-			{
+			if isSingleToken(argument) == false || trailingParameter == .startsAtArgument(index) {
 				line.append(":")
 			}
 
@@ -80,6 +77,15 @@ enum SendingMessage {
 		}
 
 		return tagged(line, with: tags)
+	}
+
+	/// Whether `argument` reads back as one parameter without a colon in front.
+	/// By scalar, because that is how a receiver splits the line: a space
+	/// followed by a combining mark still separates two parameters.
+	private static func isSingleToken(_ argument: String) -> Bool {
+		let scalars = argument.unicodeScalars
+
+		return scalars.isEmpty == false && scalars.first != ":" && scalars.contains(" ") == false
 	}
 
 	private static func tagged(_ line: String, with tags: [String: String]?) -> String {
@@ -96,16 +102,7 @@ enum SendingMessage {
 				return key
 			}
 
-			return "\(key)=\(encode(messageTagValue: value))"
+			return "\(key)=\(MessageTagValue.escaped(value))"
 		}.joined(separator: ";")
-	}
-
-	private static func encode(messageTagValue value: String) -> String {
-		value
-			.replacingOccurrences(of: "\\", with: "\\\\")
-			.replacingOccurrences(of: ";", with: "\\:")
-			.replacingOccurrences(of: " ", with: "\\s")
-			.replacingOccurrences(of: "\r", with: "\\r")
-			.replacingOccurrences(of: "\n", with: "\\n")
 	}
 }

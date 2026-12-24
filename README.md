@@ -18,13 +18,18 @@ Updates are installed manually.
 - IRCv3 support, including SASL (with ECDSA keys), multiline messages, message
   redaction, channel renames, no-implicit-names, extended-monitor, typing
   notifications, replies, reactions, read markers and chat history.
+- Account registration and server profiles with display names, pictures and
+  colors.
+- Connections through HTTP and SOCKS proxies or Tor, and IRC over WebSocket.
 - Search across all stored history, and a viewer for transcript logs.
 - Shortcuts actions, Spotlight conversation search and a Focus filter that
   mutes notifications and sets you away, also when idle.
 - Editors for channel ban, exception, invite exception and quiet lists.
 - Lines and Bubbles transcript styles with light and dark appearances.
-- Notifications, file transfers, local history and transcript logging.
+- File transfers and direct chats, also encrypted with TLS.
+- Notifications, local history and transcript logging.
 - Slash-command suggestions, message rules and user scripts.
+- Questions shown as dialogs or in the conversation.
 - A native macOS 26 interface built with SwiftUI and AppKit.
 
 ## Build
@@ -41,9 +46,10 @@ make run
 ```
 
 Edit `project.yml` for build settings, targets and entitlements. `make build`
-generates the untracked Xcode project and installs pinned, checksum-verified
-tools as needed. Build artifacts use Xcode's configured locations. Tools use
-`~/Library/Caches/Glasstual`; E2E logs use `~/Library/Logs/Glasstual`.
+generates the untracked Xcode project and downloads missing tools. Downloaded
+tools are pinned and checksum-verified. Build artifacts use Xcode's configured
+locations. Tools use `~/Library/Caches/Glasstual`; E2E logs use
+`~/Library/Logs/Glasstual`.
 
 ## Check changes
 
@@ -60,7 +66,8 @@ make lint
 terminal and uses the terminal app's Accessibility permission: grant it once
 in System Settings > Privacy & Security > Accessibility. It sends no key or
 mouse events, so you can keep working in other apps; keep the screen unlocked
-and leave Glasstual's windows alone for the few minutes it runs. Pass `E2E_ARGS="--only a,b --keep-artifacts"` to narrow a run.
+and leave Glasstual's windows alone for the few minutes it runs. Pass
+`E2E_ARGS="--only a,b --keep-artifacts"` to narrow a run.
 Failure artifacts go to `~/Library/Logs/Glasstual`.
 Use `make tsan` for concurrency changes.
 Run `make help` for all commands.

@@ -21,6 +21,17 @@ struct ISupportPrefixTests {
 		#expect(info.parseModes("+hovk alice bob key").map(\.modeParameter) == [nil, "alice", "bob", "key"])
 	}
 
+	@Test("A bare PREFIX clears the prefixes and -PREFIX restores op and voice")
+	func barePrefixClears() {
+		let info = supportInfo("PREFIX=(qov)~@+ PREFIX")
+		#expect(info.userModePrefixPairs.isEmpty)
+		#expect(info.modeSymbolIsUserPrefix("o") == false)
+
+		info.processConfigurationData("-PREFIX")
+		#expect(info.userModePrefixPairs.map(\.modeSymbol) == ["o", "v"])
+		#expect(info.userPrefix(forModeSymbol: "o") == "@")
+	}
+
 	@Test(
 		"PREFIX overlays CHANMODES regardless of token order and restores its underlying kind",
 		arguments: [true, false]

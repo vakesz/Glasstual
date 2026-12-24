@@ -78,9 +78,19 @@ extension TranscriptView {
 		closeReactionPicker()
 		let picker = ReactionPopover()
 		picker.onPick = onPick
-		picker.onClose = { [weak self] in self?.reactionPicker = nil }
-		reactionPicker = picker
+		holdReactionPicker(picker)
 		picker.present(relativeTo: anchorRect(forMessage: identifier), of: textView)
+	}
+
+	/// Keeps `picker` while it is open. A popover reports that it closed after
+	/// its animation, when another may already have taken its place, so it only
+	/// clears itself.
+	func holdReactionPicker(_ picker: ReactionPopover) {
+		picker.onClose = { [weak self, weak picker] in
+			guard let self, reactionPicker === picker else { return }
+			reactionPicker = nil
+		}
+		reactionPicker = picker
 	}
 
 	func closeReactionPicker() {
@@ -107,12 +117,4 @@ extension TranscriptView {
 		let point = textView.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
 		return NSRect(origin: point, size: .zero).insetBy(dx: -1, dy: -1)
 	}
-
-	/*  Runs one batch of transcript edits.
-
-	 Every mutation goes through here, which is also why the profile popover is
-	 dismissed here: appending, trimming, restyling, a reaction, a decoded image
-	 or the unread marker can all move or remove the text the popover is
-	 anchored to, and an anchor that moves leaves the popover pointing at
-	 someone else's message. */
 }

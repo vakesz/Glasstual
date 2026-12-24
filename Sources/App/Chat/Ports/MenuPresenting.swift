@@ -11,10 +11,4 @@ protocol MenuPresenting: AnyObject {
 	func toggleMuteOnNotificationSoundsShortcut(on muted: Bool)
 	func showServerPropertiesSheet(for session: ServerSession, selection: ServerPropertiesDestination)
 	func showNicknameColorSheet(forNickname nickname: String)
-	func openAcknowledgements(_ sender: Any?)
-	/// Selects the sidebar row a `glasstual://` link names.
-	func navigate(to url: URL)
-	/// Reveals a folder of the application's in the Finder. What "reveal" means
-	/// is the app layer's business; the protocol layer only knows the folder.
-	func revealInFinder(_ url: URL)
 }

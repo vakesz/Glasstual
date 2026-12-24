@@ -61,7 +61,7 @@ extension TranscriptView {
 	/// The line number of the first line on screen `identifier` names, under
 	/// either identifier a restored row answers to.
 	func firstDisplayedLineNumber(matching identifier: String) -> String? {
-		document.lines.first { $0.matches(identifier: identifier) }?.lineNumber
+		document.index(ofLine: identifier).map { document[$0].lineNumber }
 	}
 
 	/// The line number of the first conversation line on screen received at or
@@ -73,13 +73,13 @@ extension TranscriptView {
 	/// The line number of the first line on screen carrying
 	/// `identifier` as its message identifier.
 	func firstDisplayedLineNumber(forMessageIdentifier identifier: String) -> String? {
-		document.lines.first { MessageIdentifierKey.equal($0.messageIdentifier, identifier) }?.lineNumber
+		document.ordinals(ofMessage: identifier)?.first.map { document[$0 - document.firstLineOrdinal].lineNumber }
 	}
 
 	/// The message the line `lineNumber` names replies to, or `nil` when no
 	/// such line is drawn or it replies to nothing.
 	func replyToMessageIdentifier(forLineNumber lineNumber: String) -> String? {
-		document.lines.first { $0.matches(identifier: lineNumber) }?.replyToMessageIdentifier
+		document.index(ofLine: lineNumber).flatMap { document[$0].replyToMessageIdentifier }
 	}
 
 	/// The line numbers of the highlights on screen, in the order drawn.
@@ -91,10 +91,5 @@ extension TranscriptView {
 	/// from ones still pending.
 	var displayedLineIdentifiers: Set<String> {
 		Set(document.lines.flatMap { [$0.lineNumber, $0.historyCursor?.lineIdentifier].compactMap(\.self) })
-	}
-
-	/// The lines on screen a replay starts from.
-	var replayLines: [TranscriptRow] {
-		document.lines
 	}
 }

@@ -66,6 +66,28 @@ struct TranscriptViewTopicTests {
 		#expect(NSFontManager.shared.traits(of: boldFont).contains(.boldFontMask))
 	}
 
+	@Test("With formatting removed the topic keeps the bar's own font and colour")
+	func topicWithoutFormattingKeepsItsAppearance() throws {
+		let removeAllFormatting = SettingsKeys.Messages.removeAllFormatting.value
+		defer { SettingsKeys.Messages.removeAllFormatting.value = removeAllFormatting }
+		let transcriptView = makeTranscriptView()
+		func drawnTopic(_ topic: String) -> NSAttributedString {
+			transcriptView.setTopic(topic)
+			return transcriptView.topicBar.label.attributedStringValue
+		}
+		SettingsKeys.Messages.removeAllFormatting.value = false
+		let plain = drawnTopic("plain topic")
+
+		SettingsKeys.Messages.removeAllFormatting.value = true
+		let stripped = drawnTopic("\u{02}bold\u{02} and \u{03}04red\u{03}")
+
+		#expect(visibleTranscriptText(stripped) == "bold and red")
+		let font = try #require(plain.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+		let color = try #require(plain.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor)
+		#expect(stripped.attribute(.font, at: 0, effectiveRange: nil) as? NSFont == font)
+		#expect(stripped.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == color)
+	}
+
 	/// A link in a topic is located in the text as drawn; a scan of the wire
 	/// form counts the control codes too, and lands the range on the wrong
 	/// characters.
@@ -164,7 +186,7 @@ struct TranscriptViewTopicTests {
 		)
 		/* The view holds its controller weakly, so the controller has to outlive
 		 the assertions for the bar to have a channel behind it. */
-		let controller = TranscriptController(conversation: channel, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: channel, in: window, settings: AppServices.transcriptSettings)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.setTopic("House rules")
 		transcriptView.refreshTopicBar()
@@ -193,7 +215,7 @@ struct TranscriptViewTopicTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(conversation: channel, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: channel, in: window, settings: AppServices.transcriptSettings)
 		let transcriptView = controller.ensureBackingView()
 		#expect(transcriptView.textView.accessibilityLabel()?.contains("#before") == true)
 
@@ -212,7 +234,7 @@ struct TranscriptViewTopicTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = transcriptView
@@ -227,7 +249,6 @@ struct TranscriptViewTopicTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: "id-\(text)",
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

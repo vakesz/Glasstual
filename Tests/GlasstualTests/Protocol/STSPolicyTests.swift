@@ -1,6 +1,7 @@
 // Copyright (c) 2010 - 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import CocoaExtensions
 import Foundation
 @testable import Glasstual
 import Testing
@@ -198,6 +199,47 @@ struct STSPolicyTests {
 		let store = STSPolicyStore(userDefaults: userDefaults)
 
 		#expect(store.enforcement(forHost: "irc.example.net") == .port(6697))
+	}
+
+	@Test("A stored port policy has exactly the keys and values the format defines")
+	func storedPortPolicyShape() {
+		let policy = STSPolicy(port: 6697, expiresAt: Date(timeIntervalSince1970: 1_900_000_000.5), preload: true)
+
+		#expect(PropertyListModel.encode(policy) == [
+			"port": .integer(6697), "expiresAt": .double(1_900_000_000.5), "preload": .boolean(true),
+		])
+		#expect(PropertyListModel.encode(STSPolicy(scope: .host, expiresAt: policy.expiresAt, preload: false)) == [
+			"scope": .string("host"), "expiresAt": .double(1_900_000_000.5), "preload": .boolean(false),
+		])
+	}
+
+	@Test("An unusable stored entry costs only itself, and a whole-second expiry loads")
+	func malformedEntriesAreSkipped() throws {
+		let suiteName = "STSPolicyTests.\(UUID().uuidString)"
+		let userDefaults = try #require(UserDefaults(suiteName: suiteName))
+		defer { userDefaults.removePersistentDomain(forName: suiteName) }
+		let expiry = Int(Date(timeIntervalSinceNow: 300).timeIntervalSince1970)
+		userDefaults.set([
+			"zero.example.net": ["port": 0, "expiresAt": expiry],
+			"large.example.net": ["port": 70000, "expiresAt": expiry],
+			"undated.example.net": ["port": 6697],
+			"valid.example.net": ["port": 6697, "expiresAt": expiry],
+		], forKey: SettingsKeys.Connection.stsPolicies.name)
+
+		let store = STSPolicyStore(userDefaults: userDefaults)
+
+		#expect(store.enforcement(forHost: "zero.example.net") == nil)
+		#expect(store.enforcement(forHost: "large.example.net") == nil)
+		#expect(store.enforcement(forHost: "undated.example.net") == nil)
+		#expect(store.enforcement(forHost: "valid.example.net") == .port(6697))
+		#expect(store.policy(forHost: "valid.example.net")?.preload == false)
+	}
+
+	@Test("Only ASCII digits make a port")
+	func portDigitsAreASCII() throws {
+		let values = try #require(STSCapabilityValues.values(fromCapabilityValues: ["port=\u{0666}\u{0666}"]))
+
+		#expect(values.port == 0)
 	}
 
 	/** A policy is about a name, not a spelling of it. `irc.example.com.` is the

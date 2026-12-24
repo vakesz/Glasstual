@@ -14,16 +14,11 @@ nonisolated enum MemberConversationDirection: Sendable {
 	case mention
 }
 
-/** Membership privileges advertised by IRC channel prefix modes.
-
- The raw values are persisted in stored member state and read back by the
- member list's sorting, so a bit keeps the position it was given. */
+/// Membership privileges advertised by IRC channel prefix modes.
 nonisolated struct UserRank: OptionSet, Hashable, Sendable {
 	let rawValue: UInt
 
-	/// No rank at all. An option set already spells that as the empty set, so
-	/// `.none` no longer occupies a bit of its own and never has to be masked
-	/// out of a union.
+	/// No rank at all: the empty set, so it never has to be masked out of a union.
 	static let none = UserRank([])
 	static let irCopByMode = UserRank(rawValue: 1 << 1)
 	static let channelOwner = UserRank(rawValue: 1 << 2)
@@ -116,14 +111,7 @@ nonisolated struct Member: Identifiable, Hashable, Sendable {
 		var result: UserRank = []
 
 		for mode in modes {
-			let rank = rank(forModeSymbol: String(mode.character))
-			if rank != .none {
-				result.insert(rank)
-			}
-		}
-
-		if result.isEmpty {
-			result.insert(.none)
+			result.formUnion(rank(forModeSymbol: String(mode.character)))
 		}
 
 		return result

@@ -1,14 +1,9 @@
 // Copyright (c) 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 
 /// What a server's STS offer amounted to.
-///
-/// The port used to leave through an out-parameter the caller had to know to
-/// read, and only for one of the four outcomes; it rides on the case that
-/// carries it instead.
 nonisolated enum STSPolicyAction: Sendable, Equatable {
 	/// Nothing to do: no offer, or one that has to be ignored.
 	case none
@@ -57,119 +52,53 @@ nonisolated struct STSPolicy: Sendable, Equatable {
 	var isExpired: Bool {
 		expiresAt.timeIntervalSinceNow <= 0
 	}
-
-	/// Entries without a `scope` predate host-only policies and pin `port`.
-	init?(dictionary: [String: PropertyListValue]) {
-		guard let expiresAt = dictionary[StorageKey.expiresAt]?.double else {
-			return nil
-		}
-
-		let scope: STSPolicyScope
-		if dictionary[StorageKey.scope]?.string == StorageKey.hostScope {
-			scope = .host
-		} else {
-			guard let port = dictionary[StorageKey.port]?.integer, port > 0, port <= UInt16.max else {
-				return nil
-			}
-			scope = .port(UInt16(port))
-		}
-
-		self.init(
-			scope: scope,
-			expiresAt: Date(timeIntervalSince1970: expiresAt),
-			preload: dictionary[StorageKey.preload]?.boolean ?? false
-		)
-	}
-
-	/// A host-only policy writes no `port`, so a build that predates it drops
-	/// the entry instead of pinning the host to a WebSocket port.
-	var dictionaryValue: [String: PropertyListValue] {
-		var dictionary: [String: PropertyListValue] = [
-			StorageKey.expiresAt: .double(expiresAt.timeIntervalSince1970),
-			StorageKey.preload: .boolean(preload),
-		]
-		switch scope {
-		case let .port(port):
-			dictionary[StorageKey.port] = .integer(Int(port))
-		case .host:
-			dictionary[StorageKey.scope] = .string(StorageKey.hostScope)
-		}
-		return dictionary
-	}
-
-	private enum StorageKey {
-		static let port = "port"
-		static let expiresAt = "expiresAt"
-		static let preload = "preload"
-		static let scope = "scope"
-		static let hostScope = "host"
-	}
 }
 
-/** The `sts` capability's parsed key/value list.
+/** The stored form: `expiresAt` in seconds since 1970, `preload`, and either
+ `port` or a `scope` of `"host"`.
 
- Capability negotiation parses the offer; an authenticated connection retains
- its last persistence offer to renew the policy when it closes. */
-struct STSCapabilityValues: Hashable, Sendable, CustomStringConvertible {
-	private(set) var port: UInt16 = 0
-	private(set) var hasDuration = false
-	private(set) var duration: TimeInterval = 0
-	private(set) var preload = false
+ An entry without a `scope` pins its `port`. A host-only policy writes no
+ `port`, so that a reader that knows only ports drops the entry instead of
+ pinning the host to a WebSocket port. */
+nonisolated extension STSPolicy: Codable {
+	private enum CodingKeys: String, CodingKey {
+		case port, expiresAt, preload, scope
+	}
 
-	private init() {}
+	private static let hostScope = "host"
 
-	static func values(fromCapabilityValues values: [String]) -> STSCapabilityValues? {
-		var result = STSCapabilityValues()
-		var recognizedKey = false
+	init(from decoder: any Decoder) throws {
+		let container = try decoder.container(keyedBy: CodingKeys.self)
+		let scope: STSPolicyScope
 
-		for value in values {
-			let (key, keyValue) = split(value: value)
+		if try container.decodeIfPresent(String.self, forKey: .scope) == Self.hostScope {
+			scope = .host
+		} else {
+			let port = try container.decode(UInt16.self, forKey: .port)
 
-			switch key.lowercased() {
-			case "port":
-				/* `UInt16(_:)` reports an out-of-range port by failing, where the
-				 `NSString` conversion this replaced saturated at `Int.max`. */
-				if isDecimalNumber(keyValue), let port = UInt16(keyValue), port > 0 {
-					result.port = port
-				}
-
-				recognizedKey = true
-			case "duration":
-				if isDecimalNumber(keyValue), let duration = Double(keyValue) {
-					result.hasDuration = true
-					// The wire integer has no upper bound. Keep an overflowing
-					// offer enforceable without persisting a non-finite expiry.
-					result.duration = min(duration, .greatestFiniteMagnitude)
-				}
-
-				recognizedKey = true
-			case "preload":
-				result.preload = true
-				recognizedKey = true
-			default:
-				break
+			guard port > 0 else {
+				throw DecodingError.dataCorruptedError(forKey: .port, in: container, debugDescription: "Port 0 names no port")
 			}
+
+			scope = .port(port)
 		}
 
-		return recognizedKey ? result : nil
-	}
-
-	var description: String {
-		"<STSCapabilityValues port=\(port) duration=\(String(format: "%.0f", duration)) preload=\(preload ? 1 : 0)>"
-	}
-
-	private static func split(value: String) -> (key: String, value: String) {
-		guard let equalsIndex = value.firstIndex(of: "=") else {
-			return (value, "")
-		}
-
-		return (
-			String(value[..<equalsIndex]),
-			String(value[value.index(after: equalsIndex)...])
+		try self.init(
+			scope: scope,
+			expiresAt: Date(timeIntervalSince1970: container.decode(Double.self, forKey: .expiresAt)),
+			preload: container.decodeIfPresent(Bool.self, forKey: .preload) ?? false
 		)
 	}
 
-	private static func isDecimalNumber(_ value: String) -> Bool {
-		value.isEmpty == false && value.unicodeScalars.allSatisfy(CharacterSet.decimalDigits.contains)
+	func encode(to encoder: any Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+
+		try container.encode(expiresAt.timeIntervalSince1970, forKey: .expiresAt)
+		try container.encode(preload, forKey: .preload)
+
+		switch scope {
+		case let .port(port): try container.encode(port, forKey: .port)
+		case .host: try container.encode(Self.hostScope, forKey: .scope)
+		}
 	}
 }

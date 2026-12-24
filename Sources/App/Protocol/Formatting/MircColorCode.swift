@@ -118,9 +118,7 @@ nonisolated extension NSString { // nonisolated: pure
 	/// and the result says which kind was read.
 	func colorComponents(ofCharacter character: unichar, startingAt rangeStart: UInt) -> MircColorComponents {
 		/* A start past the end is a question about a range this string does not
-		 have, and the answer is "nothing was read". It used to be a
-		 `precondition` on a public entry point, which turned a caller's
-		 arithmetic slip into a crash. */
+		 have, and the answer is "nothing was read". */
 		guard rangeStart < UInt(length) else {
 			return .unread
 		}

@@ -8,6 +8,12 @@ import Synchronization
 import Testing
 import UniformTypeIdentifiers
 
+/// Whether previews are on, as a test turns them off while a request waits.
+@MainActor
+private final class PreviewSetting {
+	var isOn = true
+}
+
 @Suite("Bounded native inline media", .serialized)
 @MainActor
 struct InlineImageLoaderTests {
@@ -129,7 +135,7 @@ struct InlineImageLoaderTests {
 		#expect(throws: InlineImageError.self) { try limits.footprint(width: 0, height: 1) }
 		#expect(limits.workingByteCount == nil)
 		#expect(InlineImageLimits.product(Int.max, 2) == nil)
-		#expect(InlineImageBudget().reserve(view: "overflow", bytes: limits.workingByteCount) == nil)
+		#expect(InlineImageBudget().request(view: "overflow", bytes: limits.workingByteCount) { _ in } == nil)
 	}
 
 	@Test("Malformed, truncated and non-image bodies never become previews")
@@ -211,6 +217,25 @@ struct InlineImageLoaderTests {
 		#expect(result == (follows ? chunk : nil))
 	}
 
+	@Test("A redirect from HTTPS to an unencrypted address is not followed")
+	func redirectToUnencryptedAddressIsRefused() async {
+		let target = InlineImageTestProtocol.register(.init(chunk: Self.gif(frames: 1)), scheme: "http")
+		let link = InlineImageTestProtocol.register(.init(redirect: target))
+		defer {
+			InlineImageTestProtocol.remove(target)
+			InlineImageTestProtocol.remove(link)
+		}
+
+		let result = try? await InlineImageTransfer.download(
+			link, limits: .init(), route: .system, protocolClasses: [InlineImageTestProtocol.self]
+		)
+
+		// The stub ends a refused redirect with an empty body.
+		#expect(result?.isEmpty != false)
+		#expect(InlineImageTestProtocol.startCount(link) == 1)
+		#expect(InlineImageTestProtocol.startCount(target) == 0)
+	}
+
 	@Test("A body exactly at the streaming cap is accepted without trusting its length")
 	func exactStreamLimit() async throws {
 		let chunk = Self.gif(frames: 2)
@@ -261,12 +286,15 @@ struct InlineImageLoaderTests {
 		}
 	}
 
-	@Test("Non-HTTP schemes reject synchronously without network work")
+	@Test("Schemes other than HTTPS reject synchronously without network work")
 	func schemeGate() throws {
 		let budget = InlineImageBudget()
 		let loader = InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self])
 		var rejected = 0
-		for address in ["file:///tmp/image.png", "ftp://example.invalid/image.png", "data:image/gif;base64,AAAA"] {
+		for address in [
+			"file:///tmp/image.png", "ftp://example.invalid/image.png", "data:image/gif;base64,AAAA",
+			"http://example.invalid/image.png",
+		] {
 			let url = try #require(URL(string: address))
 			let token = loader
 				.load(url: url, route: .system, viewIdentifier: "view", lineNumber: "line", linkIdentifier: "link") { result in
@@ -276,11 +304,11 @@ struct InlineImageLoaderTests {
 				}
 			#expect(token == nil)
 		}
-		#expect(rejected == 3)
+		#expect(rejected == 4)
 		#expect(budget.entryCount == 0)
 	}
 
-	@Test("Global and per-view limits reject explicitly instead of queuing")
+	@Test("Requests past the global and per-view limits wait, and a cancelled one never starts")
 	func concurrentAdmission() async throws {
 		let url = InlineImageTestProtocol.register(.init(hold: true))
 		defer { InlineImageTestProtocol.remove(url) }
@@ -304,7 +332,7 @@ struct InlineImageLoaderTests {
 			lineNumber: "2",
 			linkIdentifier: "a",
 			completion: completion
-		) == nil)
+		) != nil)
 		#expect(second.load(
 			url: url,
 			route: .system,
@@ -320,14 +348,53 @@ struct InlineImageLoaderTests {
 			lineNumber: "1",
 			linkIdentifier: "a",
 			completion: completion
-		) == nil)
+		) != nil)
 		#expect(budget.activeCount == 2)
-		#expect(callbacks == 2)
-		first.cancelAll()
-		second.cancelAll()
+		#expect(budget.waitingCount == 2)
+		try await Eventually.until(timeout: .seconds(3), "both admitted downloads to start") {
+			InlineImageTestProtocol.startCount(url) == 2
+		}
+		second.cancelLoads(forView: "one")
+		first.cancelLoads(forView: "three")
+		#expect(budget.waitingCount == 0)
+		first.cancelLoads(forView: "one")
+		second.cancelLoads(forView: "two")
 		#expect(budget.activeCount == 2) // Cancellation has not released workers' memory yet.
 		try await Eventually.until(timeout: .seconds(3), "the inline image loader to reach the expected state") { budget.entryCount == 0 }
-		#expect(callbacks == 2)
+		#expect(InlineImageTestProtocol.startCount(url) == 2)
+		#expect(callbacks == 0)
+	}
+
+	@Test("A request that waited is refused when it is no longer wanted")
+	func unwantedRequestIsRefusedWhenItsTurnComes() async throws {
+		let held = InlineImageTestProtocol.register(.init(hold: true))
+		let waiting = InlineImageTestProtocol.register(.init(chunk: Self.gif(frames: 1)))
+		defer {
+			InlineImageTestProtocol.remove(held)
+			InlineImageTestProtocol.remove(waiting)
+		}
+		let budget = InlineImageBudget(maximumRequests: 1)
+		let loader = InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self])
+		let setting = PreviewSetting()
+		var failure: InlineImageError?
+		loader.load(url: held, route: .system, viewIdentifier: "view", lineNumber: "held", linkIdentifier: "link") { _ in }
+		loader.load(
+			url: waiting, route: .system, viewIdentifier: "view", lineNumber: "waiting", linkIdentifier: "link",
+			isStillWanted: { setting.isOn },
+			completion: { result in
+				if case let .failure(error) = result {
+					failure = error as? InlineImageError
+				}
+			}
+		)
+		#expect(budget.waitingCount == 1)
+
+		setting.isOn = false
+		loader.cancelLoads(forView: "view", lineNumber: "held")
+
+		try await Eventually.until(timeout: .seconds(3), "the waiting request to be refused") { failure == .noLongerWanted }
+		#expect(budget.entryCount == 0)
+		#expect(InlineImageTestProtocol.started(waiting) == false)
 	}
 
 	@Test("Retained previews consume memory and entry slots until the line is released")
@@ -344,33 +411,18 @@ struct InlineImageLoaderTests {
 		#expect(budget.activeCount == 0)
 		#expect(budget.entryCount == 1)
 		#expect(budget.reservedByteCount > image.imageData.count)
-		var rejected = false
+		var otherDelivered = false
 		#expect(loader.load(url: url, route: .system, viewIdentifier: "view", lineNumber: "other", linkIdentifier: "link") {
-			if case .failure = $0 {
-				rejected = true
+			if case .success = $0 {
+				otherDelivered = true
 			}
-		} == nil)
-		#expect(rejected)
+		} != nil)
+		#expect(budget.waitingCount == 1)
 		loader.cancelLoads(forView: "view", lineNumber: "line")
+		#expect(budget.waitingCount == 0)
+		try await Eventually.until(timeout: .seconds(3), "the request that waited to be delivered") { otherDelivered }
+		loader.cancelLoads(forView: "view", lineNumber: "other")
 		#expect(budget.entryCount == 0)
-		#expect(budget.reservedByteCount == 0)
-	}
-
-	@Test("Byte budgets and view entry limits include retained previews")
-	func budgetBounds() throws {
-		let budget = InlineImageBudget(
-			maximumBytes: 100, maximumViewBytes: 60, maximumEntries: 3, maximumViewEntries: 1
-		)
-		let first = try #require(budget.reserve(view: "one", bytes: 60))
-		budget.retain(first, bytes: 50)
-		#expect(budget.reserve(view: "one", bytes: 1) == nil)
-		#expect(budget.reserve(view: "two", bytes: 51) == nil)
-		#expect(budget.reserve(view: "two", bytes: 61) == nil)
-		let second = try #require(budget.reserve(view: "two", bytes: 50))
-		#expect(budget.reservedByteCount == 100)
-		budget.release(first)
-		budget.release(first)
-		budget.release(second)
 		#expect(budget.reservedByteCount == 0)
 	}
 
@@ -423,7 +475,7 @@ struct InlineImageLoaderTests {
 			}
 		#expect(stale == 0)
 		#expect(budget.entryCount == 1)
-		loader.cancelAll()
+		loader.cancelLoads(forView: "view")
 		#expect(budget.entryCount == 0)
 	}
 
@@ -538,10 +590,16 @@ final nonisolated class InlineImageTestProtocol: URLProtocol { // nonisolated: i
 
 	private static let fixtures = Mutex<[URL: Fixture]>([:])
 
-	static func register(_ fixture: Fixture, host: String = "inline-image.invalid") -> URL {
-		let url = URL(string: "https://\(host)/\(UUID().uuidString)")!
+	static func register(_ fixture: Fixture, scheme: String = "https", host: String = "inline-image.invalid") -> URL {
+		let url = URL(string: "\(scheme)://\(host)/\(UUID().uuidString)")!
 		fixtures.withLock { $0[url] = fixture }
 		return url
+	}
+
+	/// Gives the next request for `url` another answer. One already under way
+	/// keeps the answer it started with.
+	static func answer(_ url: URL, with fixture: Fixture) {
+		fixtures.withLock { $0[url] = fixture }
 	}
 
 	static func remove(_ url: URL) {

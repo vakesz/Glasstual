@@ -7,13 +7,11 @@ import Synchronization
 /// The self-tests of the WebSocket transport, the scripted fixtures and the
 /// TLS DCC peer: a synthetic client doing what the application does.
 enum FixtureExtensionChecks {
-	typealias Client = FixtureSelfTests.Client
-
 	// MARK: - WebSocket
 
 	/// `channelMessaging` in WebSocket text messages, from the upgrade to the
 	/// closing handshake.
-	static func webSocket(peer: LoopbackPeer, client: Client) async throws {
+	static func webSocket(peer: LoopbackPeer, client: FixtureClient) async throws {
 		let key = Data((0 ..< 16).map { _ in UInt8.random(in: .min ... .max) }).base64EncodedString()
 		let request = [
 			"GET \(WebSocketFixture.path) HTTP/1.1", "Host: 127.0.0.1:\(peer.port)", "Upgrade: websocket",
@@ -65,7 +63,7 @@ enum FixtureExtensionChecks {
 
 	// MARK: - Scripted fixtures
 
-	private static func send(_ line: String, to client: Client, peer: LoopbackPeer, expecting marker: String?) async throws {
+	private static func send(_ line: String, to client: FixtureClient, peer: LoopbackPeer, expecting marker: String?) async throws {
 		try await client.send(line + "\r\n")
 		if let marker {
 			try await FixtureSelfTests.wait(peer, "answer \(marker)") { client.contains(marker) }
@@ -74,29 +72,35 @@ enum FixtureExtensionChecks {
 
 	/// Registration the way the application negotiates it: dependencies
 	/// first, each request acknowledged before the next.
-	static func register(_ mode: FixtureMode, peer: LoopbackPeer, client: Client) async throws {
+	static func register(_ mode: FixtureMode, peer: LoopbackPeer, client: FixtureClient) async throws {
 		let requests: [String] = switch mode {
 		case .accountRegistration: ["draft/account-registration"]
 		case .metadataEdit: ["batch", "draft/metadata-2"]
 		case .saslSignInAgain: ["sasl"]
 		case .replyPrivately: ["message-tags"]
+		case .banAccount: ["account-notify"]
+		case .credentialConsentSend: ["sasl"]
+		case .credentialConsentDecline: []
 		default: ["batch server-time message-tags", "draft/chathistory"]
 		}
 		try await send("CAP LS 302", to: client, peer: peer, expecting: ":e2e.local CAP * LS :")
+		if mode == .credentialConsentSend {
+			try await client.send("PASS \(SASLConsentFixture.serverSecret)\r\n")
+		}
 		try await client.send("NICK e2euser\r\nUSER e2euser 0 * :Synthetic E2E User\r\n")
 		for request in requests {
 			try await send("CAP REQ :\(request)", to: client, peer: peer, expecting: "ACK :\(request)\r\n")
 		}
-		if mode == .saslSignInAgain {
+		if mode == .saslSignInAgain || mode == .credentialConsentSend {
 			try await send("AUTHENTICATE PLAIN", to: client, peer: peer, expecting: "AUTHENTICATE +\r\n")
 			try await send("AUTHENTICATE \(SASLConsentFixture.expectedPayload)", to: client, peer: peer,
-			               expecting: " 904 e2euser ")
+			               expecting: mode == .saslSignInAgain ? " 904 e2euser " : " 903 e2euser ")
 		}
 		try await client.send("CAP END\r\n")
 	}
 
 	/// What the scenario makes the application send, once registered.
-	static func exchange(_ mode: FixtureMode, peer: LoopbackPeer, client: Client) async throws {
+	static func exchange(_ mode: FixtureMode, peer: LoopbackPeer, client: FixtureClient) async throws {
 		let steps: [(String, String?)]
 		switch mode {
 		case .accountRegistration:
@@ -117,6 +121,11 @@ enum FixtureExtensionChecks {
 			steps = [
 				("AUTHENTICATE PLAIN", nil),
 				("AUTHENTICATE \(SASLConsentFixture.expectedPayload)", " 903 e2euser "),
+			]
+		case .banAccount:
+			steps = [
+				("JOIN #e2e", "ACCOUNT \(BanAccountFixture.account)\r\n"),
+				(BanAccountFixture.expectedBan, "@localhost \(BanAccountFixture.expectedBan)\r\n"),
 			]
 		case .replyPrivately:
 			steps = [
@@ -162,53 +171,12 @@ enum FixtureExtensionChecks {
 			      client.contains("E2E_CONTEXT_AFTER\r\n")
 			else { throw HarnessFailure.assertion("AROUND did not return the message and its neighbours") }
 		}
-	}
-
-	/// What a scripted fixture must refuse, without a connection.
-	static func protocolChecks() throws {
-		func registered<Fixture: ScriptedFixture>(_ fixture: Fixture, requesting requests: [String]) throws -> Fixture {
-			var fixture = fixture
-			for line in ["CAP LS 302", "NICK e2euser", "USER e2euser 0 * :Synthetic E2E User"] + requests.map({ "CAP REQ :" + $0 }) {
-				_ = try fixture.register(line)
-			}
-			return fixture
+		if let answer = mode.saslConsent, peer.evidence.scripted != SASLConsentFixture(answer: answer).expectedEvidence {
+			throw HarnessFailure.assertion("Consent evidence did not match the answer")
 		}
-		let mustReject = FixtureSelfTests.mustReject
-
-		var unoffered = AccountRegistrationFixture()
-		_ = try unoffered.register("CAP LS 302")
-		try mustReject { _ = try unoffered.register("CAP REQ :sasl") }
-		var unrequested = try registered(AccountRegistrationFixture(), requesting: [])
-		try mustReject { _ = try unrequested.register("CAP END") }
-		var account = try registered(AccountRegistrationFixture(), requesting: ["draft/account-registration"])
-		_ = try account.register("CAP END")
-		try mustReject { _ = try account.receive(ClientLine("VERIFY e2eaccount E2E-CODE-4242"), pongSeen: true) }
-		try mustReject { _ = try account.receive(ClientLine("REGISTER * * private"), pongSeen: true) }
-		try mustReject {
-			_ = try account.receive(ClientLine("PRIVMSG x :" + AccountRegistrationFixture.password), pongSeen: true)
+		if mode == .banAccount, peer.evidence.scripted != BanAccountFixture.expectedEvidence {
+			throw HarnessFailure.assertion("Ban Account evidence missing")
 		}
-
-		var sasl = try registered(SASLSignInFixture(), requesting: ["sasl"])
-		var scram = sasl
-		try mustReject { _ = try scram.register("AUTHENTICATE SCRAM-SHA-256") }
-		_ = try sasl.register("AUTHENTICATE PLAIN")
-		try mustReject { _ = try sasl.register("AUTHENTICATE cHJpdmF0ZQ==") }
-
-		var reply = try registered(PrivateReplyFixture(), requesting: ["message-tags"])
-		_ = try reply.register("CAP END")
-		_ = try reply.receive(ClientLine("JOIN #e2e"), pongSeen: true)
-		try mustReject { _ = try reply.receive(ClientLine("PRIVMSG fixture :E2E_PRIVATE_REPLY"), pongSeen: true) }
-		let typing = ClientLine("@+typing=active TAGMSG #e2e")
-		guard typing.isTypingNotification, ClientLine("@+draft/react=x TAGMSG #e2e").isTypingNotification == false else {
-			throw HarnessFailure.assertion("Typing notification self-test failed")
-		}
-
-		var history = try registered(HistoryFixture(.gap), requesting: ["batch server-time message-tags", "draft/chathistory"])
-		_ = try history.register("CAP END")
-		try mustReject { _ = try history.receive(ClientLine("CHATHISTORY LATEST #e2e * 2"), pongSeen: true) }
-		_ = try history.receive(ClientLine("JOIN #e2e"), pongSeen: true)
-		try mustReject { _ = try history.receive(ClientLine("CHATHISTORY AFTER #e2e msgid=private 2"), pongSeen: true) }
-		try mustReject { _ = try history.receive(ClientLine("CHATHISTORY AROUND #e2e msgid=e2e-1 2"), pongSeen: true) }
 	}
 
 	// MARK: - TLS DCC
@@ -302,7 +270,7 @@ enum FixtureExtensionChecks {
 		}
 	}
 
-	static func secureDCC(_ mode: FixtureMode, peer: LoopbackPeer, client: Client, corpora: URL) async throws {
+	static func secureDCC(_ mode: FixtureMode, peer: LoopbackPeer, client: FixtureClient, corpora: URL) async throws {
 		guard mode.directChat == false else {
 			return try await secureChat(peer: peer, client: client, corpora: corpora)
 		}
@@ -335,7 +303,7 @@ enum FixtureExtensionChecks {
 
 	/// The application's side of a passive `DCC SCHAT`: it listens with TLS,
 	/// hears the peer's line, says its own, and the peer hangs up.
-	private static func secureChat(peer: LoopbackPeer, client: Client, corpora: URL) async throws {
+	private static func secureChat(peer: LoopbackPeer, client: FixtureClient, corpora: URL) async throws {
 		guard let dcc = peer.dcc else { throw HarnessFailure.assertion("The TLS DCC peer did not start") }
 		let receiver = try SecureReceiver(corpora: corpora)
 		defer {

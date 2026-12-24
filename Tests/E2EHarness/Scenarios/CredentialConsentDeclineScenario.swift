@@ -34,8 +34,8 @@ extension ScenarioContext {
 		try await driver.press("answer the consent question") { try driver.find(button, in: alert) }
 		try await awaitRegistered()
 		let expected = SASLConsentFixture(answer: answer).expectedEvidence
-		guard peer.evidence.consent == expected else {
-			throw HarnessFailure.assertion("Consent evidence was \(peer.evidence.consent ?? "missing"), expected \(expected)")
+		guard peer.evidence.scripted == expected else {
+			throw HarnessFailure.assertion("Consent evidence was \(peer.evidence.scripted ?? "missing"), expected \(expected)")
 		}
 		try await quit(peerSeesQuit: true)
 	}
@@ -43,8 +43,7 @@ extension ScenarioContext {
 	/// The application stores secrets in its own keychain items, which the
 	/// harness cannot write: they go in through Server Properties.
 	func storePasswords() async throws {
-		try await driver.menu("serverProperties")
-		try await until("Server Properties window") { try driver.window(AXID.serverProperties) != nil }
+		try await openServerProperties()
 		let window = { () throws -> AXUIElement? in try self.driver.window(AXID.serverProperties) }
 		try await driver.select(AXID.serverPropertiesPane("general"), in: window)
 		try await fillSecure(AXID.serverPassword, with: SASLConsentFixture.serverSecret)

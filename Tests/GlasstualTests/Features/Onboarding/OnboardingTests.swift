@@ -319,7 +319,7 @@ struct OnboardingTests {
 
 		#expect(config.connectionName == "irc.example.org")
 		#expect(config.username == "alice")
-		#expect(config.nicknamePassword == "secret")
+		#expect(config.pendingNicknamePassword == .set("secret"))
 		#expect(config.usesSASL)
 		#expect(server.serverAddress == "irc.example.org")
 		#expect(server.serverPort == 6697)

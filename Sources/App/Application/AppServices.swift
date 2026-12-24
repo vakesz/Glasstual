@@ -102,7 +102,7 @@ extension KeychainPersistence {
 extension ChatServices {
 	static let shared = ChatServices(
 		certificates: CertificatePresenter(),
-		connectToServer: ServerConnection.connect(using:)
+		connectToServer: ServerConnectionRequests.connect(using:)
 	)
 }
 

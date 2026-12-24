@@ -3,87 +3,65 @@
 
 import CocoaExtensions
 import Foundation
+import Security
 
-extension ServerConfig {
-	var pendingKeychainEdits: KeychainPersistence.Edits {
-		var edits: KeychainPersistence.Edits = [
-			nicknamePasswordKeychainItem: pendingNicknamePassword,
-			proxyPasswordKeychainItem: pendingProxyPassword,
-			saslSigningKeyKeychainItem: pendingSASLSigningKey,
-			saslBearerTokenKeychainItem: pendingSASLBearerToken,
-		]
-		for server in serverList {
-			edits[server.keychainItem] = server.pendingServerPassword
-		}
-		for conversation in conversationList {
-			edits[conversation.keychainItem] = conversation.pendingSecretKey
-		}
-		return edits.filter { $0.value != .unchanged }
-	}
+/** What one read of several keychain items came to.
 
-	var keychainItems: [KeychainItem] {
-		[nicknamePasswordKeychainItem, proxyPasswordKeychainItem, saslSigningKeyKeychainItem, saslBearerTokenKeychainItem]
-			+ serverList.map(\.keychainItem) + conversationList.map(\.keychainItem)
-	}
-
-	mutating func acknowledgeKeychainEdits(_ edits: KeychainPersistence.Edits) {
-		if edits[nicknamePasswordKeychainItem] == pendingNicknamePassword {
-			pendingNicknamePassword = .unchanged
-		}
-		if edits[proxyPasswordKeychainItem] == pendingProxyPassword {
-			pendingProxyPassword = .unchanged
-		}
-		if edits[saslSigningKeyKeychainItem] == pendingSASLSigningKey {
-			pendingSASLSigningKey = .unchanged
-		}
-		if edits[saslBearerTokenKeychainItem] == pendingSASLBearerToken {
-			pendingSASLBearerToken = .unchanged
-		}
-		for index in serverList.indices where edits[serverList[index].keychainItem] == serverList[index].pendingServerPassword {
-			serverList[index].pendingServerPassword = .unchanged
-		}
-		for index in conversationList.indices {
-			conversationList[index].acknowledgeKeychainEdits(edits)
-		}
-	}
-}
-
-extension ConversationConfig {
-	var pendingKeychainEdits: KeychainPersistence.Edits {
-		pendingSecretKey == .unchanged ? [:] : [keychainItem: pendingSecretKey]
-	}
-
-	mutating func acknowledgeKeychainEdits(_ edits: KeychainPersistence.Edits) {
-		if edits[keychainItem] == pendingSecretKey {
-			pendingSecretKey = .unchanged
-		}
-	}
+ An item in neither dictionary does not exist. One in ``failures`` may exist,
+ but its secret is not known, so it is never treated as a missing one. */
+nonisolated struct KeychainSecrets: Sendable, Equatable {
+	var values: [KeychainItem: String] = [:]
+	/// The items the keychain refused to read, and why.
+	var failures: [KeychainItem: OSStatus] = [:]
 }
 
 /** Reads keychain secrets away from the main actor.
 
- Every `KeychainItem.password` is a synchronous `SecItemCopyMatching`.
- Connections and editors request their secrets together, off the main actor,
- and own the resulting snapshot for their session. */
+ Every read is a synchronous `SecItemCopyMatching`. Connections and editors
+ request their secrets together, off the main actor, and own the resulting
+ snapshot for their session. */
 nonisolated enum KeychainSecretLoader {
+	/// Reads `items`. An item a cancelled task did not get to is a failure, so a
+	/// partial read does not pass for an empty keychain.
 	@concurrent
-	static func passwords(for items: [KeychainItem]) async -> [KeychainItem: String] {
-		var passwords: [KeychainItem: String] = [:]
+	static func read(_ items: [KeychainItem]) async -> KeychainSecrets {
+		var secrets = KeychainSecrets()
 
 		for item in Set(items) {
 			if Task.isCancelled {
-				break
+				secrets.failures[item] = errSecUserCanceled
+				continue
 			}
-			if let password = item.password {
-				passwords[item] = password
+			switch item.passwordRead {
+			case .absent: break
+			case let .present(value): secrets.values[item] = value
+			case let .unreadable(status): secrets.failures[item] = status
 			}
 		}
 
-		return passwords
+		return secrets
 	}
 
-	@concurrent
-	static func duplicate(_ config: ServerConfig) async -> ServerConfig {
-		config.uniqueCopy()
+	/// The secrets of `items` an editor can show. One that could not be read is
+	/// left out: an editor writes only the fields that were edited, so showing it
+	/// as empty does not change it.
+	static func passwords(for items: [KeychainItem]) async -> [KeychainItem: String] {
+		await read(items).values
+	}
+
+	/** A duplicate of `config` that carries its secrets.
+
+	 Throws ``KeychainReadError`` when a secret the duplicate needs could not be
+	 read, because the duplicate would be saved without it. */
+	static func duplicate(
+		_ config: ServerConfig,
+		load: @Sendable ([KeychainItem]) async -> KeychainSecrets = { await read($0) }
+	) async throws -> ServerConfig {
+		let secrets = await load(config.keychainItems)
+		try Task.checkCancellation()
+		if let error = KeychainReadError(secrets, applying: config.pendingKeychainEdits) {
+			throw error
+		}
+		return config.uniqueCopy(carrying: secrets)
 	}
 }

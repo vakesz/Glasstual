@@ -103,8 +103,8 @@ struct ChatSessionBouncerNetworksTests {
 
 		#expect(children().first === child)
 		#expect(child.label == "Libera Chat")
-		#expect(child.bouncer.networkState == .disconnected)
-		#expect(child.bouncer.networkError == "Connection refused")
+		#expect(child.soju.networkState == .disconnected)
+		#expect(child.soju.networkError == "Connection refused")
 	}
 
 	@Test("A deleted network stays as read-only history and cannot connect")
@@ -142,7 +142,7 @@ struct ChatSessionBouncerNetworksTests {
 		apply(.init(added: [network("1", "Libera"), network("2", "OFTC")]))
 
 		// A fresh launch knows the networks only from what was saved.
-		parent.bouncer = BouncerSession()
+		parent.soju = SojuSession()
 		var changes = BouncerNetworkSet.Changes(changed: [])
 		changes.completeListing = ["2"]
 		apply(changes)

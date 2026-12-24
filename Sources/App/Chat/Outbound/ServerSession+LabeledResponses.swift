@@ -162,30 +162,21 @@ extension ServerSession {
 		reason: String?,
 		echoedMessage: Message?
 	) {
-		guard let lineNumber = delivery.lineNumber else { return }
+		guard var line = delivery.printedLine else { return }
 
-		if var line = delivery.printedLine {
-			line.messageIdentifier = messageIdentifier ?? line.messageIdentifier
-			line.deliveryState = state
-			if state == .delivered, let echoedMessage, let payload = echoedMessage.params.dropFirst().first {
-				let content = InboundTextPolicy.classify(command: echoedMessage.remoteCommand, payload: payload)
-				line.messageBody = WireRedaction.redactedServiceMessage(content.text, sentTo: delivery.conversation?.name ?? "")
-				line.lineType = LinePresentationPolicy.normalized(content.lineType)
-				line.command = echoedMessage.command.lowercased()
-				if echoedMessage.hasServerTime {
-					line.receivedAt = echoedMessage.receivedAt
-					line.serverTimestamp = echoedMessage.receivedAt
-				}
+		line.messageIdentifier = messageIdentifier ?? line.messageIdentifier
+		line.deliveryState = state
+		if state == .delivered, let echoedMessage, let payload = echoedMessage.params.dropFirst().first {
+			let content = InboundTextPolicy.classify(command: echoedMessage.remoteCommand, payload: payload)
+			line.messageBody = WireRedaction.redactedServiceMessage(content.text, sentTo: delivery.conversation?.name ?? "")
+			line.lineType = LinePresentationPolicy.normalized(content.lineType)
+			line.command = echoedMessage.command.lowercased()
+			if echoedMessage.hasServerTime {
+				line.receivedAt = echoedMessage.receivedAt
+				line.serverTimestamp = echoedMessage.receivedAt
 			}
-			delivery.conversation?.presentation?.replacePendingLine(line, reason: reason)
-			return
 		}
-		delivery.conversation?.presentation?.updateDeliveryState(
-			forLineNumber: lineNumber,
-			state: state,
-			messageIdentifier: messageIdentifier,
-			reason: reason
-		)
+		delivery.conversation?.presentation?.replacePendingLine(line, reason: reason)
 	}
 
 	func resolveLabeledResponse(for message: Message) -> Bool {

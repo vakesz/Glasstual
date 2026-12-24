@@ -36,8 +36,8 @@ struct IRCSpecISupportTests {
 		#expect(info.userPrefix(forModeSymbol: "v") == "+")
 
 		#expect(info.modeSymbol(forUserPrefix: "~") == "q")
-		#expect(info.characterIsUserPrefix("%"))
-		#expect(info.characterIsUserPrefix("!") == false)
+		#expect(info.modeSymbol(forUserPrefix: "%") == "h")
+		#expect(info.modeSymbol(forUserPrefix: "!") == nil)
 
 		#expect(info.rankForUserPrefix(withMode: "q") > info.rankForUserPrefix(withMode: "o"))
 		#expect(info.rankForUserPrefix(withMode: "o") > info.rankForUserPrefix(withMode: "v"))
@@ -240,12 +240,11 @@ struct IRCSpecISupportTests {
 
 	// MARK: - TARGMAX, MAXTARGETS and MODES
 
-	/** `TARGMAX=CMD:n[,CMD:n]`: a command with no number after the colon states
-	 no limit, and the session stores that as the same zero it stores for a
-	 command the token never named. Zero is therefore "the server said nothing
-	 usable", not "unlimited": the session sends one target per line for it, the
-	 same as for `KICK:1` above. */
-	@Test("TARGMAX: per-command limits, and an empty limit read as no limit stated")
+	/** `TARGMAX=CMD:n[,CMD:n]`: a command with no number after the colon takes
+	 any number of targets. A command the token does not name says nothing, so
+	 it gets one target per line, the same as `KICK:1`. Both report a maximum of
+	 zero, and only grouping tells them apart. */
+	@Test("TARGMAX: per-command limits, and an empty limit read as no limit")
 	func targetMaximumsAreParsedPerCommand() {
 		let info = supportInfo("TARGMAX=PRIVMSG:3,NOTICE:3,JOIN:,KICK:1")
 
@@ -255,9 +254,24 @@ struct IRCSpecISupportTests {
 		#expect(info.maximumTargets(forCommand: "KICK") == 1)
 
 		#expect(info.groupsMultipleTargets(forCommand: "PRIVMSG"))
-		#expect(info.groupsMultipleTargets(forCommand: "JOIN") == false)
+		#expect(info.groupsMultipleTargets(forCommand: "JOIN"))
 		#expect(info.groupsMultipleTargets(forCommand: "KICK") == false)
+		#expect(info.maximumTargets(forCommand: "TOPIC") == 0)
 		#expect(info.groupsMultipleTargets(forCommand: "TOPIC") == false)
+	}
+
+	@Test("TARGMAX: a limit that is not a positive number falls back to MAXTARGETS", arguments: ["PRIVMSG:abc", "PRIVMSG:0"])
+	func unusableTargetLimitFallsBack(_ entry: String) {
+		#expect(supportInfo("MAXTARGETS=4 TARGMAX=\(entry)").maximumTargets(forCommand: "PRIVMSG") == 4)
+		#expect(supportInfo("TARGMAX=\(entry)").groupsMultipleTargets(forCommand: "PRIVMSG") == false)
+	}
+
+	@Test("MAXTARGETS without a value is no limit")
+	func bareMaximumTargets() {
+		let info = supportInfo("MAXTARGETS")
+
+		#expect(info.maximumTargets(forCommand: "PRIVMSG") == 0)
+		#expect(info.groupsMultipleTargets(forCommand: "PRIVMSG"))
 	}
 
 	/// `MAXTARGETS` is the older, command-agnostic form and stands in for any
@@ -270,22 +284,26 @@ struct IRCSpecISupportTests {
 		#expect(info.maximumTargets(forCommand: "NOTICE") == 4)
 	}
 
-	/// Targets go out in chunks no larger than the advertised limit, and a limit
-	/// the server never advertised puts one target on each line.
+	/// Targets go out in chunks no larger than the advertised limit, and zero is
+	/// no limit.
 	@Test("TARGMAX: targets are chunked to the limit")
 	func targetsAreChunkedToTheLimit() {
 		let targets = ["#a", "#b", "#c", "#d", "#e"]
 
 		#expect(WireBatching.chunkTargets(targets, limit: 2) == [["#a", "#b"], ["#c", "#d"], ["#e"]])
 		#expect(WireBatching.chunkTargets(targets, limit: 5) == [targets])
-		#expect(WireBatching.chunkTargets(targets, limit: 0) == targets.map { [$0] })
+		#expect(WireBatching.chunkTargets(targets, limit: 0) == [targets])
 	}
 
 	/// `MODES=n` is how many parameterised modes may ride on one MODE command.
-	@Test("MODES: the mode count per command, with an RFC default")
+	/// Three is what a server that sends no token is assumed to take, and a
+	/// token without a value says there is no limit.
+	@Test("MODES: the mode count per command, with a default and an unlimited form")
 	func modeCountPerCommand() {
 		#expect(supportInfo("MODES=6").maximumModeCount == 6)
-		#expect(supportInfo().maximumModeCount == UInt(ProtocolLimits.maximumNodesPerModeCommand))
+		#expect(supportInfo().maximumModeCount == 3)
+		#expect(supportInfo("MODES").maximumModeCount == 0)
+		#expect(supportInfo("MODES=").maximumModeCount == 0)
 	}
 
 	// MARK: - Length limits
@@ -343,23 +361,22 @@ struct IRCSpecISupportTests {
 	/// advertised one.
 	@Test("A token may be withdrawn with a leading -")
 	func tokensCanBeWithdrawn() {
-		let info = supportInfo("NICKLEN=16 CHANTYPES=#& SAFELIST WHOX")
+		let info = supportInfo("NICKLEN=16 CHANTYPES=#& UTF8ONLY WHOX")
 
 		#expect(info.maximumNicknameLength == 16)
-		#expect(info.safeListSupported)
+		#expect(info.utf8Only)
 		#expect(info.whoxSupported)
 
-		info.processConfigurationData("-NICKLEN -CHANTYPES -SAFELIST -WHOX")
+		info.processConfigurationData("-NICKLEN -CHANTYPES -UTF8ONLY -WHOX")
 
 		#expect(info.maximumNicknameLength == UInt(ProtocolLimits.defaultNicknameMaximumLength))
 		#expect(info.channelNamePrefixes == ["#"])
-		#expect(info.safeListSupported == false)
+		#expect(info.utf8Only == false)
 		#expect(info.whoxSupported == false)
 	}
 
 	/// modern.ircdocs.horse: for the tokens whose value is a list of
 	/// characters, an explicitly empty value says the server has none of them.
-	/// That is not the same as the bare token, which says nothing.
 	@Test("PREFIX=, CHANTYPES= and STATUSMSG= mean the server has none")
 	func anEmptyValueMeansNone() {
 		let info = supportInfo("PREFIX=(ov)@+ CHANTYPES=#& STATUSMSG=@+")
@@ -396,11 +413,11 @@ struct IRCSpecISupportTests {
 	func anEmptyValueElsewhereIsTheBareToken() {
 		let info = supportInfo("NICKLEN=16 CHANMODES=beI,k,l,imnpst")
 
-		info.processConfigurationData("NICKLEN= CHANMODES= SAFELIST=")
+		info.processConfigurationData("NICKLEN= CHANMODES= UTF8ONLY=")
 
 		#expect(info.maximumNicknameLength == 16)
 		#expect(info.modeHasParameter("b", whenModeIsSet: true))
-		#expect(info.safeListSupported)
+		#expect(info.utf8Only)
 	}
 
 	/// `-TOKEN` still withdraws the three, which puts the defaults back rather

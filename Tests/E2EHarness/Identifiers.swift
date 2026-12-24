@@ -72,8 +72,6 @@ enum AXID {
 	static let memberCount = "member-count"
 	/// The line above the message field while what is typed next is a private reply.
 	static let inputPrivateReplyBanner = "input-private-reply-banner"
-	static let toolbarAddServer = "toolbar-add-server"
-	static let emptyStateAddServer = "empty-state-add-server"
 
 	static func memberRow(_ nickname: String) -> String {
 		"member-row-" + nickname
@@ -98,7 +96,6 @@ enum AXID {
 	static let onboardingContinue = "onboarding-continue"
 	static let onboardingFinish = "onboarding-finish"
 	static let onboardingSkip = "onboarding-skip"
-	static let onboardingBack = "onboarding-back"
 	static let onboardingNickname = "onboarding-nickname"
 	static let onboardingRealName = "onboarding-real-name"
 	static let onboardingAlternateNickname = "onboarding-alternate-nickname"
@@ -108,7 +105,6 @@ enum AXID {
 	static let networkPort = "network-port"
 	static let networkPickerCustomServer = "network-picker-custom-server"
 	static let onboardingNetworkTLS = "onboarding-network-tls"
-	static let onboardingNetworkSASL = "onboarding-network-sasl"
 	static let onboardingConnectWhenFinished = "onboarding-connect-when-finished"
 
 	/// `identity`, `appearance`, `interaction`, `notifications`, `network` or `summary`.
@@ -127,7 +123,6 @@ enum AXID {
 	static let settingsWindow = settingsSidebar
 	static let settingsSidebar = "settings-sidebar"
 	static let settingsConfirmQuit = "settings-confirm-quit"
-	static let settingsTranscriptFont = "settings-transcript-font"
 	static let settingsImport = "settings-import"
 	static let settingsExport = "settings-export"
 	static let settingsRecoveryPreview = "settings-recovery-preview"
@@ -229,10 +224,6 @@ enum AXID {
 		"file-transfer-row-" + id
 	}
 
-	static func fileTransferStatus(_ id: String) -> String {
-		"file-transfer-status-" + id
-	}
-
 	static let fileTransferFilenamePrefix = "file-transfer-filename-"
 	/// The lock beside a secure transfer's name.
 	static let fileTransferSecurityPrefix = "file-transfer-security-"
@@ -254,13 +245,6 @@ enum AXID {
 	static let scrollbackSearchFilters = "scrollback-search-filters"
 	static let scrollbackSearchResults = "scrollback-search-results"
 
-	// MARK: Channel list
-
-	static let serverChannelListUpdate = "server-channel-list-update"
-	static let serverChannelListJoin = "server-channel-list-join"
-	static let serverChannelListFilters = "server-channel-list-filters"
-	static let serverChannelListMinimumUsers = "server-channel-list-minimum-users"
-
 	// MARK: People
 
 	/// SwiftUI names the People window itself, so the harness knows it as
@@ -268,9 +252,7 @@ enum AXID {
 	static let addressBookWindow = addressBookList
 	static let addressBookList = "address-book-list"
 	static let addressBookAdd = "address-book-add"
-	static let addressBookRemove = "address-book-remove"
 	static let addressBookAddIgnore = "address-book-add-ignore"
-	static let addressBookAddTracking = "address-book-add-tracking"
 	static let addressBookEntryHostmask = "address-book-entry-hostmask"
 	static let addressBookEntrySave = "address-book-entry-save"
 

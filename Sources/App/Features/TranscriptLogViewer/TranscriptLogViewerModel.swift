@@ -35,7 +35,6 @@ final class TranscriptLogViewerModel {
 
 	private(set) var lines: [TranscriptLogLine] = []
 	private(set) var startOffset = 0
-	private(set) var totalBytes = 0
 	private(set) var isLoadingLog = false
 	private(set) var logCouldNotBeRead = false
 
@@ -48,6 +47,11 @@ final class TranscriptLogViewerModel {
 	@ObservationIgnored private let rootProvider: () -> URL?
 	@ObservationIgnored private var library: TranscriptLogLibrary?
 	@ObservationIgnored private var scrollSerial = 0
+	/// Which log is open. A read that began for an earlier one has nothing to
+	/// add and no failure to report.
+	@ObservationIgnored private var logSerial = 0
+	@ObservationIgnored private var refreshSerial = 0
+	@ObservationIgnored private var searchSerial = 0
 
 	/// - Parameter rootProvider: The transcript folder as it is now. Read on each
 	///   refresh, because the user can choose another folder while the window is
@@ -85,8 +89,11 @@ final class TranscriptLogViewerModel {
 		currentMatchIndex.map { matchOffsets[$0] }
 	}
 
-	/// Reads the folder again, keeping the selection where it still exists.
+	/// Reads the folder again, keeping the selection where it still exists, and
+	/// with it the open log, which may have grown.
 	func refresh() async {
+		refreshSerial += 1
+		let serial = refreshSerial
 		guard let root = rootProvider() else {
 			library = nil
 			servers = []
@@ -100,7 +107,9 @@ final class TranscriptLogViewerModel {
 		if servers.isEmpty {
 			phase = .loading
 		}
-		servers = await library.index()
+		let found = await library.index()
+		guard serial == refreshSerial else { return }
+		servers = found
 		phase = .ready
 
 		guard let conversation = selectedConversation else {
@@ -112,6 +121,9 @@ final class TranscriptLogViewerModel {
 		if let selectedDay, conversation.days.contains(selectedDay) == false {
 			self.selectedDay = conversation.days.first
 		}
+		await loadSelectedLog()
+		guard serial == refreshSerial else { return }
+		await search()
 	}
 
 	func selectConversation(id: String?) {
@@ -132,13 +144,30 @@ final class TranscriptLogViewerModel {
 		clearLog()
 		guard let library, let url = selectedFile else { return }
 
-		isLoadingLog = true
-		defer { isLoadingLog = false }
-		do {
+		await readLog { serial in
 			let chunk = try await library.readChunk(of: url)
-			guard url == selectedFile else { return }
-			apply(chunk)
+			guard serial == self.logSerial else { return }
+			self.lines = chunk.lines
+			self.startOffset = chunk.startOffset
+		}
+	}
+
+	/// Runs one read of the open log. `read` gets the serial it belongs to and
+	/// applies nothing once that has moved on; neither does a failure.
+	private func readLog(_ read: (_ serial: Int) async throws -> Void) async {
+		let serial = logSerial
+		isLoadingLog = true
+		defer {
+			if serial == logSerial {
+				isLoadingLog = false
+			}
+		}
+		do {
+			try await read(serial)
+		} catch is CancellationError {
+			// The read was given up, which says nothing about the file.
 		} catch {
+			guard serial == logSerial else { return }
 			logCouldNotBeRead = true
 		}
 	}
@@ -151,31 +180,25 @@ final class TranscriptLogViewerModel {
 	private func loadEarlier(reachingBack target: Int?) async {
 		guard let library, let url = selectedFile, hasEarlierLines, isLoadingLog == false else { return }
 
-		isLoadingLog = true
-		defer { isLoadingLog = false }
-		do {
-			let chunk = try await library.readChunk(of: url, before: startOffset, reachingBack: target)
-			guard url == selectedFile, chunk.startOffset < startOffset else { return }
-			lines = chunk.lines + lines
-			startOffset = chunk.startOffset
-			totalBytes = chunk.totalBytes
-		} catch {
-			logCouldNotBeRead = true
+		await readLog { serial in
+			let chunk = try await library.readChunk(of: url, before: self.startOffset, reachingBack: target)
+			guard serial == self.logSerial, chunk.startOffset < self.startOffset else { return }
+			self.lines = chunk.lines + self.lines
+			self.startOffset = chunk.startOffset
 		}
 	}
 
 	/// Searches the whole file, not only what is loaded, and moves to the match
 	/// nearest the end, which is the newest.
 	func search() async {
-		matchOffsets = []
-		matchesAreTruncated = false
-		currentMatchIndex = nil
+		clearMatches()
+		let serial = searchSerial
 		let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
 		guard query.isEmpty == false, let library, let url = selectedFile else { return }
 
 		do {
 			let result = try await library.search(query, in: url)
-			guard url == selectedFile, query == searchText.trimmingCharacters(in: .whitespacesAndNewlines) else {
+			guard serial == searchSerial, query == searchText.trimmingCharacters(in: .whitespacesAndNewlines) else {
 				return
 			}
 			matchOffsets = result.offsets
@@ -189,14 +212,18 @@ final class TranscriptLogViewerModel {
 		}
 	}
 
+	/// Steps forward, wrapping at the end; from the first match when none is
+	/// current, as after one that could not be reached.
 	func nextMatch() async {
-		guard let currentMatchIndex else { return }
-		await moveToMatch((currentMatchIndex + 1) % matchOffsets.count)
+		guard hasMatches else { return }
+		await moveToMatch(currentMatchIndex.map { ($0 + 1) % matchOffsets.count } ?? 0)
 	}
 
+	/// Steps back, wrapping at the start; from the last match when none is
+	/// current.
 	func previousMatch() async {
-		guard let currentMatchIndex else { return }
-		await moveToMatch((currentMatchIndex + matchOffsets.count - 1) % matchOffsets.count)
+		guard hasMatches else { return }
+		await moveToMatch(((currentMatchIndex ?? 0) + matchOffsets.count - 1) % matchOffsets.count)
 	}
 
 	private func moveToMatch(_ index: Int) async {
@@ -209,7 +236,10 @@ final class TranscriptLogViewerModel {
 		 or the file could not be read, ends the attempt. */
 		while offset < startOffset, hasEarlierLines {
 			let before = startOffset
+			let search = searchSerial
 			await loadEarlier(reachingBack: offset)
+			// Another log, search or step took over while this one was reading.
+			guard search == searchSerial, currentMatchIndex == index else { return }
 			guard startOffset < before else { break }
 		}
 		guard offset >= startOffset else {
@@ -222,20 +252,20 @@ final class TranscriptLogViewerModel {
 		scrollRequest = TranscriptLogScrollRequest(lineID: offset, serial: scrollSerial)
 	}
 
-	private func apply(_ chunk: TranscriptLogChunk) {
-		lines = chunk.lines
-		startOffset = chunk.startOffset
-		totalBytes = chunk.totalBytes
-	}
-
 	private func clearLog() {
+		logSerial += 1
+		isLoadingLog = false
 		lines = []
 		startOffset = 0
-		totalBytes = 0
 		logCouldNotBeRead = false
+		clearMatches()
+		scrollRequest = nil
+	}
+
+	private func clearMatches() {
+		searchSerial += 1
 		matchOffsets = []
 		matchesAreTruncated = false
 		currentMatchIndex = nil
-		scrollRequest = nil
 	}
 }

@@ -102,12 +102,13 @@ enum FixtureMode: String, CaseIterable {
 		case .replyPrivately: PrivateReplyFixture()
 		case .historyGapBanner: HistoryFixture(.gap)
 		case .showOriginalMessage: HistoryFixture(.originalMessage)
-		default: nil
+		case .banAccount: BanAccountFixture()
+		default: saslConsent.map(SASLConsentFixture.init(answer:))
 		}
 	}
 
 	var usesChannel: Bool {
-		messaging || self == .burstResponsiveness || self == .banAccount
+		messaging || self == .burstResponsiveness
 	}
 }
 
@@ -141,10 +142,6 @@ struct FixtureProtocol {
 	var deniedJoin: DeniedJoinFixture?
 	var interaction: InteractiveFixture?
 	let acceptsOnboardingQuit: Bool
-	/// Owns registration until it completes, for the credential-consent scenarios.
-	var consent: SASLConsentFixture?
-	/// Owns registration, the channel and the ban, for Ban Account.
-	var banAccount: BanAccountFixture?
 	/// Owns registration and its extension's commands, for the scripted modes.
 	var scripted: (any ScriptedFixture)?
 
@@ -154,8 +151,6 @@ struct FixtureProtocol {
 		deniedJoin: DeniedJoinFixture? = nil,
 		interaction: InteractiveFixture? = nil,
 		acceptsOnboardingQuit: Bool = false,
-		consent: SASLConsentFixture? = nil,
-		banAccount: BanAccountFixture? = nil,
 		scripted: (any ScriptedFixture)? = nil
 	) {
 		self.reject = reject
@@ -163,8 +158,6 @@ struct FixtureProtocol {
 		self.deniedJoin = deniedJoin
 		self.interaction = interaction
 		self.acceptsOnboardingQuit = acceptsOnboardingQuit
-		self.consent = consent
-		self.banAccount = banAccount
 		self.scripted = scripted
 	}
 
@@ -176,41 +169,21 @@ struct FixtureProtocol {
 			deniedJoin: mode == .channelDenied ? DeniedJoinFixture() : nil,
 			interaction: interaction,
 			acceptsOnboardingQuit: mode == .onboardingFinish,
-			consent: mode.saslConsent.map(SASLConsentFixture.init(answer:)),
-			banAccount: mode == .banAccount ? BanAccountFixture() : nil,
 			scripted: mode.scripted
 		)
 	}
 
 	mutating func receive(_ line: String) throws -> [String] {
 		guard !quitSeen else { throw HarnessFailure.assertion("Command after QUIT; payload withheld") }
-		if var banAccount, !banAccount.isRegistered {
-			defer {
-				self.banAccount = banAccount
-				if banAccount.isRegistered {
-					registrationIndex = Self.registration.count
-				}
-			}
-			return try banAccount.register(line)
-		}
 		if var scripted, !scripted.registration.isRegistered {
 			defer {
 				self.scripted = scripted
+				// The fixture's exchange stood in for the ordinary registration lines.
 				if scripted.registration.isRegistered {
 					registrationIndex = Self.registration.count
 				}
 			}
 			return try scripted.register(line)
-		}
-		if var consent, !consent.isRegistered {
-			defer {
-				self.consent = consent
-				// The consent exchange stood in for the ordinary registration lines.
-				if consent.isRegistered {
-					registrationIndex = Self.registration.count
-				}
-			}
-			return try consent.receive(line)
 		}
 		if registrationIndex < Self.registration.count {
 			return try register(line)
@@ -247,12 +220,6 @@ struct FixtureProtocol {
 		if var deniedJoin {
 			defer { self.deniedJoin = deniedJoin }
 			if let response = try deniedJoin.receive(line, pongSeen: pongSeen) {
-				return response
-			}
-		}
-		if var banAccount {
-			defer { self.banAccount = banAccount }
-			if let response = try banAccount.receive(line, pongSeen: pongSeen) {
 				return response
 			}
 		}
@@ -331,8 +298,6 @@ struct FixtureProtocol {
 		}
 		guard interaction == nil || interaction?.finished == true
 		else { throw HarnessFailure.assertion("QUIT before fixture interaction completed") }
-		guard banAccount == nil || banAccount?.banned == true
-		else { throw HarnessFailure.assertion("QUIT before the account ban") }
 		guard scripted == nil || scripted?.finished == true
 		else { throw HarnessFailure.assertion("QUIT before the scripted exchange completed") }
 	}

@@ -18,9 +18,7 @@ cyclomatic_complexity:
   error: 30
 
 file_length:
-  # A growth ceiling, not a measured limit: the longest file in the tree is
-  # 1057 lines, so neither threshold can fire today. They are here to stop a
-  # file growing past the point where it is still one subject.
+  # A growth ceiling: past this a file is no longer one subject.
   warning: 1200
   error: 2000
   ignore_comment_only_lines: true
@@ -30,12 +28,9 @@ function_body_length:
   error: 200
 
 function_parameter_count:
-  # Initializers are exempt from this rule, so it only ever applies to free
-  # functions and methods. The widest in the tree take seven — the transcript's
-  # history loader, the message rule entry points and the trust panel among
-  # them — and each one's arity is fixed by the request or callback it builds.
-  # Ten keeps those readable without forcing call-site dictionaries or untyped
-  # argument bags, while making further growth an error.
+  # Initializers and parameters with a default value do not count. Ten leaves
+  # room for functions whose arity is fixed by the request or callback they
+  # build, without forcing call-site dictionaries or untyped argument bags.
   warning: 10
   error: 12
 
@@ -95,7 +90,7 @@ custom_rules:
 
   manual_lock_or_queue:
     name: "Manual Lock or Queue"
-    regex: '(?:NSLock\(|NSRecursiveLock\(|objc_sync_enter|DispatchQueue\(label:|OperationQueue\(\)|perform(?:Asynchronously|Synchronously)OnMainQueue)'
+    regex: '(?:NSLock\(|NSRecursiveLock\(|OSAllocatedUnfairLock|os_unfair_lock|DispatchSemaphore|pthread_mutex|pthread_rwlock|objc_sync_enter|(?<![A-Za-z])DispatchQueue\(|OperationQueue\(\)|perform(?:Asynchronously|Synchronously)OnMainQueue)'
     message: "Use actor isolation, or Mutex<Value> for a small synchronous value."
     severity: error
 

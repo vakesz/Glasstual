@@ -41,7 +41,7 @@ struct MessageIdentifierTests {
 		_ = ledger.record("👍", from: "alice", forMessage: composed)
 		_ = ledger.record("🎉", from: "bob", forMessage: decomposed)
 		#expect(ledger.all.count == 2)
-		let context = TranscriptRenderContext(sessionReactions: ledger.all)
+		let context = TranscriptRenderContext()
 		let rows = [composed, decomposed].map { identifier in
 			TranscriptController.renderJob(TranscriptRenderRequest(
 				line: ChatLineSnapshot(line(identifier: identifier), in: context), context: context
@@ -49,6 +49,9 @@ struct MessageIdentifierTests {
 		}
 		var document = TranscriptDocument()
 		document.insert(rows, at: 0, starts: [0, 1], totalLength: 2)
+		for (identifier, reactions) in ledger.all {
+			_ = document.mergeReactions(reactions, messageIdentifier: identifier.rawValue)
+		}
 		#expect(document.range(ofMessage: composed) == NSRange(location: 0, length: 1))
 		#expect(document.range(ofMessage: decomposed) == NSRange(location: 1, length: 1))
 		#expect(document[0].reactions == ["👍": ["alice"]])

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
-import CryptoKit
 import Foundation
 
 /** What ties a connection to one network of a soju account.
@@ -43,14 +42,9 @@ nonisolated extension ServerConfig {
 
 	 It is derived from the parent and the bouncer's identifier, so a network
 	 that disappears and comes back finds its conversations, logs and history
-	 under the same key. The shape is a version 5 style UUID. */
+	 under the same key. */
 	static func bouncerNetworkConnectionIdentifier(parent: String, network: String) -> String {
-		var bytes = Array(SHA256.hash(data: Data("glasstual.bouncer-network/\(parent)/\(network)".utf8)).prefix(16))
-		bytes[6] = (bytes[6] & 0x0F) | 0x50
-		bytes[8] = (bytes[8] & 0x3F) | 0x80
-		let hex = bytes.map { String($0, radix: 16, uppercase: true).leftPadded(to: 2) }
-		let groups = [0 ..< 4, 4 ..< 6, 6 ..< 8, 8 ..< 10, 10 ..< 16]
-		return groups.map { hex[$0].joined() }.joined(separator: "-")
+		DerivedIdentifier.uuidString(from: "glasstual.bouncer-network/\(parent)/\(network)")
 	}
 
 	/// The connection that stands for `network` on this account.
@@ -106,11 +100,5 @@ extension ServerConfig {
 	var ownedKeychainItems: [KeychainItem] {
 		guard bouncerNetwork != nil else { return keychainItems + dccIdentityKeychainItems }
 		return conversationList.map(\.keychainItem) + dccIdentityKeychainItems
-	}
-}
-
-private nonisolated extension String {
-	func leftPadded(to length: Int) -> String {
-		String(repeating: "0", count: max(0, length - count)) + self
 	}
 }

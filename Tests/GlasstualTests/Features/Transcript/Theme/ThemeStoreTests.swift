@@ -91,6 +91,91 @@ struct ThemeStoreTests {
 		))
 	}
 
+	/// A theme document of the next format version, with a field and a value this
+	/// build does not know and without one it needs.
+	private func newerDocument() throws -> Data {
+		let current = try PropertyListEncoder().encode(TranscriptTheme.bubbles)
+		var document = try #require(PropertyListSerialization.propertyList(from: current, format: nil) as? [String: Any])
+		document["formatVersion"] = TranscriptTheme.currentFormatVersion + 1
+		document["glow"] = "soft"
+		document.removeValue(forKey: "layout")
+		return try PropertyListSerialization.data(fromPropertyList: document, format: .xml, options: 0)
+	}
+
+	private func storedTheme(in fixture: SettingsTransferFixture) -> Data? {
+		let key = SettingsKeys.Theme.transcriptTheme
+		return fixture.stores.store(for: key).data(forKey: key.name)
+	}
+
+	private func store(_ data: Data, in fixture: SettingsTransferFixture) {
+		let key = SettingsKeys.Theme.transcriptTheme
+		fixture.stores.store(for: key).set(data, forKey: key.name)
+	}
+
+	@Test("A theme from a newer version is kept as stored while edits live in memory")
+	func newerThemeIsNotOverwritten() throws {
+		let fixture = try SettingsTransferFixture()
+		defer {
+			fixture.cleanUp()
+			AppServices.theme.appearanceDidChange()
+		}
+		let newer = try newerDocument()
+		store(newer, in: fixture)
+		let store = ThemeAppearanceSource().makeStore(fixture)
+		#expect(store.theme == .lines)
+		#expect(store.newerStoredVersion == TranscriptTheme.currentFormatVersion + 1)
+
+		var edited = TranscriptTheme.lines
+		edited.fontSize = 20
+		#expect(store.apply(edited))
+		#expect(store.theme == edited)
+		#expect(storedTheme(in: fixture) == newer)
+
+		store.reset()
+		#expect(store.theme == .lines)
+		#expect(storedTheme(in: fixture) == newer)
+
+		try store.importTheme(from: PropertyListEncoder().encode(edited))
+		#expect(store.theme == edited)
+		#expect(storedTheme(in: fixture) == newer)
+		#expect(store.newerStoredVersion != nil)
+	}
+
+	@Test("Replacing a newer theme stores the one in use, and later edits")
+	func replacingNewerTheme() throws {
+		let fixture = try SettingsTransferFixture()
+		defer {
+			fixture.cleanUp()
+			AppServices.theme.appearanceDidChange()
+		}
+		try store(newerDocument(), in: fixture)
+		let store = ThemeAppearanceSource().makeStore(fixture)
+		var edited = TranscriptTheme.lines
+		edited.fontSize = 20
+		store.apply(edited)
+
+		store.replaceNewerStoredTheme()
+		#expect(store.newerStoredVersion == nil)
+		#expect(try TranscriptTheme.decoded(from: #require(storedTheme(in: fixture))) == edited)
+
+		store.reset(layout: .bubbles)
+		#expect(try TranscriptTheme.decoded(from: #require(storedTheme(in: fixture))) == .bubbles)
+	}
+
+	@Test("An unreadable theme that is not newer is not kept")
+	func unreadableThemeIsReplaced() throws {
+		let fixture = try SettingsTransferFixture()
+		defer {
+			fixture.cleanUp()
+			AppServices.theme.appearanceDidChange()
+		}
+		store(Data("not a property list".utf8), in: fixture)
+		let store = ThemeAppearanceSource().makeStore(fixture)
+		#expect(store.newerStoredVersion == nil)
+		#expect(store.apply(.bubbles))
+		#expect(try TranscriptTheme.decoded(from: #require(storedTheme(in: fixture))) == .bubbles)
+	}
+
 	/// An announcement that is not news would rebuild every transcript.
 	@Test("Only a moved appearance invalidates and announces")
 	func unchangedAppearanceIsQuiet() throws {

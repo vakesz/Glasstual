@@ -66,7 +66,6 @@ nonisolated struct TranscriptLogChunk: Sendable {
 	let lines: [TranscriptLogLine]
 	/// Where the first line starts, so the next request can end there.
 	let startOffset: Int
-	let totalBytes: Int
 
 	var hasEarlier: Bool {
 		startOffset > 0
@@ -174,8 +173,7 @@ nonisolated struct TranscriptLogLibrary: Sendable {
 
 		return TranscriptLogChunk(
 			lines: TranscriptLogLine.lines(in: data, baseOffset: start),
-			startOffset: start,
-			totalBytes: total
+			startOffset: start
 		)
 	}
 

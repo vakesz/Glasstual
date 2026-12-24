@@ -3,7 +3,9 @@
 
 import Foundation
 
-/** The marks the formatting parser leaves on the string it returns.
+/** The marks the formatting parser leaves on the string it returns: received
+ text on its way to the transcript. ``TextFormatterAttributeName`` marks text
+ a person is composing.
 
  They live on a transient `NSMutableAttributedString`: nothing persists them
  and the names carry no compatibility requirement. */

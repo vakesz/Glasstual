@@ -47,9 +47,7 @@ private let sessionTerminationLogger = Logger(
 
 /** Why a session's configuration is being replaced.
 
- The three reasons differ in what survives the replacement, which used to be
- spelled out at each call site as a pair of booleans whose combinations did not
- all mean anything. */
+ The three reasons differ in what survives the replacement. */
 enum ConfigUpdate: Sendable {
 	/// The user edited the configuration in Server Properties. What the edit
 	/// dropped is dropped, keychain items for removed endpoints included.
@@ -111,7 +109,7 @@ extension ServerSession {
 
 	func writePasswordsToKeychain() {
 		let edits = config.pendingKeychainEdits
-		KeychainPersistence.shared.persist(edits) { [weak self] committed in
+		sessionCredentials.persist(edits) { [weak self] committed in
 			guard let self else { return }
 			let acknowledged = committed.filter { config.pendingKeychainEdits[$0.key] == $0.value }
 			sessionCredentials.apply(acknowledged)
@@ -194,10 +192,7 @@ extension ServerSession {
 		clearAddressBookCache()
 		clearTrackedUsers()
 		if !preservingLocalData {
-			KeychainPersistence.shared.persist(Dictionary(
-				config.ownedKeychainItems.map { ($0, PendingKeychainSecret.cleared) },
-				uniquingKeysWith: { _, newest in newest }
-			))
+			sessionCredentials.delete(config.ownedKeychainItems)
 			config.forgetDCCPeerCertificates()
 			output?.destroyInputHistory(for: self)
 		}
@@ -304,16 +299,14 @@ extension ServerSession {
 		let newIdentifiers = Set(newServers.map(\.uniqueIdentifier))
 		for oldServer in oldServers where !preservingLocalData && !newIdentifiers.contains(oldServer.uniqueIdentifier) {
 			if oldServer.uniqueIdentifier == endpoints.current?.uniqueIdentifier {
-				retiredServerKeychainItems.insert(oldServer.keychainItem)
+				sessionCredentials.retire(oldServer.keychainItem)
 			} else {
-				KeychainPersistence.shared.persist([oldServer.keychainItem: .cleared])
+				sessionCredentials.delete([oldServer.keychainItem])
 			}
 		}
 
 		if newServers.isEmpty {
 			endpoints.lastIndex = nil
-		} else {
-			writePasswordsToKeychain()
 		}
 	}
 }

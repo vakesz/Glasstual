@@ -47,7 +47,7 @@ struct SettingsTransferBearerTokenTests {
 	func copyingTheConfiguration() {
 		let configuration = Self.configuration()
 
-		#expect(configuration.uniqueCopy().pendingSASLBearerToken == .set(Self.token))
+		#expect(configuration.uniqueCopy(carrying: KeychainSecrets()).pendingSASLBearerToken == .set(Self.token))
 		#expect(configuration.reidentified(derivedFrom: "import").pendingSASLBearerToken == .unchanged)
 	}
 }

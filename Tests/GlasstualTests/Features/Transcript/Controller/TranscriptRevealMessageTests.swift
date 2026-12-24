@@ -30,7 +30,7 @@ struct TranscriptRevealMessageTests {
 		let window = MainWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
 		                        styleMask: .borderless, backing: .buffered, defer: false)
 		let controller = TranscriptController(
-			conversation: conversation,
+			item: conversation,
 			in: window,
 			settings: AppServices.transcriptSettings,
 			scrollback: Scrollback.shared
@@ -76,7 +76,6 @@ struct TranscriptRevealMessageTests {
 		}
 
 		#expect(await fixture.controller.revealMessage(identifier: "gone") == .unavailable)
-		#expect(fixture.controller.canRevealMessage(identifier: "gone") == false)
 	}
 
 	@Test("A message the server cannot find either is reported not found")

@@ -34,13 +34,16 @@ final nonisolated class TranscriptHighlightExpressions: Sendable { // nonisolate
 
 	/** How much of a line one of the reader's own patterns is matched against.
 
-	 A pathological pattern costs time in proportion to the input, and IRC
-	 lines arrive from strangers. Four kilobytes is far past any real message
-	 and far short of anything that could stall a render. It bounds the patterns
-	 that come through this cache and nothing else: the renderer's own fixed
-	 patterns cannot backtrack, and capping them only stopped a channel name
-	 late in a long line from being a link. */
+	 IRC lines arrive from strangers, and four kilobytes is far past any real
+	 message. This bounds the input only: a pattern that backtracks can take
+	 far too long over much less, which ``maximumMatchingTime`` is for. Both
+	 apply to the patterns that come through this cache and nothing else,
+	 because the renderer's own fixed patterns cannot backtrack. */
 	static let maximumMatchedLength = 4096
+
+	/// How long one pattern may search one line before it counts as not
+	/// matching. The search holds a render slot, so it has to end.
+	static let maximumMatchingTime = Duration.milliseconds(100)
 
 	private struct Cache {
 		/// Patterns that compiled, least recently used first.

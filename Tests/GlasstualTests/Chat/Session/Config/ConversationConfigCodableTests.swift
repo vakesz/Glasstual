@@ -157,7 +157,7 @@ struct ConversationConfigCodableTests {
 	@Test("The channel key is not part of the encoded value")
 	func secretKeyIsNeverEncoded() {
 		var config = ConversationConfig(name: "#swift")
-		config.secretKey = "hunter2"
+		config.pendingSecretKey = PendingKeychainSecret("hunter2")
 
 		#expect(PropertyListModel.encode(config)["secretKey"] == nil)
 		#expect(config.pendingSecretKey == .set("hunter2"))
@@ -172,18 +172,16 @@ struct ConversationConfigCodableTests {
 		#expect(config.keychainItem.write("stored-key"))
 		defer { config.keychainItem.delete() }
 
-		config.secretKey = ""
+		config.pendingSecretKey = PendingKeychainSecret("")
 
 		#expect(config.pendingSecretKey == .cleared)
-		#expect(config.secretKey == nil)
-		#expect(config.uniqueCopy().pendingSecretKey == .cleared)
+		#expect(config.uniqueCopy(carrying: KeychainSecrets()).pendingSecretKey == .cleared)
 
 		let edits = config.pendingKeychainEdits
 		try await KeychainWriter.shared.apply(edits)
 		config.acknowledgeKeychainEdits(edits)
 
 		#expect(config.pendingSecretKey == .unchanged)
-		#expect(config.keychainItem.password == nil)
-		#expect(config.secretKey == nil)
+		#expect(config.keychainItem.passwordRead == .absent)
 	}
 }

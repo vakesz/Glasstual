@@ -51,8 +51,8 @@ struct TranscriptSettingsStoreTests {
 		let store = TranscriptSettingsStore(read: { source.settings }, center: NotificationCenter())
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let first = TranscriptController(session: session, in: window, inlineImageLoader: .shared, settings: store)
-		let second = TranscriptController(session: session, in: window, inlineImageLoader: .shared, settings: store)
+		let first = TranscriptController(item: session, in: window, inlineImageLoader: .shared, settings: store)
+		let second = TranscriptController(item: session, in: window, inlineImageLoader: .shared, settings: store)
 		defer {
 			first.tearDown(.permanentRemoval)
 			second.tearDown(.permanentRemoval)
@@ -79,7 +79,7 @@ struct TranscriptSettingsStoreTests {
 		let session = TestServerSession()
 		let conversation = try #require(session.findConversationOrCreate("#media"))
 		let window = window()
-		let controller = TranscriptController(conversation: conversation, in: window, settings: store)
+		let controller = TranscriptController(item: conversation, in: window, settings: store)
 		defer { controller.tearDown(.permanentRemoval) }
 		func override(disabled: Bool, enabled: Bool) {
 			var config = conversation.config

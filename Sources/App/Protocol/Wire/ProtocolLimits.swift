@@ -6,7 +6,9 @@ import Foundation
 
 nonisolated enum ProtocolLimits {
 	static let maximumBodyLength = 510
-	static let maximumNodesPerModeCommand = 4
+	/// How many parameterised changes one `MODE` takes on a server that sends no
+	/// `MODES` token.
+	static let defaultModesPerCommand = 3
 	static let defaultNicknameMaximumLength = 31
 	/** The largest `LINELEN` worth believing.
 

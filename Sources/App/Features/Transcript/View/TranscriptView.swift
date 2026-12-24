@@ -20,10 +20,9 @@ import SwiftUI
  bar, `TranscriptView+Pointer` what a point in the text names, `TranscriptView+Printing`
  paper, and `TranscriptView+Rendering` turning a row into attributed text. */
 @MainActor
-final class TranscriptView: NSView, NSTextViewDelegate, NSTextLayoutManagerDelegate {
+final class TranscriptView: NSView, NSTextViewDelegate {
 	weak var viewController: TranscriptController?
 	var contextMenuTarget = TranscriptContextTarget()
-	var selection: String?
 
 	let inlineImageLoader: InlineImageLoader
 	let viewIdentifier: String
@@ -54,6 +53,8 @@ final class TranscriptView: NSView, NSTextViewDelegate, NSTextLayoutManagerDeleg
 	let jumpToLatest = NSHostingView(rootView: TranscriptJumpToLatestButton(action: {}))
 	var jumpToLatestBottomConstraint: NSLayoutConstraint?
 	let textView: TranscriptTextView
+	/// Held here because the text view's layout manager holds it weakly.
+	let decorationLayoutDelegate = TranscriptDecorationLayoutDelegate()
 	let notifications = NotificationSubscriptions()
 	/// The lines, the indexes over them and the trim. A value: the storage edits
 	/// are this view's, and everything that decides which line an edit reaches
@@ -141,7 +142,12 @@ final class TranscriptView: NSView, NSTextViewDelegate, NSTextLayoutManagerDeleg
 	// MARK: - The feature-facing transcript
 
 	var hasSelection: Bool {
-		selection?.isEmpty == false
+		textView.selectedRange().length > 0
+	}
+
+	/// The selected text as Copy writes it, or nil where nothing is selected.
+	var selection: String? {
+		hasSelection ? textView.copyableText(in: textView.selectedRange()) : nil
 	}
 
 	func takeContextMenuTarget() -> TranscriptContextTarget {
@@ -286,6 +292,8 @@ final class TranscriptView: NSView, NSTextViewDelegate, NSTextLayoutManagerDeleg
 		return edits()
 	}
 
+	/// Starts a batch of renders: the colours resolved for the last one, and the
+	/// pinned-colour table they were resolved against, both belong to it alone.
 	func beginNicknameColorBatch() {
 		nicknameColors.removeAll(keepingCapacity: true)
 		nicknameColorOverrides = nil

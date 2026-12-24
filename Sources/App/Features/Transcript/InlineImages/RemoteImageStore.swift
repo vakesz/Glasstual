@@ -18,7 +18,7 @@ struct RemoteImageStoreDidChange: SubjectMessage {
  people set with `draft/metadata-2`.
 
  The address comes from a server, so every download is the inline-image one:
- HTTP or HTTPS only, a refusal of loopback, private and link-local hosts before
+ HTTPS only, a refusal of loopback, private and link-local hosts before
  and after resolution, a byte ceiling and bounded decoding, through the proxy of
  the session that asked, with no failover. ``Configuration`` sets the ceilings,
  how many images are kept and how many fetches run at once.
@@ -54,6 +54,13 @@ final class RemoteImageStore {
 		let route: InlineImageRoute
 	}
 
+	/// One fetch in flight. The identifier tells it from a later fetch for the
+	/// same request, which may start before this one has ended.
+	private struct Fetch {
+		let identifier: UUID
+		let task: Task<Void, Never>
+	}
+
 	let configuration: Configuration
 
 	private let protocolClasses: [URLProtocol.Type]
@@ -68,7 +75,7 @@ final class RemoteImageStore {
 	/// How many failed requests are remembered; the oldest go first.
 	static let maximumFailures = 256
 	private var failures: [Request: ContinuousClock.Instant] = [:]
-	private var tasks: [Request: Task<Void, Never>] = [:]
+	private var fetches: [Request: Fetch] = [:]
 	private var queue: [Request] = []
 	private let subscriptions = NotificationSubscriptions()
 
@@ -88,8 +95,8 @@ final class RemoteImageStore {
 	}
 
 	isolated deinit {
-		for task in tasks.values {
-			task.cancel()
+		for fetch in fetches.values {
+			fetch.task.cancel()
 		}
 	}
 
@@ -108,13 +115,13 @@ final class RemoteImageStore {
 		guard configuration.fetchPolicy(route) == .automatic else { return }
 
 		let request = Request(url: url, route: route)
-		let isKnown = images[url] != nil || tasks[request] != nil || queue.contains(request)
+		let isKnown = images[url] != nil || fetches[request] != nil || queue.contains(request)
 		if isKnown {
 			owners[url, default: []].insert(owner)
 			return
 		}
 		guard hasRecentlyFailed(request) == false else { return }
-		guard LinkSchemeRules.isWebURL(url),
+		guard InlineImageHostPolicy.allowsScheme(of: url),
 		      InlineImageHostPolicy.verdict(forHost: url.host(percentEncoded: false)) != .refused
 		else {
 			recordFailure(request)
@@ -123,7 +130,7 @@ final class RemoteImageStore {
 
 		/* An owner is recorded only for a URL the store acts on: a refused,
 		 failed or dropped one would otherwise hold an entry nothing frees. */
-		if tasks.count < configuration.maximumConcurrentFetches {
+		if fetches.count < configuration.maximumConcurrentFetches {
 			owners[url, default: []].insert(owner)
 			start(request)
 		} else if queue.count < configuration.maximumQueuedFetches {
@@ -144,7 +151,7 @@ final class RemoteImageStore {
 
 	/// Whether a fetch for `url` over `route` is under way.
 	func isFetching(_ url: URL, route: InlineImageRoute) -> Bool {
-		tasks[Request(url: url, route: route)] != nil
+		fetches[Request(url: url, route: route)] != nil
 	}
 
 	/// Whether a fetch for `url` over `route` waits for a slot.
@@ -187,9 +194,9 @@ final class RemoteImageStore {
 		failures = failures.filter { abandoned.contains($0.key.url) == false }
 		order.removeAll { abandoned.contains($0) }
 		queue.removeAll { abandoned.contains($0.url) }
-		for (request, task) in tasks where abandoned.contains(request.url) {
-			task.cancel()
-			tasks.removeValue(forKey: request)
+		for (request, fetch) in fetches where abandoned.contains(request.url) {
+			fetch.task.cancel()
+			fetches.removeValue(forKey: request)
 		}
 		startQueued()
 	}
@@ -219,7 +226,8 @@ final class RemoteImageStore {
 		let limits = configuration.limits
 		let protocolClasses = protocolClasses
 		let hostResolver = hostResolver
-		tasks[request] = Task { [weak self] in
+		let identifier = UUID()
+		let task = Task { [weak self] in
 			let image: NSImage?
 			do {
 				let data = try await InlineImageTransfer.download(
@@ -236,12 +244,16 @@ final class RemoteImageStore {
 			} catch {
 				image = nil
 			}
-			self?.finish(request, image: image)
+			self?.finish(request, fetch: identifier, image: image)
 		}
+		fetches[request] = Fetch(identifier: identifier, task: task)
 	}
 
-	private func finish(_ request: Request, image: NSImage?) {
-		guard tasks.removeValue(forKey: request) != nil else { return }
+	/// Takes in what a fetch came to. One that was given up may still end after
+	/// another took its place, and has nothing to say about that one.
+	private func finish(_ request: Request, fetch identifier: UUID, image: NSImage?) {
+		guard fetches[request]?.identifier == identifier else { return }
+		fetches.removeValue(forKey: request)
 		defer { startQueued() }
 
 		guard let image else {
@@ -262,9 +274,9 @@ final class RemoteImageStore {
 	}
 
 	private func startQueued() {
-		while tasks.count < configuration.maximumConcurrentFetches, queue.isEmpty == false {
+		while fetches.count < configuration.maximumConcurrentFetches, queue.isEmpty == false {
 			let next = queue.removeFirst()
-			guard images[next.url] == nil, tasks[next] == nil else { continue }
+			guard images[next.url] == nil, fetches[next] == nil else { continue }
 			start(next)
 		}
 	}

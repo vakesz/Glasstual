@@ -56,18 +56,13 @@ struct SessionRequestedCommandsTests {
 	func requestsWithSameCommandCloseInInsertionOrder() {
 		let requests = SessionRequestedCommands()
 
-		requests.recordWhoRequestOpened()
-		requests.recordWhoRequestOpenedAsVisible()
+		requests.recordWhoRequestOpened(for: "#hidden")
+		requests.recordWhoRequestOpenedAsVisible(for: "#visible")
 
-		#expect(requests.visibleWhoRequest == false)
-
-		requests.recordWhoRequestClosed()
-
-		#expect(requests.visibleWhoRequest)
-
-		requests.recordWhoRequestClosed()
-
-		#expect(requests.visibleWhoRequest == false)
+		#expect(requests.recordWhoRequestClosed() == true)
+		#expect(requests.visibleWhoRequest(for: "#visible"))
+		#expect(requests.recordWhoRequestClosed() == false)
+		#expect(requests.recordWhoRequestClosed() == nil)
 	}
 
 	@Test("ISON and WHO requests are tracked independently")
@@ -75,15 +70,15 @@ struct SessionRequestedCommandsTests {
 		let requests = SessionRequestedCommands()
 
 		requests.recordIsonRequestOpenedAsVisible()
-		requests.recordWhoRequestOpened()
+		requests.recordWhoRequestOpened(for: "#hidden")
 
 		#expect(requests.visibleIsonRequest)
-		#expect(requests.visibleWhoRequest == false)
+		#expect(requests.visibleWhoRequest(for: "#visible") == false)
 
 		requests.recordIsonRequestClosed()
 
 		#expect(requests.visibleIsonRequest == false)
-		#expect(requests.visibleWhoRequest == false)
+		#expect(requests.visibleWhoRequest(for: "#visible") == false)
 	}
 
 	@Test("Removing the commands clears every request and closing again is a no-op")
@@ -91,18 +86,18 @@ struct SessionRequestedCommandsTests {
 		let requests = SessionRequestedCommands()
 
 		requests.recordIsonRequestOpenedAsVisible()
-		requests.recordWhoRequestOpenedAsVisible()
+		requests.recordWhoRequestOpenedAsVisible(for: "#visible")
 		requests.removeCommands()
 
 		#expect(requests.visibleIsonRequest == false)
-		#expect(requests.visibleWhoRequest == false)
+		#expect(requests.visibleWhoRequest(for: "#visible") == false)
 
 		/* Closing a command that is not open remains a no-op. */
 		requests.recordIsonRequestClosed()
 		requests.recordWhoRequestClosed()
 
 		#expect(requests.visibleIsonRequest == false)
-		#expect(requests.visibleWhoRequest == false)
+		#expect(requests.visibleWhoRequest(for: "#visible") == false)
 	}
 
 	@Test("Expiring a sweep removes only aged timer WHO requests")
@@ -122,17 +117,16 @@ struct SessionRequestedCommandsTests {
 		requests.recordWhoRequestOpenedAsVisible(for: "#visible")
 
 		#expect(requests.hasOpenHiddenWhoRequest)
-		#expect(requests.visibleWhoRequest == false)
 
 		requests.discardExpiredHiddenWhoSweepRequests(now: now, after: UserTrackingWhoBatchPolicy.timerInterval)
 
 		#expect(requests.hasOpenHiddenWhoRequest)
-		#expect(requests.visibleWhoRequest == false)
 
+		#expect(requests.recordWhoRequestClosed(for: "#timed") == nil)
 		#expect(requests.recordWhoRequestClosed(for: "#initial") == true)
 		#expect(requests.recordWhoRequestClosed(for: "#visible") == false)
 
 		#expect(requests.hasOpenHiddenWhoRequest == false)
-		#expect(requests.visibleWhoRequest == false)
+		#expect(requests.visibleWhoRequest(for: "#visible") == false)
 	}
 }

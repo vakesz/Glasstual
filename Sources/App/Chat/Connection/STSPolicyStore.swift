@@ -189,7 +189,7 @@ final class STSPolicyStore {
 		for (host, value) in stored {
 			guard
 				let dictionary = value.dictionary,
-				let policy = STSPolicy(dictionary: dictionary),
+				let policy = PropertyListModel.decode(STSPolicy.self, from: dictionary),
 				policy.isExpired == false
 			else {
 				continue
@@ -204,7 +204,7 @@ final class STSPolicyStore {
 			return
 		}
 
-		let stored = policies.mapValues { PropertyListValue.dictionary($0.dictionaryValue) }
+		let stored = policies.mapValues { PropertyListValue.dictionary(PropertyListModel.encode($0)) }
 		userDefaults.setPropertyListValue(.dictionary(stored), for: SettingsKeys.Connection.stsPolicies)
 	}
 }

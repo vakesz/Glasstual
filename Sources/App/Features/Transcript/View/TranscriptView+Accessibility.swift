@@ -15,29 +15,18 @@ extension TranscriptView {
 	/// The actions the selection or the caret offers, none while it sits on
 	/// plain text.
 	func nameAccessibilityActions() -> [NSAccessibilityCustomAction] {
-		let target = selectedContextTarget()
-		var actions: [NSAccessibilityCustomAction] = []
-		if let channelName = target.channelName {
-			actions.append(NSAccessibilityCustomAction(
-				name: String(localized: .Transcript.joinChannelAction(channelName))
-			) { [weak self] in
-				guard let self else { return false }
-				contextMenuTarget = target
-				commands.channelNameDoubleClicked(in: self)
-				return true
-			})
+		let subject = selectedContextTarget().subject
+		let title: String
+		switch subject {
+		case let .channel(name): title = String(localized: .Transcript.joinChannelAction(name))
+		case let .nickname(name): title = Self.nicknameActionTitle(for: name)
+		case .fold, .image, .link, .text: return []
 		}
-		if let nickname = target.nickname, nickname.isEmpty == false {
-			actions.append(NSAccessibilityCustomAction(
-				name: Self.nicknameActionTitle(for: nickname)
-			) { [weak self] in
-				guard let self else { return false }
-				contextMenuTarget = target
-				commands.nicknameDoubleClicked(in: self)
-				return true
-			})
-		}
-		return actions
+		return [NSAccessibilityCustomAction(name: title) { [weak self] in
+			guard let self else { return false }
+			commands.doubleClicked(subject)
+			return true
+		}]
 	}
 
 	/// Named for what the reader's double-click action will do with the name,

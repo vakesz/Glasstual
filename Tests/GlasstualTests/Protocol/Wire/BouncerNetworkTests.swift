@@ -94,6 +94,23 @@ struct BouncerNetworkTests {
 		#expect(edit.attributeText == #"pass=p\:w\sd"#)
 	}
 
+	@Test("An attribute with a delimiter under a combining mark reads back whole")
+	func attributesRoundTripByScalar() {
+		let text = BouncerNetworkAttributes.serialize([("name", "a;\u{301}b \u{301}c"), ("host", "h")])
+
+		#expect(BouncerNetworkAttributes.parse(text) == ["name": "a;\u{301}b \u{301}c", "host": "h"])
+	}
+
+	@Test("A list longer than a tag section may be is invalid rather than empty")
+	func oversizedListIsInvalid() {
+		// Separators cost bytes and add no attribute.
+		let longest = "name=x" + String(repeating: ";", count: MessageTagParser.maximumSectionContentLength - 6)
+
+		#expect(longest.utf8.count == 8189)
+		#expect(BouncerNetworkAttributes.parse(longest) == ["name": "x"])
+		#expect(BouncerNetworkAttributes.parse(longest + ";") == nil)
+	}
+
 	@Test("Network identifiers are short tokens, and the deletion marker is not one",
 	      arguments: [("1", true), ("net-2_a.b", true), ("", false), ("*", false), ("a b", false), ("a/b", false),
 	                  ("é", false), (String(repeating: "x", count: 65), false), (String(repeating: "x", count: 64), true)])

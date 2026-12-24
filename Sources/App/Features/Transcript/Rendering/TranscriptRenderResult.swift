@@ -58,7 +58,7 @@ extension TranscriptController {
 	) -> TranscriptRenderResult {
 		let line = request.line
 		let attributes = TranscriptRenderOptions(
-			renderLinks: !LinkParser.bannedLineTypes.contains(ChatLine.string(for: line.lineType) ?? ""),
+			renderLinks: !LinkParser.bannedLineTypes.contains(line.lineType),
 			lineType: line.lineType,
 			memberType: line.memberType,
 			highlightKeywords: line.highlightKeywords ?? [],
@@ -80,12 +80,11 @@ extension TranscriptController {
 			nickname: line.nickname,
 			memberType: line.memberType,
 			lineType: line.lineType,
-			command: line.command,
 			messageIdentifier: line.messageIdentifier,
 			replyToMessageIdentifier: line.replyToMessageIdentifier,
 			deliveryState: line.deliveryState,
 			deliveryFailureReason: nil,
-			reactions: request.context.reactions(for: line),
+			reactions: line.reactions ?? [:],
 			markers: [],
 			body: body,
 			modeSymbol: line.modeSymbol,
@@ -97,7 +96,8 @@ extension TranscriptController {
 				privatePeer: line.privatePeer,
 				conversationName: request.context.conversationName,
 				caseMapping: request.context.caseMapping
-			)
+			),
+			xdccPack: offeredPack(in: body, lineType: line.lineType, sender: line.nickname)
 		)
 		let inlineMedia = request.context.inlineMediaEnabled &&
 			(line.lineType == .privateMessage || line.lineType == .action)
@@ -106,5 +106,19 @@ extension TranscriptController {
 			fromCurrentSession: line.fromCurrentSession,
 			processesInlineMedia: inlineMedia
 		)
+	}
+
+	/** The XDCC pack a line offers, if it is a bot's listing line or an
+	 announcement that names a pack.
+
+	 Only messages, actions and notices are read, and only their
+	 formatting-stripped text. */
+	private nonisolated static func offeredPack( // nonisolated: pure
+		in body: TranscriptBody, lineType: ChatLineKind, sender: String?
+	) -> XDCCPackReference? {
+		guard [.privateMessage, .privateMessageNoHighlight, .action, .actionNoHighlight, .notice].contains(lineType),
+		      case let .pack(pack)? = XDCCAnnouncementParser.parse(body.plainText, sender: sender)
+		else { return nil }
+		return pack
 	}
 }

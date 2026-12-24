@@ -102,8 +102,41 @@ extension NSMutableAttributedString {
 			if let value {
 				addAttribute(formatterKey(.spoilerAttributeName), value: value, range: range)
 			}
-		@unknown default:
-			break
+		}
+	}
+
+	/// Sets the font of every run in `limitRange` to `baseFont`, plus the bold,
+	/// italic and monospace its formatting attributes ask for.
+	func setIRCBaseFont(_ baseFont: NSFont, range limitRange: NSRange) {
+		enumerateAttributes(in: limitRange, options: .reverse) { attributes, effectiveRange, _ in
+			var font = baseFont
+
+			if formatterFlag(.boldAttributeName, in: attributes) {
+				font = NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask)
+			}
+			if formatterFlag(.italicAttributeName, in: attributes) {
+				font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
+			}
+			if formatterFlag(.monospaceAttributeName, in: attributes) {
+				font = monospaceFontMatching(font)
+			}
+
+			addAttribute(.font, value: font, range: effectiveRange)
+		}
+	}
+
+	/// Clears a trait effect. The attribute is what goes out on the wire, so it
+	/// goes even where the font has no face for the trait to take away.
+	private func removeIRCFontTrait(
+		_ trait: NSFontTraitMask,
+		formatterAttribute: TextFormatterAttributeName,
+		baseFont: NSFont?,
+		range: NSRange
+	) {
+		removeAttribute(formatterKey(formatterAttribute), range: range)
+
+		if let baseFont, baseFont.hasTrait(trait) {
+			addAttribute(.font, value: NSFontManager.shared.convert(baseFont, toNotHaveTrait: trait), range: range)
 		}
 	}
 
@@ -127,27 +160,19 @@ extension NSMutableAttributedString {
 			case .none:
 				break
 			case .bold:
-				if let baseFont, baseFont.hasTrait(.boldFontMask) {
-					addAttribute(
-						.font,
-						value: NSFontManager.shared.convert(baseFont, toNotHaveTrait: .boldFontMask),
-						range: effectiveRange
-					)
-					removeAttribute(
-						formatterKey(TextFormatterAttributeName.boldAttributeName), range: effectiveRange
-					)
-				}
+				removeIRCFontTrait(
+					.boldFontMask,
+					formatterAttribute: .boldAttributeName,
+					baseFont: baseFont,
+					range: effectiveRange
+				)
 			case .italic:
-				if let baseFont, baseFont.hasTrait(.italicFontMask) {
-					addAttribute(
-						.font,
-						value: NSFontManager.shared.convert(baseFont, toNotHaveTrait: .italicFontMask),
-						range: effectiveRange
-					)
-					removeAttribute(
-						formatterKey(TextFormatterAttributeName.italicAttributeName), range: effectiveRange
-					)
-				}
+				removeIRCFontTrait(
+					.italicFontMask,
+					formatterAttribute: .italicAttributeName,
+					baseFont: baseFont,
+					range: effectiveRange
+				)
 			case .monospace:
 				removeAttribute(.font, range: effectiveRange)
 				removeAttribute(
@@ -175,8 +200,6 @@ extension NSMutableAttributedString {
 				)
 			case .spoiler:
 				removeAttribute(formatterKey(TextFormatterAttributeName.spoilerAttributeName), range: effectiveRange)
-			@unknown default:
-				break
 			}
 		}
 	}

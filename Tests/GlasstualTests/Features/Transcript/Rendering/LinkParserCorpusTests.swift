@@ -31,10 +31,10 @@ struct LinkParserCorpusTests {
 			["http://a.example.com", "http://b.example.com"]
 		),
 		/* Bare domains get the default scheme. */
-		LinkCase("visit example.com now", ["http://example.com"]),
-		LinkCase("visit www.example.com now", ["http://www.example.com"]),
+		LinkCase("visit example.com now", ["https://example.com"]),
+		LinkCase("visit www.example.com now", ["https://www.example.com"]),
 		/* mDNS names are matched by a supplementary expression. */
-		LinkCase("printer.local/setup", ["http://printer.local/setup"]),
+		LinkCase("printer.local/setup", ["https://printer.local/setup"]),
 		/* Subreddit shorthand expands to a reddit address. */
 		LinkCase("go to /r/swift now", ["https://www.reddit.com/r/swift"]),
 		/* Built-in schemes the data detector does not produce on its own. */
@@ -56,7 +56,7 @@ struct LinkParserCorpusTests {
 
 	@Test(arguments: Self.detectionCases)
 	func locatesLinks(testCase: LinkCase) {
-		let located = LinkParser.locateLinks(in: testCase.text).map(\.stringValue)
+		let located = LinkParser.locateLinks(in: testCase.text, allowing: LinkSchemeRules()).map(\.stringValue)
 
 		#expect(located == testCase.links)
 	}
@@ -68,14 +68,14 @@ struct LinkParserCorpusTests {
 		LinkCase("see http://example.com/page. for details", ["http://example.com/page"]),
 		LinkCase("question? http://example.com/a?", ["http://example.com/a"]),
 		LinkCase("trailing dots http://example.com/a...", ["http://example.com/a"]),
-		LinkCase("end of sentence at example.com.", ["http://example.com"]),
+		LinkCase("end of sentence at example.com.", ["https://example.com"]),
 		LinkCase("quote \"http://example.com/a\" end", ["http://example.com/a"]),
 		/* A comma inside a path is kept; the data detector decides the extent. */
 		LinkCase("https://example.com/a,b", ["https://example.com/a,b"]),
 		/* An unmatched closing bracket belongs to the sentence. */
 		LinkCase("wrap (http://example.com/page) here", ["http://example.com/page"]),
 		LinkCase("brackets [http://example.com/a] end", ["http://example.com/a"]),
-		LinkCase("emphasis (see example.com)", ["http://example.com"]),
+		LinkCase("emphasis (see example.com)", ["https://example.com"]),
 		LinkCase("unbalanced http://example.com/a) tail", ["http://example.com/a"]),
 		LinkCase("http://example.com/a]", ["http://example.com/a"]),
 		/* A matched closing bracket belongs to the address. */
@@ -87,7 +87,7 @@ struct LinkParserCorpusTests {
 
 	@Test(arguments: Self.punctuationCases)
 	func trimsTrailingPunctuationButKeepsBalancedBrackets(testCase: LinkCase) {
-		let located = LinkParser.locateLinks(in: testCase.text).map(\.stringValue)
+		let located = LinkParser.locateLinks(in: testCase.text, allowing: LinkSchemeRules()).map(\.stringValue)
 
 		#expect(located == testCase.links)
 	}
@@ -107,7 +107,7 @@ struct LinkParserCorpusTests {
 		"see javascript:alert(1) here",
 	])
 	func neverLinksExecutableOrLocalSchemes(text: String) {
-		let located = LinkParser.locateLinks(in: text)
+		let located = LinkParser.locateLinks(in: text, allowing: LinkSchemeRules())
 
 		/* Asserting emptiness rather than filtering the results: a loop over an
 		 empty array checks nothing, and a link to somewhere else entirely is
@@ -120,7 +120,7 @@ struct LinkParserCorpusTests {
 	@Test
 	func reportsTheRangeAndIdentityOfEachMatch() throws {
 		let text = "visit example.com and http://other.example/a"
-		let located = LinkParser.locateLinks(in: text)
+		let located = LinkParser.locateLinks(in: text, allowing: LinkSchemeRules())
 
 		#expect(located.count == 2)
 

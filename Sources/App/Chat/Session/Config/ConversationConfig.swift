@@ -17,7 +17,9 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 
 	var autoJoin = true
 	var generalEventMessageDisplay: GeneralEventMessageDisplay = .show
-	/// The inbound filter only drops events when they are hidden completely.
+	/// Whether events are hidden completely, the only case the inbound filter
+	/// drops them in. This is also the stored form of `.hide`: a configuration
+	/// that hides events writes this flag and not `generalEventMessageDisplay`.
 	var ignoreGeneralEventMessages: Bool {
 		get { generalEventMessageDisplay == .hide }
 		set { generalEventMessageDisplay = newValue ? .hide : .show }
@@ -47,8 +49,7 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 
 	/** An unflushed edit to the channel key: one waiting to be written to the
 	 keychain, a request to delete the stored one, or a stored key read back so
-	 a duplicate can carry it to its own identifier. Never encoded — see
-	 `secretKey`. */
+	 a duplicate can carry it to its own identifier. Never encoded. */
 	var pendingSecretKey: PendingKeychainSecret = .unchanged
 
 	init(
@@ -96,11 +97,12 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 
 		let identifier = container.decode(String.self, forKey: .uniqueIdentifier, default: "")
 		uniqueIdentifier = identifier.isEmpty ? UUID().uuidString : identifier
-		name = container.decode(String.self, forKey: .name, default: "")
-		type = ConversationKind(rawValue: container.decode(UInt.self, forKey: .type, default: 0)) ?? .channel
-		pushNotifications = container.decode(Bool.self, forKey: .pushNotifications, default: true)
-		showsUnreadCount = container.decode(Bool.self, forKey: .showsUnreadCount, default: true)
-		isFavorite = container.decode(Bool.self, forKey: .isFavorite, default: false)
+		name = container.decode(String.self, forKey: .name, default: Self.codingDefaults.name)
+		type = container.decodeOptional(UInt.self, forKey: .type)
+			.flatMap(ConversationKind.init(rawValue:)) ?? Self.codingDefaults.type
+		decode(\.pushNotifications, forKey: .pushNotifications, from: container)
+		decode(\.showsUnreadCount, forKey: .showsUnreadCount, from: container)
+		decode(\.isFavorite, forKey: .isFavorite, from: container)
 
 		guard type == .channel else {
 			return
@@ -109,17 +111,38 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 		decodeChannelSettings(from: container)
 	}
 
+	/// What a key falls back to when it is absent, and what a value is left out
+	/// for matching.
+	private static let codingDefaults = ConversationConfig(uniqueIdentifier: "")
+
+	private mutating func decode(
+		_ path: WritableKeyPath<ConversationConfig, Bool>,
+		forKey key: CodingKeys,
+		from container: KeyedDecodingContainer<CodingKeys>
+	) {
+		self[keyPath: path] = container.decode(Bool.self, forKey: key, default: Self.codingDefaults[keyPath: path])
+	}
+
+	private func encode(
+		_ path: KeyPath<ConversationConfig, Bool>,
+		forKey key: CodingKeys,
+		into container: inout KeyedEncodingContainer<CodingKeys>
+	) throws {
+		guard self[keyPath: path] != Self.codingDefaults[keyPath: path] else { return }
+		try container.encode(self[keyPath: path], forKey: key)
+	}
+
 	private mutating func decodeChannelSettings(from container: KeyedDecodingContainer<CodingKeys>) {
-		autoJoin = container.decode(Bool.self, forKey: .autoJoin, default: true)
-		let legacyHidesEvents = container.decode(Bool.self, forKey: .ignoreGeneralEventMessages, default: false)
+		decode(\.autoJoin, forKey: .autoJoin, from: container)
+		decode(\.ignoreGeneralEventMessages, forKey: .ignoreGeneralEventMessages, from: container)
 		generalEventMessageDisplay = container.decode(
 			GeneralEventMessageDisplay.self,
 			forKey: .generalEventMessageDisplay,
-			default: legacyHidesEvents ? .hide : .show
+			default: generalEventMessageDisplay
 		)
-		ignoreHighlights = container.decode(Bool.self, forKey: .ignoreHighlights, default: false)
-		inlineMediaDisabled = container.decode(Bool.self, forKey: .inlineMediaDisabled, default: false)
-		inlineMediaEnabled = container.decode(Bool.self, forKey: .inlineMediaEnabled, default: false)
+		decode(\.ignoreHighlights, forKey: .ignoreHighlights, from: container)
+		decode(\.inlineMediaDisabled, forKey: .inlineMediaDisabled, from: container)
+		decode(\.inlineMediaEnabled, forKey: .inlineMediaEnabled, from: container)
 		label = container.decodeOptional(String.self, forKey: .label)
 		defaultModes = container.decodeOptional(String.self, forKey: .defaultModes)
 		defaultTopic = container.decodeOptional(String.self, forKey: .defaultTopic)
@@ -130,17 +153,9 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 	func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 
-		if pushNotifications == false {
-			try container.encode(false, forKey: .pushNotifications)
-		}
-
-		if isFavorite {
-			try container.encode(true, forKey: .isFavorite)
-		}
-
-		if showsUnreadCount == false {
-			try container.encode(false, forKey: .showsUnreadCount)
-		}
+		try encode(\.pushNotifications, forKey: .pushNotifications, into: &container)
+		try encode(\.isFavorite, forKey: .isFavorite, into: &container)
+		try encode(\.showsUnreadCount, forKey: .showsUnreadCount, into: &container)
 
 		if type == .channel {
 			try encodeChannelSettings(into: &container)
@@ -158,24 +173,16 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 		try container.encodeIfPresent(label, forKey: .label)
 		try container.encodeIfPresent(defaultModes, forKey: .defaultModes)
 		try container.encodeIfPresent(defaultTopic, forKey: .defaultTopic)
-		if autoJoin == false {
-			try container.encode(false, forKey: .autoJoin)
-		}
-		// Keep the existing show/hide archive format; only collapse needs a new key.
+		try encode(\.autoJoin, forKey: .autoJoin, into: &container)
+		/* Hiding is stored as `ignoreGeneralEventMessages`; only collapsing needs
+		 the other key. */
+		try encode(\.ignoreGeneralEventMessages, forKey: .ignoreGeneralEventMessages, into: &container)
 		if generalEventMessageDisplay == .collapse {
 			try container.encode(generalEventMessageDisplay, forKey: .generalEventMessageDisplay)
 		}
-
-		let flags: [(Bool, CodingKeys)] = [
-			(ignoreGeneralEventMessages, .ignoreGeneralEventMessages),
-			(ignoreHighlights, .ignoreHighlights),
-			(inlineMediaDisabled, .inlineMediaDisabled),
-			(inlineMediaEnabled, .inlineMediaEnabled),
-		]
-
-		for (value, key) in flags where value {
-			try container.encode(true, forKey: key)
-		}
+		try encode(\.ignoreHighlights, forKey: .ignoreHighlights, into: &container)
+		try encode(\.inlineMediaDisabled, forKey: .inlineMediaDisabled, into: &container)
+		try encode(\.inlineMediaEnabled, forKey: .inlineMediaEnabled, into: &container)
 	}
 }
 
@@ -184,25 +191,11 @@ nonisolated extension ConversationConfig {
 		.channelSecretKey(uniqueIdentifier)
 	}
 
-	var secretKeyFromKeychain: String? {
-		keychainItem.password
-	}
-
-	/** The key to JOIN with: an unflushed edit if there is one, and otherwise
-	 whatever the keychain holds.
-
-	 Assigning `nil` or an empty key clears it, so an emptied field deletes the
-	 stored key instead of falling back to it on every later JOIN. */
-	var secretKey: String? {
-		get { pendingSecretKey.value(orStored: secretKeyFromKeychain) }
-		set { pendingSecretKey = PendingKeychainSecret(newValue) }
-	}
-
-	/// A copy under a fresh identity, carrying the channel key across so the
-	/// duplicate does not silently lose it.
-	func uniqueCopy() -> ConversationConfig {
+	/// A copy under a fresh identity, carrying the channel key `secrets` holds
+	/// for this one so the duplicate does not lose it.
+	func uniqueCopy(carrying secrets: KeychainSecrets) -> ConversationConfig {
 		var copy = self
-		copy.pendingSecretKey = pendingSecretKey.detached(from: secretKeyFromKeychain)
+		copy.pendingSecretKey = pendingSecretKey.detached(from: secrets.values[keychainItem])
 		copy.uniqueIdentifier = UUID().uuidString
 
 		return copy

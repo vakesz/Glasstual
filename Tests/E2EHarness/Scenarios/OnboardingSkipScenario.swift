@@ -17,7 +17,7 @@ struct OnboardingSkipScenario: Scenario {
 		try await context.requireIdentityInSettings()
 		try await context.quit(peerSeesQuit: false)
 
-		try await context.relaunchAfterOnboarding()
+		try await context.relaunch()
 		try await context.requireIdentityInSettings()
 		try await context.quit(peerSeesQuit: false)
 	}

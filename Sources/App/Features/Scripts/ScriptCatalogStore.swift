@@ -119,7 +119,7 @@ final class ScriptCatalogStore {
 /// The dispatch path's view of the catalog: the command dispatcher asks whether
 /// a script claims a command, and the answer runs it. Nothing under `Chat/` or
 /// `Protocol/` names a script, a path or a language.
-extension ScriptCatalogStore: UserScriptRunning {
+extension ScriptCatalogStore {
 	func runScript(forOutgoingCommand command: String, input: String, target: String?, on session: ServerSession) -> Bool {
 		guard let script = catalog.commandsByName[command.lowercased()] else {
 			return false

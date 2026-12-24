@@ -23,12 +23,7 @@ final class RemovalPresentation: ChatItemPresenting {
 	func mark(before _: String) {}
 	func mark(at _: Date) {}
 	func noteReaction(_: String, fromNickname _: String, toMessageIdentifier _: String) {}
-	func updateDeliveryState(
-		forLineNumber _: String,
-		state _: ChatLineDeliveryState,
-		messageIdentifier _: String?,
-		reason _: String?
-	) {}
+	func replacePendingLine(_: ChatLine, reason _: String?) {}
 
 	func prependEarlierChatLines(_: [ChatLine]) {}
 	func tearDown(_ reason: ChatItemTeardown) {
@@ -135,10 +130,10 @@ struct ConfigRemovalTests {
 			release.finish()
 			response.cancel()
 		}
-		session.credentialLoader = { items in
+		session.sessionCredentials.load = { items in
 			didStart.yield(())
 			await response.value
-			return Dictionary(items.map { ($0, "late credential") }, uniquingKeysWith: { _, newest in newest })
+			return KeychainSecrets(values: Dictionary(items.map { ($0, "late credential") }, uniquingKeysWith: { _, newest in newest }))
 		}
 		session.connect()
 		let preparation = try #require(session.startup.credentialTask)
@@ -184,10 +179,10 @@ struct ConfigRemovalTests {
 			oldResponse.cancel()
 			newResponse.cancel()
 		}
-		session.credentialLoader = { items in
+		session.sessionCredentials.load = { items in
 			didStart.yield(1)
 			await oldResponse.value
-			return Dictionary(items.map { ($0, "old credential") }, uniquingKeysWith: { _, newest in newest })
+			return KeychainSecrets(values: Dictionary(items.map { ($0, "old credential") }, uniquingKeysWith: { _, newest in newest }))
 		}
 		session.connect()
 		let oldPreparation = try #require(session.startup.credentialTask)
@@ -197,10 +192,10 @@ struct ConfigRemovalTests {
 		session.addDisconnectCallback {
 			disconnects += 1
 			session.config.serverList = [ServerEndpoint(serverAddress: "new.example.test")]
-			session.credentialLoader = { _ in
+			session.sessionCredentials.load = { _ in
 				didStart.yield(2)
 				await newResponse.value
-				return [:]
+				return KeychainSecrets()
 			}
 			session.connect()
 		}
@@ -292,8 +287,10 @@ struct ConfigRemovalTests {
 	}
 
 	@Test("Only legacy reconciliation retires a removed active endpoint's keychain item", arguments: [false, true])
-	func serverPasswordRetirement(preservingLocalData: Bool) {
+	func serverPasswordRetirement(preservingLocalData: Bool) async {
 		let fixture = ChatEnvironmentFixture()
+		let keychain = KeychainWriteRecorder()
+		fixture.environment.services.credentialPersistence = keychain.persistence
 		let session = fixture.chatSession.createSession(with: ServerConfig(connectionName: "Endpoint fixture"))
 		let endpoint = ServerEndpoint(serverAddress: "irc.example.test", pendingServerPassword: .set("fixture-server"))
 		session.config.serverList = [endpoint]
@@ -309,10 +306,14 @@ struct ConfigRemovalTests {
 
 		#expect(session.config.serverList.isEmpty)
 		#expect(session.endpoints.lastIndex == nil)
-		#expect(session.retiredServerKeychainItems.contains(endpoint.keychainItem) == !preservingLocalData)
 		#expect(session.endpoints.current?.pendingServerPassword == .set("fixture-server"))
-		// The legacy path queued a deletion; do not flush it to the personal keychain.
-		session.retiredServerKeychainItems.removeAll()
+		// The live connection keeps its password until it ends.
+		#expect(await keychain.finishedBatches().isEmpty)
+
+		session.sessionCredentials.deleteRetired()
+
+		let expected: [KeychainPersistence.Edits] = preservingLocalData ? [] : [[endpoint.keychainItem: .cleared]]
+		#expect(await keychain.finishedBatches() == expected)
 	}
 
 	@Test("Ordinary server edits retain unmatched live queries")

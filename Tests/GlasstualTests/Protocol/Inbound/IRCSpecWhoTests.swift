@@ -292,11 +292,11 @@ struct IRCSpecWhoTests {
 
 		session.requestedCommands.recordWhoRequestOpenedAsVisible(for: "#chan")
 
-		#expect(session.requestedCommands.visibleWhoRequest)
+		#expect(session.requestedCommands.visibleWhoRequest(for: "#chan"))
 
 		try receive(":irc.example.net 315 me #chan :End of /WHO list", on: session)
 
-		#expect(session.requestedCommands.visibleWhoRequest == false)
+		#expect(session.requestedCommands.visibleWhoRequest(for: "#chan") == false)
 	}
 
 	/// Solanum answers a rate limited `WHO` with `RPL_TRYAGAIN` and no `315`.
@@ -307,16 +307,15 @@ struct IRCSpecWhoTests {
 	func rateLimitRefusalClosesTheWhoRequest() throws {
 		let session = session()
 
-		session.requestedCommands.recordWhoRequestOpened()
-		session.requestedCommands.recordWhoRequestOpenedAsVisible()
-		#expect(session.requestedCommands.visibleWhoRequest == false)
+		session.requestedCommands.recordWhoRequestOpened(for: "#sweep")
+		session.requestedCommands.recordWhoRequestOpenedAsVisible(for: "#visible")
 
 		try receive(
 			":irc.example.net 263 me WHO :You have attempted to initiate too many requests",
 			on: session
 		)
 
-		#expect(session.requestedCommands.visibleWhoRequest)
+		#expect(session.requestedCommands.visibleWhoRequest(for: "#visible"))
 		#expect(session.requestedCommands.hasOpenHiddenWhoRequest == false)
 	}
 

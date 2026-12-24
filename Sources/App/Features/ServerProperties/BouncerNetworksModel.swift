@@ -15,7 +15,7 @@ import Observation
 @Observable
 final class BouncerNetworksModel {
 	private(set) var networks: [BouncerNetwork] = []
-	private(set) var failure: BouncerFailure?
+	private(set) var failure: SojuCommandFailure?
 	/// Whether the connection is signed in to a bouncer that lists networks.
 	private(set) var canManage = false
 	/// The account connection a network connection belongs to, by name.
@@ -39,8 +39,8 @@ final class BouncerNetworksModel {
 
 	func refresh() {
 		guard let session else { return }
-		networks = session.bouncer.networks.networks
-		failure = session.bouncer.lastFailure
+		networks = session.soju.networks.networks
+		failure = session.soju.lastFailure
 		canManage = session.canManageBouncerNetworks
 		let parent = session.config.bouncerNetwork.flatMap {
 			session.chatSession?.findSession(withId: $0.parentIdentifier)

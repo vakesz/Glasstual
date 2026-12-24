@@ -7,30 +7,21 @@ import Testing
 
 private func makeChatLine(
 	body: String = "hello",
-	lineType: ChatLineKind = .privateMessage,
-	messageIdentifier: String? = nil,
-	reactions: [String: [String]]? = nil
+	lineType: ChatLineKind = .privateMessage
 ) -> ChatLine {
 	var line = ChatLine()
 	line.messageBody = body
 	line.lineType = lineType
 	line.nickname = "alice"
-	line.messageIdentifier = messageIdentifier
-	line.reactions = reactions
 	return line
 }
 
 private func makeSnapshot(
 	body: String = "hello",
 	lineType: ChatLineKind = .privateMessage,
-	messageIdentifier: String? = nil,
-	reactions: [String: [String]]? = nil,
 	in context: TranscriptRenderContext = TranscriptRenderContext()
 ) -> ChatLineSnapshot {
-	ChatLineSnapshot(
-		makeChatLine(body: body, lineType: lineType, messageIdentifier: messageIdentifier, reactions: reactions),
-		in: context
-	)
+	ChatLineSnapshot(makeChatLine(body: body, lineType: lineType), in: context)
 }
 
 /// A line from a session other than this one, built the way an archive
@@ -154,27 +145,5 @@ struct TranscriptRenderRequestTests {
 		#expect(firstConsumption)
 		#expect(secondConsumption == false)
 		#expect(boundary.firstCurrentSessionLineNumber == current.uniqueIdentifier)
-	}
-}
-
-@Suite("Log line render context reactions")
-@MainActor
-struct TranscriptRenderContextReactionTests {
-	@Test("Archived and session reactions merge without duplicate nicknames")
-	func reactionsMerge() {
-		let line = makeSnapshot(messageIdentifier: "mid", reactions: ["👍": ["alice"]])
-		let context = TranscriptRenderContext(
-			sessionReactions: ["mid": ["👍": ["alice", "bob"], "🎉": ["carol"]]]
-		)
-
-		#expect(context.reactions(for: line) == ["👍": ["alice", "bob"], "🎉": ["carol"]])
-	}
-
-	@Test("Reactions stay keyed by message identifier")
-	func reactionsDoNotLeak() {
-		let line = makeSnapshot(messageIdentifier: "mid")
-		let context = TranscriptRenderContext(sessionReactions: ["other": ["🎉": ["bob"]]])
-
-		#expect(context.reactions(for: line).isEmpty)
 	}
 }

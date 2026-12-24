@@ -215,8 +215,8 @@ struct IRCSpecNumericsTests {
 
 		let modes = try #require(channel.modeInfo)
 
-		#expect(modes.modes.modeIsDefined("n"))
-		#expect(modes.modes.modeIsDefined("t"))
+		#expect(modes.modes.modeInfo(for: "n") != nil)
+		#expect(modes.modes.modeInfo(for: "t") != nil)
 		#expect(modes.modes.modeInfo(for: "l")?.modeParameter == "50")
 	}
 

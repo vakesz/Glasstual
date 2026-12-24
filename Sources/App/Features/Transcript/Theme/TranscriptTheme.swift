@@ -121,7 +121,7 @@ nonisolated enum TranscriptThemeLayout: String, Codable, CaseIterable, Sendable 
 }
 
 /// Every colour the native transcript and its window chrome draw, named by
-/// purpose rather than by where a former stylesheet happened to use it.
+/// purpose rather than by where it is used.
 ///
 /// The transcript reads every role but the last; the sidebar and the member
 /// list draw their grounds from `chromeBackground` and keep the system's
@@ -350,12 +350,20 @@ nonisolated struct TranscriptTheme: Codable, Equatable, Sendable {
 		let formatVersion: Int
 	}
 
-	/** The one way a stored or imported property list becomes a theme: decode,
-	 upgrade a version-3, 4 or 5 document, refuse any other version this build
-	 does not write, and refuse anything the renderer could not draw. */
+	/** The one way a stored or imported property list becomes a theme: refuse any
+	 version this build neither writes nor upgrades, decode, upgrade a
+	 version-3, 4 or 5 document, and refuse anything the renderer could not
+	 draw. The version is read on its own first, because a document of another
+	 version need not have the fields this build decodes. */
 	static func decoded(from data: Data) throws -> Self {
 		let decoder = PropertyListDecoder()
-		if (try? decoder.decode(FormatProbe.self, from: data))?.formatVersion == 3 {
+		guard let version = (try? decoder.decode(FormatProbe.self, from: data))?.formatVersion else {
+			throw TranscriptThemeCodingError.invalidDocument
+		}
+		guard version == currentFormatVersion || upgradableFormatVersions.contains(version) else {
+			throw TranscriptThemeCodingError.unsupportedVersion(version)
+		}
+		if version == 3 {
 			decoder.userInfo[.transcriptThemeChromeFallsBackToBackground] = true
 		}
 
@@ -366,12 +374,8 @@ nonisolated struct TranscriptTheme: Codable, Equatable, Sendable {
 			throw TranscriptThemeCodingError.invalidDocument
 		}
 
-		if upgradableFormatVersions.contains(decoded.formatVersion) {
+		if upgradableFormatVersions.contains(version) {
 			decoded = TranscriptThemeUpgrade.upgraded(decoded)
-		}
-
-		guard decoded.formatVersion == currentFormatVersion else {
-			throw TranscriptThemeCodingError.unsupportedVersion(decoded.formatVersion)
 		}
 
 		guard decoded.isValid else {

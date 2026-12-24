@@ -200,18 +200,6 @@ struct KeychainPersistenceTests {
 		#expect(config.conversationList[0].pendingSecretKey == .cleared)
 	}
 
-	@Test("A saved clear remains a resolved absence in the session cache")
-	func clearedCredentialDoesNotFallBack() {
-		let item = KeychainItem.channelSecretKey(UUID().uuidString)
-		var credentials = SessionCredentials()
-		credentials.install([item: "old"], items: [item], applying: [:])
-		credentials.apply([item: .cleared])
-		#expect(credentials.hasResolved(item))
-		#expect(credentials.password(for: item) == nil)
-		credentials.forget()
-		#expect(!credentials.hasResolved(item))
-	}
-
 	private nonisolated enum EndpointRequest: CaseIterable {
 		case configured, userCommand, serverRedirect, stsUpgrade
 	}
@@ -246,7 +234,7 @@ struct KeychainPersistenceTests {
 			didStart.finish()
 		}
 		let loader = CredentialLoaderGate(first: firstGate, second: secondGate, started: didStart)
-		session.credentialLoader = { await loader.load($0) }
+		session.sessionCredentials.load = { await loader.load($0) }
 		session.connect()
 		var iterator = started.makeAsyncIterator()
 		#expect(await iterator.next() == 1)
@@ -308,7 +296,7 @@ struct KeychainPersistenceTests {
 		let (secondGate, releaseSecond) = AsyncStream<Void>.makeStream()
 		let (started, didStart) = AsyncStream<Int>.makeStream()
 		let loader = CredentialLoaderGate(first: firstGate, second: secondGate, started: didStart)
-		session.credentialLoader = { await loader.load($0) }
+		session.sessionCredentials.load = { await loader.load($0) }
 		session.connect()
 		var iterator = started.makeAsyncIterator()
 		#expect(await iterator.next() == 1)
@@ -337,10 +325,10 @@ struct KeychainPersistenceTests {
 		let session = ServerSession(config: config, environment: fixture.environment)
 		let (gate, release) = AsyncStream<Void>.makeStream()
 		let (started, didStart) = AsyncStream<Void>.makeStream()
-		session.credentialLoader = { items in
+		session.sessionCredentials.load = { items in
 			didStart.yield(())
 			for await _ in gate {}
-			return Dictionary(items.map { ($0, "stale") }, uniquingKeysWith: { _, newest in newest })
+			return KeychainSecrets(values: Dictionary(items.map { ($0, "stale") }, uniquingKeysWith: { _, newest in newest }))
 		}
 		session.connect()
 		let preparation = try #require(session.startup.credentialTask)
@@ -399,11 +387,11 @@ private actor CredentialLoaderGate {
 		self.started = started
 	}
 
-	func load(_ items: [KeychainItem]) async -> [KeychainItem: String] {
+	func load(_ items: [KeychainItem]) async -> KeychainSecrets {
 		count += 1
 		started.yield(count)
 		let gate = count == 1 ? first : second
 		for await _ in gate {}
-		return Dictionary(items.map { ($0, "stale") }, uniquingKeysWith: { _, newest in newest })
+		return KeychainSecrets(values: Dictionary(items.map { ($0, "stale") }, uniquingKeysWith: { _, newest in newest }))
 	}
 }

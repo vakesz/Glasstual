@@ -21,7 +21,7 @@ struct TranscriptDecorationLayoutFragmentTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		let view = controller.ensureBackingView()
 		view.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = view
@@ -42,7 +42,6 @@ struct TranscriptDecorationLayoutFragmentTests {
 			nickname: "marlow",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: "message-\(text)",
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,
@@ -146,6 +145,45 @@ struct TranscriptDecorationLayoutFragmentTests {
 		if rules.count == 2 {
 			#expect(rules[0].maxX < rules[1].minX)
 			#expect(rules[0].midY == rules[1].midY)
+		}
+	}
+
+	@Test("The printed copy draws the same decorations, and printing keeps them")
+	func printedCopyIsDecorated() throws {
+		let (view, owners) = makeTranscriptView()
+		defer { withExtendedLifetime(owners) {} }
+		view.appendLines([
+			row("plain"),
+			row("marked", markers: [.unread("Unread messages")]),
+			row("ada: look", isHighlight: true),
+			row("thanks", reactions: ["👍": ["bob"]]),
+		])
+		view.appendLines([row(String(repeating: "a long line wraps ", count: 12))] + (0 ..< 80).map { row("filler line \($0)") })
+		let printInfo = try #require(NSPrintInfo.shared.copy() as? NSPrintInfo)
+		let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).pdf")
+		defer { try? FileManager.default.removeItem(at: file) }
+		printInfo.jobDisposition = .save
+		printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = file
+		let printView = view.makePrintView(for: printInfo)
+		#expect(printView.frame.width == printInfo.paperSize.width - printInfo.leftMargin - printInfo.rightMargin)
+		let operation = NSPrintOperation(view: printView, printInfo: printInfo)
+		operation.showsPrintPanel = false
+		operation.showsProgressPanel = false
+
+		#expect(operation.run())
+
+		let document = try #require(CGPDFDocument(file as CFURL))
+		#expect(document.numberOfPages > 1)
+		let layoutManager = try #require(printView.textLayoutManager, "Printing moved the copy to TextKit 1")
+		let text = printView.string as NSString
+		for (caption, isDecorated) in [
+			("plain", false), ("Unread messages", true), ("ada: look", true), ("👍", true), ("filler line 79", false),
+		] {
+			let location = text.range(of: caption).location
+			try #require(location != NSNotFound)
+			let start = try #require(layoutManager.location(layoutManager.documentRange.location, offsetBy: location))
+			let fragment = try #require(layoutManager.textLayoutFragment(for: start))
+			#expect(fragment is TranscriptDecorationLayoutFragment == isDecorated, "\(caption)")
 		}
 	}
 

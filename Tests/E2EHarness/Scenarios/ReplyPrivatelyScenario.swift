@@ -11,10 +11,7 @@ struct ReplyPrivatelyScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let fixture = PrivateReplyFixture.self
-		try await context.launchAgainstPeer(.replyPrivately)
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		try await context.launchRegistered(.replyPrivately)
 		try await context.send("/join #e2e")
 		try await context.transcript(contains: fixture.original)
 

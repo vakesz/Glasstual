@@ -11,11 +11,8 @@ xcuserdata/
 .swiftpm/
 DerivedData/
 build/
-Build Results/
-.tmp/
 *.profraw
 .build/
-rule_docs/
 /Generated/Xcode/
 
 # Generated from project.yml by `make generate`.

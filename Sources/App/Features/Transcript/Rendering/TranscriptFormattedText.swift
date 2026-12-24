@@ -119,7 +119,9 @@ extension NSString {
 		honorFormattingSetting formattingSetting: Bool
 	) -> NSAttributedString? {
 		if formattingSetting, SettingsKeys.Messages.removeAllFormatting.value {
-			return NSAttributedString(string: stripIRCEffects)
+			var attributes: [NSAttributedString.Key: Any] = [.font: preferredFont]
+			attributes[.foregroundColor] = preferredFontColor
+			return NSAttributedString(string: stripIRCEffects, attributes: attributes)
 		}
 
 		return TranscriptFormattedText.render(

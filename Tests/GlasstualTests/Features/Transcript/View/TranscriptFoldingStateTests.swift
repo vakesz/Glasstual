@@ -341,7 +341,7 @@ struct TranscriptFoldingStateTests {
 	private func row(_ identifier: String, kind: ChatLineKind = .privateMessage, nickname: String? = nil) -> TranscriptRow {
 		TranscriptRow(
 			lineNumber: identifier, receivedAt: Date(timeIntervalSince1970: 0), nickname: nickname,
-			memberType: .normal, lineType: kind, command: "", messageIdentifier: nil, replyToMessageIdentifier: nil,
+			memberType: .normal, lineType: kind, messageIdentifier: nil, replyToMessageIdentifier: nil,
 			deliveryState: .none, deliveryFailureReason: nil, reactions: [:], markers: [],
 			body: TranscriptBody(plainText: identifier)
 		)

@@ -1057,6 +1057,54 @@
         }
       }
     },
+    "newer-theme-notice": {
+      "comment": "Notice in the transcript theme settings while the stored theme comes from a newer version of the app.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved theme was made by a newer version of Glasstual. The default theme is in use, and changes are not saved."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A mentett témádat a Glasstual egy újabb verziója készítette. Most az alapértelmezett téma van használatban, és a módosítások nem lesznek mentve."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dein gesichertes Design wurde mit einer neueren Version von Glasstual erstellt. Das Standarddesign wird verwendet, und Änderungen werden nicht gesichert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu tema guardado se creó con una versión más reciente de Glasstual. Se está usando el tema predeterminado y los cambios no se guardan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre thème enregistré a été créé par une version plus récente de Glasstual. Le thème par défaut est utilisé et les modifications ne sont pas enregistrées."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存されているテーマは、より新しいバージョンのGlasstualで作成されたものです。デフォルトのテーマを使用しており、変更は保存されません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu tema salvo foi criado por uma versão mais recente do Glasstual. O tema padrão está em uso e as alterações não são salvas."
+          }
+        }
+      }
+    },
     "other-nicknames": {
       "comment": "Transcript theme color role.",
       "extractionState": "manual",
@@ -1197,6 +1245,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Texto principal"
+          }
+        }
+      }
+    },
+    "replace-saved-theme": {
+      "comment": "Button beside the newer-theme notice that saves the theme in use over the stored one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace Saved Theme"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mentett téma lecserélése"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gesichertes Design ersetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazar el tema guardado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer le thème enregistré"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存されているテーマを置き換える"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substituir Tema Salvo"
+          }
+        }
+      }
+    },
+    "replace-theme-colors-body": {
+      "comment": "Body of the alert confirming a color preset will replace the customized colors of the transcript theme.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The colors you chose will be replaced. Fonts, spacing and formats stay the same."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A választott színek lecserélődnek. A betűtípusok, a térközök és a formátumok változatlanok maradnak."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Die von dir gewählten Farben werden ersetzt. Schriften, Abstände und Formate bleiben gleich."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se reemplazarán los colores que elegiste. Las fuentes, el espaciado y los formatos no cambian."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les couleurs que vous avez choisies seront remplacées. Les polices, les espacements et les formats restent inchangés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択した色が置き換えられます。フォント、間隔、フォーマットはそのままです。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As cores que você escolheu serão substituídas. As fontes, o espaçamento e os formatos continuam iguais."
           }
         }
       }

@@ -32,12 +32,7 @@ private final class RedactionRecordingPresentation: ChatItemPresenting {
 		redactedIdentifiers.append(identifier)
 	}
 
-	func updateDeliveryState(
-		forLineNumber _: String,
-		state _: ChatLineDeliveryState,
-		messageIdentifier _: String?,
-		reason _: String?
-	) {}
+	func replacePendingLine(_: ChatLine, reason _: String?) {}
 	func prependEarlierChatLines(_: [ChatLine]) {}
 	func tearDown(_: ChatItemTeardown) {}
 }

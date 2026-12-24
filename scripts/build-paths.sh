@@ -15,7 +15,5 @@ if [[ -n "${DERIVED_DATA:-}" ]]; then
 fi
 build_paths_settings="$(xcodebuild "${build_paths_arguments[@]}")" || return
 BUILD_PRODUCTS="$(plutil -extract 0.buildSettings.CONFIGURATION_BUILD_DIR raw -o - - <<< "$build_paths_settings")" || return
-build_paths_identifier="$(printf '%s' "$build_paths_root" | shasum -a 256 | cut -c 1-12)"
-BUILD_LOGS="$HOME/Library/Logs/Glasstual/$(basename -- "$build_paths_root")-$build_paths_identifier"
-export BUILD_PRODUCTS BUILD_LOGS
-unset build_paths_root build_paths_arguments build_paths_settings build_paths_identifier
+export BUILD_PRODUCTS
+unset build_paths_root build_paths_arguments build_paths_settings

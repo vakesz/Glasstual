@@ -32,7 +32,7 @@ struct LabeledEchoTests {
 		let window = MainWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
 		                        styleMask: .borderless, backing: .buffered, defer: false)
 		let controller = TranscriptController(
-			conversation: conversation,
+			item: conversation,
 			in: window,
 			settings: AppServices.transcriptSettings,
 			scrollback: history

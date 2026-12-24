@@ -20,7 +20,6 @@ private func projectionResult(for line: ChatLine) -> TranscriptRenderResult {
 			nickname: nil,
 			memberType: .normal,
 			lineType: line.lineType,
-			command: line.command,
 			messageIdentifier: nil,
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

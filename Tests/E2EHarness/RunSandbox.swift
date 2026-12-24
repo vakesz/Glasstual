@@ -62,11 +62,6 @@ struct RunSandbox {
 		app.bundleIdentifier + "." + token
 	}
 
-	/// What `KeychainStore.isolatedServicePrefix` is for this run.
-	var keychainPrefix: String {
-		"glasstual.tests.\(token)."
-	}
-
 	var groupDirectory: URL {
 		app.groupContainer.appendingPathComponent("UI Reviews/\(token)", isDirectory: true)
 	}
@@ -112,20 +107,10 @@ struct RunSandbox {
 		for directory in [groupDirectory, supportDirectory] where FileManager.default.fileExists(atPath: directory.path) {
 			found.append(directory.path)
 		}
-		let output = artifactsScratch()
-		let read = Process()
-		read.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
-		read.arguments = ["export", preferencesFile.deletingPathExtension().path, output.path]
-		read.standardOutput = FileHandle.nullDevice
-		read.standardError = FileHandle.nullDevice
-		if await Bounded.run(read, timeout: .seconds(10)),
-		   let data = try? Data(contentsOf: output),
-		   let values = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-		   values.isEmpty == false
-		{
-			found.append("\(suite) (keys: \(values.keys.sorted().joined(separator: ", ")))")
+		let settings = await storedSettings()
+		if settings.isEmpty == false {
+			found.append("\(suite) (keys: \(settings.keys.sorted().joined(separator: ", ")))")
 		}
-		try? FileManager.default.removeItem(at: output)
 		return found
 	}
 

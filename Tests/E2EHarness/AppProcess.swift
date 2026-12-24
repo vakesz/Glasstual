@@ -45,17 +45,20 @@ final class AppProcess {
 		process.isRunning == false && process.terminationReason == .exit && process.terminationStatus == 0
 	}
 
-	/** Starts the application in end-to-end mode against `sandbox` and waits
-	 for its first window. `seed` is the settings a first launch starts from;
-	 a relaunch passes none and reads what the previous launch kept. */
-	static func launch(
+	/** Starts the application in end-to-end mode against `sandbox`. `seed` is
+	 the settings a first launch starts from; a relaunch passes none and reads
+	 what the previous launch kept.
+
+	 The process runs once this returns, so the caller owns it before it waits
+	 in ``becomeReady()``. */
+	static func start(
 		_ app: AppBundle,
 		sandbox: RunSandbox,
 		seed: Data?,
 		keepsState: Bool,
 		logs: URL,
 		label: String
-	) async throws -> AppProcess {
+	) throws -> AppProcess {
 		let standardOutput = logs.appendingPathComponent("\(label)-stdout.txt")
 		let standardError = logs.appendingPathComponent("\(label)-stderr.txt")
 		for file in [standardOutput, standardError] {
@@ -75,14 +78,12 @@ final class AppProcess {
 		} catch {
 			throw HarnessFailure.setup("Cannot start \(app.executable.path): \(error.localizedDescription)")
 		}
-		let launched = AppProcess(process: process, standardOutput: standardOutput, standardError: standardError)
-		try await launched.becomeReady()
-		return launched
+		return AppProcess(process: process, standardOutput: standardOutput, standardError: standardError)
 	}
 
 	/// Waits for the first window, asks the application to come forward once
 	/// and starts measuring responsiveness.
-	private func becomeReady() async throws {
+	func becomeReady() async throws {
 		driver.observeChanges()
 		let running = try await driver.until("application registers with the window server", timeout: .seconds(30)) {
 			NSRunningApplication(processIdentifier: pid).flatMap { $0.isFinishedLaunching ? $0 : nil }

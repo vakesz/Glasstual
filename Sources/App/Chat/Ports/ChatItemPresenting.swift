@@ -56,12 +56,6 @@ protocol ChatItemPresenting: AnyObject {
 	 conformer keeps it until that line arrives. */
 	func noteRedaction(ofMessageIdentifier identifier: String)
 	func replacePendingLine(_ line: ChatLine, reason: String?)
-	func updateDeliveryState(
-		forLineNumber lineNumber: String,
-		state: ChatLineDeliveryState,
-		messageIdentifier: String?,
-		reason: String?
-	)
 	/** Puts lines older than anything on screen above what the view shows.
 
 	 "Earlier", not "replayed" or "scrollback": both sources arrive here. A
@@ -87,57 +81,6 @@ protocol ChatItemPresenting: AnyObject {
 	func revealMessage(withIdentifier identifier: String) -> Bool
 
 	func tearDown(_ reason: ChatItemTeardown)
-}
-
-extension ChatItemPresenting {
-	/// A presentation that draws no messages has nothing to replace.
-	func noteRedaction(ofMessageIdentifier _: String) {}
-
-	/// A presentation without stored history has nowhere to put them.
-	func archiveRecoveredChatLines(_: [ChatLine]) {}
-
-	/// A presentation without stored history has no visible limit to change.
-	func changeScrollbackLimit() {}
-
-	/// A presentation without a history banner has nothing to show.
-	func noteMissingServerHistory(_: MissingServerHistoryState) {}
-
-	/// A presentation without stored history cannot show one message of it.
-	func revealMessage(withIdentifier _: String) -> Bool {
-		false
-	}
-
-	func replacePendingLine(_ line: ChatLine, reason: String?) {
-		updateDeliveryState(forLineNumber: line.uniqueIdentifier, state: line.deliveryState,
-		                    messageIdentifier: line.messageIdentifier, reason: reason)
-	}
-
-	func lastRenderedLineDate() -> Date? {
-		lastPrintedLine()?.readMarkerTimestamp
-	}
-
-	/// A presentation that keeps no history of its own answers from the last line
-	/// it printed, which is a conversation line or nothing.
-	func newestConversationLineDate() -> Date? {
-		guard let chatLine = lastPrintedLine(), chatLine.lineType.isConversation else { return nil }
-
-		return chatLine.receivedAt
-	}
-
-	/// A presentation that keeps no history of its own answers from the last line
-	/// it printed.
-	func newestMessageIdentifier(sentBy isSender: (String) -> Bool) -> String? {
-		guard let chatLine = lastPrintedLine(), chatLine.lineType.isRedactableMessage,
-		      let nickname = chatLine.nickname, isSender(nickname),
-		      let identifier = chatLine.messageIdentifier, identifier.isEmpty == false
-		else { return nil }
-
-		return identifier
-	}
-
-	func conversationLineCount(after date: Date) -> Int {
-		newestConversationLineDate().map { $0 > date } == true ? 1 : 0
-	}
 }
 
 /// Why a sidebar item's view is being torn down. One question the conformer

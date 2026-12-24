@@ -44,10 +44,10 @@ struct ISupportTokenParserTests {
 		#expect(ISupportTokenParser.channelLimits(from: "#:-1") == ["#": 0])
 	}
 
-	@Test("TARGMAX keys are upper-cased, and an empty limit reads as none")
+	@Test("TARGMAX keys are upper-cased, an empty limit is zero, and an unreadable one says nothing")
 	func maximumTargets() {
 		#expect(
-			ISupportTokenParser.maximumTargets(from: "privmsg:4,NOTICE:,Kick:1")
+			ISupportTokenParser.maximumTargets(from: "privmsg:4,NOTICE:,Kick:1,WHOIS:abc,NAMES:0,LIST:-1")
 				== ["PRIVMSG": 4, "NOTICE": 0, "KICK": 1]
 		)
 	}

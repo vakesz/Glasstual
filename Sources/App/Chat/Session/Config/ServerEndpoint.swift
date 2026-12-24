@@ -26,7 +26,7 @@ nonisolated struct ServerEndpoint: Codable, Sendable, Equatable, Hashable {
 	/** An unflushed edit to the password: one waiting to be written, one read
 	 back out of the keychain so that a duplicate can carry it to its own
 	 identifier, or the removal an emptied field asks for. It is never
-	 encoded — see `serverPassword`. */
+	 encoded. */
 	var pendingServerPassword: PendingKeychainSecret = .unchanged
 
 	init(
@@ -72,25 +72,31 @@ nonisolated struct ServerEndpoint: Codable, Sendable, Equatable, Hashable {
 
 		let identifier = container.decode(String.self, forKey: .uniqueIdentifier, default: "")
 		uniqueIdentifier = identifier.isEmpty ? UUID().uuidString : identifier
-		serverAddress = container.decode(String.self, forKey: .serverAddress, default: "")
-		serverPort = container.decode(
-			UInt16.self,
-			forKey: .serverPort,
-			default: UInt16(ConnectionDefaults.serverPort)
+		let defaults = Self.codingDefaults
+		serverAddress = container.decode(String.self, forKey: .serverAddress, default: defaults.serverAddress)
+		serverPort = container.decode(UInt16.self, forKey: .serverPort, default: defaults.serverPort)
+		prefersSecuredConnection = container.decode(
+			Bool.self,
+			forKey: .prefersSecuredConnection,
+			default: defaults.prefersSecuredConnection
 		)
-		prefersSecuredConnection = container.decode(Bool.self, forKey: .prefersSecuredConnection, default: false)
 		transport = Self.decodedTransport(from: container)
-		let path = container.decode(String.self, forKey: .webSocketPath, default: "/")
-		webSocketPath = ServerTransport.isValidWebSocketPath(path) ? path : "/"
+		let path = container.decode(String.self, forKey: .webSocketPath, default: defaults.webSocketPath)
+		webSocketPath = ServerTransport.isValidWebSocketPath(path) ? path : defaults.webSocketPath
 	}
 
-	/// An absent transport is an entry from before there was a choice. One this
-	/// build does not know is dialled as IRC, which is what that build would do.
+	/// What a key falls back to when it is absent.
+	private static let codingDefaults = ServerEndpoint(uniqueIdentifier: "")
+
+	/// An IRC entry stores no transport, so an absent one is IRC. One this
+	/// build does not know is dialled as IRC too.
 	private static func decodedTransport(from container: KeyedDecodingContainer<CodingKeys>) -> ServerTransport {
-		guard let name = try? container.decodeIfPresent(String.self, forKey: .transport) else { return .irc }
+		guard let name = try? container.decodeIfPresent(String.self, forKey: .transport) else {
+			return codingDefaults.transport
+		}
 		guard let transport = ServerTransport(rawValue: name) else {
 			serverEndpointLogger.error("Unknown server transport; connecting over IRC")
-			return .irc
+			return codingDefaults.transport
 		}
 		return transport
 	}
@@ -112,11 +118,11 @@ nonisolated struct ServerEndpoint: Codable, Sendable, Equatable, Hashable {
 }
 
 nonisolated extension ServerEndpoint {
-	/// A copy under a fresh identity, carrying the password across so the
-	/// duplicate does not silently lose it.
-	func uniqueCopy() -> ServerEndpoint {
+	/// A copy under a fresh identity, carrying the password `secrets` holds for
+	/// this one so the duplicate does not lose it.
+	func uniqueCopy(carrying secrets: KeychainSecrets) -> ServerEndpoint {
 		var copy = self
-		copy.pendingServerPassword = pendingServerPassword.detached(from: serverPasswordFromKeychain)
+		copy.pendingServerPassword = pendingServerPassword.detached(from: secrets.values[keychainItem])
 		copy.uniqueIdentifier = UUID().uuidString
 
 		return copy
@@ -124,17 +130,6 @@ nonisolated extension ServerEndpoint {
 
 	var keychainItem: KeychainItem {
 		.serverPassword(uniqueIdentifier)
-	}
-
-	var serverPasswordFromKeychain: String? {
-		keychainItem.password
-	}
-
-	/// The password to connect with: an unflushed edit if there is one, and
-	/// otherwise whatever the keychain holds.
-	var serverPassword: String? {
-		get { pendingServerPassword.value(orStored: serverPasswordFromKeychain) }
-		set { pendingServerPassword = PendingKeychainSecret(newValue) }
 	}
 }
 

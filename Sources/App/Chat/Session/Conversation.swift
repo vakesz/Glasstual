@@ -140,10 +140,6 @@ class Conversation: ChatItem {
 		ConversationConfigWasUpdated(subject: self).post()
 	}
 
-	var configurationDictionary: [String: PropertyListValue] {
-		PropertyListModel.encode(config)
-	}
-
 	override var uniqueIdentifier: String {
 		config.uniqueIdentifier
 	}
@@ -175,12 +171,12 @@ class Conversation: ChatItem {
 	/// about it once the write has been acknowledged.
 	private func persistSecretKey() {
 		let edits = config.pendingKeychainEdits
-		guard edits.isEmpty == false else { return }
+		guard edits.isEmpty == false, let credentials = associatedSession?.sessionCredentials else { return }
 
-		KeychainPersistence.shared.persist(edits) { [weak self] committed in
+		credentials.persist(edits) { [weak self, weak credentials] committed in
 			guard let self else { return }
 			let acknowledged = committed.filter { config.pendingKeychainEdits[$0.key] == $0.value }
-			associatedSession?.sessionCredentials.apply(acknowledged)
+			credentials?.apply(acknowledged)
 			config.acknowledgeKeychainEdits(acknowledged)
 		}
 	}
@@ -340,18 +336,18 @@ class Conversation: ChatItem {
 
 	/** Takes the conversation out of use.
 
-	 The two ways a conversation ends — the user removed it, or the application
-	 is quitting — differ only in what becomes of the stored key and of the local
-	 data. What happens to the conversation itself is one path, so that a change
-	 to it cannot apply to only one of them. */
-	private func tearDown(as reason: ChatItemTeardown, destroysSecretKey: Bool) {
+	 The ways a conversation ends differ only in what becomes of the stored key
+	 and of the local data: only a permanent removal deletes them. What happens
+	 to the conversation itself is one path, so that a change to it cannot apply
+	 to only one of them. */
+	private func tearDown(as reason: ChatItemTeardown) {
 		statusChangedByAction = true
 		resetStatus(.terminated)
 		closeDirectChatConnection()
 		closeLogFile()
 
-		if destroysSecretKey {
-			KeychainPersistence.shared.persist([config.keychainItem: .cleared])
+		if reason == .permanentRemoval {
+			associatedSession?.sessionCredentials.delete([config.keychainItem])
 		}
 
 		presentation?.tearDown(reason)
@@ -364,10 +360,7 @@ class Conversation: ChatItem {
 			associatedSession?.output?.destroyInputHistory(for: self)
 		}
 
-		tearDown(
-			as: preservingLocalData ? .preservingRemoval : .permanentRemoval,
-			destroysSecretKey: !preservingLocalData
-		)
+		tearDown(as: preservingLocalData ? .preservingRemoval : .permanentRemoval)
 	}
 
 	func prepareForApplicationTermination() {
@@ -376,7 +369,7 @@ class Conversation: ChatItem {
 		Self.terminationLogger.debug("Preparing conversation: <\(conversationIdentifier, privacy: .public)>")
 		Self.terminationLogger.debug("Preparing view controller: <\(viewIdentifier, privacy: .public)>")
 
-		tearDown(as: .applicationTermination, destroysSecretKey: isDirect)
+		tearDown(as: .applicationTermination)
 	}
 
 	func closeDirectChatConnection() {
@@ -480,14 +473,6 @@ class Conversation: ChatItem {
 
 	override var isSession: Bool {
 		false
-	}
-
-	override var numberOfChildren: Int {
-		0
-	}
-
-	override func child(at _: Int) -> ChatItem? {
-		nil
 	}
 
 	override var label: String {

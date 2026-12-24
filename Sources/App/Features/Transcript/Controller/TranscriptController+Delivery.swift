@@ -4,28 +4,6 @@
 import Foundation
 
 extension TranscriptController {
-	func updateDeliveryState(
-		forLineNumber lineNumber: String,
-		state: ChatLineDeliveryState,
-		messageIdentifier: String?,
-		reason: String?
-	) {
-		guard let update = transcriptProjection.updateDelivery(
-			lineNumber: lineNumber,
-			state: state,
-			messageIdentifier: messageIdentifier,
-			reason: reason,
-			isDisplayed: backingView?.containsLine(identifier: lineNumber) == true
-		) else { return }
-		forgetRetiredProjectionMessages()
-		guard transcriptProjection.phase == .active else {
-			return
-		}
-		enqueueMainActorWork { [weak self] in
-			self?.applyDeliveryUpdate(update)
-		}
-	}
-
 	func applyDeliveryUpdate(_ update: TranscriptDeliveryUpdate) {
 		let previousIdentifier = backingView?.messageIdentifier(forLineNumber: update.lineNumber)
 		backingView?.updateDelivery(update)

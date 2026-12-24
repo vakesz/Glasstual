@@ -186,7 +186,11 @@ struct MenuItemValidator {
 			return session?.canBeginSASLReauthentication == true
 		case .registerAccount:
 			return session?.accountRegistrationAvailability.isAvailable == true
-		case .duplicateServer, .serverProperties:
+		case .duplicateServer:
+			/* A bouncer lists its networks itself, so a copy of one would be a
+			 second connection to the same network. */
+			return session?.isBouncerNetwork == false
+		case .serverProperties:
 			return session != nil
 		case .deleteServer:
 			guard let session else { return false }

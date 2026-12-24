@@ -75,8 +75,6 @@ nonisolated struct User: Identifiable, Hashable, Sendable, CustomStringConvertib
 			return "\(nickname)!*@\(address)"
 		case .exact:
 			return "\(nickname)!\(username)@\(address)"
-		@unknown default:
-			return "\(nickname)!*@*"
 		}
 	}
 

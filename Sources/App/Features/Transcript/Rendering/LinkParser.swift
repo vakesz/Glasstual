@@ -15,7 +15,7 @@ nonisolated struct LinkParserResult: Sendable, Hashable {
 
 	/// The address of the link including its scheme.
 	///
-	/// Scheme-less matches (such as `example.com`) are prefixed with `http://`.
+	/// Scheme-less matches (such as `example.com`) are prefixed with `https://`.
 	let stringValue: String
 
 	/// The range of the match in the string that was scanned.
@@ -114,8 +114,8 @@ nonisolated enum LinkParser {
 				continue
 			}
 
-			/* The old lexer never linked e-mail addresses. IRC hostmasks
-			 (nick!user@host) would otherwise turn into mailto: links. */
+			/* E-mail addresses are never linked: IRC hostmasks
+			 (nick!user@host) would turn into mailto: links. */
 			if scheme == "mailto" {
 				continue
 			}
@@ -176,25 +176,9 @@ nonisolated enum LinkParser {
 		return results
 	}
 
-	/** The same scan for a caller already on the main actor, which can read the
-	 reader's scheme customization itself — a topic being drawn, a link the input
-	 field is completing. */
-	@MainActor
-	static func locateLinks(in string: String) -> [LinkParserResult] {
-		locateLinks(in: string, allowing: LinkSchemeRules(
-			permitsAnyScheme: SettingsKeys.LinkSchemes.permitAny.value,
-			permittedSchemes: Set(SettingsKeys.LinkSchemes.permittedDefault.value)
-				.union(SettingsKeys.LinkSchemes.permitted.value)
-		))
-	}
-
-	static let bannedLineTypes =
-		[
-			ChatLine.string(for: .mode),
-			ChatLine.string(for: .join),
-			ChatLine.string(for: .nick),
-			ChatLine.string(for: .invite),
-		].compactMap(\.self)
+	/// The lines whose text is never scanned: what they name are modes, hosts
+	/// and channels, which read like links and are not.
+	static let bannedLineTypes: Set<ChatLineKind> = [.mode, .join, .nick, .invite]
 
 	// MARK: - Configuration
 
@@ -202,7 +186,7 @@ nonisolated enum LinkParser {
 
 	private static let minimumLength = 4
 
-	private static let defaultScheme = "http://"
+	private static let defaultScheme = "https://"
 
 	private static let redditPrefix = "/r/"
 	private static let redditBase = "https://www.reddit.com"

@@ -22,7 +22,7 @@ private final class TranscriptMediaFixture {
 		session = ServerSession(config: ServerConfig())
 		window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		controller = TranscriptController(
-			session: session, in: window,
+			item: session, in: window,
 			inlineImageLoader: InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self]),
 			settings: AppServices.transcriptSettings
 		)
@@ -55,6 +55,47 @@ struct TranscriptControllerInlineMediaTests {
 			hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
 		))
 		return try #require(bitmap.representation(using: .png, properties: [:]))
+	}
+
+	/// More links than one view may fetch at a time.
+	@Test("A message with three image links draws all three")
+	func everyLinkOfAMessageIsLoaded() async throws {
+		let session = ServerSession(config: ServerConfig())
+		var config = ConversationConfig(name: "#images")
+		// Both halves, so the outcome does not depend on the app-wide setting.
+		config.inlineMediaEnabled = true
+		config.inlineMediaDisabled = false
+		let channel = Conversation(config: config)
+		channel.associatedSession = session
+		channel.activate()
+		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+		let budget = InlineImageBudget()
+		let controller = TranscriptController(
+			item: channel, in: window,
+			inlineImageLoader: InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self]),
+			settings: AppServices.transcriptSettings
+		)
+		defer { controller.tearDown(.permanentRemoval) }
+		controller.historyPageFetcher = { _ in .page([]) }
+		controller.loadsHistoryLazily = { false }
+		let view = controller.ensureBackingView()
+		await controller.drainRenderJobs()
+		let urls = try (0 ..< 3).map { _ in
+			try InlineImageTestProtocol.register(.init(headers: ["Content-Type": "image/png"], chunk: imageData()))
+		}
+		defer { urls.forEach(InlineImageTestProtocol.remove) }
+
+		var line = ChatLine()
+		line.lineType = .privateMessage
+		line.messageBody = urls.map(\.absoluteString).joined(separator: " ")
+		controller.print(line)
+		await controller.drainRenderJobs()
+
+		try await Eventually.until(timeout: .seconds(10), "the three previews") {
+			view.document.inlineMedia[line.uniqueIdentifier]?.count == 3
+		}
+		#expect(budget.waitingCount == 0)
+		#expect(budget.entryCount == 3)
 	}
 
 	@Test("Completed previews are released on trim, clear and replacement using the same row ID",

@@ -91,7 +91,7 @@ struct TranscriptViewAccessibilityTests {
 		commands.openConversation = { recorder.opened.append($0) }
 		let conversation = Conversation(config: ConversationConfig(name: "#swift"))
 		let controller = TranscriptController(
-			conversation: conversation,
+			item: conversation,
 			in: window,
 			settings: AppServices.transcriptSettings,
 			commands: commands
@@ -113,7 +113,7 @@ struct TranscriptViewAccessibilityTests {
 		]
 		return TranscriptRow(
 			lineNumber: "line", receivedAt: Date(timeIntervalSince1970: 0),
-			nickname: "alice", memberType: .normal, lineType: .privateMessage, command: "PRIVMSG",
+			nickname: "alice", memberType: .normal, lineType: .privateMessage,
 			messageIdentifier: "message-line", replyToMessageIdentifier: nil,
 			deliveryState: .none, deliveryFailureReason: nil, reactions: [:], markers: [],
 			body: TranscriptBody(plainText: "see #swift and bob", runs: runs)
@@ -156,7 +156,7 @@ struct TranscriptViewRotorTests {
 		defer { window.close() }
 		let conversation = Conversation(config: ConversationConfig(name: "#swift"))
 		let controller = TranscriptController(
-			conversation: conversation,
+			item: conversation,
 			in: window,
 			settings: AppServices.transcriptSettings,
 			commands: TranscriptCommandSink()
@@ -182,7 +182,7 @@ struct TranscriptViewRotorTests {
 	) -> TranscriptRow {
 		TranscriptRow(
 			lineNumber: lineNumber, receivedAt: Date(timeIntervalSince1970: 0),
-			nickname: "alice", memberType: .normal, lineType: lineType, command: "PRIVMSG",
+			nickname: "alice", memberType: .normal, lineType: lineType,
 			messageIdentifier: "message-\(lineNumber)", replyToMessageIdentifier: nil,
 			deliveryState: .none, deliveryFailureReason: nil, reactions: [:], markers: markers,
 			body: TranscriptBody(plainText: text, runs: [TranscriptTextRun(text: text)], isHighlight: isHighlight)

@@ -190,9 +190,10 @@ extension TranscriptView {
 		 next line to arrive must not pull the viewport off it -- and neither may
 		 a scroll-to-end that an earlier append deferred to the next layout pass.
 		 Both flags, exactly as `jump(to:)` clears them. Following resumes the
-		 same way a jump's does: by scrolling back to the end. */
+		 same way a jump's does: by scrolling back to the end. Opening the bar
+		 moves to no match, so a reader at the end keeps following it. */
 		switch action {
-		case .showFindInterface, .nextMatch, .previousMatch:
+		case .nextMatch, .previousMatch:
 			followsBottom = false
 			scrollsToBottomOnLayout = false
 		default:

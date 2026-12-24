@@ -48,6 +48,19 @@ struct BouncerNetworkSetTests {
 		#expect(changes.completeListing == ["1"])
 	}
 
+	@Test("A listed network that cannot be read stays as last known, and is not added when unknown")
+	func unreadableListedNetworks() {
+		var set = BouncerNetworkSet()
+		_ = set.apply(.snapshot([network("1", "A"), network("2", "B")]))
+
+		let changes = set.apply(.snapshot([network("1", "A")], unreadable: ["2", "3"]))
+
+		#expect(changes.isEmpty)
+		#expect(changes.completeListing == ["1", "2", "3"])
+		#expect(set.networks.map(\.id) == ["1", "2"])
+		#expect(set.network(withIdentifier: "2")?.name == "B")
+	}
+
 	@Test("A network listed twice keeps its last description and its first place")
 	func duplicateIdentifiersCollapse() {
 		var set = BouncerNetworkSet()

@@ -82,8 +82,7 @@ struct ServerNumericReplyCorpusTests {
 		}
 
 		/* A numeric no handler claims takes the generic reply path. */
-		#expect(ServerNumeric.whoiscertfp.group == nil)
-		#expect(ServerNumeric.clearwatch.group == nil)
+		#expect(ServerNumeric.tryagain.group == nil)
 	}
 
 	/// The cases are declared in numeric order, which is how a reader finds one.

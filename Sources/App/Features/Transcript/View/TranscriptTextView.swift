@@ -231,7 +231,7 @@ final class TranscriptTextView: NSTextView {
 		return true
 	}
 
-	private func copyableText(in range: NSRange) -> String {
+	func copyableText(in range: NSRange) -> String {
 		guard let storage = textStorage else { return "" }
 		let text = NSMutableString()
 		storage.enumerateAttributes(in: range, options: []) { attributes, runRange, _ in

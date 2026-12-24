@@ -12,7 +12,7 @@
 <h1>Privacy and security in Glasstual</h1>
 <h2>What’s stored where</h2>
 <ul>
-	<li><strong>Passwords and keys</strong>: Server, account, proxy and OAuth passwords, and SASL signing keys, are stored in your keychain.</li>
+	<li><strong>Passwords and keys</strong>: Server, account, proxy and channel passwords, OAuth tokens, SASL signing keys and the certificate for encrypted file transfers are stored in your keychain.</li>
 	<li><strong>Settings and servers</strong>: Stored in Glasstual’s own container on your Mac.</li>
 	<li><strong>History</strong>: Messages Glasstual keeps for restoring and searching conversations stay in its container on your Mac.</li>
 	<li><strong>Transcript logs</strong>: Written only if you turn them on, to the folder you choose in Advanced settings.</li>
@@ -24,7 +24,7 @@
 
 <h2>Images and links</h2>
 <ul>
-	<li>Inline images load only over HTTP and HTTPS, with limits on size. To turn them off, open Glasstual &gt; Settings, click Style, then deselect “Show inline images.” Each channel can also turn them off in Channel Properties.</li>
+	<li>Inline images are off by default. To load them, open Glasstual &gt; Settings, click Style, then select “Show inline images.” They load only over HTTP and HTTPS, with limits on size. Each channel can also turn them off in Channel Properties.</li>
 	<li>A server that uses a proxy loads images only through it. See <a href="proxies.html">Connect through a proxy or Tor</a>.</li>
 	<li>Before a link opens in another app, Glasstual asks.</li>
 </ul>
@@ -33,7 +33,7 @@
 <ul>
 	<li>Files and direct chats reveal your IP address to the other person. See <a href="file-transfers.html">Send and receive files</a>.</li>
 	<li>Glasstual can answer client-to-client (CTCP) requests such as VERSION. Change this in Glasstual &gt; Settings &gt; Connection.</li>
-	<li>Typing notifications are shared only if you select “Share when I am typing” in IRCv3 settings.</li>
+	<li>Typing notifications and the position you have read up to are shared by default. You can turn each off in IRCv3 settings.</li>
 </ul>
 
 <h2>Spotlight and Shortcuts</h2>

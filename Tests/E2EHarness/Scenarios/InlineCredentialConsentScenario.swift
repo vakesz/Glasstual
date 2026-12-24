@@ -37,8 +37,8 @@ struct InlineCredentialConsentScenario: Scenario {
 		try await context.send("/answer \(number) send")
 		try await context.awaitRegistered()
 		let expected = SASLConsentFixture(answer: .send).expectedEvidence
-		guard peer.evidence.consent == expected else {
-			throw HarnessFailure.assertion("Consent evidence was \(peer.evidence.consent ?? "missing"), expected \(expected)")
+		guard peer.evidence.scripted == expected else {
+			throw HarnessFailure.assertion("Consent evidence was \(peer.evidence.scripted ?? "missing"), expected \(expected)")
 		}
 		try await context.quit(peerSeesQuit: true)
 	}

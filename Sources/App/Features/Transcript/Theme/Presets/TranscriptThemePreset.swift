@@ -54,10 +54,19 @@ nonisolated enum TranscriptThemePreset: String, CaseIterable, Identifiable, Send
 		}
 	}
 
-	/// The theme choosing this preset writes: the preset's palette under its
-	/// title, in the Lines layout. Spacing and fonts stay the reader's own.
+	/// The preset as a shipped theme of its own: its palette under its title,
+	/// with the Lines layout and the default fonts, spacing and formats.
 	func theme() -> TranscriptTheme {
 		TranscriptTheme(name: title, layout: .lines, palette: palette)
+	}
+
+	/// `theme` in this preset's colours and under its title. The layout, fonts,
+	/// spacing and formats stay the reader's own.
+	func applying(to theme: TranscriptTheme) -> TranscriptTheme {
+		var applied = theme
+		applied.name = title
+		applied.palette = palette
+		return applied
 	}
 
 	/// Every shipped theme value: Lines, Bubbles and each preset. A stored

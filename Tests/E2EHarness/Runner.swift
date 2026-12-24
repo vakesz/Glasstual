@@ -121,12 +121,13 @@ final class ScenarioContext {
 		}
 	}
 
-	/** Launches the application against this scenario's sandbox. `keepsState`
-	 marks a launch the scenario will relaunch; the last launch leaves it off so
-	 the application removes the run's state as it quits. */
+	/** Launches the application against this scenario's sandbox and waits for
+	 its first window. `keepsState` marks a launch the scenario will relaunch;
+	 the last launch leaves it off so the application removes the run's state as
+	 it quits. */
 	@discardableResult
 	func launch(seed: Data?, keepsState: Bool = false) async throws -> AppProcess {
-		let launch = try await AppProcess.launch(
+		let launch = try AppProcess.start(
 			app,
 			sandbox: sandbox,
 			seed: seed,
@@ -136,6 +137,7 @@ final class ScenarioContext {
 		)
 		launches.append(launch)
 		note("launch \(launches.count): pid \(launch.pid)")
+		try await launch.becomeReady()
 		return launch
 	}
 
@@ -238,6 +240,8 @@ struct Runner {
 		var failure: String?
 		do {
 			try await work.value
+			// A violation recorded after the scenario's last wait still counts.
+			try context.peer?.check()
 			try context.assertResponsive()
 		} catch is CancellationError {
 			let step = (try? context.driver.currentStep) ?? "start"

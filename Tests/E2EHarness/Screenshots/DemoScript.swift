@@ -53,7 +53,6 @@ struct DemoNetwork {
 	let name: String
 	/// The one-word name the server announces as `NETWORK`.
 	let token: String
-	let nickname: String
 	let channels: [DemoChannel]
 	/// Lines said to the user directly once registration ends.
 	let directLines: [DemoLine]
@@ -85,7 +84,6 @@ enum DemoScript {
 	static let example = DemoNetwork(
 		name: "Example Network",
 		token: "Example",
-		nickname: nickname,
 		channels: [swift, macdev, design],
 		directLines: [
 			DemoLine(
@@ -270,7 +268,6 @@ enum DemoScript {
 	static let workshop = DemoNetwork(
 		name: "Workshop Chat",
 		token: "Workshop",
-		nickname: nickname,
 		channels: [
 			DemoChannel(
 				name: "#swiftui",
@@ -325,7 +322,6 @@ enum DemoScript {
 	static let openSource = DemoNetwork(
 		name: "Open Source Hub",
 		token: "OpenSource",
-		nickname: nickname,
 		channels: [
 			DemoChannel(
 				name: "#contributors",

@@ -9,38 +9,38 @@ import Foundation
 
  Every answer here is a pure function of what a 005 line already stored, so
  nothing in this file writes to the table, to the wire or to the capability
- state — ``ISupport`` itself holds the reading and clearing of tokens. */
+ state. ``ISupport`` itself reads and withdraws tokens. */
 extension ISupport {
 	func channelLimit(forChannelNamed channel: String) -> UInt {
 		guard let prefix = channel.first else {
 			return 0
 		}
 
-		return channelLimits[prefix] ?? 0
+		return table.channelLimits[prefix] ?? 0
 	}
 
-	/** How many targets the server said `command` takes on one line.
+	/// What the server said about how many targets `command` takes: `TARGMAX`
+	/// for the command, or else `MAXTARGETS`. Zero is "no limit", and `nil` is
+	/// a server that said nothing.
+	private func advertisedTargetLimit(forCommand command: String) -> UInt? {
+		table.maximumTargetsByCommand[command.uppercased()] ?? table.maximumTargets
+	}
 
-	 Zero means the server said nothing usable: it named no `TARGMAX` entry for
-	 the command, or named one with an empty limit, and sent no `MAXTARGETS`
-	 either. The empty `TARGMAX` limit does mean "no limit" in the specification,
-	 but it arrives as the same zero as silence and is read the same
-	 conservative way, because the two are worth the same to a session: see
-	 ``groupsMultipleTargets(forCommand:)`` for what the session then does.
-	 */
+	/** How many targets `command` takes on one line, or zero when no count limit
+	 is known.
+
+	 Zero covers both a server that said there is no limit and one that said
+	 nothing. ``groupsMultipleTargets(forCommand:)`` tells the two apart. */
 	func maximumTargets(forCommand command: String) -> UInt {
-		if let limit = maximumTargetsByCommand[command.uppercased()] {
-			return limit
-		}
-
-		return maximumTargets
+		advertisedTargetLimit(forCommand: command) ?? 0
 	}
 
 	/** Whether several targets may ride on one `command`.
 
-	 Only an advertised limit above one earns a comma-separated target list. A
-	 server that advertised nothing (zero) gets one target per line, the same as
-	 one that said `TARGMAX=PRIVMSG:1`: a server that does not take a list
+	 A comma-separated target list needs the server's word for it: a limit above
+	 one, or an entry with an empty limit (`TARGMAX=PRIVMSG:`), which says there
+	 is none. A server that advertised nothing gets one target per line, the same
+	 as one that said `TARGMAX=PRIVMSG:1`: a server that does not take a list
 	 answers `ERR_TOOMANYTARGETS` or silently drops every target after the
 	 first, and the user has no way to tell that the message never arrived. One
 	 line per target always arrives, and costs only lines.
@@ -50,15 +50,19 @@ extension ISupport {
 	 whether or not the server advertised a `TARGMAX` for it.
 	 */
 	func groupsMultipleTargets(forCommand command: String) -> Bool {
-		maximumTargets(forCommand: command) > 1
+		guard let limit = advertisedTargetLimit(forCommand: command) else {
+			return false
+		}
+
+		return limit != 1
 	}
 
 	func maximumListEntries(forModeSymbol modeSymbol: ChannelModeSymbol) -> UInt {
-		maximumListEntries[modeSymbol.character] ?? 0
+		table.maximumListEntries[modeSymbol.character] ?? 0
 	}
 
 	func extendedListSupportsToken(_ token: String) -> Bool {
-		extendedListTokens.contains(token.uppercased())
+		table.extendedListTokens.contains(token.uppercased())
 	}
 
 	/** Whether `CLIENTTAGDENY` refuses this client tag.
@@ -68,7 +72,7 @@ extension ISupport {
 	func isClientTagDenied(_ tagName: String) -> Bool {
 		var denied = false
 
-		for entry in clientTagDenyList {
+		for entry in table.clientTagDenyList {
 			if entry == "*" {
 				denied = true
 			} else if entry.hasPrefix("-") {
@@ -86,7 +90,7 @@ extension ISupport {
 	/// Whether the server said it takes extended bans at all, by the `EXTBAN`
 	/// token's prefix or its letters.
 	private var advertisesExtendedBans: Bool {
-		extendedBanPrefix != nil || extendedBanTypes.isEmpty == false
+		table.extendedBanPrefix != nil || table.extendedBanTypes.isEmpty == false
 	}
 
 	func descriptionForExtendedBanMask(_ mask: String) -> String? {
@@ -96,7 +100,7 @@ extension ISupport {
 
 		var body = mask
 
-		if let prefix = extendedBanPrefix {
+		if let prefix = table.extendedBanPrefix {
 			if mask.hasPrefix(prefix) == false {
 				return nil
 			}
@@ -106,7 +110,7 @@ extension ISupport {
 
 		var negated = false
 
-		if extendedBanPrefix != "~", body.hasPrefix("~"), body.count > 1 {
+		if table.extendedBanPrefix != "~", body.hasPrefix("~"), body.count > 1 {
 			negated = true
 			body = String(body.dropFirst())
 		}
@@ -122,7 +126,7 @@ extension ISupport {
 		} else {
 			let type = String(body.prefix(1))
 
-			if extendedBanTypes.contains(type) == false {
+			if table.extendedBanTypes.contains(type) == false {
 				return nil
 			}
 
@@ -130,7 +134,7 @@ extension ISupport {
 
 			if body.count > 2, body[body.index(body.startIndex, offsetBy: 1)] == ":" {
 				argument = String(body.dropFirst(2))
-			} else if body.count > 1 || extendedBanPrefix == nil {
+			} else if body.count > 1 || table.extendedBanPrefix == nil {
 				return nil
 			}
 
@@ -147,7 +151,7 @@ extension ISupport {
 	/// The account an extended ban body names, when it is written with one of
 	/// the names `ACCOUNTEXTBAN` announced.
 	private func accountName(inExtendedBanBody body: String) -> String? {
-		for name in accountExtendedBanNames where body.hasPrefix(name + ":") {
+		for name in table.accountExtendedBanNames where body.hasPrefix(name + ":") {
 			let account = String(body.dropFirst(name.count + 1))
 
 			return account.isEmpty ? nil : account
@@ -170,10 +174,10 @@ extension ISupport {
 			return nil
 		}
 
-		let name = accountExtendedBanNames.first
-			?? (extendedBanTypes.contains(ExtendedBanKind.account.rawValue) ? ExtendedBanKind.account.rawValue : nil)
+		let name = table.accountExtendedBanNames.first
+			?? (table.extendedBanTypes.contains(ExtendedBanKind.account.rawValue) ? ExtendedBanKind.account.rawValue : nil)
 
-		return name.map { "\(extendedBanPrefix ?? "")\($0):\(account)" }
+		return name.map { "\(table.extendedBanPrefix ?? "")\($0):\(account)" }
 	}
 
 	func stringValue(forConfiguration configuration: [String: ISupportValue]) -> String? {
@@ -203,14 +207,13 @@ extension ISupport {
 	///
 	/// Through the same RFC 1459 fallback ``ModeParser/parse(_:channelModeKinds:)``
 	/// applies, so that a `MODE` arriving before 005 is answered the same way
-	/// whether it is being parsed or being asked about: without it `+b` read as a
-	/// bare flag here and as a list mode there.
+	/// whether it is being parsed or being asked about.
 	func modeHasParameter(_ modeSymbol: String, whenModeIsSet: Bool) -> Bool {
 		guard let symbol = modeSymbol.first, modeSymbol.count == 1 else {
 			return false
 		}
 
-		let modeKinds = ModeParser.effectiveChannelModeKinds(channelModeKinds)
+		let modeKinds = ModeParser.effectiveChannelModeKinds(table.channelModeKinds)
 		let policy = modeKinds[symbol]?.parameterPolicy ?? .never
 
 		return policy.requiresParameter(whenModeIsSet: whenModeIsSet)
@@ -225,11 +228,7 @@ extension ISupport {
 	}
 
 	func modeSymbol(forUserPrefix character: String) -> String? {
-		userModePrefixPairs.first { $0.character == character }?.modeSymbol
-	}
-
-	func characterIsUserPrefix(_ character: String) -> Bool {
-		modeSymbol(forUserPrefix: character) != nil
+		table.userModePrefixPairs.first { $0.character == character }?.modeSymbol
 	}
 
 	func rankForUserPrefix(withMode modeSymbol: String) -> UInt {
@@ -240,20 +239,16 @@ extension ISupport {
 		modeSymbol(forList: listKind) != nil
 	}
 
+	/// The mode letter that edits a list, or `nil` when the server has no such
+	/// list. No token announces quiets, and `q` is a member prefix on some
+	/// servers and a flag on others, so it counts only where `CHANMODES` puts it
+	/// among the list modes.
 	func modeSymbol(forList listKind: ISupportListKind) -> String? {
 		switch listKind {
-		case .ban:
-			return "b"
-		case .banException:
-			return banExceptionModeSymbol
-		case .inviteException:
-			return inviteExceptionModeSymbol
-		case .quiet:
-			if modeSymbolIsUserPrefix("q") {
-				return nil
-			}
-
-			return "q"
+		case .ban: "b"
+		case .banException: table.banExceptionModeSymbol
+		case .inviteException: table.inviteExceptionModeSymbol
+		case .quiet: table.channelModeKinds["q"] == .list ? "q" : nil
 		}
 	}
 
@@ -262,7 +257,7 @@ extension ISupport {
 			return nil
 		}
 
-		if statusMessagePrefixCharacters.contains(character) == false {
+		if table.statusMessagePrefixCharacters.contains(character) == false {
 			return nil
 		}
 
@@ -277,10 +272,10 @@ extension ISupport {
 			return ""
 		}
 
-		for character in statusMessagePrefixCharacters where target.hasPrefix(character) {
+		for character in table.statusMessagePrefixCharacters where target.hasPrefix(character) {
 			let nextCharacter = String(target.dropFirst().prefix(1))
 
-			if channelNamePrefixes.contains(nextCharacter) {
+			if table.channelNamePrefixes.contains(nextCharacter) {
 				return character
 			}
 		}

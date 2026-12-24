@@ -47,10 +47,33 @@ struct ISupportChangeTests {
 		#expect(ISupportChange.reading(.bot, value: nil).isEmpty)
 	}
 
-	@Test("SILENCE is supported with or without a readable list size")
-	func silenceReading() {
-		#expect(ISupportChange.reading(.silence, value: "15") == [.silenceSupported(maximumEntries: 15)])
-		#expect(ISupportChange.reading(.silence, value: "many") == [.silenceSupported(maximumEntries: nil)])
+	@Test("SILENCE is supported whatever its list size says", arguments: ["15", "many", nil])
+	func silenceReading(_ value: String?) {
+		#expect(ISupportChange.reading(.silence, value: value) == [.feature(.silence)])
+	}
+
+	@Test("A bare PREFIX or CHANTYPES says there are none, and a bare limit says there is no limit")
+	func bareTokensWithAMeaning() {
+		#expect(ISupportChange.reading(.prefix, value: nil) == [.userModePrefixes(modeSymbols: [], characters: [])])
+		#expect(ISupportChange.reading(.chantypes, value: nil) == [.channelNamePrefixes([])])
+		#expect(ISupportChange.reading(.modes, value: nil) == [.count(.modes, 0)])
+		#expect(ISupportChange.reading(.maxtargets, value: nil) == [.count(.targets, 0)])
+	}
+
+	@Test("Other bare value tokens say nothing", arguments: [ISupportToken.nicklen, .statusmsg, .msgreftypes, .targmax])
+	func otherBareTokensAreIgnored(_ token: ISupportToken) {
+		#expect(ISupportChange.reading(token, value: nil).isEmpty)
+	}
+
+	@Test("MSGREFTYPES lists the preferred reference type first", arguments: [
+		("msgid,timestamp", ChatHistoryReferenceSupport()),
+		("timestamp,msgid", ChatHistoryReferenceSupport(prefersTimestamps: true)),
+		("other,timestamp", ChatHistoryReferenceSupport(messageIdentifiers: false, prefersTimestamps: true)),
+		("msgid", ChatHistoryReferenceSupport(timestamps: false)),
+		("", ChatHistoryReferenceSupport(timestamps: false, messageIdentifiers: false)),
+	])
+	func historyReferenceOrder(_ value: String, _ expected: ChatHistoryReferenceSupport) {
+		#expect(ISupportChange.reading(.msgreftypes, value: value) == [.chatHistoryReferences(expected)])
 	}
 
 	@Test(

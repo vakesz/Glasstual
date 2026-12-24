@@ -39,7 +39,7 @@ struct RemoteImageStoreTests {
 	}
 
 	@Test("An address that names a local or private host is never fetched", arguments: [
-		"http://127.0.0.1/icon.png",
+		"https://127.0.0.1/icon.png",
 		"https://localhost/icon.png",
 		"https://192.168.1.10/icon.png",
 		"https://[::1]/icon.png",
@@ -60,7 +60,7 @@ struct RemoteImageStoreTests {
 	@Test("A refused address records a failure but holds no owner")
 	func refusedAddressHoldsNoOwner() throws {
 		let store = store(stubbed: false)
-		let url = try #require(URL(string: "http://10.0.0.1/a"))
+		let url = try #require(URL(string: "https://10.0.0.1/a"))
 
 		store.request(url, route: .system, owner: "a")
 
@@ -73,7 +73,7 @@ struct RemoteImageStoreTests {
 		let store = store(stubbed: false)
 
 		for index in 0 ..< RemoteImageStore.maximumFailures + 50 {
-			let url = try #require(URL(string: "http://10.0.0.1/\(index)"))
+			let url = try #require(URL(string: "https://10.0.0.1/\(index)"))
 			store.request(url, route: .system, owner: "a")
 		}
 
@@ -90,6 +90,39 @@ struct RemoteImageStoreTests {
 
 		#expect(store.image(for: url) == nil)
 		#expect(store.isFetching(url, route: .system) == false)
+	}
+
+	@Test("An unencrypted address is refused before any request")
+	func unencryptedAddressIsRefused() {
+		let url = InlineImageTestProtocol.register(.init(chunk: Data("GIF89a".utf8)), scheme: "http")
+		defer { InlineImageTestProtocol.remove(url) }
+		let store = store()
+
+		store.request(url, route: .system, owner: "a")
+
+		#expect(store.isFetching(url, route: .system) == false)
+		#expect(store.failureCount == 1)
+		#expect(InlineImageTestProtocol.started(url) == false)
+	}
+
+	@Test("A fetch that was given up does not end the one that replaced it")
+	func replacementOutlivesTheAbandonedFetch() async throws {
+		let url = InlineImageTestProtocol.register(.init(hold: true))
+		defer { InlineImageTestProtocol.remove(url) }
+		let store = store()
+		let changes = ChangeCounter(store, center: center)
+		store.request(url, route: .system, owner: "a")
+		try await Eventually.until(timeout: .seconds(10), "the first request") {
+			InlineImageTestProtocol.startCount(url) == 1
+		}
+
+		try InlineImageTestProtocol.answer(url, with: .init(headers: ["Content-Type": "image/png"], chunk: Self.pngData()))
+		store.release(owner: "a")
+		store.request(url, route: .system, owner: "a")
+
+		try await Eventually.until(timeout: .seconds(10), "the replacement's image") { changes.count == 1 }
+		#expect(store.image(for: url) != nil)
+		#expect(store.failureCount == 0)
 	}
 
 	@Test("A session whose proxy has no address fetches nothing")
@@ -253,12 +286,14 @@ struct RemoteImageStoreTests {
 	}
 
 	private static func registerPNG() throws -> URL {
+		try InlineImageTestProtocol.register(.init(headers: ["Content-Type": "image/png"], chunk: pngData()))
+	}
+
+	private static func pngData() throws -> Data {
 		let bitmap = try #require(NSBitmapImageRep(
 			bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4,
 			hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
 		))
-		let data = try #require(bitmap.representation(using: .png, properties: [:]))
-
-		return InlineImageTestProtocol.register(.init(headers: ["Content-Type": "image/png"], chunk: data))
+		return try #require(bitmap.representation(using: .png, properties: [:]))
 	}
 }

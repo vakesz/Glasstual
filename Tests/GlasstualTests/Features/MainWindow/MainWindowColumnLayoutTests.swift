@@ -24,7 +24,6 @@ struct MainWindowColumnLayoutTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: nil,
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

@@ -86,6 +86,12 @@ final class ThemeStore {
 		increasesContrast: false
 	)
 
+	/** The format version of the stored theme when a newer build wrote it, or
+	 nil. While it is set the stored document is left as it is: this build
+	 cannot read it, so every edit, reset and import lives in memory until
+	 ``replaceNewerStoredTheme()``. */
+	private(set) var newerStoredVersion: Int?
+
 	private let stores: SettingsStores
 	private let readAppearance: @MainActor () -> ThemeAppearance
 	private let notifications = NotificationSubscriptions()
@@ -186,19 +192,34 @@ final class ThemeStore {
 	func reload() {
 		let key = SettingsKeys.Theme.transcriptTheme
 		let stored = stores.store(for: key).data(forKey: key.name) ?? Data()
-		guard stored.isEmpty == false else {
-			publish(.lines, persist: false)
-			return
+		var newerVersion: Int?
+		var reloaded = TranscriptTheme.lines
+		if stored.isEmpty == false {
+			do {
+				reloaded = try TranscriptTheme.decoded(from: stored)
+			} catch {
+				if case let TranscriptThemeCodingError.unsupportedVersion(version) = error,
+				   version > TranscriptTheme.currentFormatVersion
+				{
+					newerVersion = version
+				}
+				Self.logger.error(
+					"Using fallback for unreadable stored transcript theme: \(error.localizedDescription, privacy: .public)"
+				)
+			}
 		}
+		if newerStoredVersion != newerVersion {
+			newerStoredVersion = newerVersion
+		}
+		publish(reloaded, persist: false)
+	}
 
-		do {
-			try publish(TranscriptTheme.decoded(from: stored), persist: false)
-		} catch {
-			Self.logger.error(
-				"Using fallback for unreadable stored transcript theme: \(error.localizedDescription, privacy: .public)"
-			)
-			publish(.lines, persist: false)
-		}
+	/// Stores the theme in use over the one a newer build wrote, and stores
+	/// every later edit as usual.
+	func replaceNewerStoredTheme() {
+		guard newerStoredVersion != nil else { return }
+		newerStoredVersion = nil
+		publish(theme, persist: true)
 	}
 
 	/// Publishes a theme, or reports that it was rejected so the caller can say
@@ -259,7 +280,7 @@ final class ThemeStore {
 	private func publish(_ newTheme: TranscriptTheme, persist: Bool) {
 		publishSnapshot(transcript: newTheme)
 
-		if persist {
+		if persist, newerStoredVersion == nil {
 			do {
 				try stores.set(.data(exportTheme()), for: SettingsKeys.Theme.transcriptTheme)
 			} catch {

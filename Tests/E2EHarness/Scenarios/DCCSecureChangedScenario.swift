@@ -8,11 +8,7 @@ struct DCCSecureChangedScenario: Scenario {
 	let budget = Duration.seconds(180)
 
 	func run(_ context: ScenarioContext) async throws {
-		let peer = try await context.launchAgainstPeer(.dccSecureChanged, passiveDCC: true)
-		guard let dcc = peer.dcc else { throw HarnessFailure.setup("The DCC peer did not start") }
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		let (peer, dcc) = try await context.launchDCC(.dccSecureChanged)
 		try await context.receiveTrustedSecureTransfer(from: dcc)
 		let known = try await context.until("the first transfer is listed") { () throws -> Set<String>? in
 			guard let window = try context.driver.window(AXID.fileTransfersWindow) else { return nil }
@@ -23,7 +19,7 @@ struct DCCSecureChangedScenario: Scenario {
 		try await context.selectRow("server", ScenarioContext.network)
 		try await context.send("/msg fixture E2E_DCC_OFFER_AGAIN")
 		try await context.driver.menu("fileTransfers")
-		_ = try await context.startOfferedTransfer(knowing: known)
+		try await context.startOfferedTransfer(knowing: known)
 		try await context.answerAlert(AXID.dccCertificateChanged, with: AXID.alertDefault(AXID.dccCertificateChanged))
 		try await context.until("the sender saw the second transfer refused") { dcc.outcomes.count == 2 }
 		guard dcc.outcomes.last == DCCFixturePeer.refused, dcc.acknowledged == nil else {

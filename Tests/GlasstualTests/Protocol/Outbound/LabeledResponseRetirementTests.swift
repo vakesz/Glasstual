@@ -7,15 +7,7 @@ import Testing
 
 @MainActor
 private final class DeliveryPresentation: ChatItemPresenting {
-	struct Update: Equatable {
-		let lineNumber: String
-		let state: ChatLineDeliveryState
-		let messageIdentifier: String?
-		let reason: String?
-	}
-
 	let presentationIdentifier = "delivery-presentation"
-	var updates: [Update] = []
 	/// Every line a settled delivery redrew, with the reason it was given.
 	var replacements: [(line: ChatLine, reason: String?)] = []
 	func print(_: ChatLine, completionBlock _: PrintedLineCompletion?) {}
@@ -28,20 +20,6 @@ private final class DeliveryPresentation: ChatItemPresenting {
 	func mark(before _: String) {}
 	func mark(at _: Date) {}
 	func noteReaction(_: String, fromNickname _: String, toMessageIdentifier _: String) {}
-	func updateDeliveryState(
-		forLineNumber lineNumber: String,
-		state: ChatLineDeliveryState,
-		messageIdentifier: String?,
-		reason: String?
-	) {
-		updates.append(Update(
-			lineNumber: lineNumber,
-			state: state,
-			messageIdentifier: messageIdentifier,
-			reason: reason
-		))
-	}
-
 	func replacePendingLine(_ line: ChatLine, reason: String?) {
 		replacements.append((line, reason))
 	}
@@ -135,7 +113,8 @@ struct LabeledResponseRetirementTests {
 		let presentation = DeliveryPresentation()
 		channel.presentation = presentation
 		let label = try #require(session.registerPendingDelivery(for: channel))
-		session.attachLineNumber("42", toDeliveryWithLabel: label)
+		let line = ChatLine()
+		session.attachPrintedLine(line, toDeliveryWithLabel: label)
 		let delivery = try #require(session.labeledResponses.pending[label])
 		func receive(_ line: String) {
 			session.connectionDidReceive(line)
@@ -148,14 +127,16 @@ struct LabeledResponseRetirementTests {
 		}
 		receive("BATCH -child")
 		#expect(delivery.state == .pending)
-		#expect(presentation.updates.isEmpty)
+		#expect(presentation.replacements.isEmpty)
 		#expect(session.printedLines.count == 0)
 		receive("BATCH -root")
 		#expect(delivery.state == (failure ? .failed : .delivered))
-		#expect(presentation.updates == [
-			.init(lineNumber: "42", state: failure ? .failed : .delivered,
-			      messageIdentifier: failure ? nil : "echo", reason: failure ? "Not delivered" : nil),
-		])
+		#expect(presentation.replacements.count == 1)
+		let settled = try #require(presentation.replacements.first)
+		#expect(settled.line.uniqueIdentifier == line.uniqueIdentifier)
+		#expect(settled.line.deliveryState == (failure ? .failed : .delivered))
+		#expect(settled.line.messageIdentifier == (failure ? nil : "echo"))
+		#expect(settled.reason == (failure ? "Not delivered" : nil))
 		#expect(session.labeledResponses.pending[label] == nil)
 		#expect(session.batchMessages.queuedEntries.isEmpty)
 		#expect(session.printedLines.count == 0, "The correlated echo must not print a duplicate outgoing line")
@@ -230,7 +211,8 @@ struct LabeledResponseRetirementTests {
 		let presentation = DeliveryPresentation()
 		channel.presentation = presentation
 		let label = try #require(session.registerPendingDelivery(for: channel))
-		session.attachLineNumber("7", toDeliveryWithLabel: label)
+		let line = ChatLine()
+		session.attachPrintedLine(line, toDeliveryWithLabel: label)
 		let delivery = try #require(session.labeledResponses.pending[label])
 
 		#expect(session.labeledResponses.deadlineTask != nil)
@@ -238,9 +220,12 @@ struct LabeledResponseRetirementTests {
 		session.resetCapabilityNegotiation()
 
 		#expect(delivery.state == .failed)
-		#expect(presentation.updates == [
-			.init(lineNumber: "7", state: .failed, messageIdentifier: nil, reason: "Disconnected"),
-		])
+		#expect(presentation.replacements.count == 1)
+		let settled = try #require(presentation.replacements.first)
+		#expect(settled.line.uniqueIdentifier == line.uniqueIdentifier)
+		#expect(settled.line.deliveryState == .failed)
+		#expect(settled.line.messageIdentifier == nil)
+		#expect(settled.reason == "Disconnected")
 		#expect(session.labeledResponses.pending.isEmpty)
 		#expect(session.labeledResponses.deadlineTask == nil)
 	}
@@ -470,10 +455,6 @@ private final class CallbackRecorder {
 }
 
 private extension ServerSession {
-	func attachLineNumber(_ lineNumber: String, toDeliveryWithLabel label: String) {
-		labeledResponses.pending[label]?.lineNumber = lineNumber
-	}
-
 	/// What printing the line would have recorded; the test session's print
 	/// observer stops short of it.
 	func attachPrintedLine(_ line: ChatLine, toDeliveryWithLabel label: String) {

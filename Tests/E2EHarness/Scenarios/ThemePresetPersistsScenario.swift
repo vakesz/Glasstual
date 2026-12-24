@@ -16,12 +16,7 @@ struct ThemePresetPersistsScenario: Scenario {
 		try await context.close(window: AXID.settingsWindow)
 		try await context.quit(peerSeesQuit: false)
 
-		let first = try context.current
-		try await context.launch(seed: nil)
-		guard try context.current.pid != first.pid else {
-			throw HarnessFailure.assertion("The relaunch did not start a new process")
-		}
-		try await context.until("main window after relaunch") { try context.mainWindow() != nil }
+		try await context.relaunch()
 		try await context.storedSetting(SettingsKey.transcriptTheme, "is still the Classic theme", Self.isClassic)
 		try await context.quit(peerSeesQuit: false)
 	}

@@ -9,10 +9,9 @@ import AppKit
  Joining a channel, opening a conversation, setting a topic, reacting and
  sending a dropped file are all the window's commands: the transcript is where
  the reader raises them, not where they are carried out. A struct of closures
- rather than a reference to the menu controller, so the transcript names the
- nine things it needs instead of reaching a process-wide singleton at nine
- scattered sites — and so a transcript can be built in a test with no
- application delegate at all.
+ rather than a reference to the menu controller, so everything the transcript
+ needs from the window is named here and a transcript can be built in a test
+ with no application delegate at all.
 
  ``menuController()`` is the composition the application uses; the empty
  defaults are what a transcript with nowhere to send its commands does. */
@@ -47,6 +46,13 @@ struct TranscriptCommandSink {
 	/// Requests the pack a bot's line offers, or asks the bot about it, on the
 	/// connection the transcript belongs to.
 	var requestXDCCPack: (_ session: ServerSession, _ pack: XDCCPackReference, _ info: Bool) -> Void = { _, _, _ in }
+	/// Puts a command in the message field, and answers whether it did: only a
+	/// conversation the window is showing can take one.
+	var prefillInput: (
+		_ command: String,
+		_ selection: NSRange?,
+		_ conversation: Conversation
+	) -> Bool = { _, _, _ in false }
 
 	/** The menu controller the application delegate holds, or nothing before it
 	 has one — which is every test that builds a transcript without an
@@ -90,7 +96,22 @@ struct TranscriptCommandSink {
 			},
 			requestXDCCPack: { session, pack, info in
 				session.askXDCCBot(pack.bot, for: info ? .info(pack.pack) : .pack(pack.pack, filename: pack.filename))
+			},
+			prefillInput: { command, selection, conversation in
+				guard let window = AppServices.delegate?.mainWindow else { return false }
+				return prefillInput(of: window, with: command, selecting: selection, for: conversation)
 			}
 		)
+	}
+
+	static func prefillInput(
+		of window: MainWindow,
+		with command: String,
+		selecting selection: NSRange?,
+		for conversation: Conversation
+	) -> Bool {
+		guard window.selectedItem === conversation else { return false }
+		window.prefillInput(command, selecting: selection)
+		return true
 	}
 }

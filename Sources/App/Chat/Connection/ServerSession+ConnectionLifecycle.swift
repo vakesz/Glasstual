@@ -115,7 +115,7 @@ extension ServerSession {
 
 		socketConfig.apply(configurationSnapshot, bypassProxy: bypassProxy)
 		let startupIdentifier = startup.identifier
-		let loadCredentials = credentialLoader
+		let loadCredentials = sessionCredentials.load
 		let selectedServer = endpoints.current
 		let conversationConfigs = conversationList.map(\.config)
 		let attempt = ConnectAttempt(
@@ -161,7 +161,7 @@ extension ServerSession {
 	}
 
 	/// The rest of `connect`, once the keychain has answered for the attempt.
-	private func finishConnecting(_ attempt: ConnectAttempt, stored: [KeychainItem: String]) {
+	private func finishConnecting(_ attempt: ConnectAttempt, stored: KeychainSecrets) {
 		guard canContinueConnecting else {
 			cancelReconnect()
 			disconnect()
@@ -172,12 +172,7 @@ extension ServerSession {
 			// an explicit target or advanced the configured-server rotation.
 			startup.credentialTask = nil
 			connectionState.cancelPreparation()
-			endpoints.pending = attempt.requestedEndpoint
-			connect(
-				attempt.mode,
-				bypassProxy: attempt.bypassProxy,
-				retryingServerIdentifier: attempt.selectedServer?.uniqueIdentifier
-			)
+			repeatAttempt(attempt)
 			return
 		}
 		var edits = attempt.snapshot.pendingKeychainEdits
@@ -186,6 +181,10 @@ extension ServerSession {
 		}
 		if let selectedServer = attempt.selectedServer {
 			edits[selectedServer.keychainItem] = selectedServer.pendingServerPassword
+		}
+		if let error = KeychainReadError(stored, applying: edits) {
+			stop(attempt, because: error)
+			return
 		}
 		sessionCredentials.install(stored, items: attempt.items, applying: edits)
 		var socketConfig = attempt.socketConfig
@@ -207,6 +206,44 @@ extension ServerSession {
 		startup.credentialTask = nil
 		connectionState.finishPreparation()
 		connection.open()
+	}
+
+	/// Connects again to the endpoint `attempt` chose, without moving on to the
+	/// next configured server.
+	private func repeatAttempt(_ attempt: ConnectAttempt) {
+		endpoints.pending = attempt.requestedEndpoint
+		connect(
+			attempt.mode,
+			bypassProxy: attempt.bypassProxy,
+			retryingServerIdentifier: attempt.selectedServer?.uniqueIdentifier
+		)
+	}
+
+	/** Ends an attempt whose secrets could not be read, before anything reaches
+	 the server, and offers to try again.
+
+	 Connecting without them would sign in as somebody unauthenticated, or join
+	 a channel without its key. Nothing reconnects by itself: the keychain stays
+	 locked until the user does something about it. The question is asked after
+	 the disconnect, because it belongs to the session as it then stands. */
+	private func stop(_ attempt: ConnectAttempt, because error: KeychainReadError) {
+		cancelReconnect()
+		disconnect()
+		let reason = String(localized: .KeychainCredentials.keychainReadFailedConnectBody(
+			networkNameAlt, error.localizedDescription
+		))
+		printDebugInformation(toConsole: reason)
+		requestAnswer(
+			error.alert(body: reason),
+			boundToConnection: false,
+			isCurrent: { $0.connectionState.canConnect },
+			unattended: .alternate,
+			revealsMainWindow: false,
+			answer: { session, answer in
+				guard answer.response == .default else { return }
+				session.repeatAttempt(attempt)
+			}
+		)
 	}
 
 	func takeConnectionEndpoint(retryingServerIdentifier: String? = nil) -> ConnectionConfig? {

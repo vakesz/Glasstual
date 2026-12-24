@@ -25,10 +25,7 @@ nonisolated enum ModeParameterPolicy: Sendable, Equatable {
 ///
 /// ISUPPORT `CHANMODES` lists four comma-separated groups in a fixed order and
 /// the group decides whether the mode takes a parameter; `PREFIX` adds a fifth
-/// kind of its own. The parser used to store the group as its one-based index
-/// with 100 standing in for a prefix mode, and every reader had to know that
-/// 1, 2 and 100 mean "parameterised", 3 means "only when set" and 4 means
-/// "never".
+/// kind of its own.
 nonisolated enum ChannelModeKind: Sendable, Equatable, CaseIterable {
 	/// CHANMODES group A: a list mode such as `b`, always parameterised.
 	case list

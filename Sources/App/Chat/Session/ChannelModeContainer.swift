@@ -51,10 +51,6 @@ struct ChannelModeContainer {
 		return true
 	}
 
-	func modeIsDefined(_ modeSymbol: String) -> Bool {
-		modes[modeSymbol] != nil
-	}
-
 	/** A pure lookup. Materialising a placeholder here made the channel's change
 	 command emit `-mode` for modes the channel never had. */
 	func modeInfo(for modeSymbol: String) -> ModeInfo? {

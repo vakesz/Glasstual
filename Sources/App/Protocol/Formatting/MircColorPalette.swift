@@ -29,8 +29,8 @@ extension NSColor {
 		NSColor.calibratedColor(red: red, green: green, blue: blue, alpha: 1.0)
 	}
 
-	/** Stored rather than computed: this used to reparse 83 hexadecimal literals
-	 on every read, and it is read once per rendered colour code. */
+	/// Stored rather than computed, because it is read once per rendered colour
+	/// code and most entries are parsed from a hexadecimal literal.
 	nonisolated static let formatterColors: [NSColor] = [
 		formatterWhiteColor,
 		formatterBlackColor,

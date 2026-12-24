@@ -97,12 +97,18 @@ nonisolated enum ISupportTokenParser {
 		return limits
 	}
 
-	/// `TARGMAX`, keyed by the uppercased command name.
+	/// `TARGMAX`, keyed by the uppercased command name. Zero is an empty limit,
+	/// which means the command takes any number of targets. An entry whose limit
+	/// is not a positive number says nothing and is left out.
 	static func maximumTargets(from token: String) -> [String: UInt] {
 		var limits: [String: UInt] = [:]
 
 		for (command, value) in colonSeparatedEntries(in: token) {
-			limits[command.uppercased()] = nonNegativeInteger(value)
+			if value.isEmpty {
+				limits[command.uppercased()] = 0
+			} else if let limit = UInt(value), limit > 0 {
+				limits[command.uppercased()] = limit
+			}
 		}
 
 		return limits

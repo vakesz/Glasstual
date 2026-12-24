@@ -196,10 +196,9 @@ extension TranscriptController {
 				historyCursor: cursors.indices.contains($0.offset) ? cursors[$0.offset] : nil
 			)
 		}
-		let snapshots = lines
 		enqueueRenderJob(cost: .cpu) {
 			(
-				results: Self.renderJob(snapshots, context: context),
+				results: Self.renderJob(lines, context: context),
 				entries: archivesForStorage ? chatLines.map { $0.scrollbackEntry(forView: viewIdentifier) } : []
 			)
 		} apply: { [weak self] (rendered: (results: [TranscriptRenderResult], entries: [ScrollbackEntry])) in
@@ -247,9 +246,6 @@ extension TranscriptController {
 		scrollback.duplicates.indexChatLines(
 			zip(chatLines, results).filter { accepted.contains($0.1.lineNumber) }.map(\.0), forView: viewIdentifier
 		)
-		for result in results where accepted.contains(result.lineNumber) && result.processesInlineMedia {
-			processInlineMedia(result.links, atLineNumber: result.lineNumber)
-		}
 		return results.map(\.lineNumber).filter { accepted.contains($0) }
 	}
 }

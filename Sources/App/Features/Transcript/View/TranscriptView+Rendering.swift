@@ -131,12 +131,8 @@ extension TranscriptView {
 		return result
 	}
 
-	/** Appends wire text inside an isolate of its own.
-
-	 The bidirectional algorithm reorders a paragraph as a whole, so text that
-	 is not isolated can carry the name before it or the reactions after it
-	 along with its own direction. The isolate's two characters are layout, and
-	 carry the padding mark that keeps them off the pasteboard. */
+	/// How the parts of a row that are not anybody's words are drawn: the
+	/// timestamp, the isolates and the line's end.
 	func metadataAttributes(
 		for line: TranscriptRow,
 		paragraph: NSParagraphStyle
@@ -310,7 +306,7 @@ extension TranscriptView {
 	func lineAttributes(for line: TranscriptRow) -> [NSAttributedString.Key: Any] {
 		var attributes: [NSAttributedString.Key: Any] = [
 			.transcriptLineNumber: line.lineNumber,
-			.transcriptLineType: line.lineTypeString,
+			.transcriptLineType: line.lineType,
 			.transcriptMessageIdentifier: line.messageIdentifier ?? "",
 			.transcriptExcerpt: line.body.plainText,
 		]

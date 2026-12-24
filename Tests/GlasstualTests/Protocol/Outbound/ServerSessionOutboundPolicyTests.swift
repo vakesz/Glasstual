@@ -265,13 +265,14 @@ struct ServerSessionOutboundPolicyTests {
 		#expect(OutboundJoinPolicy.sanitizedKey("ab", maximumLength: 0) == "ab")
 	}
 
-	/// A key with a space in it has no wire spelling at all: as the trailing
-	/// parameter it swallows whatever follows it.
-	@Test("A key is cut at its first space and at KEYLEN")
+	/// A key with a space in it has no wire spelling at all, and its first word
+	/// is a different key.
+	@Test("A key with a space inside is not sent, and any other is cut at KEYLEN")
 	func joinKeysAreSingleTokensWithinKeyLength() {
 		let session = loggedInSession()
 
-		session.forceJoinChannel("#chat", password: "hunter2 extra")
+		#expect(OutboundJoinPolicy.sanitizedKey("hunter2 extra", maximumLength: 0) == nil)
+		session.forceJoinChannel("#chat", password: " hunter2 ")
 		session.supportInfo.processConfigurationData("KEYLEN=4")
 		session.forceJoinChannel("#other", password: "hunter2")
 

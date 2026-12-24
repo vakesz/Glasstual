@@ -17,16 +17,13 @@ private enum ChatSessionTiming {
 
  It makes and destroys server sessions and their conversations, persists the
  configuration list, republishes the settings snapshot, keeps the process awake
- while a connection is logged in, counts what the connections send and receive,
- and answers sleep, wake, reachability and termination. What is drawn from all
- that is the window layer's business: it hears about the shape of the list
- through ``ChatSessionPresenting``. */
+ while a connection is logged in, and answers sleep, wake, reachability and
+ termination. What is drawn from all that is the window layer's business: it
+ hears about the shape of the list through ``ChatSessionPresenting``. */
 @MainActor
 final class ChatSession {
 	private var storedSessions: [ServerSession] = []
 
-	/// What every connection has sent and received this session.
-	var traffic = ConnectionTraffic()
 	/// The idle-sleep assertion held while a connection is logged in.
 	let sleepPrevention = SleepPrevention()
 
@@ -467,8 +464,8 @@ final class ChatSession {
 		let preservingLocalData = options.contains(.preservesLocalData)
 
 		/* The session drops what it holds for this conversation before anything
-		 tears it down. It used to hear that through the notification below, which
-		 is delivered a turn later — after the conversation had gone. */
+		 tears it down. The notification below is delivered a turn later, after
+		 the conversation has gone. */
 		conversation.associatedSession?.willDestroyConversation(conversation)
 
 		guard let session = conversation.associatedSession else {

@@ -19,8 +19,15 @@ final class ChatServices {
 	weak var notifications: (any UserNotificationPresenting)?
 	weak var fileTransfers: (any FileTransferPresenting)?
 	weak var messageRules: (any MessageRuleFiltering)?
-	weak var scripts: (any UserScriptRunning)?
 	weak var chatSession: ChatSession?
+
+	/// Runs the user script that claims `command` and answers whether one did.
+	var runScript: @MainActor (
+		_ command: String,
+		_ input: String,
+		_ target: String?,
+		_ session: ServerSession
+	) -> Bool = { _, _, _, _ in false }
 
 	/// The loaded theme's resolved nickname format.
 	var themeNicknameFormat: @MainActor () -> String = { NicknameFormat.default }
@@ -52,7 +59,6 @@ final class ChatServices {
 		notifications: (any UserNotificationPresenting)? = nil,
 		fileTransfers: (any FileTransferPresenting)? = nil,
 		messageRules: (any MessageRuleFiltering)? = nil,
-		scripts: (any UserScriptRunning)? = nil,
 		chatSession: ChatSession? = nil,
 		certificates: (any CertificatePresenting)? = nil,
 		connectToServer: @escaping @MainActor (ServerConnectionRequest) -> Void = { _ in },
@@ -68,7 +74,6 @@ final class ChatServices {
 		self.notifications = notifications
 		self.fileTransfers = fileTransfers
 		self.messageRules = messageRules
-		self.scripts = scripts
 		self.chatSession = chatSession
 		self.stsPolicies = stsPolicies
 		self.dccIdentities = dccIdentities

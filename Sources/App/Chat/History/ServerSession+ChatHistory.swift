@@ -54,10 +54,11 @@ extension ServerSession {
 	/// The references the server takes: `MSGREFTYPES`, less message
 	/// identifiers once it has refused one on this connection.
 	var chatHistoryReferenceSupport: ChatHistoryReferenceSupport {
-		ChatHistoryReferenceSupport(
-			timestamps: supportInfo.chatHistorySupportsTimestamps,
-			messageIdentifiers: supportInfo.chatHistorySupportsMessageIdentifiers && chatHistory.refusesMessageIdentifiers == false
-		)
+		var support = supportInfo.chatHistoryReferences
+		if chatHistory.refusesMessageIdentifiers {
+			support.messageIdentifiers = false
+		}
+		return support
 	}
 
 	/// The parameters of `command` as this server takes them, or `nil` when it

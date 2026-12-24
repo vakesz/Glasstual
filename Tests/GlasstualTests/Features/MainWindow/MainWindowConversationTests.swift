@@ -32,7 +32,7 @@ struct MainWindowConversationTests {
 		window.isReleasedWhenClosed = false
 		let columns = MainWindowColumnModel(theme: theme)
 		let controller = TranscriptController(
-			session: ServerSession(config: ServerConfig()),
+			item: ServerSession(config: ServerConfig()),
 			in: window,
 			settings: AppServices.transcriptSettings
 		)

@@ -9,10 +9,7 @@ struct ChannelDeniedScenario: Scenario {
 	let budget = Duration.seconds(150)
 
 	func run(_ context: ScenarioContext) async throws {
-		let peer = try await context.launchAgainstPeer(.channelDenied)
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		let peer = try await context.launchRegistered(.channelDenied)
 		try await context.send("/join #other")
 		try await context.transcript(contains: "E2E_OTHER_READY")
 		try await context.send("/join #retry")

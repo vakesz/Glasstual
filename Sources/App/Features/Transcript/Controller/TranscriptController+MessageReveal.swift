@@ -52,18 +52,6 @@ extension TranscriptController {
 		return await showHistoryWindow(request, anchoredAt: isAnchor) ? .shown : .notFound
 	}
 
-	/// Whether looking the message up could find it: it is on screen, or the
-	/// server can be asked for it. A stored line is found either way, so this
-	/// only rules out what can never be found.
-	func canRevealMessage(identifier: String) -> Bool {
-		if backingView?.containsMessageIdentifier(identifier) == true {
-			return true
-		}
-		guard let session = associatedSession, let conversation = associatedConversation else { return false }
-		return session.chatHistoryIsAvailable(for: conversation) && session.chatHistoryReferenceSupport.messageIdentifiers
-			|| Scrollback.shared.duplicates.containsMessageIdentifier(identifier, forView: conversation.uniqueIdentifier)
-	}
-
 	/// Reveals the message and says so in the transcript where it is gone.
 	func showOriginalMessage(identifier: String) {
 		Task { [weak self] in

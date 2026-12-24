@@ -76,7 +76,7 @@ struct ServerEndpointCodableTests {
 	@Test("The password is not part of the encoded value")
 	func passwordIsNeverEncoded() {
 		var server = ServerEndpoint(serverAddress: "irc.example.test")
-		server.serverPassword = "hunter2"
+		server.pendingServerPassword = PendingKeychainSecret("hunter2")
 
 		#expect(PropertyListModel.encode(server)["serverPassword"] == nil)
 		#expect(server.pendingServerPassword == .set("hunter2"))

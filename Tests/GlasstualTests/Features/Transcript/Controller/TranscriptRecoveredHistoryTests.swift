@@ -79,7 +79,7 @@ struct TranscriptRecoveredHistoryTests {
 		let controller: TranscriptController
 
 		init() {
-			controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+			controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 			controller.loadsHistoryLazily = { false }
 			controller.reloadsScrollbackOnLaunch = { true }
 		}
@@ -147,7 +147,7 @@ struct TranscriptRecoveredHistoryTests {
 		controller.historyPageFetcher = { _ in await gate.fetch() }
 		controller.ensureBackingView()
 		await drain(controller)
-		controller.historyRecovery.beginDetached()
+		controller.historyRecovery.showWindow()
 
 		controller.archiveRecoveredChatLines([line("gap", at: 300)])
 		await drain(controller)

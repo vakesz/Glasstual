@@ -1,25 +1,20 @@
 import Foundation
 
-/** A channel that receives 10,000 names and 5,000 messages in fifteen seconds
- while the reader opens Settings, switches page and back to the channel and
- sends. Every Accessibility answer during the burst is within the
- responsiveness limit, and the member count is exact at the end. */
+/** A channel that receives 10,000 names and at least 5,000 messages over at
+ least fifteen seconds while the reader opens Settings, switches page and back
+ to the channel and sends. The burst goes on until every switch is made. Every
+ Accessibility answer during it is within the responsiveness limit, and the
+ member count is exact at the end. */
 struct BurstResponsivenessScenario: Scenario {
 	let name = "burstResponsiveness"
 	let budget = Duration.seconds(180)
 
 	func run(_ context: ScenarioContext) async throws {
-		let peer = try await context.launchAgainstPeer(.burstResponsiveness)
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		let peer = try await context.launchRegistered(.burstResponsiveness)
 		try await context.send("/join #e2e")
 		try await context.transcript(contains: "E2E_CHANNEL_READY")
 		try await context.send("/msg fixture E2E_BURST_START")
-		for index in 1 ... 3 {
-			guard peer.evidence.burstComplete == false else {
-				throw HarnessFailure.assertion("The burst ended before switch \(index)")
-			}
+		for index in 1 ... InteractiveFixture.burstSwitches {
 			try await context.openSettings()
 			try await context.selectSettingsPage("general")
 			try await context.until("General page shows during the burst") {

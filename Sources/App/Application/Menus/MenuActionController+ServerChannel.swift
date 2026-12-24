@@ -51,25 +51,56 @@ extension MenuActionController {
 	}
 
 	@objc func duplicateServer(_: Any?) {
-		guard isRunning, let session = context.selectedSession, let chatSession else { return }
+		guard let session = context.selectedSession else { return }
+		duplicate(session)
+	}
+
+	/// Copies a server with its secrets. Nothing is created when one of them
+	/// cannot be read; the user is asked whether to try again.
+	func duplicate(_ session: ServerSession) {
+		guard isRunning, session.isBouncerNetwork == false, session.isTerminating == false else { return }
 
 		let snapshot = session.config
+		let load = session.sessionCredentials.load
 		let identifier = UUID()
-		serverDuplicationTasks[identifier] = Task { [weak self, weak session, weak chatSession] in
+		serverDuplicationTasks[identifier] = Task { [weak self, weak session] in
 			// Keychain I/O off the main actor; session state is re-checked after the hop.
-			let duplicated = await KeychainSecretLoader.duplicate(snapshot)
-			await MainActor.run { [weak self, weak session, weak chatSession] in
-				guard let self else { return }
-				defer { self.serverDuplicationTasks[identifier] = nil }
-				guard !Task.isCancelled, isRunning, let session, !session.isTerminating, let chatSession else { return }
-				var config = duplicated
-				config.connectionName = ApplicationStrings.duplicatedName(config.connectionName)
-				let newSession = chatSession.createSession(with: config)
-				if newSession.config.sidebarItemExpanded {
-					mainWindow.expandSession(newSession)
-				}
-				chatSession.save()
+			let result: Result<ServerConfig, any Error>
+			do {
+				result = try await .success(KeychainSecretLoader.duplicate(snapshot, load: load))
+			} catch {
+				result = .failure(error)
 			}
+			guard let self else { return }
+			serverDuplicationTasks[identifier] = nil
+			guard !Task.isCancelled, isRunning, let session, !session.isTerminating else { return }
+			switch result {
+			case let .success(config): addDuplicate(config)
+			case let .failure(error as KeychainReadError): askToRetryDuplicating(session, after: error)
+			case .failure: break
+			}
+		}
+	}
+
+	private func addDuplicate(_ duplicated: ServerConfig) {
+		guard let chatSession else { return }
+		var config = duplicated
+		config.connectionName = ApplicationStrings.duplicatedName(config.connectionName)
+		let newSession = chatSession.createSession(with: config)
+		if newSession.config.sidebarItemExpanded {
+			mainWindow.expandSession(newSession)
+		}
+		chatSession.save()
+	}
+
+	private func askToRetryDuplicating(_ session: ServerSession, after error: KeychainReadError) {
+		let body = String(localized: .KeychainCredentials.keychainReadFailedDuplicateBody(error.localizedDescription))
+		Alerts.present(
+			error.alert(body: body),
+			about: session.promptScope(boundToConnection: false)
+		) { [weak self, weak session] answer in
+			guard answer.response == .default, let self, let session else { return }
+			duplicate(session)
 		}
 	}
 

@@ -25,7 +25,6 @@ enum SessionDisconnectMode: UInt, Sendable {
 		case .badCertificate: String(localized: .IRC.disconnectedFromServerBecause)
 		case .serverRedirect: String(localized: .IRC.disconnectedForServerRedirect)
 		case .reachabilityChange: String(localized: .IRC.disconnectedFromServerBecauseTheInternet)
-		@unknown default: String(localized: .IRC.miscellaneousMessagesRelatedDisconnected)
 		}
 	}
 }

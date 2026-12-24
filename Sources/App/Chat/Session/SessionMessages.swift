@@ -3,6 +3,22 @@
 
 import Foundation
 
+struct ChatSessionListWasModified: SubjectMessage {
+	typealias Subject = ChatSession
+
+	nonisolated static let name = Notification.Name("Glasstual.chatSessionListWasModified")
+
+	let subject: ChatSession
+}
+
+struct ChatSessionWillDestroySession: SubjectMessage {
+	typealias Subject = ServerSession
+
+	nonisolated static let name = Notification.Name("Glasstual.chatSessionWillDestroySession")
+
+	let subject: ServerSession
+}
+
 struct ServerSessionWillConnect: SubjectMessage {
 	typealias Subject = ServerSession
 

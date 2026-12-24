@@ -190,6 +190,10 @@ nonisolated struct TranscriptRenderer {
 			let percent = Double(nicknameLength) / Double((body as NSString).length) * 100
 			if percent > 75 && nicknameCount > 10 || percent > 50 && nicknameCount > 20 {
 				isHighlight = false
+				attributedBody.removeAttribute(
+					RendererFormatting.keywordHighlight,
+					range: NSRange(location: 0, length: attributedBody.length)
+				)
 			}
 		}
 	}
@@ -212,10 +216,10 @@ nonisolated struct TranscriptRenderer {
 	/** A highlight keyword in Regular Expression mode: a pattern the reader
 	 wrote, matched against text a stranger sent.
 
-	 That pairing is the one the cap is for -- the cost of a pathological
-	 pattern grows with the input, and only the reader's patterns are
-	 unbounded in shape. The cap is far past any real message and far short of
-	 anything that could stall a render.
+	 Only the reader's patterns are unbounded in shape, and one that backtracks
+	 can take exponential time over a few dozen characters. So two limits apply
+	 here: a length cap bounds the input, and a deadline bounds the time. Past
+	 the deadline the pattern counts as not matching.
 
 	 The search stops at the first non-empty match `accepting` approves, so it
 	 neither collects every match of the message nor lets an earlier match
@@ -224,11 +228,18 @@ nonisolated struct TranscriptRenderer {
 	private func firstRange(ofRegularExpression pattern: String, accepting accepts: (NSRange) -> Bool) -> NSRange? {
 		guard let expression = configuration.highlightExpressions.expression(for: pattern) else { return nil }
 		let matchedLength = min((body as NSString).length, TranscriptHighlightExpressions.maximumMatchedLength)
+		let deadline = ContinuousClock.now + TranscriptHighlightExpressions.maximumMatchingTime
 		var first: NSRange?
 		expression.enumerateMatches(
 			in: body,
+			options: .reportProgress,
 			range: NSRange(location: 0, length: matchedLength)
 		) { match, _, stop in
+			// A progress report has no match, so the time is checked before one is read.
+			guard ContinuousClock.now < deadline else {
+				stop.pointee = true
+				return
+			}
 			guard let range = match?.range, range.length > 0, accepts(range) else { return }
 			first = range
 			stop.pointee = true
@@ -238,9 +249,8 @@ nonisolated struct TranscriptRenderer {
 
 	private func isSurroundedByNonAlphanumerics(_ range: NSRange) -> Bool {
 		guard range.length > 0, let stringRange = Range(range, in: body) else { return false }
-		/*  `Unicode.Scalar.Properties` carries the current tables. The hand-written
-		 range tables this replaced were generated around 2007 and stopped at
-		 U+1D7CB, so every script added since was classified as non-alphabetic. */
+		/* `Unicode.Scalar.Properties` carries the system's current tables, so
+		 every script Unicode knows counts as alphabetic. */
 		func isAlphanumeric(_ scalar: Unicode.Scalar) -> Bool {
 			(scalar.value >= 48 && scalar.value <= 57) || scalar.properties.isAlphabetic
 		}

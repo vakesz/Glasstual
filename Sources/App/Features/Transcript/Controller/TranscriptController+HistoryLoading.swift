@@ -29,15 +29,7 @@ extension TranscriptController {
 			return
 		}
 		let firstLoad = !historyRecovery.hasEverLoaded
-		let conversation = associatedConversation
-		let includeStoredHistory = HistoryLoadPolicy(
-			firstLoad: firstLoad,
-			reloadsScrollbackOnLaunch: reloadsScrollbackOnLaunch(),
-			isConsole: conversation?.isConsole == true,
-			isDirectChat: conversation?.isDirectChat == true,
-			isDirect: conversation?.isDirect == true,
-			remembersDirectConversations: SettingsKeys.Appearance.rememberDirectConversations.value
-		).includesStoredHistory
+		let includeStoredHistory = historyLoadPolicy(firstLoad: firstLoad).includesStoredHistory
 		if loadsHistoryLazily(), !viewIsVisible {
 			return
 		}
@@ -48,6 +40,20 @@ extension TranscriptController {
 		if fetchHistory(firstLoad: firstLoad, includeStoredHistory: includeStoredHistory) {
 			historyRecovery.beginReload()
 		}
+	}
+
+	/// The rule for this view's stored scrollback, from its conversation and the
+	/// reader's settings.
+	func historyLoadPolicy(firstLoad: Bool) -> HistoryLoadPolicy {
+		let conversation = associatedConversation
+		return HistoryLoadPolicy(
+			firstLoad: firstLoad,
+			reloadsScrollbackOnLaunch: reloadsScrollbackOnLaunch(),
+			isConsole: conversation?.isConsole == true,
+			isDirectChat: conversation?.isDirectChat == true,
+			isDirect: conversation?.isDirect == true,
+			remembersDirectConversations: SettingsKeys.Appearance.rememberDirectConversations.value
+		)
 	}
 }
 
@@ -60,7 +66,7 @@ private extension TranscriptController {
 			return false
 		}
 		let viewIdentifier = associatedItem.uniqueIdentifier
-		let replayedResults = transcriptProjection.beginReplay(displaying: backingView?.replayLines ?? [])
+		let replayedResults = transcriptProjection.beginReplay(displaying: backingView?.displayedLines ?? [])
 		let context = makeHistoryRenderContext()
 		let generation = renderScheduler.generation
 		let fetch = historyPageFetcher

@@ -153,7 +153,7 @@ extension LocalCommand {
 		case window
 		case mode
 		case conversation
-		case bouncer
+		case znc
 		case raw
 		case request
 		case operatorControl
@@ -218,7 +218,7 @@ extension LocalCommand {
 		case .mute, .unmute, .notifybubble, .notifysound: .notification
 		case .chathistory, .umode, .monitor, .watch, .silence: .capability
 		case .who, .whois, .weights, .myversion, .tage, .lagcheck, .mylag: .information
-		case .attach, .detach, .znccert: .bouncer
+		case .attach, .detach, .znccert: .znc
 		case .register, .verify, .metadata: .account
 		case .answer, .yes, .no, .prompts: .prompt
 		default: nil

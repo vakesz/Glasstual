@@ -120,7 +120,7 @@ struct ModeParserTests {
 	private let session = TestServerSession()
 
 	private func channelState(applying modeString: String) throws -> ChannelModeState {
-		session.supportInfo.processConfigurationData("CHANMODES=beI,k,l,imnpst PREFIX=(ov)@+")
+		session.supportInfo.processConfigurationData("CHANMODES=beIq,k,l,imnpst PREFIX=(ov)@+")
 
 		let channel = try #require(session.findConversationOrCreate("#chat"))
 		let state = ChannelModeState(channel: channel)
@@ -136,7 +136,7 @@ struct ModeParserTests {
 
 		#expect(state.string == "+klnt secret 5")
 		#expect(state.stringWithMaskedPassword == "+klnt ****** 5")
-		#expect(state.modes.modeIsDefined("k"))
+		#expect(state.modes.modeInfo(for: "k") != nil)
 		#expect(state.modes.modeInfo(for: "k")?.modeParameter == "secret")
 	}
 
@@ -146,7 +146,7 @@ struct ModeParserTests {
 	func aggregateStateRejectsListAndPrefixModes(modeSymbol: String) throws {
 		let state = try channelState(applying: "+bqov mask nick alice bob")
 
-		#expect(state.modes.modeIsDefined(modeSymbol) == false)
+		#expect(state.modes.modeInfo(for: modeSymbol) == nil)
 	}
 
 	@Test

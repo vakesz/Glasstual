@@ -13,7 +13,8 @@ nonisolated let defaultHostmaskNicknameLength = 50
 
  Every one of these reads a name the server sent or the user typed and says
  what kind of name it is, or takes it apart. These queries use the grammar
- alone; session-specific ISUPPORT queries live in Chat/Session/SessionNameSyntax. */
+ alone; the ones a session's ISUPPORT answers are in
+ Chat/Session/ServerSession+Properties. */
 nonisolated extension String { // nonisolated: pure
 	var isValidInternetAddress: Bool {
 		guard isEmpty == false else {
@@ -82,43 +83,31 @@ nonisolated extension String { // nonisolated: pure
 		hostmask?.nickname ?? self
 	}
 
-	/** The receiver padded out to `maximumLength`, or `nil` when every character
-	 it has room for is already the pad character.
+	/** Another nickname to try once this one is taken: the receiver with a pad
+	 character added, or, when there is no room for one, with its last character
+	 that is not padding replaced. `nil` when only padding is left.
 
-	 Lengths are UTF-16 units, the same unit a server counts a nickname in. */
+	 Lengths are UTF-8 bytes, as `NICKLEN` is, and a cut never splits a
+	 character. */
 	func padNickname(withCharacter padCharacter: unichar, maximumLength: UInt) -> String? {
 		precondition(padCharacter != 0)
 		precondition(maximumLength > 0)
 
-		let padCharacterString = String(utf16CodeUnits: [padCharacter], count: 1)
-		let string = self as NSString
+		let padding = String(utf16CodeUnits: [padCharacter], count: 1)
+		let fitted = truncated(toUTF8Bytes: Int(min(maximumLength, UInt(utf8.count))))
 
-		if UInt(string.length) < maximumLength {
-			return self + padCharacterString
+		if UInt(fitted.utf8.count + padding.utf8.count) <= maximumLength {
+			return fitted + padding
 		}
 
-		let substring = string.substring(to: Int(maximumLength)) as NSString
-
-		for i in stride(from: substring.length - 1, through: 0, by: -1) {
-			let substringCharacter = substring.character(at: i)
-
-			if substringCharacter == padCharacter {
-				continue
-			}
-
-			/* The tail used to be hardcoded to "_" while the head branch above
-			 used the caller's character. The sole caller passes "_", so the two
-			 agreed by accident. */
-			var stringHeadMutable = substring.substring(to: i)
-
-			for _ in i ..< substring.length {
-				stringHeadMutable += padCharacterString
-			}
-
-			return stringHeadMutable
+		var characters = Array(fitted)
+		guard let last = characters.lastIndex(where: { String($0) != padding }) else {
+			return nil
 		}
 
-		return nil
+		characters[last] = Character(padding)
+
+		return String(characters)
 	}
 
 	var isModeSymbol: Bool {

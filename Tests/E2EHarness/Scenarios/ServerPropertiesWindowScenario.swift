@@ -58,11 +58,7 @@ struct ServerPropertiesWindowScenario: Scenario {
 		}
 		try await context.quit(peerSeesQuit: false)
 
-		let first = try context.current
-		try await context.launch(seed: nil)
-		guard try context.current.pid != first.pid else {
-			throw HarnessFailure.assertion("The relaunch did not start a new process")
-		}
+		try await context.relaunch()
 		try await context.server(AXID.RowState.disconnected, network: renamed)
 		try await context.selectRow("server", renamed)
 		try await context.openServerProperties()

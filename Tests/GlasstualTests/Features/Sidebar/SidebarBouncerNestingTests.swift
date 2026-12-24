@@ -158,13 +158,13 @@ struct SidebarBouncerNestingTests {
 		}
 
 		#expect(try status(of: fixture.libera) == nil)
-		fixture.libera.bouncer.networkState = .connected
+		fixture.libera.soju.networkState = .connected
 		#expect(try status(of: fixture.libera) == nil)
-		fixture.libera.bouncer.networkState = .connecting
+		fixture.libera.soju.networkState = .connecting
 		#expect(try status(of: fixture.libera) == .connecting)
-		fixture.libera.bouncer.networkState = .disconnected
+		fixture.libera.soju.networkState = .disconnected
 		#expect(try status(of: fixture.libera) == .disconnected)
-		fixture.libera.bouncer.networkError = "Connection refused"
+		fixture.libera.soju.networkError = "Connection refused"
 		#expect(try status(of: fixture.libera) == .failed("Connection refused"))
 		fixture.libera.config.bouncerNetwork?.isRemoved = true
 		#expect(try status(of: fixture.libera) == .removed)
@@ -225,7 +225,7 @@ struct SidebarBouncerNestingTests {
 	@Test("The accessibility description of a network includes what the bouncer says about it")
 	func accessibilityIncludesStatus() throws {
 		let fixture = Fixture()
-		fixture.libera.bouncer.networkError = "Connection refused"
+		fixture.libera.soju.networkError = "Connection refused"
 		fixture.refresh()
 		let tree = SidebarOutlineTree()
 		tree.apply(SidebarOutlineSnapshot(model: fixture.model))

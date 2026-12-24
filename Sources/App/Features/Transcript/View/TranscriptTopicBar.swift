@@ -171,8 +171,8 @@ final class TranscriptTopicBar: NSView {
 
 	/** The topic bar's own menu.
 
-	 A right click on the topic used to fall through to the transcript's, which
-	 offered the conversation's commands for text that is not part of it. */
+	 The transcript's offers the conversation's commands, and the topic is not
+	 part of the conversation. */
 	private func makeMenu() -> NSMenu {
 		let menu = NSMenu()
 		let copy = NSMenuItem(
@@ -324,14 +324,7 @@ final class TranscriptTopicBar: NSView {
 		/* The links are located in the text as drawn: a scan of the wire form
 		 counts the control codes too, and every range after the first one is
 		 then a few characters out. */
-		let linkSchemes = LinkSchemeRules(
-			permitsAnyScheme: SettingsKeys.LinkSchemes.permitAny.value,
-			permittedSchemes: Set(SettingsKeys.LinkSchemes.permittedDefault.value)
-				.union(SettingsKeys.LinkSchemes.permitted.value)
-		)
-		for link in LinkParser.locateLinks(in: result.string)
-			where linkSchemes.permits(link: link.stringValue)
-		{
+		for link in LinkParser.locateLinks(in: result.string, allowing: TranscriptTextRules.current().linkSchemes) {
 			guard let url = URL(string: link.stringValue), NSMaxRange(link.range) <= result.length else {
 				continue
 			}

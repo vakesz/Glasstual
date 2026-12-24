@@ -26,10 +26,10 @@ struct ConversationCredentialsTests {
 			release.finish()
 			didStart.finish()
 		}
-		session.credentialLoader = { _ in
+		session.sessionCredentials.load = { _ in
 			didStart.yield(())
 			for await _ in gate {}
-			return [item: "loaded"]
+			return KeychainSecrets(values: [item: "loaded"])
 		}
 		session.resolveSecretKey(for: conversation)
 		let lookup = try #require(session.startup.channelCredentialTasks[item])

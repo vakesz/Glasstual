@@ -11,10 +11,6 @@ import Foundation
 extension TranscriptView {
 	func textViewDidChangeSelection(_: Notification) {
 		guard isAdjustingSelection == false else { return }
-		let range = textView.selectedRange()
-		/* `textView.string` is the whole transcript; the storage reads only the
-		 selected characters. */
-		selection = range.length > 0 ? textView.textStorage?.attributedSubstring(from: range).string : nil
 		/* The caret moving onto or off an image placeholder moves the focus
 		 ring the text view draws around it. */
 		textView.noteFocusRingMaskChanged()
@@ -89,18 +85,12 @@ extension TranscriptView {
 			isAdjustingSelection = true
 			textView.setSelectedRange(NSRange(location: 0, length: 0))
 			isAdjustingSelection = false
-			selection = nil
 			return
 		}
 		let restored = NSRange(location: min(start, end), length: max(0, end - start))
 		isAdjustingSelection = true
 		textView.setSelectedRange(restored)
 		isAdjustingSelection = false
-		/* `textView.string` is the whole transcript; the storage reads only the
-		 selected characters. */
-		selection = restored.length > 0
-			? textView.textStorage?.attributedSubstring(from: restored).string
-			: nil
 	}
 
 	private func position(_ endpoint: SelectionAnchor.Endpoint) -> Int? {

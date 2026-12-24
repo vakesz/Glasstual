@@ -29,11 +29,11 @@ struct SCRAMClientHardeningTests {
 			break
 		}
 		#expect(session.state == .derivingClientFinal)
-		await #expect(throws: NSError.self) {
+		await #expect(throws: SCRAMClientError.self) {
 			try await session.clientFinalMessage(forServerFirstMessage: challenge)
 		}
 		resume.yield()
-		await #expect(throws: NSError.self) { try await first.value }
+		await #expect(throws: SCRAMClientError.self) { try await first.value }
 		#expect(session.state == .failed)
 	}
 
@@ -56,18 +56,13 @@ struct SCRAMClientHardeningTests {
 		let session = exampleSession()
 		_ = session.clientFirstMessage
 
-		do {
-			_ = try await session.clientFinalMessage(forServerFirstMessage: serverFirst(iterations: iterations))
-			Issue.record("Iteration count \(iterations) should have been rejected")
-		} catch {
-			// A count that does not fit in `Int` fails the earlier
-			// malformed-message check instead of the ceiling check.
-			let code = (error as NSError).code
-			#expect(
-				code == SCRAMClientErrorCode.iterationCountTooHigh.rawValue
-					|| code == SCRAMClientErrorCode.malformedServerMessage.rawValue
-			)
+		let error = await #expect(throws: SCRAMClientError.self) {
+			try await session.clientFinalMessage(forServerFirstMessage: serverFirst(iterations: iterations))
 		}
+
+		// A count that does not fit in `Int` fails the earlier malformed-message
+		// check instead of the ceiling check.
+		#expect(error?.code == (Int(iterations) == nil ? .malformedServerMessage : .iterationCountTooHigh))
 	}
 
 	@Test

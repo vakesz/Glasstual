@@ -61,12 +61,21 @@ nonisolated enum WireBatching {
 		return batches
 	}
 
-	/// Splits `targets` into lists of at most `limit` entries, in order.
+	/// Splits `targets` into the comma-separated lists one command each carries,
+	/// in order.
 	///
-	/// Zero is a server that advertised no limit, and it chunks the same way as
-	/// one: a target list the server never said it accepts is not sent.
-	static func chunkTargets(_ targets: [String], limit: UInt) -> [[String]] {
-		pack(targets, maximumCount: max(Int(min(limit, UInt(targets.count))), 1))
+	/// - Parameters:
+	///   - limit: The most targets one list holds; zero for no count limit.
+	///   - budget: The bytes one list has, its commas included.
+	static func chunkTargets(_ targets: [String], limit: UInt, budget: Int = .max) -> [[String]] {
+		pack(
+			targets,
+			maximumCount: Int(min(limit, UInt(targets.count))),
+			budget: budget,
+			cost: { target, batch in
+				(batch.isEmpty ? 0 : 1) + target.utf8.count
+			}
+		)
 	}
 
 	/** A list of single-token parameters packed into one command's worth each.

@@ -288,7 +288,7 @@ struct TranscriptViewStorageTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = transcriptView
@@ -308,7 +308,6 @@ struct TranscriptViewStorageTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: "id-\(text)",
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,
@@ -339,7 +338,7 @@ struct TranscriptViewStorageTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.frame = NSRect(x: 0, y: 0, width: 800, height: 200)
 
@@ -480,6 +479,36 @@ struct TranscriptViewStorageTests {
 		transcriptView.appendLines([message(220)])
 		let visibleBottom = scrollView.contentView.bounds.maxY - scrollView.contentInsets.bottom
 		#expect(abs(visibleBottom - textView.frame.maxY) < 2)
+	}
+
+	@Test("Opening the find bar at the end keeps following it, and stepping to a match stops")
+	func openingFindKeepsFollowing() {
+		let transcriptView = makeTranscriptView()
+		transcriptView.appendLines((0 ..< 20).map(message))
+		transcriptView.scrollToBottom()
+		#expect(transcriptView.followsBottom)
+
+		transcriptView.performFindAction(.showFindInterface)
+		#expect(transcriptView.followsBottom)
+
+		transcriptView.performFindAction(.nextMatch)
+		#expect(transcriptView.followsBottom == false)
+	}
+
+	@Test("Lines are found by their identifiers after the oldest ones were trimmed")
+	func lookupsAfterATrim() {
+		let transcriptView = makeTranscriptView(bufferLimit: 2)
+		var reply = transcriptLine("reply")
+		reply.replyToMessageIdentifier = "id-message 1"
+		transcriptView.appendLines([message(0), message(1)])
+		transcriptView.appendLines([reply])
+
+		#expect(transcriptView.displayedLines.map(\.lineNumber) == ["message 1", "reply"])
+		#expect(transcriptView.replyToMessageIdentifier(forLineNumber: "reply") == "id-message 1")
+		#expect(transcriptView.firstDisplayedLineNumber(forMessageIdentifier: "id-message 1") == "message 1")
+		#expect(transcriptView.firstDisplayedLineNumber(matching: "reply") == "reply")
+		#expect(transcriptView.firstDisplayedLineNumber(forMessageIdentifier: "id-message 0") == nil)
+		#expect(transcriptView.firstDisplayedLineNumber(matching: "message 0") == nil)
 	}
 
 	/** ⌘G and ⇧⌘G are pressed while the reader is typing in the find field or

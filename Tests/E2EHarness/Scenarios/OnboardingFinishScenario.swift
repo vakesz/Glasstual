@@ -24,13 +24,7 @@ struct OnboardingFinishScenario: Scenario {
 		 the person. Skip leaves the permission alone. */
 		try await context.driver.button(AXID.onboardingSkip, inWindow: AXID.onboardingWindow)
 		try await context.onboardingStep("network")
-		try await context.driver.select(AXID.networkPickerCustomServer) {
-			try context.driver.element(AXID.networkPickerList, inWindow: AXID.onboardingWindow)
-		}
-		try await context.driver.fill(AXID.networkAddress, inWindow: AXID.onboardingWindow, with: "127.0.0.1")
-		try await context.driver.fill(AXID.networkPort, inWindow: AXID.onboardingWindow, with: String(peer.port))
-		try await context.driver.toggle(AXID.onboardingNetworkTLS, inWindow: AXID.onboardingWindow, to: false)
-		try await context.driver.toggle(AXID.onboardingConnectWhenFinished, inWindow: AXID.onboardingWindow, to: false)
+		try await context.fillCustomServer(port: peer.port)
 		try await context.driver.button(AXID.onboardingContinue, inWindow: AXID.onboardingWindow)
 		try await context.finishOnboarding()
 
@@ -41,7 +35,7 @@ struct OnboardingFinishScenario: Scenario {
 		try await context.quit(peerSeesQuit: true)
 		try context.requireStandardRegistration(attempt: 1)
 
-		try await context.relaunchAfterOnboarding()
+		try await context.relaunch()
 		try await context.server(AXID.RowState.disconnected, network: network)
 		try await context.requireIdentityInSettings()
 		try context.requireOnboardingDismissed()
@@ -69,6 +63,19 @@ extension ScenarioContext {
 		try await driver.fill(AXID.onboardingAlternateNickname, inWindow: AXID.onboardingWindow, with: "e2ealternate")
 		try await driver.button(AXID.onboardingContinue, inWindow: AXID.onboardingWindow)
 		try await onboardingStep("appearance")
+	}
+
+	/// On the network step: a custom server at `127.0.0.1:port`, without TLS and
+	/// not connected to when the flow finishes. The network is named after the
+	/// address.
+	func fillCustomServer(port: UInt16) async throws {
+		try await driver.select(AXID.networkPickerCustomServer) {
+			try self.driver.element(AXID.networkPickerList, inWindow: AXID.onboardingWindow)
+		}
+		try await driver.fill(AXID.networkAddress, inWindow: AXID.onboardingWindow, with: "127.0.0.1")
+		try await driver.fill(AXID.networkPort, inWindow: AXID.onboardingWindow, with: String(port))
+		try await driver.toggle(AXID.onboardingNetworkTLS, inWindow: AXID.onboardingWindow, to: false)
+		try await driver.toggle(AXID.onboardingConnectWhenFinished, inWindow: AXID.onboardingWindow, to: false)
 	}
 
 	/// On the summary step: checks the summary names the nickname, presses
@@ -108,17 +115,5 @@ extension ScenarioContext {
 		guard try driver.window(AXID.onboardingWindow) == nil else {
 			throw HarnessFailure.assertion("Completed onboarding was presented again")
 		}
-	}
-
-	/// Relaunches against what the first launch kept and waits for the main
-	/// window, requiring a new process.
-	func relaunchAfterOnboarding() async throws {
-		let first = try current
-		guard first.exitedCleanly else { throw HarnessFailure.assertion("The first launch did not quit cleanly") }
-		try await launch(seed: nil)
-		guard try current.pid != first.pid else {
-			throw HarnessFailure.assertion("The relaunch did not start a new process")
-		}
-		try await until("main window after relaunch") { try driver.window(AXID.mainWindow) != nil }
 	}
 }

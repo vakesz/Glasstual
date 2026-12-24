@@ -10,7 +10,6 @@ final class RecordingMenuPresenter: MenuPresenting {
 	private(set) var soundsMuted: Bool?
 	private(set) var serverPropertiesSelections: [ServerPropertiesDestination] = []
 	private(set) var nicknameColorSheets: [String] = []
-	private(set) var revealedFolders: [URL] = []
 
 	func toggleMuteOnNotificationSoundsShortcut(on muted: Bool) {
 		soundsMuted = muted
@@ -22,14 +21,6 @@ final class RecordingMenuPresenter: MenuPresenting {
 
 	func showNicknameColorSheet(forNickname nickname: String) {
 		nicknameColorSheets.append(nickname)
-	}
-
-	func openAcknowledgements(_: Any?) {}
-
-	func navigate(to _: URL) {}
-
-	func revealInFinder(_ url: URL) {
-		revealedFolders.append(url)
 	}
 }
 

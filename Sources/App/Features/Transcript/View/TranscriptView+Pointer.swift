@@ -20,36 +20,54 @@ extension TranscriptView {
 	}
 
 	private func contextTarget(atCharacterIndex index: Int?) -> TranscriptContextTarget {
-		let target = TranscriptContextTarget()
-		guard let storage = textView.textStorage, let index, index >= 0, index < storage.length else { return target }
-		target.foldLineNumber = storage.attribute(.transcriptFoldLineNumber, at: index, effectiveRange: nil) as? String
-		target.anchorURL = (storage.attribute(.link, at: index, effectiveRange: nil) as? URL)?.absoluteString
-		target.nickname = storage.attribute(.transcriptNickname, at: index, effectiveRange: nil) as? String
-		target.lineNumber = storage.attribute(.transcriptLineNumber, at: index, effectiveRange: nil) as? String
-		target.lineMessageIdentifier = storage.attribute(
-			.transcriptMessageIdentifier,
-			at: index,
-			effectiveRange: nil
-		) as? String
-		target.lineType = storage.attribute(.transcriptLineType, at: index, effectiveRange: nil) as? String
-		/* The line's author, not whichever name the click landed on: a reply
-		 raised from a message body answers the person who wrote it. */
-		target.lineNickname = storage.attribute(.transcriptLineNickname, at: index, effectiveRange: nil) as? String
-		target.lineExcerpt = storage.attribute(.transcriptExcerpt, at: index, effectiveRange: nil) as? String
-		target.xdccPack = storage.attribute(.transcriptXDCCPack, at: index, effectiveRange: nil) as? XDCCPackReference
-		switch storage.attribute(.transcriptAction, at: index, effectiveRange: nil) as? TranscriptAction {
-		case let .channel(name): target.channelName = name
-		case let .nickname(name): target.nickname = name
-		case nil: break
+		guard let storage = textView.textStorage, let index, index >= 0, index < storage.length
+		else { return TranscriptContextTarget() }
+		let attributes = storage.attributes(at: index, effectiveRange: nil)
+		return TranscriptContextTarget(line: Self.contextLine(in: attributes), subject: Self.contextSubject(in: attributes))
+	}
+
+	private static func contextLine(in attributes: [NSAttributedString.Key: Any]) -> TranscriptContextTarget.Line? {
+		guard let number = attributes[.transcriptLineNumber] as? String else { return nil }
+		func text(_ key: NSAttributedString.Key) -> String? {
+			guard let value = attributes[key] as? String, value.isEmpty == false else { return nil }
+			return value
+		}
+		return TranscriptContextTarget.Line(
+			number: number,
+			messageIdentifier: text(.transcriptMessageIdentifier),
+			kind: attributes[.transcriptLineType] as? ChatLineKind,
+			nickname: text(.transcriptLineNickname),
+			excerpt: text(.transcriptExcerpt),
+			xdccPack: attributes[.transcriptXDCCPack] as? XDCCPackReference
+		)
+	}
+
+	/** A character can carry several of these: a fold summary is drawn as a
+	 link, and so is a picture that has one. The first in this order is what the
+	 reader pointed at. */
+	private static func contextSubject(in attributes: [NSAttributedString.Key: Any]) -> TranscriptContextTarget.Subject {
+		if let lineNumber = attributes[.transcriptFoldLineNumber] as? String {
+			return .fold(lineNumber)
 		}
 		/* Only an inline image, not every attachment: a delivery receipt is a
 		 symbol drawn the same way, and it is not a picture to copy or save. */
-		if let address = storage.attribute(.transcriptInlineImage, at: index, effectiveRange: nil) as? String {
-			target.inlineImageURL = address
-			target.inlineImage = (storage.attribute(.attachment, at: index, effectiveRange: nil) as? NSTextAttachment)?
-				.image
+		if let address = attributes[.transcriptInlineImage] as? String,
+		   let image = (attributes[.attachment] as? NSTextAttachment)?.image
+		{
+			return .image(image, address: address)
 		}
-		return target
+		if let link = attributes[.link] as? URL {
+			return .link(link.absoluteString)
+		}
+		switch attributes[.transcriptAction] as? TranscriptAction {
+		case let .nickname(name) where name.isEmpty == false: return .nickname(name)
+		case let .channel(name): return .channel(name)
+		default: break
+		}
+		if let nickname = attributes[.transcriptNickname] as? String, nickname.isEmpty == false {
+			return .nickname(nickname)
+		}
+		return .text
 	}
 
 	/** Answers a click the text view has already handled.
@@ -201,11 +219,6 @@ extension TranscriptView {
 		/* The first click opened the profile; the conversation this click opens
 		 must not leave it behind. */
 		closeMemberInformation()
-		prepareContextTarget(at: recognizer.location(in: textView))
-		if contextMenuTarget.channelName != nil {
-			commands.channelNameDoubleClicked(in: self)
-		} else if contextMenuTarget.nickname != nil {
-			commands.nicknameDoubleClicked(in: self)
-		}
+		commands.doubleClicked(contextTarget(at: recognizer.location(in: textView)).subject)
 	}
 }

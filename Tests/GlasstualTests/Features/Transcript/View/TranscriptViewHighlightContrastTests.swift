@@ -85,7 +85,7 @@ struct TranscriptViewHighlightContrastTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		let view = TranscriptView(viewController: controller, themeStore: themeStore)
 		view.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		view.setBufferLimit(100)
@@ -107,7 +107,6 @@ struct TranscriptViewHighlightContrastTests {
 			nickname: "marlow",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: nil,
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

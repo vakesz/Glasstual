@@ -4,9 +4,7 @@
 
 import Foundation
 
-/// Where a menu asks Server Properties to open, and what it opens
-/// there with. The payloads used to travel beside the case as an `Any?` the
-/// sheet cast back.
+/// Where a menu asks Server Properties to open, and what it opens there with.
 enum ServerPropertiesDestination {
 	case `default`
 	case addressBook
@@ -76,7 +74,7 @@ protocol ServerSessionPresenting: AnyObject {
 	/// show it. A no-op when none is open.
 	func highlightWasLogged(_ entry: HighlightRecord)
 
-	// MARK: ServerEndpoint list
+	// MARK: Sidebar
 
 	/// The sidebar's rows are derived from the chat session, so every such
 	/// request is the same instruction: rebuild them.
@@ -99,16 +97,4 @@ protocol ServerSessionPresenting: AnyObject {
 
 	func clearContents(of item: ChatItem)
 	func destroyInputHistory(for item: ChatItem)
-}
-
-extension ServerSessionPresenting {
-	/// A presenter with no access-list window has nothing to take a refusal.
-	func maskListChangeRefused(
-		for _: ServerSession,
-		inChannelNamed _: String,
-		numeric _: UInt,
-		text _: String
-	) -> Bool {
-		false
-	}
 }

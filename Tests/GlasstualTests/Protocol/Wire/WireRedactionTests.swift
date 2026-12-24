@@ -156,6 +156,60 @@ struct WireRedactionTests {
 		#expect(WireRedaction.redactedRawChatLine("MODE mara +i") == "MODE mara +i")
 	}
 
+	/// Each row is a way a password reaches the wire.
+	@Test("Every credential form is masked and the rest of the line kept", arguments: [
+		("BOUNCER ADDNETWORK name=x;pass=hunter2", "BOUNCER ADDNETWORK name=x;pass=••••••"),
+		("BOUNCER ADDNETWORK name=x;PASS=hunter2;host=h", "BOUNCER ADDNETWORK name=x;PASS=••••••;host=h"),
+		("BOUNCER CHANGENETWORK 1 host=h;pass=hunter2", "BOUNCER CHANGENETWORK 1 host=h;pass=••••••"),
+		(
+			"PRIVMSG BouncerServ :network create -addr x -pass hunter2",
+			"PRIVMSG BouncerServ :network create -addr x -pass ••••••"
+		),
+		("PRIVMSG BouncerServ :network create -password hunter2", "PRIVMSG BouncerServ :network create -password ••••••"),
+		("PRIVMSG BouncerServ :network create --pass hunter2", "PRIVMSG BouncerServ :network create --pass ••••••"),
+		("PRIVMSG BouncerServ :network create -pass=hunter2", "PRIVMSG BouncerServ :network create -pass=••••••"),
+		(
+			"PRIVMSG BouncerServ :network create -pass \"a hunter2\"",
+			"PRIVMSG BouncerServ :network create -pass •••••• ••••••"
+		),
+		("PRIVMSG BouncerServ :sasl set-plain user hunter2", "PRIVMSG BouncerServ :sasl set-plain •••••• ••••••"),
+		("BOUNCERSERV network create -pass hunter2", "BOUNCERSERV network create -pass ••••••"),
+		("IDENTIFY hunter2", "IDENTIFY ••••••"),
+		("IDENTIFY nick hunter2", "IDENTIFY •••••• ••••••"),
+		("CHANSERV REGISTER #c hunter2", "CHANSERV REGISTER •••••• ••••••"),
+		("CS IDENTIFY #c hunter2", "CS IDENTIFY •••••• ••••••"),
+		("NOTICE NickServ :IDENTIFY hunter2", "NOTICE NickServ :IDENTIFY ••••••"),
+		("PRIVMSG N :AUTH mara hunter2", "PRIVMSG N :AUTH •••••• ••••••"),
+		("PRIVMSG N@services.example.net :LOGIN mara hunter2", "PRIVMSG N@services.example.net :LOGIN •••••• ••••••"),
+		("PRIVMSG Themis :REGISTER hunter2 a@example.org", "PRIVMSG Themis :REGISTER •••••• ••••••"),
+		("PRIVMSG C :IDENTIFY hunter2", "PRIVMSG C :IDENTIFY ••••••"),
+		("MODE #c -o nick +k hunter2", "MODE #c -o nick +k ••••••"),
+		("MODE #c +lk 10 hunter2", "MODE #c +lk 10 ••••••"),
+		("MODE #c -k hunter2", "MODE #c -k ••••••"),
+		("MODE #c +X 5 +k hunter2", "MODE #c +X •••••• •••••• ••••••"),
+		(":srv 324 me #c +kl hunter2 10", ":srv 324 me #c +kl •••••• 10"),
+		("PASS \u{301}hunter2", "PASS ••••••"),
+	])
+	func credentialsAreMasked(_ line: String, _ expected: String) {
+		let redacted = WireRedaction.redactedRawChatLine(line)
+
+		#expect(redacted == expected)
+		#expect(redacted.contains("hunter2") == false)
+	}
+
+	@Test("Lines that only resemble a credential come back unchanged", arguments: [
+		"MODE #c +o nick",
+		"MODE #c +X nick",
+		"BOUNCER LISTNETWORKS",
+		"BOUNCER ADDNETWORK name=x;host=h",
+		"PRIVMSG BouncerServ :network status",
+		"PRIVMSG #c :my -pass is x",
+		":srv 324 me #c +nt",
+	])
+	func harmlessLinesAreUntouched(_ line: String) {
+		#expect(WireRedaction.redactedRawChatLine(line) == line)
+	}
+
 	/// A message to somebody who merely happens to start a line with IDENTIFY
 	/// is a message, not a credential.
 	@Test("A conversation with a person is not treated as a service exchange")

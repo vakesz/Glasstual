@@ -133,6 +133,24 @@ struct TranscriptRendererSafetyTests {
 		#expect(body.runs.last == TranscriptTextRun(text: "foo", traits: .highlighted))
 	}
 
+	@Test("A pattern that backtracks without end is given up, and the next pattern still matches", .timeLimit(.minutes(1)))
+	func runawayPatternIsGivenUp() {
+		func isHighlight(_ keywords: [String]) -> Bool {
+			TranscriptRenderer.renderNativeBody(
+				String(repeating: "a", count: 200) + "b",
+				withAttributes: TranscriptRenderOptions(
+					lineType: .privateMessage,
+					highlightKeywords: keywords,
+					textPolicy: TranscriptTextRules(highlightMatchingMethod: .regularExpression)
+				),
+				members: []
+			).isHighlight
+		}
+
+		#expect(isHighlight(["(a+)+$"]) == false)
+		#expect(isHighlight(["(a+)+$", "a+b"]))
+	}
+
 	@Test("A regular expression match past the matched-length cap is ignored")
 	func matchBeyondTheCapIsIgnored() {
 		let padding = String(repeating: "x", count: TranscriptHighlightExpressions.maximumMatchedLength + 10)

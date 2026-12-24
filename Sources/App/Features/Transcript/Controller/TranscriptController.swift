@@ -134,9 +134,7 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	 the server sessions and each session owns its conversations; the window's
 	 registry owns the controllers and drops them by identifier, so a controller
 	 can still be reached for as long as the removal is in flight -- which is why
-	 every read here is a `guard let`. The session used to be declared implicitly
-	 unwrapped, which promised the opposite of what those guards say and left an
-	 unwrap in reach that would have trapped exactly when the guards were right. */
+	 every read here is a `guard let`. */
 	private(set) weak var associatedSession: ServerSession?
 	private(set) weak var associatedConversation: Conversation?
 	/// The item's identifier, which never changes once the controller is attached.
@@ -166,15 +164,10 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 		return attachedWindow.isItemVisible(associatedSession)
 	}
 
-	convenience init(
-		session: ServerSession, in window: MainWindow, settings: TranscriptSettingsStore,
-		commands: TranscriptCommandSink = .menuController()
-	) {
-		self.init(session: session, in: window, inlineImageLoader: .shared, settings: settings, commands: commands)
-	}
-
+	/// Draws `item`: a server session's console, or one conversation in it.
 	init(
-		session: ServerSession, in window: MainWindow, inlineImageLoader: InlineImageLoader,
+		item: ChatItem, in window: MainWindow,
+		inlineImageLoader: InlineImageLoader = .shared,
 		highlightExpressions: TranscriptHighlightExpressions = .shared,
 		settings: TranscriptSettingsStore,
 		scrollback: Scrollback = .shared, commands: TranscriptCommandSink = .menuController()
@@ -185,33 +178,10 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 		self.scrollback = scrollback
 		commandSink = commands
 		historyPageFetcher = { await scrollback.fetchOutcome($0) }
-		associatedSession = session
-		uniqueIdentifier = session.uniqueIdentifier
+		associatedSession = item.associatedSession
+		associatedConversation = item.associatedConversation
+		uniqueIdentifier = item.uniqueIdentifier
 		attachedWindow = window
-		setUp()
-	}
-
-	init(conversation: Conversation, in window: MainWindow,
-	     inlineImageLoader: InlineImageLoader = .shared,
-	     highlightExpressions: TranscriptHighlightExpressions = .shared,
-	     settings: TranscriptSettingsStore,
-	     scrollback: Scrollback = .shared, commands: TranscriptCommandSink = .menuController())
-	{
-		self.inlineImageLoader = inlineImageLoader
-		self.highlightExpressions = highlightExpressions
-		self.settings = settings
-		self.scrollback = scrollback
-		commandSink = commands
-		let storage = scrollback
-		historyPageFetcher = { await storage.fetchOutcome($0) }
-		associatedSession = conversation.associatedSession
-		associatedConversation = conversation
-		uniqueIdentifier = conversation.uniqueIdentifier
-		attachedWindow = window
-		setUp()
-	}
-
-	private func setUp() {
 		observeSenderProfiles()
 		transcriptProjection.setCapacity(bufferPolicy.hardLimit)
 		renderScheduler.start { [weak self] edits in
@@ -308,11 +278,8 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	}
 
 	private func closeScrollback() {
-		let conversation = associatedConversation
-		if !reloadsScrollbackOnLaunch() || conversation?.isConsole == true || conversation?
-			.isDirectChat == true ||
-			(conversation?.isDirect == true && !SettingsKeys.Appearance.rememberDirectConversations.value)
-		{
+		/* What the next launch would not read back is not kept. */
+		if historyLoadPolicy(firstLoad: true).includesStoredHistory == false {
 			resetScrollback()
 		}
 	}
@@ -354,8 +321,8 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	/** Submits one render job to this view's pipeline.
 
 	 `render` runs off the main actor and produces the value `apply` then acts on,
-	 on the main actor, in the order the jobs were submitted. That split is what
-	 replaced the printing operation: `render` may only capture what can cross
+	 on the main actor, in the order the jobs were submitted. The split decides
+	 what each may hold: `render` may only capture what can cross
 	 isolation, while `apply` is written here, on the main actor, and so may
 	 capture a `ChatLine`, a caller's completion block or anything else the view
 	 needs. Returning `nil` from `render` drops the job. Render outputs are
@@ -431,7 +398,6 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 			members: includingMembers ? memberRenderCache.members(in: conversation) : [],
 			caseMapping: associatedSession?.supportInfo.caseMapping ?? .rfc1459,
 			channelPrefixes: associatedSession?.supportInfo.channelNamePrefixes ?? ["#"],
-			sessionReactions: reactions.all,
 			highlightExpressions: highlightExpressions
 		)
 	}
@@ -468,11 +434,12 @@ extension TranscriptController {
 		reactions.removeAll()
 		highlightCursor.reset()
 		lastLineStorage = nil
-		historyRecovery.clearLoadedHistory()
+		historyRecovery.reset()
 		backingView?.clearLines()
 		if let backingView {
 			viewIsLoaded = false
 			finishLoading(backingView)
+			backingView.updateJumpToLatestVisibility()
 		}
 	}
 }

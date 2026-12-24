@@ -25,68 +25,28 @@ nonisolated enum MessageTagParser {
 	/// parsed into an unbounded dictionary.
 	static let maximumSectionLength = 8191
 
-	/// The `@` and the trailing space: counted by the cap, but already taken
-	/// off the section this parser is handed.
-	private static let sectionDelimiterLength = 2
+	/// What the cap leaves for the tags themselves, without the `@` and the
+	/// space. This parser is handed the section with both taken off.
+	static let maximumSectionContentLength = maximumSectionLength - 2
 
 	/// - Parameter section: The tags between the `@` and the space.
 	static func parsedTags(fromSection section: String) -> ParsedMessageTags {
-		guard section.utf8.count + sectionDelimiterLength <= maximumSectionLength else {
+		guard section.utf8.count <= maximumSectionContentLength else {
 			return ParsedMessageTags(tags: [:])
 		}
 
 		var tags: [String: String] = [:]
 
-		for component in section.split(separator: ";", omittingEmptySubsequences: true) {
+		for component in section.unicodeScalars.split(separator: ";", omittingEmptySubsequences: true) {
 			if let equals = component.firstIndex(of: "=") {
-				let name = String(component[..<equals])
 				let value = component[component.index(after: equals)...]
 
-				tags[name] = decode(value)
+				tags[String(component[..<equals])] = MessageTagValue.unescaped(value)
 			} else {
 				tags[String(component)] = ""
 			}
 		}
 
 		return ParsedMessageTags(tags: tags)
-	}
-
-	private static func decode(_ encoded: Substring) -> String {
-		var output: [UInt16] = []
-		let input = Array(encoded.utf16)
-		var index = 0
-
-		while index < input.count {
-			let character = input[index]
-
-			guard character == 0x5C else {
-				output.append(character)
-				index += 1
-				continue
-			}
-
-			index += 1
-
-			guard index < input.count else {
-				break
-			}
-
-			switch input[index] {
-			case 0x3A:
-				output.append(0x3B)
-			case 0x73:
-				output.append(0x20)
-			case 0x72:
-				output.append(0x0D)
-			case 0x6E:
-				output.append(0x0A)
-			default:
-				output.append(input[index])
-			}
-
-			index += 1
-		}
-
-		return String(decoding: output, as: UTF16.self)
 	}
 }

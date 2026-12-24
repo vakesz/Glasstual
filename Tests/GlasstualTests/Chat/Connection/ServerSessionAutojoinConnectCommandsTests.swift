@@ -93,18 +93,17 @@ struct ServerSessionAutojoinConnectCommandsTests {
 		session.markConnectCommandsPerformed()
 
 		/* Sent, but not settled: the delay is what the option buys. */
-		#expect(session.didPerformConnectCommands)
-		#expect(session.connectCommandsHaveSettled == false)
+		#expect(session.startup.commands == .settling)
 		#expect(joinLines(of: session).isEmpty)
 		#expect(session.isAutojoined == false)
 
 		await clock.advance(by: Self.settlingDelay - 1)
-		#expect(session.connectCommandsHaveSettled == false)
+		#expect(session.startup.commands == .settling)
 		#expect(joinLines(of: session).isEmpty)
 
 		await clock.advance(by: 1)
 
-		#expect(session.connectCommandsHaveSettled)
+		#expect(session.startup.commands == .ready)
 		#expect(joinLines(of: session).contains { $0.contains("#swift") })
 		#expect(session.isAutojoined)
 	}
@@ -121,7 +120,7 @@ struct ServerSessionAutojoinConnectCommandsTests {
 
 		session.markConnectCommandsPerformed()
 
-		#expect(session.connectCommandsHaveSettled)
+		#expect(session.startup.commands == .ready)
 		#expect(joinLines(of: session).contains { $0.contains("#swift") })
 	}
 
@@ -163,13 +162,12 @@ struct ServerSessionAutojoinConnectCommandsTests {
 		)
 		session.markConnectCommandsPerformed()
 
-		#expect(session.didPerformConnectCommands)
+		#expect(session.startup.commands == .settling)
 		#expect(session.startup.settlingTask != nil)
 
 		session.resetAllPropertyValues()
 
-		#expect(session.didPerformConnectCommands == false)
-		#expect(session.connectCommandsHaveSettled == false)
+		#expect(session.startup.commands == .pending)
 		#expect(session.startup.settlingTask == nil)
 	}
 }

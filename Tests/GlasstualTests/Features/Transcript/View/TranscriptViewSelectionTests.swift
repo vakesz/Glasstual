@@ -7,7 +7,7 @@ import Testing
 
 @MainActor
 struct TranscriptViewSelectionTests {
-	@Test("Clearing selected text clears the transcript's cached selection")
+	@Test("Clearing the lines leaves nothing selected")
 	func clearingRemovesSelection() throws {
 		try withSelectedTranscript { view in
 			view.clearLines()
@@ -52,7 +52,23 @@ struct TranscriptViewSelectionTests {
 		}
 	}
 
-	@Test("The cached selection is exactly the selected text, after a multi-byte character too")
+	@Test("The selection is what Copy writes, without the characters drawn for layout")
+	func selectionMatchesCopy() throws {
+		try withSelectedTranscript { view in
+			let storage = try #require(view.textView.textStorage)
+			let body = (storage.string as NSString).range(of: "first body")
+			storage.insert(NSAttributedString(string: "\u{2068}", attributes: [.transcriptPadding: true]), at: body.location + 5)
+			view.textView.setSelectedRange(NSRange(location: body.location, length: body.length + 1))
+
+			let pasteboard = NSPasteboard.withUniqueName()
+			defer { pasteboard.releaseGlobally() }
+			#expect(view.textView.writeSelection(to: pasteboard, type: .string))
+			#expect(view.selection == "first body")
+			#expect(view.selection == pasteboard.string(forType: .string))
+		}
+	}
+
+	@Test("The selection is exactly the selected text, after a multi-byte character too")
 	func selectionIsTheSelectedSubstring() throws {
 		try withSelectedTranscript { view in
 			view.setBufferLimit(10)
@@ -85,7 +101,7 @@ struct TranscriptViewSelectionTests {
 		SettingsKeys.Messages.copyOnSelect.value = false
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		let view = controller.ensureBackingView()
 		view.setBufferLimit(2)
 		view.appendLines([line("first body"), line("second body")])
@@ -102,7 +118,6 @@ struct TranscriptViewSelectionTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: nil,
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

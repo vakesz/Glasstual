@@ -20,6 +20,6 @@ struct LinkParserTrimmingTests {
 
 	@Test("Closing punctuation outside the address is trimmed and a matched pair is kept", arguments: Self.cases)
 	func trims(_ testCase: (text: String, link: String)) {
-		#expect(LinkParser.locateLinks(in: testCase.text).map(\.stringValue) == [testCase.link])
+		#expect(LinkParser.locateLinks(in: testCase.text, allowing: LinkSchemeRules()).map(\.stringValue) == [testCase.link])
 	}
 }

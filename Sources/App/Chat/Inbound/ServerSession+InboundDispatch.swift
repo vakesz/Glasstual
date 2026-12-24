@@ -98,7 +98,6 @@ private extension ServerSession {
 	func receiveIncomingLine(_ data: String) {
 		guard isConnected, !isTerminating else { return }
 		liveness.lastMessageReceived = Date().timeIntervalSince1970
-		chatSession?.noteMessageReceived(length: UInt(data.utf16.count))
 		rawDataLogIncomingTraffic(data)
 
 		/* The line is parsed as it arrived. "Remove formatting" is about what the

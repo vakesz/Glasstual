@@ -27,8 +27,6 @@ struct BatchKindTests {
 	/// while a metadata batch is open.
 	@Test("Only metadata batches let their lines through as they arrive")
 	func metadataBatchesAreNotQueued() {
-		#expect(BatchKind.metadata.wireType == "metadata")
-		#expect(BatchKind.metadataSubs.wireType == "metadata-subs")
 		#expect(BatchKind.metadata.queuesContents == false)
 		#expect(BatchKind.metadataSubs.queuesContents == false)
 		#expect(BatchKind.chatHistory.queuesContents)
@@ -39,9 +37,7 @@ struct BatchKindTests {
 	@Test("A type this client does not know keeps its text")
 	func unknownTypesRoundTrip() {
 		for type in ["x-foo/bar", "NETSPLIT", "draft/netsplit", ""] {
-			let kind = BatchKind(wireType: type)
-			#expect(kind == .other(type))
-			#expect(kind.wireType == type)
+			#expect(BatchKind(wireType: type) == .other(type))
 		}
 	}
 

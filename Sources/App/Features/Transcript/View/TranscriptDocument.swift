@@ -34,20 +34,14 @@ struct TranscriptDocument {
 	 summing the lengths before a line made each answer a walk of the buffer. */
 	private var storedLineStarts: [Int] = [0]
 
-	/// Where each line begins, plus the end of the document. Built on demand;
-	/// the document itself reads through ``location(ofLineAt:)``.
-	var lineStarts: [Int] {
-		storedLineStarts.map { $0 + lineStartBias }
-	}
-
 	/// Added to every stored start. Retiring the oldest lines moves every
 	/// remaining line by the same amount, which this absorbs in one step
 	/// instead of rewriting the whole array.
 	private var lineStartBias = 0
 
 	/// How many lines on screen are highlights. Counted as the document is
-	/// edited because the menu asks on every validation pass, and the answer
-	/// used to be a walk of the whole scrollback.
+	/// edited because the menu asks on every validation pass, and counting then
+	/// would walk the whole scrollback.
 	private(set) var highlightedLineCount = 0
 
 	/** Where each identifier the document answers to sits.
@@ -376,7 +370,7 @@ struct TranscriptDocument {
 	/// Merges reactions into every line that carries `messageIdentifier`, and
 	/// answers with the indices the caller has to redraw. A redacted line
 	/// carries none: its message is gone.
-	mutating func mergeReactions(_ reactions: [String: [String]], messageIdentifier: String) -> [Int] {
+	mutating func mergeReactions(_ reactions: ReactionsByEmoji, messageIdentifier: String) -> [Int] {
 		var changed: [Int] = []
 		for ordinal in messageLineOrdinals[MessageIdentifierKey(messageIdentifier)] ?? [] {
 			let index = ordinal - firstLineOrdinal

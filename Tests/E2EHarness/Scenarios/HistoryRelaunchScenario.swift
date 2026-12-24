@@ -12,11 +12,7 @@ struct HistoryRelaunchScenario: Scenario {
 		try await context.quit(peerSeesQuit: true)
 		try context.requireChannelExchange()
 
-		let first = try context.current
-		try await context.launch(seed: nil)
-		guard try context.current.pid != first.pid else {
-			throw HarnessFailure.assertion("The relaunch did not start a new process")
-		}
+		try await context.relaunch()
 		try await context.selectRow("channel", "#e2e")
 		try await context.until("#e2e is not joined after the relaunch") {
 			try context.rowState("channel", "#e2e") == AXID.RowState.notJoined

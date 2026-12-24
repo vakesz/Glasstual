@@ -17,15 +17,9 @@ enum ScreenshotRun {
 	private static let previewSize = CGSize(width: 1200, height: 630)
 
 	static func scenarios(_ options: Options) throws -> [ScreenshotScenario] {
-		let groups = try options.only.map { names in
-			try names.sorted().map { name -> ScreenshotScenario.Group in
-				guard let group = ScreenshotScenario.Group(rawValue: name) else {
-					let known = ScreenshotScenario.Group.allCases.map(\.rawValue).joined(separator: ", ")
-					throw HarnessFailure.setup("Unknown scene group \(name). Groups: \(known).")
-				}
-				return group
-			}
-		} ?? ScreenshotScenario.Group.allCases
+		let all = ScreenshotScenario.Group.allCases
+		let names = try options.selection(from: all.map(\.rawValue), kind: "scene group")
+		let groups = all.filter { names?.contains($0.rawValue) ?? true }
 		return ScreenshotAppearance.allCases.flatMap { appearance in
 			groups.map { ScreenshotScenario(group: $0, appearance: appearance, output: options.output) }
 		}

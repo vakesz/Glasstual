@@ -59,12 +59,11 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 	var nickname: String?
 	var memberType: ChatLineMemberKind
 	var lineType: ChatLineKind
-	var command: String
 	var messageIdentifier: String?
 	var replyToMessageIdentifier: String?
 	var deliveryState: ChatLineDeliveryState
 	var deliveryFailureReason: String?
-	var reactions: [String: [String]]
+	var reactions: ReactionsByEmoji
 	var markers: [TranscriptMarker]
 	var body: TranscriptBody
 	var modeSymbol = ""
@@ -74,6 +73,9 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 	var statusMessageTarget: String?
 	/// How a private message that belongs to a channel is labelled.
 	var privateContext: ChatLinePrivateContext?
+	/// The XDCC pack the line offers, found when the line is rendered. The line
+	/// is never acted on, only offered to the reader to request.
+	var xdccPack: XDCCPackReference?
 
 	/** Whether `identifier` names this row.
 
@@ -98,6 +100,7 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 	mutating func redact(placeholder: String) {
 		lineType = .redacted
 		reactions = [:]
+		xdccPack = nil
 		body = TranscriptBody(
 			plainText: placeholder,
 			runs: [TranscriptTextRun(text: placeholder, traits: .italic)]
@@ -124,12 +127,8 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 		return true
 	}
 
-	mutating func mergeReactions(_ delta: [String: [String]]) {
-		for (emoji, nicknames) in delta {
-			for nickname in nicknames where !reactions[emoji, default: []].contains(nickname) {
-				reactions[emoji, default: []].append(nickname)
-			}
-		}
+	mutating func mergeReactions(_ delta: ReactionsByEmoji) {
+		reactions = TranscriptReactionLedger.merging(delta, into: reactions)
 	}
 
 	/// The timestamp and sender the row is drawn with. Main-actor because the
@@ -159,23 +158,6 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 		return (timestamp, ChatLineFormat.statusMessageSender(
 			sender, target: ControlCharacterDisposition.singleLine(statusMessageTarget)
 		))
-	}
-
-	/** The XDCC pack the line offers, if it is a bot's listing line or an
-	 announcement that names a pack.
-
-	 Only messages, actions and notices are read, and only their
-	 formatting-stripped text; the line is never acted on, only offered to the
-	 reader to request. */
-	var xdccPack: XDCCPackReference? {
-		guard [.privateMessage, .privateMessageNoHighlight, .action, .actionNoHighlight, .notice].contains(lineType),
-		      case let .pack(pack)? = XDCCAnnouncementParser.parse(body.plainText, sender: nickname)
-		else { return nil }
-		return pack
-	}
-
-	var lineTypeString: String {
-		ChatLine.string(for: lineType) ?? ""
 	}
 }
 

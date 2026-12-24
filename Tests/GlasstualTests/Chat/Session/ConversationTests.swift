@@ -1,3 +1,4 @@
+import CocoaExtensions
 import Foundation
 @testable import Glasstual
 import Testing
@@ -127,6 +128,30 @@ struct ConversationTests {
 		#expect(channel.memberList.isEmpty)
 		#expect(channel.findMember("nobody") == nil)
 		#expect(channel.numberOfMembers == 0)
+	}
+
+	private enum Ending: CaseIterable {
+		case permanentRemoval, preservingRemoval, applicationTermination
+	}
+
+	@Test("Only a permanent removal deletes the stored channel key", arguments: Ending.allCases)
+	private func endingDecidesTheStoredKey(_ ending: Ending) async throws {
+		let session = TestServerSession()
+		let keychain = KeychainWriteRecorder()
+		session.environment.services.credentialPersistence = keychain.persistence
+		let channel = try #require(session.findConversationOrCreate("#keyed"))
+
+		switch ending {
+		case .permanentRemoval: channel.prepareForRemoval(preservingLocalData: false)
+		case .preservingRemoval: channel.prepareForRemoval(preservingLocalData: true)
+		case .applicationTermination: channel.prepareForApplicationTermination()
+		}
+
+		let expected: [KeychainPersistence.Edits] = ending == .permanentRemoval
+			? [[channel.config.keychainItem: .cleared]]
+			: []
+		#expect(await keychain.finishedBatches() == expected)
+		#expect(channel.status == .terminated)
 	}
 
 	private func makeChannel(

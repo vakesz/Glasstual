@@ -93,10 +93,12 @@ enum ServerConnectionResolution {
 		guard canReuse(session, for: request) else { return false }
 		guard let password = request.serverPassword else { return true }
 		guard let server = session.config.serverList.first else { return false }
-		let passwords = await KeychainSecretLoader.passwords(for: [server.keychainItem])
+		let stored = await session.sessionCredentials.load([server.keychainItem])
 		guard !Task.isCancelled, !session.isTerminating,
 		      session.config.serverList.first == server, canReuse(session, for: request) else { return false }
-		return server.pendingServerPassword.value(orStored: passwords[server.keychainItem]) == password
+		/* A password that could not be read cannot be confirmed to be the same.
+		 It resolves to nil here, which no requested password equals. */
+		return server.pendingServerPassword.value(orStored: stored.values[server.keychainItem]) == password
 	}
 
 	private static func merge(_ request: ServerConnectionRequest, into session: ServerSession) {
@@ -131,7 +133,7 @@ extension ChatSession {
 			transport: request.transport,
 			webSocketPath: request.webSocketPath
 		)
-		server.serverPassword = request.serverPassword
+		server.pendingServerPassword = PendingKeychainSecret(request.serverPassword)
 		config.serverList = [server]
 		config.conversationList = request.channels.map(ConversationConfig.seed(withName:))
 

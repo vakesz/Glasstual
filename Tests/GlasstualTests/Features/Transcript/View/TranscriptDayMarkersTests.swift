@@ -91,7 +91,7 @@ struct TranscriptDayMarkersTests {
 	private func row(_ name: String, at date: Date) -> TranscriptRow {
 		TranscriptRow(
 			lineNumber: name, receivedAt: date, nickname: "alice", memberType: .normal,
-			lineType: .privateMessage, command: "PRIVMSG", messageIdentifier: nil,
+			lineType: .privateMessage, messageIdentifier: nil,
 			replyToMessageIdentifier: nil, deliveryState: .none, deliveryFailureReason: nil,
 			reactions: [:], markers: [], body: TranscriptBody(plainText: name)
 		)

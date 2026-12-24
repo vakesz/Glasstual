@@ -146,11 +146,9 @@ nonisolated enum Prefix: Hashable, Sendable {
 	 also allows there.
 
 	 A server relaying a NICK, QUIT or KICK it generated itself may name the
-	 person and nothing else, and every such line used to be filed as if the
-	 server had sent it: no ignore rule matched, no notification fired, and a
-	 direct conversation took the whole prefix as its name. A server name is
-	 told apart by its dot — the nickname grammar has no `.` in it — so
-	 `irc.example.net` stays a server while `alice` becomes a user. */
+	 person and nothing else, and ignore rules and notifications have to find
+	 that person. A server name is told apart by its dot, which the nickname
+	 grammar does not have: `irc.example.net` is a server and `alice` a user. */
 	private static func bareNickname(parsing prefix: String, maximumNicknameLength: Int) -> Prefix? {
 		guard prefix.contains(".") == false, prefix.contains("!") == false,
 		      Hostmask.isValidNickname(prefix, maximumLength: maximumNicknameLength)

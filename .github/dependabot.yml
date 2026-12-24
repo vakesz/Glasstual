@@ -1,4 +1,5 @@
-# Keep GitHub Actions and pinned developer tools current.
+# Keep GitHub Actions current. Developer tools are pinned in
+# scripts/ensure-tool.sh and updated by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions

@@ -21,7 +21,7 @@ struct TranscriptSenderProfileTests {
 		window.isReleasedWhenClosed = false
 		defer { window.close() }
 		let conversation = Conversation(config: ConversationConfig(name: "#swift"))
-		let controller = TranscriptController(conversation: conversation, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: conversation, in: window, settings: AppServices.transcriptSettings)
 		let transcript = controller.ensureBackingView()
 		window.contentView = transcript
 		transcript.senderProfile = { profiles[$0] }
@@ -34,7 +34,7 @@ struct TranscriptSenderProfileTests {
 	private func line(_ nickname: String, number: String) -> TranscriptRow {
 		TranscriptRow(
 			lineNumber: number, receivedAt: Date(timeIntervalSince1970: 0),
-			nickname: nickname, memberType: .normal, lineType: .privateMessage, command: "PRIVMSG",
+			nickname: nickname, memberType: .normal, lineType: .privateMessage,
 			messageIdentifier: "message-\(number)", replyToMessageIdentifier: nil,
 			deliveryState: .none, deliveryFailureReason: nil, reactions: [:], markers: [],
 			body: TranscriptBody(plainText: "hello", runs: [TranscriptTextRun(text: "hello")])

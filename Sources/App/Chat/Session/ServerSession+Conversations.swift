@@ -30,7 +30,8 @@ extension ServerSession {
 
 	 Opening a connection resolves every channel's key in one batch, and nothing
 	 reads a key before there is a connection to JOIN on, so the only channel
-	 needing one of its own is one that arrived after that. */
+	 needing one of its own is one that arrived after that. A key that cannot be
+	 read stays unresolved, so the next request reads it again. */
 	func resolveSecretKey(for conversation: Conversation) {
 		let config = conversation.config
 		let item = config.keychainItem
@@ -43,7 +44,7 @@ extension ServerSession {
 		      startup.channelCredentialTasks[item] == nil
 		else { return }
 
-		let loadCredentials = credentialLoader
+		let loadCredentials = sessionCredentials.load
 		let attempt = startup
 		attempt.channelCredentialTasks[item] = Task { [weak self, weak conversation, weak attempt] in
 			guard !Task.isCancelled else { return }
@@ -57,7 +58,16 @@ extension ServerSession {
 			      sessionCredentials.hasResolved(item) == false
 			else { return }
 
-			sessionCredentials.apply([item: stored[item].map { .set($0) } ?? .cleared])
+			if let error = KeychainReadError(stored) {
+				printDebugInformation(
+					String(localized: .KeychainCredentials.keychainReadFailedChannelKey(
+						conversation.name, error.localizedDescription
+					)),
+					in: conversation
+				)
+				return
+			}
+			sessionCredentials.apply([item: stored.values[item].map { .set($0) } ?? .cleared])
 		}
 	}
 
@@ -69,21 +79,12 @@ extension ServerSession {
 		updateStoredConversationList()
 	}
 
-	var conversationCount: UInt {
-		UInt(conversationListPrivate.count)
-	}
-
 	var conversationList: [Conversation] {
 		get { conversationListPrivate }
 		set {
 			conversationListPrivate = newValue
 			updateStoredConversationList()
 		}
-	}
-
-	func conversation(at index: UInt) -> Conversation? {
-		guard index < conversationListPrivate.count else { return nil }
-		return conversationListPrivate[Int(index)]
 	}
 }
 

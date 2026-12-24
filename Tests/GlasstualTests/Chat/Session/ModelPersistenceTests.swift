@@ -41,14 +41,14 @@ struct ModelPersistenceTests {
 		var config = ConversationConfig(name: "#swift")
 		config.label = "Swift migration"
 		config.defaultModes = "+nt"
-		config.secretKey = "join-key"
+		config.pendingSecretKey = PendingKeychainSecret("join-key")
 
-		let unique = config.uniqueCopy()
+		let unique = config.uniqueCopy(carrying: KeychainSecrets())
 
 		#expect(unique.name == "#swift")
 		#expect(unique.label == "Swift migration")
 		#expect(unique.defaultModes == "+nt")
-		#expect(unique.secretKey == "join-key")
+		#expect(unique.pendingSecretKey == .set("join-key"))
 		#expect(unique.uniqueIdentifier != config.uniqueIdentifier)
 		#expect(unique.uniqueIdentifier.isEmpty == false)
 	}
@@ -108,15 +108,13 @@ struct ModelPersistenceTests {
 	@Test("A unique copy of a server carries the password over under a new identifier")
 	func serverPasswordAndUniqueCopy() {
 		var server = ServerEndpoint(serverAddress: "chat.example.test", serverPort: 6667)
-		server.serverPassword = "s3cret"
+		server.pendingServerPassword = PendingKeychainSecret("s3cret")
 
-		#expect(server.serverPassword == "s3cret")
-
-		let unique = server.uniqueCopy()
+		let unique = server.uniqueCopy(carrying: KeychainSecrets())
 
 		#expect(unique.serverAddress == "chat.example.test")
 		#expect(unique.uniqueIdentifier != server.uniqueIdentifier)
-		#expect(unique.serverPassword == "s3cret")
+		#expect(unique.pendingServerPassword == .set("s3cret"))
 	}
 
 	@Test("A highlight log entry records the line it was made from and where it came from")

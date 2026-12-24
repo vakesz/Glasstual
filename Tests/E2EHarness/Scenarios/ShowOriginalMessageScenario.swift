@@ -10,10 +10,7 @@ struct ShowOriginalMessageScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let fixture = HistoryFixture.self
-		let peer = try await context.launchAgainstPeer(.showOriginalMessage)
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		let peer = try await context.launchRegistered(.showOriginalMessage)
 		try await context.send("/join #e2e")
 		try await context.transcript(contains: fixture.replyMarker)
 		guard try context.transcriptContains(fixture.originalMarker) == false else {

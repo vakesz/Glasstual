@@ -66,7 +66,7 @@ extension TranscriptController {
 		guard acceptsRenderGeneration(generation), backingView != nil else { return false }
 
 		cancelOlderHistory()
-		historyRecovery.beginDetached()
+		historyRecovery.showWindow()
 		scrollback.duplicates.indexChatLines(rows.map(\.line), forView: associatedItem.uniqueIdentifier)
 		applyReloadedLines(results, isReload: false)
 		_ = backingView?.jump(to: anchorLineIdentifier)
@@ -81,8 +81,7 @@ extension TranscriptController {
 	 was showing come back in their place. */
 	func returnToLive() {
 		guard historyRecovery.isDetachedFromLive, !terminating else { return }
-		historyRecovery.endDetached()
-		historyRecovery.clearLoadedHistory()
+		historyRecovery.returnToLive()
 		cancelOlderHistory()
 		markViewLoadedNow()
 		backingView?.clearLines()

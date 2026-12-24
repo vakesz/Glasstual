@@ -7,7 +7,7 @@ import Foundation
 /** One thing an ISUPPORT token says, as a value.
 
  ``reading(_:value:)`` turns a token into the changes it asks for and touches
- nothing; ``ISupport`` applies them in order to its table. Keeping the reading
+ nothing; ``ISupportTable/apply(_:)`` records them. Keeping the reading
  apart from the table is what lets it be checked token by token without a
  table to inspect. */
 nonisolated enum ISupportChange: Sendable, Equatable {
@@ -19,12 +19,12 @@ nonisolated enum ISupportChange: Sendable, Equatable {
 
 	/// A mode letter a token names, or leaves at the usual one.
 	nonisolated enum ModeLetter: Sendable, Equatable {
-		case bot, callerID, deaf, banException, inviteException
+		case bot, banException, inviteException
 	}
 
 	/// What a token announces by being present at all.
 	nonisolated enum Feature: Sendable, Equatable {
-		case accountRequired, safeList, utf8Only, whox
+		case accountRequired, silence, utf8Only, whox
 	}
 
 	/// A list of words a token's value sets.
@@ -53,12 +53,10 @@ nonisolated enum ISupportChange: Sendable, Equatable {
 	case statusMessagePrefixCharacters([String])
 	case channelLimits([Character: UInt])
 	case clientTagDenyList([String])
-	case chatHistoryReferences(timestamps: Bool, messageIdentifiers: Bool)
+	case chatHistoryReferences(ChatHistoryReferenceSupport)
 	case extendedBan(prefix: String?, types: [String])
 	case maximumListEntries([Character: UInt])
 	case maximumTargetsByCommand([String: UInt])
-	/// `SILENCE`, with the list's size when the server gave one.
-	case silenceSupported(maximumEntries: UInt?)
 
 	/// A capability the token is the only evidence for.
 	case enablesCapability(CapabilitySet)
@@ -71,7 +69,13 @@ nonisolated enum ISupportChange: Sendable, Equatable {
 	 `value` is the unescaped value, or `nil` for a token sent without one. */
 	static func reading(_ token: ISupportToken, value: String?) -> [ISupportChange] {
 		var changes: [ISupportChange] = []
-		if let value, let change = valueChange(token, value: value) {
+		let change = if let value {
+			valueChange(token, value: value)
+		} else {
+			bareChange(token)
+		}
+
+		if let change {
 			changes.append(change)
 		}
 		changes += announcementChanges(token, value: value)
@@ -82,6 +86,20 @@ nonisolated enum ISupportChange: Sendable, Equatable {
 // MARK: - Reading a token's value
 
 private nonisolated extension ISupportChange {
+	/** What a token sent without a value says about the value it could have had.
+
+	 Without a value `PREFIX` and `CHANTYPES` say the server has none of them,
+	 and `MODES` and `MAXTARGETS` say it sets no limit, which is zero. */
+	static func bareChange(_ token: ISupportToken) -> ISupportChange? {
+		switch token {
+		case .prefix: .userModePrefixes(modeSymbols: [], characters: [])
+		case .chantypes: .channelNamePrefixes([])
+		case .modes: .count(.modes, 0)
+		case .maxtargets: .count(.targets, 0)
+		default: nil
+		}
+	}
+
 	/** Reads the value half of a token.
 
 	 A token whose value is a count is read as one first, so that a count the
@@ -116,11 +134,7 @@ private nonisolated extension ISupportChange {
 		case .clienttagdeny:
 			return .clientTagDenyList(value.components(separatedBy: ","))
 		case .msgreftypes:
-			let references = value.split(separator: ",")
-			return .chatHistoryReferences(
-				timestamps: references.contains("timestamp"),
-				messageIdentifiers: references.contains("msgid")
-			)
+			return .chatHistoryReferences(chatHistoryReferences(listedIn: value))
 		case .elist:
 			return .names(.extendedList, value.uppercased().map(String.init))
 		case .extban:
@@ -173,12 +187,21 @@ private nonisolated extension ISupportChange {
 		}
 	}
 
-	/** A token's value as a count.
+	/// `MSGREFTYPES`, whose entries are in order of decreasing preference.
+	static func chatHistoryReferences(listedIn value: String) -> ChatHistoryReferenceSupport {
+		let types = value.split(separator: ",")
+		let timestampIndex = types.firstIndex(of: "timestamp")
+		let messageIdentifierIndex = types.firstIndex(of: "msgid")
 
-	 `NSString.integerValue` used to do this, which accepts trailing junk
-	 (`NICKLEN=50abc` read as 50) and saturates at `Int.max` on overflow instead
-	 of rejecting, which is how `LINELEN=99999999999999999999` turned into a
-	 line budget that never split anything. */
+		return ChatHistoryReferenceSupport(
+			timestamps: timestampIndex != nil,
+			messageIdentifiers: messageIdentifierIndex != nil,
+			prefersTimestamps: (timestampIndex ?? types.endIndex) < (messageIdentifierIndex ?? types.endIndex)
+		)
+	}
+
+	/// A token's value as a count. Trailing junk (`NICKLEN=50abc`) and a number
+	/// too large to hold are refused rather than read as some other limit.
 	static func positiveInteger(from value: String) -> UInt? {
 		guard let parsedValue = UInt(value), parsedValue > 0 else {
 			return nil
@@ -231,10 +254,6 @@ private nonisolated extension ISupportChange {
 				return [.modeSymbol(.bot, value)]
 			}
 			return []
-		case .callerid:
-			return [.modeSymbol(.callerID, validatedModeSymbol(value, fallback: "g"))]
-		case .deaf:
-			return [.modeSymbol(.deaf, validatedModeSymbol(value, fallback: "D"))]
 		case .excepts:
 			return [.modeSymbol(.banException, validatedModeSymbol(value, fallback: "e"))]
 		case .invex:
@@ -255,10 +274,8 @@ private nonisolated extension ISupportChange {
 		// Plain announcements.
 		case .accountrequired:
 			return [.feature(.accountRequired)]
-		case .safelist:
-			return [.feature(.safeList)]
 		case .silence:
-			return [.silenceSupported(maximumEntries: value.flatMap(positiveInteger(from:)))]
+			return [.feature(.silence)]
 		case .utf8only:
 			return [.feature(.utf8Only)]
 		case .whox:

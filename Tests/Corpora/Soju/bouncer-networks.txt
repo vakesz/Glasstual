@@ -20,8 +20,8 @@ S :bnc.example BOUNCER NETWORK 2 state=connected;error=
 S :bnc.example BOUNCER NETWORK 1 *
 
 == network
-# A network connection binds before registration ends and never asks for
-# the account's capabilities, even if the bouncer offers them.
+# A network connection asks for the capability BIND belongs to, but not for the
+# account's notifications, and binds before registration ends.
 S :bnc.example CAP * LS :batch message-tags server-time soju.im/bouncer-networks soju.im/bouncer-networks-notify
 A
 C BOUNCER BIND 7

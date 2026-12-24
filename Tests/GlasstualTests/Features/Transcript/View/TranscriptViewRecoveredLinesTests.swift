@@ -129,7 +129,7 @@ struct TranscriptViewRecoveredLinesTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = transcriptView
@@ -146,7 +146,6 @@ struct TranscriptViewRecoveredLinesTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: .privateMessage,
-			command: "PRIVMSG",
 			messageIdentifier: "id-\(text)",
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

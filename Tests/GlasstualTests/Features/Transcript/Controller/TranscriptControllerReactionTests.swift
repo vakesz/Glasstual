@@ -51,6 +51,34 @@ struct TranscriptControllerReactionTests {
 		#expect(visibleTranscriptText(transcript.attributedString()).contains("\u{1f44d}\u{00A0}1"))
 	}
 
+	@Test("A reaction recorded before a reload is drawn after it, once")
+	func reactionSurvivesAReload() async {
+		let session = ServerSession(config: ServerConfig())
+		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+		let controller = window.transcriptControllers.controller(for: session)
+		defer { controller.tearDown(.permanentRemoval) }
+		controller.loadsHistoryLazily = { false }
+		var line = ChatLine()
+		line.messageBody = "shipping it"
+		line.lineType = .privateMessage
+		line.nickname = "alice"
+		line.messageIdentifier = "stored-message"
+		line.reactions = ["\u{1f44d}": ["carol"]]
+		let entry = line.scrollbackEntry(forView: session.uniqueIdentifier)
+		controller.historyPageFetcher = { _ in .page([entry]) }
+		let view = controller.ensureBackingView()
+		await controller.drainRenderJobs()
+		#expect(view.displayedLines.first?.reactions == ["\u{1f44d}": ["carol"]])
+
+		controller.noteReaction("\u{1f44d}", fromNickname: "bob", toMessageIdentifier: "stored-message")
+		await controller.drainRenderJobs()
+		controller.reloadHistory()
+		await controller.drainRenderJobs()
+
+		#expect(view.displayedLines.count == 1)
+		#expect(view.displayedLines.first?.reactions == ["\u{1f44d}": ["carol", "bob"]])
+	}
+
 	@Test("A reaction to a message the server deleted is not recorded")
 	func redactedMessageTakesNoReactions() {
 		let window = MainWindow(
@@ -60,7 +88,7 @@ struct TranscriptControllerReactionTests {
 			defer: false
 		)
 		let controller = TranscriptController(
-			session: ServerSession(config: ServerConfig()),
+			item: ServerSession(config: ServerConfig()),
 			in: window,
 			settings: AppServices.transcriptSettings
 		)

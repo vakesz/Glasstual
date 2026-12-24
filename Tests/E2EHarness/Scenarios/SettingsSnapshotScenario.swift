@@ -13,10 +13,7 @@ struct SettingsSnapshotScenario: Scenario {
 	let budget = Duration.seconds(180)
 
 	func run(_ context: ScenarioContext) async throws {
-		try await context.launchAgainstPeer(.registration)
-		try await context.server(AXID.RowState.disconnected)
-		try await context.connect()
-		try await context.awaitRegistered()
+		try await context.launchRegistered(.registration)
 		try await context.disconnect()
 
 		try await context.openSettings()

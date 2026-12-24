@@ -32,7 +32,7 @@ struct TranscriptReadMarkerTests {
 	func bufferedRenderingIsNotViewed() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -51,7 +51,7 @@ struct TranscriptReadMarkerTests {
 	func echoedIdentifierDoesNotEstablishServerTimestamp() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(session: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -64,8 +64,10 @@ struct TranscriptReadMarkerTests {
 		controller.print(message)
 		await controller.drainRenderJobs()
 
-		controller.updateDeliveryState(forLineNumber: message.uniqueIdentifier, state: .delivered,
-		                               messageIdentifier: "server-msgid", reason: nil)
+		message.deliveryState = .delivered
+		message.messageIdentifier = "server-msgid"
+		controller.replacePendingLine(message, reason: nil)
+		await controller.drainRenderJobs()
 
 		#expect(controller.lastRenderedLineDate() == nil)
 		var incoming = line("server stamped", date: 200)

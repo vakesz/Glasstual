@@ -65,4 +65,15 @@ nonisolated struct HighlightMatchCondition: Codable, Sendable, Equatable, Hashab
 
 		return copy
 	}
+
+	/// The condition scoped to the conversation that `identifiers` says stands
+	/// for its own. One scoped to a conversation the map does not name, or to
+	/// none, is returned as it is.
+	func retargeted(using identifiers: [String: String]) -> HighlightMatchCondition {
+		guard let matchChannelId, let replacement = identifiers[matchChannelId] else { return self }
+		var copy = self
+		copy.matchChannelId = replacement
+
+		return copy
+	}
 }

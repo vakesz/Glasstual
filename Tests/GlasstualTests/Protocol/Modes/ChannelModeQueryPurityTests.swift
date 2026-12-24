@@ -23,7 +23,7 @@ struct ChannelModeQueryPurityTests {
 		defer { withExtendedLifetime(session) {} }
 
 		#expect(channelMode.modes.modeInfo(for: "n") == nil)
-		#expect(channelMode.modes.modeIsDefined("n") == false)
+		#expect(channelMode.modes.modeInfo(for: "n") == nil)
 	}
 
 	@Test("Reading modes for the properties sheet does not produce a removal command")

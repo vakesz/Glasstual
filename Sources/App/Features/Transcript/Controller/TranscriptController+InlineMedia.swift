@@ -42,9 +42,8 @@ extension TranscriptController {
 		atLineNumber lineNumber: String
 	) -> UUID? {
 		/* The link parser's scheme set is user-extensible, so an address that
-		 became clickable is not necessarily one the inline-content service can
-		 handle. It only ever fetches over HTTP, and aborts on a file: URL. */
-		guard let url = URL(string: address), LinkSchemeRules.isWebURL(url),
+		 became clickable is not necessarily one an image may be fetched from. */
+		guard let url = URL(string: address), InlineImageHostPolicy.allowsScheme(of: url),
 		      let associatedSession,
 		      backingView?.containsLine(identifier: lineNumber) == true else { return nil }
 		// The image goes through the proxy the session's own connection is configured for.
@@ -108,29 +107,34 @@ extension TranscriptController {
 	) -> UUID? {
 		let generation = renderScheduler.generation
 		let loader = inlineImageLoader
-		// Only admission failures run synchronously; successful callbacks receive the assigned token.
+		// Only refusals at admission run synchronously; every later callback finds the token assigned.
 		var requestIdentifier: UUID?
 		requestIdentifier = loader.load(
 			url: url,
 			route: route,
 			viewIdentifier: uniqueIdentifier,
 			lineNumber: lineNumber,
-			linkIdentifier: linkIdentifier
-		) { [weak self] result in
-			switch result {
-			case let .success(image):
-				guard let self, acceptsRenderGeneration(generation), backingView?.addInlineImage(image) == true else {
-					if let requestIdentifier {
-						loader.cancelLoad(requestIdentifier)
+			linkIdentifier: linkIdentifier,
+			isStillWanted: { [weak self] in
+				guard let self, let associatedSession else { return false }
+				return inlineMediaEnabledForView && InlineImageRoute(session: associatedSession) == route
+			},
+			completion: { [weak self] result in
+				switch result {
+				case let .success(image):
+					guard let self, acceptsRenderGeneration(generation), backingView?.addInlineImage(image) == true else {
+						if let requestIdentifier {
+							loader.cancelLoad(requestIdentifier)
+						}
+						onFailure?()
+						return
 					}
+				case let .failure(error):
+					logInlineImageFailure(error, for: url)
 					onFailure?()
-					return
 				}
-			case let .failure(error):
-				logInlineImageFailure(error, for: url)
-				onFailure?()
 			}
-		}
+		)
 		return requestIdentifier
 	}
 }

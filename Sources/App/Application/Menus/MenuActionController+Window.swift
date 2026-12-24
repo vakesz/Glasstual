@@ -129,11 +129,11 @@ extension MenuActionController {
 	}
 
 	@objc func connectToGlasstualHelpChannel(_: Any?) {
-		ServerConnection.connect(to: .help)
+		ServerConnectionRequests.connect(to: .help)
 	}
 
 	@objc func connectToGlasstualTestingChannel(_: Any?) {
-		ServerConnection.connect(to: .testing)
+		ServerConnectionRequests.connect(to: .testing)
 	}
 }
 

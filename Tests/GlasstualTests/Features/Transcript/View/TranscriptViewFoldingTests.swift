@@ -36,9 +36,13 @@ struct TranscriptViewFoldingTests {
 			#expect(storage.attribute(.transcriptFoldLineNumber, at: 0, effectiveRange: nil) as? String == "first")
 			select(NSRange(location: 0, length: 0), in: view)
 			let collapsedTarget = view.selectedContextTarget()
-			#expect(collapsedTarget.foldLineNumber == "first")
-			#expect(collapsedTarget.lineExcerpt == nil)
-			#expect(collapsedTarget.lineMessageIdentifier == nil)
+			guard case .fold("first") = collapsedTarget.subject else {
+				Issue.record("The summary names \(collapsedTarget.subject)")
+				return
+			}
+			#expect(collapsedTarget.line?.number == "first")
+			#expect(collapsedTarget.line?.excerpt == nil)
+			#expect(collapsedTarget.line?.messageIdentifier == nil)
 
 			#expect(view.textView(view.textView, clickedOnLink: link, at: 0))
 			#expect(view.textView.string.contains("first body"))
@@ -200,7 +204,7 @@ struct TranscriptViewFoldingTests {
 			#expect(earlier == 0)
 			#expect(message != NSNotFound && later != NSNotFound)
 			#expect(earlier < message && message < later)
-			#expect(view.document.lineStarts.last == view.textView.textStorage?.length)
+			#expect(view.document.location(ofLineAt: view.document.count) == view.textView.textStorage?.length)
 		}
 	}
 
@@ -223,7 +227,7 @@ struct TranscriptViewFoldingTests {
 			#expect(selectedText(in: view) == "selected body")
 			view.performEditingBatch { view.rebuild() }
 			#expect(selectedText(in: view) == "selected body")
-			#expect(view.document.lineStarts.last == view.textView.textStorage?.length)
+			#expect(view.document.location(ofLineAt: view.document.count) == view.textView.textStorage?.length)
 		}
 	}
 
@@ -309,7 +313,7 @@ struct TranscriptViewFoldingTests {
 		var settings = TranscriptSettings.current()
 		settings.showsDateChanges = showsDateChanges
 		let controller = TranscriptController(
-			conversation: conversation, in: window,
+			item: conversation, in: window,
 			settings: TranscriptSettingsStore(read: { settings }, center: NotificationCenter()),
 			commands: commands
 		)
@@ -380,7 +384,7 @@ struct TranscriptViewFoldingTests {
 		let text = "\(identifier) body"
 		return TranscriptRow(
 			lineNumber: identifier, receivedAt: Date(timeIntervalSince1970: 0), nickname: "alice",
-			memberType: .normal, lineType: kind, command: "", messageIdentifier: "message-\(identifier)",
+			memberType: .normal, lineType: kind, messageIdentifier: "message-\(identifier)",
 			replyToMessageIdentifier: nil, deliveryState: .none, deliveryFailureReason: nil,
 			reactions: [:], markers: [], body: TranscriptBody(plainText: text, runs: [TranscriptTextRun(text: text)])
 		)

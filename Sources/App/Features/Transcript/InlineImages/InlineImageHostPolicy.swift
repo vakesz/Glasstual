@@ -149,6 +149,11 @@ nonisolated enum InlineImageHostPolicy {
 		case needsResolution
 	}
 
+	/// Whether `url` is one images are fetched from at all: HTTPS, with a host.
+	static func allowsScheme(of url: URL) -> Bool {
+		url.scheme?.lowercased() == "https" && url.host()?.isEmpty == false
+	}
+
 	/// What the host's spelling alone decides.
 	static func verdict(forHost host: String?) -> Verdict {
 		guard var host = host?.lowercased(), host.isEmpty == false else {

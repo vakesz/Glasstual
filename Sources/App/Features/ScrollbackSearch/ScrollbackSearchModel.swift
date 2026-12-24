@@ -141,7 +141,7 @@ final class ScrollbackSearchModel {
 			guard !Task.isCancelled else { return }
 			let outcome = await search(query)
 			guard let self, !Task.isCancelled, generation == current else { return }
-			apply(outcome, for: query)
+			apply(outcome)
 		}
 	}
 
@@ -150,7 +150,7 @@ final class ScrollbackSearchModel {
 		await pendingSearch?.value
 	}
 
-	private func apply(_ outcome: ScrollbackSearchOutcome, for _: ScrollbackSearchQuery) {
+	private func apply(_ outcome: ScrollbackSearchOutcome) {
 		switch outcome {
 		case let .results(hits, truncated):
 			let rows = hits.map { hit in

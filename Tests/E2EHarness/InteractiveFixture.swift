@@ -16,7 +16,7 @@ struct InteractiveFixture {
 	private(set) var heldOffer: String?
 	var finished: Bool {
 		switch mode {
-		case .burstResponsiveness: stage == 4
+		case .burstResponsiveness: stage == Self.burstSwitches + 1
 		default: mode.dcc && stage == 2
 		}
 	}
@@ -70,7 +70,7 @@ struct InteractiveFixture {
 		guard line.hasPrefix("PRIVMSG fixture :") else { return nil }
 		if mode == .burstResponsiveness {
 			let expected = stage == 0 ? "E2E_BURST_START" : "E2E_BURST_SWITCH_\(stage)"
-			guard joined, stage < 4, line == "PRIVMSG fixture :" + expected else {
+			guard joined, stage <= Self.burstSwitches, line == "PRIVMSG fixture :" + expected else {
 				throw HarnessFailure.assertion("Burst switching fixture ordering mismatch")
 			}
 			stage += 1
@@ -108,17 +108,31 @@ struct InteractiveFixture {
 		return [":e2e.local NOTICE e2euser :E2E_DCC_FINISHED"]
 	}
 
+	/// How many times the reader leaves the channel and comes back during the burst.
+	nonisolated static let burstSwitches = 3
+	/// The most filler batches the burst sends while it waits for the last switch.
+	nonisolated static let burstFillerLimit = 600
+
+	/// One numbered batch: 100 names and 50 messages.
 	nonisolated static func burstBatch(_ index: Int) -> [String] { // nonisolated: pure
 		let names = (index * 100 ..< (index + 1) * 100).map { "member\($0)" }
-		var lines = stride(from: 0, to: names.count, by: 20).map {
+		return stride(from: 0, to: names.count, by: 20).map {
 			":e2e.local 353 e2euser = #e2e :" + names[$0 ..< $0 + 20].joined(separator: " ")
-		}
-		lines += (index * 50 ..< (index + 1) * 50)
-			.map { ":fixture!fixture@localhost PRIVMSG #e2e :E2E_BURST_MESSAGE_\($0)" }
-		if index == 99 {
-			lines += [":e2e.local 353 e2euser = #e2e :e2euser fixture", ":e2e.local 366 e2euser #e2e :End of NAMES",
-			          ":fixture!fixture@localhost PRIVMSG #e2e :E2E_BURST_END"]
-		}
-		return lines
+		} + burstMessages("E2E_BURST_MESSAGE", batch: index)
+	}
+
+	/// 50 messages that keep the channel busy after the numbered batches.
+	nonisolated static func burstFiller(_ index: Int) -> [String] { // nonisolated: pure
+		burstMessages("E2E_BURST_FILLER", batch: index)
+	}
+
+	/// What ends the burst: the last names, the end of the list and a marker.
+	nonisolated static func burstEnd() -> [String] { // nonisolated: pure
+		[":e2e.local 353 e2euser = #e2e :e2euser fixture", ":e2e.local 366 e2euser #e2e :End of NAMES",
+		 ":fixture!fixture@localhost PRIVMSG #e2e :E2E_BURST_END"]
+	}
+
+	private nonisolated static func burstMessages(_ marker: String, batch: Int) -> [String] { // nonisolated: pure
+		(batch * 50 ..< (batch + 1) * 50).map { ":fixture!fixture@localhost PRIVMSG #e2e :\(marker)_\($0)" }
 	}
 }

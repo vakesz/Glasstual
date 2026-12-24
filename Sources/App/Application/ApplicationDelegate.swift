@@ -154,7 +154,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		services.notifications = AppServices.notifications
 		services.fileTransfers = AppServices.fileTransfers
 		services.messageRules = AppServices.messageRules.engine
-		services.scripts = AppServices.scripts
+		services.runScript = { command, input, target, session in
+			AppServices.scripts.runScript(forOutgoingCommand: command, input: input, target: target, on: session)
+		}
 		services.chatSession = chatSession
 		services.themeNicknameFormat = { AppServices.theme.theme.nicknameFormat }
 		services.updateDockBadge = { DockIcon.updateDockIcon() }

@@ -4,87 +4,63 @@
 
 import Foundation
 
-/** Masking the credentials an outgoing line carries.
+/** Masking the credentials a line carries.
 
  The raw traffic window is a user-visible transcript that ends up pasted into
  bug reports, so every parameter that carries a credential is masked while the
  command and its routing parameters stay legible. Only the lines that name a
  secret are rewritten; everything else is returned untouched.
- */
+
+ Lines are taken apart by Unicode scalar, as ``LineParser`` does: a space
+ followed by a combining mark is one `Character` but still ends a parameter. */
 nonisolated enum WireRedaction {
-	private static let credentialMask = "••••••"
+	static let credentialMask = "••••••"
 
 	/** The mechanism names an `AUTHENTICATE` may carry instead of a payload.
 
 	 The first `AUTHENTICATE` of an exchange names the mechanism the session is
 	 about to try, and that is the one parameter of the exchange that is not a
-	 secret — masking it left a traffic log unable to say which mechanism the
-	 login failed under, which is the first thing anyone reading one wants. Only
-	 the names this session can send are spared; anything else is a payload. */
+	 secret. A log needs it to say which mechanism a login failed under. Only the
+	 names this session can send are spared; anything else is a payload. */
 	private static let saslMechanismNames = Set(SASLMechanism.allCases.map(\.wireName))
-	private static let sensitiveServiceVerbs: Set<String> = [
-		"AUTH", "CONFIRM", "GHOST", "GROUP", "IDENTIFY", "LOGIN", "PASSWD", "PASSWORD", "RECOVER",
-		"REGAIN", "REGISTER", "RELEASE", "RESETPASS", "SENDPASS", "SET", "SETPASS", "SIDENTIFY",
-	]
 
-	/// The outgoing line as the raw traffic log may show it.
+	/// The line, in either direction, as the raw traffic log may show it.
 	static func redactedRawChatLine(_ line: String) -> String {
 		let body = line.trimmingCharacters(in: .whitespacesAndNewlines)
-		let (prefix, remainder) = splitWirePrefix(Substring(body))
+		let (prefix, remainder) = splitWirePrefix(body)
 		var (parameters, hasTrailing) = wireParameters(remainder)
 
 		guard let command = parameters.first?.uppercased() else {
 			return line
 		}
 
-		switch command {
+		let isRedacted = switch command {
 		case "PASS":
-			guard parameters.count >= 2 else { return line }
-			// A bouncer password can be several parameters wide, so none survive.
-			parameters = [parameters[0], credentialMask]
-			hasTrailing = false
+			maskPassword(&parameters, hasTrailing: &hasTrailing)
 		case "AUTHENTICATE":
-			// "+" is the empty response and "*" aborts: neither is a secret,
-			// and neither is the mechanism name that opens the exchange.
-			guard parameters.count >= 2,
-			      parameters[1] != "+",
-			      parameters[1] != "*",
-			      saslMechanismNames.contains(parameters[1].uppercased()) == false
-			else { return line }
-			parameters[1] = credentialMask
+			maskAuthentication(&parameters)
 		case "OPER":
-			guard parameters.count >= 3 else { return line }
-			parameters[2] = credentialMask
+			maskParameters(&parameters, in: 2 ..< 3)
+		case "IDENTIFY":
+			maskParameters(&parameters, in: 1 ..< parameters.count)
 		case "REGISTER", "VERIFY":
-			guard maskAccountRegistration(&parameters, hasTrailing: &hasTrailing) else { return line }
+			maskAccountRegistration(&parameters, hasTrailing: &hasTrailing)
+		case "BOUNCER":
+			maskBouncerAttributes(&parameters)
 		case "JOIN":
-			// The second parameter is the comma list of channel keys, one per
-			// channel in the order of the first. Empty slots stay empty.
-			guard parameters.count >= 3 else { return line }
-			parameters[2] = parameters[2].components(separatedBy: ",").map { key in
-				key.isEmpty ? key : credentialMask
-			}.joined(separator: ",")
+			maskJoinKeys(&parameters)
 		case "MODE":
-			guard parameters.count >= 4, parameters[2].contains("k") else { return line }
-			maskChannelKeys(inModeParameters: &parameters)
-		case "NICKSERV", "NS":
-			guard parameters.count >= 2 else { return line }
-			let message = parameters.dropFirst().joined(separator: " ")
-			let redacted = redactedServiceMessage(message, sentTo: "NickServ")
-			guard redacted != message else { return line }
-			/* The verb and its secret arrive either as separate parameters or as
-			 one trailing parameter, and the redaction answers with the same
-			 tokens in the same order. Putting them back into the parameters they
-			 came from is what keeps the logged line the shape that went out: the
-			 flat split dropped the `:` from `NICKSERV :IDENTIFY hunter2`, so the
-			 log no longer matched the wire it was a log of. */
-			parameters = [parameters[0]] + regrouped(redacted, like: Array(parameters.dropFirst()))
-		case "PRIVMSG", "SQUERY":
-			guard parameters.count >= 3 else { return line }
-			let redacted = redactedServiceMessage(parameters[2], sentTo: parameters[1])
-			guard redacted != parameters[2] else { return line }
-			parameters[2] = redacted
+			maskChannelKeys(inModeParameters: &parameters, startingAt: 2)
+		case "324":
+			// RPL_CHANNELMODEIS names the reader before the channel.
+			maskChannelKeys(inModeParameters: &parameters, startingAt: 3)
+		case "PRIVMSG", "NOTICE", "SQUERY":
+			maskMessage(&parameters)
 		default:
+			maskServiceCommand(&parameters)
+		}
+
+		guard isRedacted else {
 			return line
 		}
 
@@ -95,7 +71,109 @@ nonisolated enum WireRedaction {
 		}.joined(separator: " ")
 	}
 
-	/** Masks what `REGISTER` and `VERIFY` carry. Reports whether anything was.
+	// MARK: - Commands
+
+	/* Each of these masks what one command carries and reports whether anything
+	 was, so that a line with no secret goes back exactly as it came. */
+
+	private static func maskParameters(_ parameters: inout [String], in range: Range<Int>) -> Bool {
+		let present = range.clamped(to: 0 ..< parameters.count)
+
+		for index in present {
+			parameters[index] = credentialMask
+		}
+
+		return present.isEmpty == false
+	}
+
+	/// A bouncer password can be several parameters wide, so none survive.
+	private static func maskPassword(_ parameters: inout [String], hasTrailing: inout Bool) -> Bool {
+		guard parameters.count >= 2 else { return false }
+
+		parameters = [parameters[0], credentialMask]
+		hasTrailing = false
+
+		return true
+	}
+
+	/// "+" is the empty response and "*" aborts: neither is a secret, and
+	/// neither is the mechanism name that opens the exchange.
+	private static func maskAuthentication(_ parameters: inout [String]) -> Bool {
+		guard parameters.count >= 2,
+		      ["+", "*"].contains(parameters[1]) == false,
+		      saslMechanismNames.contains(parameters[1].uppercased()) == false
+		else { return false }
+
+		parameters[1] = credentialMask
+
+		return true
+	}
+
+	/// The second parameter is the comma list of channel keys, one per channel
+	/// in the order of the first. Empty slots stay empty.
+	private static func maskJoinKeys(_ parameters: inout [String]) -> Bool {
+		guard parameters.count >= 3 else { return false }
+
+		parameters[2] = pieces(of: parameters[2], separatedBy: ",").map { key in
+			key.isEmpty ? key : credentialMask
+		}.joined(separator: ",")
+
+		return true
+	}
+
+	/// `BOUNCER ADDNETWORK` and `CHANGENETWORK` carry the upstream password as
+	/// the `pass` attribute of a list. The other attributes stay legible.
+	private static func maskBouncerAttributes(_ parameters: inout [String]) -> Bool {
+		var isRedacted = false
+
+		for index in parameters.indices.dropFirst(2) {
+			parameters[index] = pieces(of: parameters[index], separatedBy: ";").map { attribute in
+				let parts = pieces(of: attribute, separatedBy: "=")
+
+				guard parts.count > 1, parts[0].lowercased() == "pass" else {
+					return attribute
+				}
+
+				isRedacted = true
+
+				return "\(parts[0])=\(credentialMask)"
+			}.joined(separator: ";")
+		}
+
+		return isRedacted
+	}
+
+	private static func maskMessage(_ parameters: inout [String]) -> Bool {
+		guard parameters.count >= 3 else { return false }
+
+		let redacted = redactedServiceMessage(parameters[2], sentTo: parameters[1])
+		guard redacted != parameters[2] else { return false }
+
+		parameters[2] = redacted
+
+		return true
+	}
+
+	/** Masks a message sent with a service's own command, such as `NICKSERV` or
+	 `CS`. Any other command carries nothing this knows to be secret.
+
+	 The verb and its secret arrive either as separate parameters or as one
+	 trailing parameter, and the redaction answers with the same tokens in the
+	 same order. Putting them back into the parameters they came from keeps the
+	 logged line the shape that went out. */
+	private static func maskServiceCommand(_ parameters: inout [String]) -> Bool {
+		guard parameters.count >= 2, let service = serviceName(forCommand: parameters[0]) else { return false }
+
+		let message = parameters.dropFirst().joined(separator: " ")
+		let redacted = redactedServiceMessage(message, sentTo: service)
+		guard redacted != message else { return false }
+
+		parameters = [parameters[0]] + regrouped(redacted, like: Array(parameters.dropFirst()))
+
+		return true
+	}
+
+	/** Masks what `REGISTER` and `VERIFY` carry.
 
 	 `REGISTER <account> <email> <password>` keeps the account legible; the
 	 email address is personal data and the password a secret.
@@ -116,6 +194,8 @@ nonisolated enum WireRedaction {
 		return true
 	}
 
+	// MARK: - Channel keys
+
 	/// Mode letters that take an argument whether they are set or unset.
 	private static let modesWithArgument: Set<Character> = ["k", "b", "e", "I", "o", "v", "h", "q", "a"]
 	/// Mode letters that take an argument only when they are set.
@@ -126,51 +206,75 @@ nonisolated enum WireRedaction {
 		"i", "m", "n", "p", "s", "t", "r", "c", "C", "S", "R", "M", "N", "T", "z", "u", "Q", "K",
 	]
 
-	/** Masks the argument of every `k` in the mode string at index 2.
+	/** Masks the argument of every `k` in the mode changes that start at `start`.
 
-	 The mode string is walked with its `+`/`-` state so that each letter picks
-	 up the argument that belongs to it: `+lk 10 key` and `+kl key 10` both
-	 mask only the key. A letter this walk does not know may consume an
-	 argument or not, so the alignment cannot be trusted past it; every argument
-	 is masked then, which loses legibility rather than a key. */
-	private static func maskChannelKeys(inModeParameters parameters: inout [String]) {
-		let firstArgument = 3
-		var index = firstArgument
-		var isSetting = true
+	 A line may hold several mode strings: `-o nick +k key`. The first parameter
+	 is always one, and a later one is when it starts with a sign and no letter
+	 before it is still owed an argument. Each is walked with its `+`/`-` state so
+	 that a letter picks up the argument that belongs to it: `+lk 10 key` and
+	 `+kl key 10` both mask only the key.
+
+	 A letter this walk does not know may consume an argument or not, so the
+	 alignment cannot be trusted past it. When the line sets or removes a key as
+	 well, everything behind that letter's mode string is masked, which loses
+	 legibility rather than a key. */
+	private static func maskChannelKeys(inModeParameters parameters: inout [String], startingAt start: Int) -> Bool {
+		var owedArgumentsAreKeys: [Bool] = []
 		var keyIndexes: [Int] = []
-		var isAligned = true
+		var namesKey = false
+		var firstUnalignedIndex: Int?
 
-		for letter in parameters[2] {
-			switch letter {
-			case "+":
-				isSetting = true
-			case "-":
-				isSetting = false
-			default:
-				if modesWithArgument.contains(letter) || (isSetting && modesWithSetArgument.contains(letter)) {
-					if letter == "k" {
-						keyIndexes.append(index)
-					}
-					index += 1
-				} else if modesWithSetArgument.contains(letter) || modesWithoutArgument.contains(letter) {
-					continue
-				} else {
-					isAligned = false
+		for index in parameters.indices.dropFirst(start) {
+			let token = parameters[index]
+
+			if owedArgumentsAreKeys.isEmpty == false {
+				if owedArgumentsAreKeys.removeFirst() {
+					keyIndexes.append(index)
+				}
+			} else if index == start || token.hasPrefix("+") || token.hasPrefix("-") {
+				let change = keyArguments(ofModeString: token)
+
+				owedArgumentsAreKeys = change.argumentsAreKeys
+				namesKey = namesKey || change.argumentsAreKeys.contains(true)
+
+				if change.hasUnknownLetter, firstUnalignedIndex == nil {
+					firstUnalignedIndex = index + 1
 				}
 			}
 		}
 
-		guard isAligned else {
-			for argument in firstArgument ..< parameters.count {
-				parameters[argument] = credentialMask
-			}
-			return
+		if namesKey, let firstUnalignedIndex {
+			keyIndexes += firstUnalignedIndex ..< max(firstUnalignedIndex, parameters.count)
 		}
 
-		for keyIndex in keyIndexes where keyIndex < parameters.count {
-			parameters[keyIndex] = credentialMask
+		for index in keyIndexes {
+			parameters[index] = credentialMask
 		}
+
+		return keyIndexes.isEmpty == false
 	}
+
+	/// The arguments one mode string takes, in order, and whether each is a
+	/// channel key.
+	private static func keyArguments(ofModeString modeString: String) -> (argumentsAreKeys: [Bool], hasUnknownLetter: Bool) {
+		var argumentsAreKeys: [Bool] = []
+		var hasUnknownLetter = false
+		var isSetting = true
+
+		for letter in modeString {
+			if letter == "+" || letter == "-" {
+				isSetting = letter == "+"
+			} else if modesWithArgument.contains(letter) || (isSetting && modesWithSetArgument.contains(letter)) {
+				argumentsAreKeys.append(letter == "k")
+			} else if modesWithSetArgument.contains(letter) == false, modesWithoutArgument.contains(letter) == false {
+				hasUnknownLetter = true
+			}
+		}
+
+		return (argumentsAreKeys, hasUnknownLetter)
+	}
+
+	// MARK: - Taking a line apart
 
 	/** `redacted` cut back into parameters as wide as the ones it came from.
 
@@ -181,11 +285,11 @@ nonisolated enum WireRedaction {
 	 than it masked, and the tokens go back one per parameter with the remainder
 	 on the last. */
 	private static func regrouped(_ redacted: String, like original: [String]) -> [String] {
-		var tokens = redacted.components(separatedBy: " ")
+		var tokens = pieces(of: redacted, separatedBy: " ")
 		var result: [String] = []
 
 		for parameter in original {
-			let width = max(parameter.components(separatedBy: " ").count, 1)
+			let width = pieces(of: parameter, separatedBy: " ").count
 
 			guard tokens.count >= width, result.count < original.count - 1 else {
 				break
@@ -200,11 +304,17 @@ nonisolated enum WireRedaction {
 		return result
 	}
 
+	/// `text` cut at every `separator`, empty pieces included, so that joining
+	/// the pieces gives `text` back.
+	static func pieces(of text: String, separatedBy separator: Unicode.Scalar) -> [String] {
+		text.unicodeScalars.split(separator: separator, omittingEmptySubsequences: false).map(String.init)
+	}
+
 	/// The message tags and source prefix, which name no secret and are kept
 	/// whole, split from the command and its parameters.
-	private static func splitWirePrefix(_ line: Substring) -> (prefix: String, remainder: Substring) {
+	private static func splitWirePrefix(_ line: String) -> (prefix: String, remainder: Substring.UnicodeScalarView) {
 		var prefix = ""
-		var remainder = line
+		var remainder = line.unicodeScalars[...]
 
 		while let marker = remainder.first, marker == "@" || marker == ":" {
 			guard let space = remainder.firstIndex(of: " ") else {
@@ -212,7 +322,7 @@ nonisolated enum WireRedaction {
 			}
 
 			let boundary = remainder.index(after: space)
-			prefix += remainder[..<boundary]
+			prefix += String(remainder[..<boundary])
 			remainder = remainder[boundary...]
 		}
 
@@ -221,7 +331,9 @@ nonisolated enum WireRedaction {
 
 	/// The command and its parameters, with the trailing parameter's `:`
 	/// removed and reported separately so it can be put back.
-	private static func wireParameters(_ body: Substring) -> (parameters: [String], hasTrailing: Bool) {
+	private static func wireParameters(
+		_ body: Substring.UnicodeScalarView
+	) -> (parameters: [String], hasTrailing: Bool) {
 		var parameters: [String] = []
 		var remainder = body
 
@@ -232,65 +344,12 @@ nonisolated enum WireRedaction {
 				return (parameters, true)
 			}
 
-			guard let space = remainder.firstIndex(of: " ") else {
-				parameters.append(String(remainder))
+			let parameter = remainder.prefix { $0 != " " }
 
-				break
-			}
-
-			parameters.append(String(remainder[..<space]))
-			remainder = remainder[remainder.index(after: space)...]
-
-			while remainder.first == " " {
-				remainder = remainder.dropFirst()
-			}
+			parameters.append(String(parameter))
+			remainder = remainder[parameter.endIndex...].drop { $0 == " " }
 		}
 
 		return (parameters, false)
-	}
-
-	static func redactedServiceMessage(_ message: String, sentTo target: String?) -> String {
-		guard targetLooksLikeService(target) else {
-			return message
-		}
-
-		let tokens = message.components(separatedBy: " ")
-
-		guard tokens.count >= 2, sensitiveServiceVerbs.contains(tokens[0].uppercased()) else {
-			return message
-		}
-
-		var visibleTokenCount = 1
-
-		if tokens[0].caseInsensitiveCompare("SET") == .orderedSame {
-			guard tokens.count >= 3, tokens[1].caseInsensitiveCompare("PASSWORD") == .orderedSame else {
-				return message
-			}
-
-			visibleTokenCount = 2
-		}
-
-		return tokens.enumerated().map { index, token in
-			guard index >= visibleTokenCount, token.isEmpty == false else {
-				return token
-			}
-
-			return credentialMask
-		}.joined(separator: " ")
-	}
-
-	static func targetLooksLikeService(_ target: String?) -> Bool {
-		guard var nickname = target, nickname.isEmpty == false else {
-			return false
-		}
-
-		if let separator = nickname.firstIndex(of: "@") {
-			nickname = String(nickname[..<separator])
-		}
-
-		let lowercaseNickname = nickname.lowercased()
-
-		return lowercaseNickname.hasSuffix("serv")
-			|| ["authserv", "l", "q", "x"].contains(lowercaseNickname)
 	}
 }

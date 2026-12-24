@@ -178,7 +178,7 @@ final class OnboardingNetworkPickerModel {
 		]
 
 		if draft.accountPassword.isEmpty == false {
-			config.nicknamePassword = draft.accountPassword
+			config.pendingNicknamePassword = PendingKeychainSecret(draft.accountPassword)
 			let name = draft.accountName.trimmingCharacters(in: .whitespacesAndNewlines)
 			if name.isEmpty == false {
 				config.username = name

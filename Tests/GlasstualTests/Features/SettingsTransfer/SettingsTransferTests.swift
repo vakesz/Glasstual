@@ -630,9 +630,9 @@ extension SettingsTransferTests {
 			credentials.finish()
 			live.cancelPendingSessionTasks()
 		}
-		live.credentialLoader = { _ in
+		live.sessionCredentials.load = { _ in
 			for await _ in credentialGate {}
-			return [:]
+			return KeychainSecrets()
 		}
 		live.setConnectionTransportForTesting(.connecting)
 		let before = SettingsArchive.snapshot(from: fixture.stores, sessions: [live.config])

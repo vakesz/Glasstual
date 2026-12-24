@@ -13,8 +13,9 @@ import Foundation
  has the surplus ignored. */
 nonisolated struct BouncerNetworkSet: Equatable, Sendable {
 	enum Update: Equatable, Sendable {
-		/// The complete listing, as the answer to `LISTNETWORKS`.
-		case snapshot([BouncerNetwork])
+		/// The complete listing, as the answer to `LISTNETWORKS`. `unreadable`
+		/// names the networks that were listed with attributes over the limits.
+		case snapshot([BouncerNetwork], unreadable: [String] = [])
 		/// One network was added or its attributes changed.
 		case upsert(BouncerNetwork)
 		/// A notification: only the attributes that changed, merged into the
@@ -47,8 +48,8 @@ nonisolated struct BouncerNetworkSet: Equatable, Sendable {
 
 	mutating func apply(_ update: Update) -> Changes {
 		switch update {
-		case let .snapshot(listing):
-			applySnapshot(listing)
+		case let .snapshot(listing, unreadable):
+			applySnapshot(listing, unreadable: unreadable)
 		case let .upsert(network):
 			applyUpsert(network)
 		case let .update(identifier, attributes):
@@ -58,9 +59,12 @@ nonisolated struct BouncerNetworkSet: Equatable, Sendable {
 		}
 	}
 
-	private mutating func applySnapshot(_ listing: [BouncerNetwork]) -> Changes {
+	private mutating func applySnapshot(_ listing: [BouncerNetwork], unreadable: [String]) -> Changes {
 		var next: [BouncerNetwork] = []
-		for network in listing {
+		/* A network whose attributes could not be read stays as it was last
+		 known. One never known is left out: nothing describes it, so its
+		 connection would be named by its raw identifier. */
+		for network in listing + unreadable.compactMap(network(withIdentifier:)) {
 			if let index = next.firstIndex(where: { $0.id == network.id }) {
 				next[index] = network
 			} else if next.count < BouncerNetworkAttributes.maximumNetworks {
@@ -83,8 +87,8 @@ nonisolated struct BouncerNetworkSet: Equatable, Sendable {
 		 and retiring its connection would remove it for good. */
 		var listed: [String] = []
 		var seen: Set<String> = []
-		for network in listing where seen.insert(network.id).inserted {
-			listed.append(network.id)
+		for identifier in listing.map(\.id) + unreadable where seen.insert(identifier).inserted {
+			listed.append(identifier)
 		}
 		changes.removed = networks.map(\.id).filter { seen.contains($0) == false }
 		networks = next

@@ -11,9 +11,8 @@ import Foundation
  any of the message body is, so what the body actually gets is the difference.
 
  The arithmetic is signed on purpose. A server-assigned hostmask plus a long
- target name can make the framing alone longer than the whole line, and the
- unsigned subtraction that used to compute the remainder wrapped that case into
- a budget of four billion bytes. Here it simply reads as exhausted. */
+ target name can make the framing alone longer than the whole line, and a
+ signed remainder reads that as exhausted instead of wrapping around. */
 nonisolated struct LineBudget: Equatable, Sendable {
 	/// What the wire framing costs before the body starts.
 	let overhead: Int

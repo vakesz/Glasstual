@@ -139,6 +139,50 @@ struct TranscriptLogViewerModelTests {
 		#expect(model.scrollRequest?.lineID == 0)
 	}
 
+	@Test("Refresh shows what was added to the open log and searches it again")
+	func refreshRereadsTheOpenLog() async throws {
+		let fixture = try TranscriptLogFixture()
+		defer { fixture.remove() }
+		try fixture.write("hit one\n", server: "S (00000)", folder: "Console", day: "2026-01-01")
+		let model = model(for: fixture)
+		await model.refresh()
+		try model.selectConversation(id: #require(model.servers.first?.conversations.first?.id))
+		await model.loadSelectedLog()
+		model.searchText = "hit"
+		await model.search()
+		#expect(model.matchOffsets == [0])
+
+		try fixture.write("hit one\nhit two\n", server: "S (00000)", folder: "Console", day: "2026-01-01")
+		await model.refresh()
+
+		#expect(model.lines.map(\.text) == ["hit one", "hit two"])
+		#expect(model.matchOffsets == [0, 8])
+		await model.nextMatch()
+		#expect(model.currentMatchIndex == 0)
+	}
+
+	@Test("A read that fails after another day was chosen says nothing about that day")
+	func staleFailureIsIgnored() async throws {
+		let fixture = try TranscriptLogFixture()
+		defer { fixture.remove() }
+		try fixture.write("old\n", server: "S (00000)", folder: "Channels", name: "#a", day: "2026-01-01")
+		try fixture.write("new\n", server: "S (00000)", folder: "Channels", name: "#a", day: "2026-02-01")
+		let model = model(for: fixture)
+		await model.refresh()
+		try model.selectConversation(id: #require(model.servers.first?.conversations.first?.id))
+		try FileManager.default.removeItem(at: #require(model.selectedFile))
+
+		let failing = Task { await model.loadSelectedLog() }
+		await Task.yield()
+		model.selectDay(TranscriptDay(year: 2026, month: 1, day: 1))
+		await model.loadSelectedLog()
+		await failing.value
+
+		#expect(model.lines.map(\.text) == ["old"])
+		#expect(model.logCouldNotBeRead == false)
+		#expect(model.isLoadingLog == false)
+	}
+
 	/// One read reaches back at most `maximumChunkBytes`, so a match further
 	/// than that takes several, and the counter only moves once the view does.
 	@Test("A match more than one read before the loaded lines is still scrolled to")

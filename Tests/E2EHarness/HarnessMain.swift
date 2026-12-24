@@ -6,7 +6,7 @@ import Foundation
 
      glasstual-e2e run [--only a,b] [--keep-artifacts] [--app <Glasstual.app>]
      glasstual-e2e fixtures [--only a,b]
-     glasstual-e2e screenshots [--only windows,prompt,welcome] [--output <directory>]
+     glasstual-e2e screenshots [--only a,b] [--keep-artifacts] [--app <Glasstual.app>] [--output <directory>]
      glasstual-e2e list
 
  `run` drives the Debug application through Accessibility and inherits the
@@ -28,7 +28,8 @@ enum HarnessMain {
 				}
 				exit(0)
 			case "fixtures":
-				await exit(FixtureSelfTests.run(corpora: options.corpora, only: options.only) ? 0 : 1)
+				let only = try options.selection(from: FixtureMode.allCases.map(\.rawValue), kind: "fixture")
+				await exit(FixtureSelfTests.run(corpora: options.corpora, only: only) ? 0 : 1)
 			case "run":
 				try await exit(run(options))
 			case "screenshots":
@@ -87,14 +88,21 @@ enum HarnessMain {
 /// The command line, with defaults taken from where this harness was built.
 struct Options {
 	let command: String
-	let only: Set<String>?
+	/// The names `--only` gave, unchecked: read them through ``selection(from:kind:)``.
+	private let only: Set<String>?
 	let keepArtifacts: Bool
 	let app: URL
 	let checkout: URL
 	/// Where `screenshots` writes: the website's assets unless `--output` says otherwise.
 	let output: URL
 
-	static let usage = "Usage: glasstual-e2e run [--only a,b] [--keep-artifacts] | fixtures | screenshots | list"
+	static let usage = """
+	Usage:
+	  glasstual-e2e run [--only a,b] [--keep-artifacts] [--app <Glasstual.app>]
+	  glasstual-e2e fixtures [--only a,b]
+	  glasstual-e2e screenshots [--only a,b] [--keep-artifacts] [--app <Glasstual.app>] [--output <directory>]
+	  glasstual-e2e list
+	"""
 
 	init(_ arguments: [String]) throws {
 		guard let command = arguments.first else {
@@ -138,8 +146,8 @@ struct Options {
 		checkout.appendingPathComponent("Tests/Corpora", isDirectory: true)
 	}
 
-	/// `~/Library/Logs/Glasstual/<checkout>/e2e`, named the way
-	/// `scripts/build-paths.sh` names the checkout's logs.
+	/// `~/Library/Logs/Glasstual/<checkout>/e2e`, where `<checkout>` is the
+	/// folder's name and a digest of its path, so two checkouts never share it.
 	var logs: URL {
 		let path = checkout.standardizedFileURL.path
 		let digest = SHA256.hash(data: Data(path.utf8)).map { String(format: "%02x", $0) }.joined().prefix(12)
@@ -147,13 +155,21 @@ struct Options {
 			.appendingPathComponent("Library/Logs/Glasstual/\(checkout.lastPathComponent)-\(digest)/e2e", isDirectory: true)
 	}
 
-	func selectedScenarios() throws -> [any Scenario] {
-		guard let only else { return Registry.scenarios }
-		let known = Set(Registry.scenarios.map(\.name))
-		let unknown = only.subtracting(known)
-		guard unknown.isEmpty else {
-			throw HarnessFailure.setup("Unknown scenarios: \(unknown.sorted().joined(separator: ", ")). See glasstual-e2e list.")
+	/// The names `--only` gave, each of them in `known`, or `nil` when the
+	/// option was not used. An empty list is an error: a run that tests nothing
+	/// must not pass. `kind` is what one name stands for.
+	func selection(from known: [String], kind: String) throws -> Set<String>? {
+		guard let only else { return nil }
+		let unknown = only.subtracting(known).sorted()
+		guard unknown.isEmpty, only.isEmpty == false else {
+			let problem = unknown.isEmpty ? "--only names no \(kind)" : "Unknown \(kind): \(unknown.joined(separator: ", "))"
+			throw HarnessFailure.setup("\(problem). Known: \(known.joined(separator: ", ")).")
 		}
-		return Registry.scenarios.filter { only.contains($0.name) }
+		return only
+	}
+
+	func selectedScenarios() throws -> [any Scenario] {
+		guard let names = try selection(from: Registry.scenarios.map(\.name), kind: "scenario") else { return Registry.scenarios }
+		return Registry.scenarios.filter { names.contains($0.name) }
 	}
 }

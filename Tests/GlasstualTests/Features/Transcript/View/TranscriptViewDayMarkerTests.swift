@@ -338,7 +338,7 @@ struct TranscriptViewDayMarkerTests {
 		init(settings: TranscriptSettingsStore = AppServices.transcriptSettings) {
 			window.isReleasedWhenClosed = false
 			controller = TranscriptController(
-				conversation: conversation, in: window, settings: settings, commands: TranscriptCommandSink()
+				item: conversation, in: window, settings: settings, commands: TranscriptCommandSink()
 			)
 			view = controller.ensureBackingView()
 			view.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
@@ -376,7 +376,6 @@ struct TranscriptViewDayMarkerTests {
 			nickname: "alice",
 			memberType: .normal,
 			lineType: kind,
-			command: "PRIVMSG",
 			messageIdentifier: "id-\(name)",
 			replyToMessageIdentifier: nil,
 			deliveryState: .none,

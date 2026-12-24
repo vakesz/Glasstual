@@ -66,9 +66,9 @@ struct CapabilityRegistration {
 	/// ISUPPORT tokens beyond the shared ones.
 	let support: String
 
-	private var listed = false
-	private var sawNick = false
-	private var sawUser = false
+	private(set) var listed = false
+	private(set) var sawNick = false
+	private(set) var sawUser = false
 	private(set) var acknowledged: Set<String> = []
 	private(set) var isRegistered = false
 
@@ -122,13 +122,6 @@ struct CapabilityRegistration {
 		}
 	}
 
-	/// A `CAP REQ` after registration, such as the `sasl` a re-authentication
-	/// asks for, or `nil` when `line` is not one.
-	mutating func receiveLateRequest(_ line: String) throws -> [String]? {
-		guard let names = Self.requested(in: line) else { return nil }
-		return try acknowledge(names)
-	}
-
 	private static func requested(in line: String) -> [String]? {
 		guard line.hasPrefix("CAP REQ ") else { return nil }
 		var names = line.dropFirst("CAP REQ ".count)
@@ -157,7 +150,6 @@ struct CapabilityRegistration {
 struct ScriptedChannel {
 	static let name = "#e2e"
 	private(set) var joined = false
-	private(set) var joins = 0
 
 	/// `JOIN`, `PART` and the channel queries; `nil` for any other line.
 	/// `burst` is what follows the names on a join.
@@ -166,7 +158,6 @@ struct ScriptedChannel {
 		case "JOIN #e2e", "JOIN :#e2e":
 			guard pongSeen, joined == false else { throw HarnessFailure.assertion("Unexpected JOIN") }
 			joined = true
-			joins += 1
 			return [
 				":e2euser!e2euser@localhost JOIN :#e2e",
 				":e2e.local 353 e2euser = #e2e :\(members)",

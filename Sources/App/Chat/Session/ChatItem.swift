@@ -37,10 +37,6 @@ class ChatItem: NSObject {
 		""
 	}
 
-	var numberOfChildren: Int {
-		0
-	}
-
 	/** This item's transcript file. Both subclasses write one, so the file and
 	 the session banner it holds open are owned here rather than twice over. */
 	let transcriptLog = TranscriptFileLog()
@@ -84,12 +80,13 @@ class ChatItem: NSObject {
 		unreadBoundaryIsPlaced = true
 	}
 
+	/// Raised by every reset, which invalidates unread completions queued
+	/// before an explicit mark-read.
+	private(set) var readStateGeneration: UInt64 = 0
+
 	/// Clears the counts and redraws the badge that showed them. `setUnreadState`
 	/// asks for the redraw when it raises a count, so the reset does the same
 	/// rather than leaving a stale badge until something else redraws the row.
-	/// Invalidates unread completions queued before an explicit mark-read.
-	private(set) var readStateGeneration: UInt64 = 0
-
 	func resetState() {
 		readStateGeneration &+= 1
 		unreadBoundaryIsPlaced = false
@@ -97,9 +94,5 @@ class ChatItem: NSObject {
 		nicknameHighlightCount = 0
 		unreadCount = 0
 		associatedSession?.output?.sidebarNeedsRefresh()
-	}
-
-	func child(at _: Int) -> ChatItem? {
-		nil
 	}
 }

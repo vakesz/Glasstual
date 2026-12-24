@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
-import CryptoKit
 import Foundation
 
 nonisolated enum ServerConfigDefaults {
@@ -232,26 +231,6 @@ nonisolated extension ServerConfig {
 	var saslBearerTokenKeychainItem: KeychainItem {
 		.saslBearerToken(credentialIdentifier)
 	}
-
-	var nicknamePasswordFromKeychain: String? {
-		nicknamePasswordKeychainItem.password
-	}
-
-	var proxyPasswordFromKeychain: String? {
-		proxyPasswordKeychainItem.password
-	}
-
-	/// The nickname password: an unflushed edit if there is one, and otherwise
-	/// whatever the keychain holds.
-	var nicknamePassword: String? {
-		get { pendingNicknamePassword.value(orStored: nicknamePasswordFromKeychain) }
-		set { pendingNicknamePassword = PendingKeychainSecret(newValue) }
-	}
-
-	var proxyPassword: String? {
-		get { pendingProxyPassword.value(orStored: proxyPasswordFromKeychain) }
-		set { pendingProxyPassword = PendingKeychainSecret(newValue) }
-	}
 }
 
 // MARK: - Copying
@@ -259,23 +238,34 @@ nonisolated extension ServerConfig {
 nonisolated extension ServerConfig {
 	/** A duplicate under fresh identities, all the way down.
 
-	 Every keychain item is keyed on the identifier being replaced, so each
-	 secret is read back under the old one before the new one is minted; the
-	 duplicate writes them out under its own identifier when it is next saved.
-	 Without this the duplicate silently loses its passwords. */
-	func uniqueCopy() -> ServerConfig {
+	 Every keychain item is keyed on the identifier being replaced, so the
+	 duplicate takes each secret from `secrets`, read under the old one, and
+	 writes it out under its own identifier when it is next saved.
+	 ``KeychainSecretLoader/duplicate(_:load:)`` reads them and stops when one
+	 cannot be read. */
+	func uniqueCopy(carrying secrets: KeychainSecrets) -> ServerConfig {
 		var copy = self
-		copy.pendingNicknamePassword = pendingNicknamePassword.detached(from: nicknamePasswordFromKeychain)
-		copy.pendingProxyPassword = pendingProxyPassword.detached(from: proxyPasswordFromKeychain)
-		copy.pendingSASLSigningKey = pendingSASLSigningKey.detached(from: saslSigningKeyKeychainItem.password)
-		copy.pendingSASLBearerToken = pendingSASLBearerToken.detached(from: saslBearerTokenKeychainItem.password)
-		copy.conversationList = conversationList.map { $0.uniqueCopy() }
-		copy.highlightList = highlightList.map { $0.uniqueCopy() }
+		copy.pendingNicknamePassword = pendingNicknamePassword.detached(from: secrets.values[nicknamePasswordKeychainItem])
+		copy.pendingProxyPassword = pendingProxyPassword.detached(from: secrets.values[proxyPasswordKeychainItem])
+		copy.pendingSASLSigningKey = pendingSASLSigningKey.detached(from: secrets.values[saslSigningKeyKeychainItem])
+		copy.pendingSASLBearerToken = pendingSASLBearerToken.detached(from: secrets.values[saslBearerTokenKeychainItem])
+		copy.conversationList = conversationList.map { $0.uniqueCopy(carrying: secrets) }
+		let conversationIdentifiers = conversationIdentifierMap(to: copy)
+		copy.highlightList = highlightList.map { $0.uniqueCopy().retargeted(using: conversationIdentifiers) }
 		copy.ignoreList = ignoreList.map { $0.uniqueCopy() }
-		copy.serverList = serverList.map { $0.uniqueCopy() }
+		copy.serverList = serverList.map { $0.uniqueCopy(carrying: secrets) }
 		copy.uniqueIdentifier = UUID().uuidString
 
 		return copy
+	}
+
+	/// Which conversation of `copy` stands for each of this configuration's, by
+	/// identifier. The copy holds the same conversations in the same order.
+	private func conversationIdentifierMap(to copy: ServerConfig) -> [String: String] {
+		Dictionary(
+			zip(conversationList.map(\.uniqueIdentifier), copy.conversationList.map(\.uniqueIdentifier)),
+			uniquingKeysWith: { first, _ in first }
+		)
 	}
 }
 
@@ -287,13 +277,13 @@ nonisolated extension ServerConfig {
 	 Every secret is keyed on the identifier of the model that owns it, so a
 	 configuration that must not inherit the secrets of another one with the
 	 same endpoint needs fresh identifiers all the way down. Unlike
-	 ``uniqueCopy()`` this carries no secret across, and the identifiers are
+	 ``uniqueCopy(carrying:)`` this carries no secret across, and the identifiers are
 	 derived rather than random: the same configuration and `context` always
 	 name the same identities, so importing one file twice finds what the first
 	 import made instead of adding another network. */
 	func reidentified(derivedFrom context: String) -> ServerConfig {
 		func derived(_ identifier: String) -> String {
-			Self.derivedIdentifier(from: identifier, context: context)
+			DerivedIdentifier.uuidString(from: "glasstual.reidentified/\(context)/\(identifier)")
 		}
 		var copy = self
 		copy.uniqueIdentifier = derived(uniqueIdentifier)
@@ -313,8 +303,9 @@ nonisolated extension ServerConfig {
 			conversation.pendingSecretKey = .unchanged
 			return conversation
 		}
+		let conversationIdentifiers = conversationIdentifierMap(to: copy)
 		copy.highlightList = highlightList.map {
-			var highlight = $0
+			var highlight = $0.retargeted(using: conversationIdentifiers)
 			highlight.uniqueIdentifier = derived(highlight.uniqueIdentifier)
 			return highlight
 		}
@@ -325,14 +316,5 @@ nonisolated extension ServerConfig {
 		}
 
 		return copy
-	}
-
-	/// A version 5 style UUID over the identifier and the context it is derived in.
-	static func derivedIdentifier(from identifier: String, context: String) -> String {
-		var bytes = Array(SHA256.hash(data: Data("glasstual.reidentified/\(context)/\(identifier)".utf8)).prefix(16))
-		bytes[6] = (bytes[6] & 0x0F) | 0x50
-		bytes[8] = (bytes[8] & 0x3F) | 0x80
-
-		return bytes.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }.uuidString
 	}
 }

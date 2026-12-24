@@ -386,6 +386,19 @@ struct MenuItemValidatorTests {
 		}
 	}
 
+	@Test("A bouncer network cannot be duplicated, and its account can")
+	func duplicateServerExcludesBouncerNetworks() throws {
+		let fixture = try Fixture(.console)
+		let validator = fixture.controller.validator
+
+		#expect(validator.validateServerCommand(menuItem(.duplicateServer)))
+
+		fixture.session.config.bouncerNetwork = BouncerNetworkBinding(parentIdentifier: "parent", networkIdentifier: "1")
+
+		#expect(validator.validateServerCommand(menuItem(.duplicateServer)) == false)
+		#expect(validator.validateServerCommand(menuItem(.serverProperties)))
+	}
+
 	@Test("Register Account follows whether the session can register")
 	func registerAccountFollowsAvailability() {
 		let controller = MenuActionController()

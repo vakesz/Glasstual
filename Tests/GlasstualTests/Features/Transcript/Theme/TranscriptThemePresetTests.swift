@@ -35,6 +35,29 @@ struct TranscriptThemePresetTests {
 		}
 	}
 
+	@Test("Applying a preset changes the colours and the name alone", arguments: TranscriptThemePreset.allCases)
+	func applyingChangesColorsOnly(_ preset: TranscriptThemePreset) {
+		var customized = TranscriptTheme.bubbles
+		customized.name = "Mine"
+		customized.fontName = "Menlo"
+		customized.fontSize = 17
+		customized.timestampFormat = "%H.%M"
+		customized.nicknameFormat = "<%n>"
+		customized.lineSpacing = 5
+		customized.messageSpacing = 9
+		customized.horizontalPadding = 21
+
+		let applied = preset.applying(to: customized)
+
+		#expect(applied.isValid)
+		#expect(applied.name == preset.title)
+		#expect(applied.palette == preset.theme().palette)
+		var expected = customized
+		expected.name = applied.name
+		expected.palette = applied.palette
+		#expect(applied == expected)
+	}
+
 	@Test("Only shipped themes read as uncustomized")
 	func shippedThemesAreNotCustom() {
 		for theme in TranscriptThemePreset.allShippedThemes {

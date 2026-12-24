@@ -42,7 +42,6 @@ class ServerSession: ChatItem {
 		}
 
 		socket?.sendLine(line)
-		chatSession?.noteMessageSent(length: UInt(line.count))
 	}
 
 	/// Sends one `CAP` subcommand, with its argument when the subcommand takes
@@ -73,7 +72,10 @@ class ServerSession: ChatItem {
 		}
 	}
 
-	var sessionCredentials = SessionCredentials()
+	/// The secrets this session reads, holds and writes back.
+	lazy var sessionCredentials = SessionCredentialStore { [unowned self] in
+		environment.services.credentialPersistence
+	}
 
 	/// The server the user allowed to receive the account password although its
 	/// certificate was not checked. Kept beside the credentials rather than in
@@ -95,10 +97,6 @@ class ServerSession: ChatItem {
 	var cachedHighlights: [HighlightRecord] = []
 	/// Which server the next connect dials, and which one this connection dialled.
 	var endpoints = EndpointSelection()
-	/** Keychain items belonging to endpoints the user deleted while the session
-	 was still connected to one of them. They are removed once the connection
-	 ends, so the live connection keeps its password until then. */
-	var retiredServerKeychainItems: Set<KeychainItem> = []
 	var connectionState = SessionConnectionState()
 	var isConnecting: Bool {
 		connectionState.isConnecting
@@ -147,16 +145,12 @@ class ServerSession: ChatItem {
 		set { identity.assignedNickname = newValue }
 	}
 
-	/** Several features install a post-disconnect action (reconnect, destroy-after-quit,
-	 STS upgrade, server redirect). A single slot meant whichever installed last silently
-	 replaced the others; every registered action now runs. */
+	/** The actions to run once the connection has closed. Several features may
+	 wait for the same disconnect (reconnect, destroy-after-quit, STS upgrade,
+	 server redirect), and every registered action runs. */
 	var disconnectCallbacks: [() -> Void] = []
 	/// Delayed work the session started and must be able to cancel.
 	var scheduled = SessionScheduledWork()
-	var credentialLoader: @Sendable ([KeychainItem]) async -> [KeychainItem: String] = {
-		await KeychainSecretLoader.passwords(for: $0)
-	}
-
 	var startup = StartupState()
 
 	/// Paces the settling delay after connect commands; tests step their own.
@@ -246,14 +240,6 @@ class ServerSession: ChatItem {
 		startup.commands == .dispatching
 	}
 
-	var didPerformConnectCommands: Bool {
-		startup.commands == .settling || startup.commands == .ready
-	}
-
-	var connectCommandsHaveSettled: Bool {
-		startup.commands == .ready
-	}
-
 	var isAutojoined: Bool {
 		get { startup.joining == .completed }
 		set {
@@ -302,7 +288,7 @@ class ServerSession: ChatItem {
 	/// The bouncer session, when the server on the other end is a ZNC.
 	var znc = ZNCSession()
 	/// What the connection knows about soju's bouncer networks.
-	var bouncer = BouncerSession()
+	var soju = SojuSession()
 	var successfulConnects: UInt = 0
 	/// ISON and WHO polling for tracked users and away status.
 	var presencePolling: PresencePolling
@@ -445,16 +431,6 @@ class ServerSession: ChatItem {
 		nil
 	}
 
-	override var numberOfChildren: Int {
-		Int(conversationCount)
-	}
-
-	/// The base declares the index as an `Int`, so a caller can name a position
-	/// no child occupies; there is no conversation there either way.
-	override func child(at index: Int) -> ChatItem? {
-		UInt(exactly: index).flatMap(conversation(at:))
-	}
-
 	/// Registers an action to run once the current connection has finished closing.
 	func addDisconnectCallback(_ callback: @escaping () -> Void) {
 		disconnectCallbacks.append(callback)
@@ -473,9 +449,8 @@ class ServerSession: ChatItem {
 	/** Notes a change worth writing back and asks the chat session to write it.
 
 	 `lastMessageServerTime` changes on every inbound line a modern network
-	 sends, so this used to allocate a `Task` and take a main-actor hop per
-	 message for work `savePeriodically()` then threw away. Both setters are
-	 already on the main actor, so the call is direct. */
+	 sends, so the call is direct rather than a `Task` per message:
+	 `savePeriodically()` does nothing on most of them. */
 	private func markConfigurationStaleIfChanged<T: Equatable>(from oldValue: T, to newValue: T) {
 		guard oldValue != newValue else { return }
 		configurationIsStale = true

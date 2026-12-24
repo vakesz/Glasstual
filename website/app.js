@@ -41,12 +41,4 @@ if (picker && sample) {
   });
 }
 
-// Hide optional gallery items whose images are not published.
-for (const item of document.querySelectorAll("[data-optional]")) {
-  const image = item.querySelector("img");
-  const hide = () => { item.hidden = true; };
-  if (image.complete && image.naturalWidth === 0 && image.currentSrc) hide();
-  image.addEventListener("error", hide, { once: true });
-}
-
 loadLatestRelease();

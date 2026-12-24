@@ -45,7 +45,7 @@ struct ServerConfigCodableTests {
 		var config = try #require(PropertyListModel.decode(ServerConfig.self, from: Self.storedFixture))
 		#expect(config.usesSASL)
 		config.usesSASL = false
-		config.nicknamePassword = "secret"
+		config.pendingNicknamePassword = PendingKeychainSecret("secret")
 		let encoded = PropertyListModel.encode(config)
 		let restored = try #require(PropertyListModel.decode(ServerConfig.self, from: encoded))
 		#expect(restored.usesSASL == false)
@@ -109,8 +109,8 @@ struct ServerConfigCodableTests {
 	@Test("Neither password is part of the encoded value")
 	func passwordsAreNeverEncoded() {
 		var config = ServerConfig(connectionName: "Libera Chat")
-		config.nicknamePassword = "nick-secret"
-		config.proxyPassword = "proxy-secret"
+		config.pendingNicknamePassword = PendingKeychainSecret("nick-secret")
+		config.pendingProxyPassword = PendingKeychainSecret("proxy-secret")
 
 		let encoded = PropertyListModel.encode(config)
 
@@ -205,14 +205,12 @@ struct ServerConfigCodableTests {
 		let config = ServerConfig(connectionName: "Libera Chat")
 		let encoded = PropertyListModel.encode(config)
 
-		/* The away nickname is seeded from a setting the machine running the
-		 test may or may not have set, so its key is the one whose presence is
-		 not fixed. */
-		#expect(Set(encoded.keys).subtracting(["awayNickname"]) == [
+		#expect(Set(encoded.keys) == [
 			"dictionaryVersion",
 			"uniqueIdentifier",
 			// Seeded from a setting, so never left to a reader to assume.
 			"nickname",
+			"awayNickname",
 			"username",
 			"realName",
 			// An absent list and an empty list mean different things to an import.
@@ -224,6 +222,25 @@ struct ServerConfigCodableTests {
 		let decoded = try #require(PropertyListModel.decode(ServerConfig.self, from: encoded))
 
 		#expect(decoded == config)
+	}
+
+	@Test("A cleared away nickname is stored as empty and stays cleared")
+	func clearedAwayNicknameStaysCleared() throws {
+		var config = ServerConfig(connectionName: "Libera Chat")
+		config.awayNickname = nil
+
+		let encoded = PropertyListModel.encode(config)
+		#expect(encoded["awayNickname"] == "")
+
+		let decoded = try #require(PropertyListModel.decode(ServerConfig.self, from: encoded))
+		#expect(decoded.awayNickname == "")
+	}
+
+	@Test("A stored server that never named an away nickname takes the default one")
+	func missingAwayNicknameTakesTheDefault() throws {
+		let decoded = try #require(PropertyListModel.decode(ServerConfig.self, from: ["connectionName": "Libera Chat"]))
+
+		#expect(decoded.awayNickname == ServerConfig().awayNickname)
 	}
 
 	/// A configuration left on the standard maximum keeps it: the key stays out

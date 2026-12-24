@@ -6,6 +6,32 @@ import CoreData
 @testable import Glasstual
 import Testing
 
+/// Holds a window's page back until the test releases it.
+private actor WindowGate {
+	private var isParked = false
+	private var parked: CheckedContinuation<Void, Never>?
+	private var observers: [CheckedContinuation<Void, Never>] = []
+
+	func park() async {
+		isParked = true
+		for observer in observers {
+			observer.resume()
+		}
+		observers.removeAll()
+		await withCheckedContinuation { parked = $0 }
+	}
+
+	func waitUntilParked() async {
+		guard isParked == false else { return }
+		await withCheckedContinuation { observers.append($0) }
+	}
+
+	func release() {
+		parked?.resume()
+		parked = nil
+	}
+}
+
 /// Jumping to a stored line that is not loaded, and coming back to the live end.
 @MainActor
 @Suite("Transcript history window", .serialized)
@@ -53,7 +79,7 @@ struct TranscriptControllerHistoryWindowTests {
 		#expect(await store.saveData() == .saved)
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		let controller = TranscriptController(
-			session: session, in: window, inlineImageLoader: InlineImageLoader(),
+			item: session, in: window, inlineImageLoader: InlineImageLoader(),
 			settings: AppServices.transcriptSettings,
 			scrollback: Scrollback(session: history)
 		)
@@ -147,6 +173,59 @@ struct TranscriptControllerHistoryWindowTests {
 
 		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
 		#expect(displays(299, in: fixture))
+		try await finish(fixture)
+	}
+
+	@Test("Clearing a window returns to the live end, and the next line is drawn")
+	func clearLeavesTheWindow() async throws {
+		let fixture = try await makeFixture(count: 120)
+		let early = try await hit(for: 3, in: fixture)
+		#expect(await fixture.controller.showHistoryWindow(around: early))
+		fixture.controller.historyRecovery.unavailableMessageNotice = true
+		fixture.controller.noteMissingServerHistory(.missing)
+
+		fixture.controller.clear()
+		await fixture.controller.drainRenderJobs()
+
+		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
+		#expect(fixture.controller.historyRecovery.unavailableMessageNotice == false)
+		#expect(fixture.controller.historyRecovery.missingServerHistory == .none)
+		#expect(fixture.view.displayedLines.isEmpty)
+		#expect(fixture.view.jumpToLatest.isHidden)
+
+		var live = ChatLine()
+		live.messageBody = "after the clear"
+		live.nickname = "bob"
+		live.lineType = .privateMessage
+		fixture.controller.print(live)
+		await fixture.controller.drainRenderJobs()
+		#expect(fixture.view.displayedLines.map(\.body.plainText) == ["after the clear"])
+		try await finish(fixture)
+	}
+
+	@Test("A window whose page arrives after a clear draws nothing", .timeLimit(.minutes(1)))
+	func lateWindowIsDropped() async throws {
+		let fixture = try await makeFixture(count: 120)
+		let early = try await hit(for: 3, in: fixture)
+		let gate = WindowGate()
+		let history = fixture.history
+		fixture.controller.historyPageFetcher = { request in
+			let outcome = await history.fetchOutcome(request)
+			if case .window = request.kind {
+				await gate.park()
+			}
+			return outcome
+		}
+
+		let window = Task { await fixture.controller.showHistoryWindow(around: early) }
+		await gate.waitUntilParked()
+		fixture.controller.clear()
+		await gate.release()
+
+		#expect(await window.value == false)
+		await fixture.controller.drainRenderJobs()
+		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
+		#expect(fixture.view.displayedLines.isEmpty)
 		try await finish(fixture)
 	}
 

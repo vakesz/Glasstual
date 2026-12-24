@@ -16,12 +16,9 @@ struct PeerEvidence {
 	var joined = false
 	var messageSeen = false
 	var replySeen = false
-	/// The credential-consent exchange, for those modes.
-	var consent: String?
 	/// Every phase the denied-JOIN fixture passed through, in order.
 	var deniedJoinPhases: [DeniedJoinFixture.Phase] = []
 	var interactionStage = 0
-	var banLine: String?
 	/// What a scripted fixture saw, in its own words.
 	var scripted: String?
 	/// Whether an XDCC offer is written and waiting to be released.
@@ -31,6 +28,7 @@ struct PeerEvidence {
 	var stallClosed = false
 	/// How the last connection ended: `QUIT and EOF` when the client quit cleanly.
 	var disconnect: String?
+	/// The numbered batches sent so far, without the filler after them.
 	var burstBatches = 0
 	var burstComplete = false
 	/// Set when the client's final connection has closed and nothing is pending.
@@ -62,6 +60,8 @@ final class LoopbackPeer {
 	private var dccDials = 0
 	private var state: FixtureProtocol
 	private var burstTask: Task<Void, Never>?
+	/// Counts the reader's switches for the burst, which runs off the main actor.
+	private let burstSwitches = ChangeSignal()
 	private(set) var dcc: DCCFixturePeer?
 	private let usesPassiveDCC: Bool
 	private let corpora: URL
@@ -274,6 +274,8 @@ final class LoopbackPeer {
 		let responses = try state.receive(line)
 		if line == "PRIVMSG fixture :E2E_BURST_START" {
 			startBurst(on: peer)
+		} else if line.hasPrefix("PRIVMSG fixture :E2E_BURST_SWITCH_") {
+			burstSwitches.notify()
 		}
 		send(responses, on: peer)
 		observe()
@@ -331,20 +333,14 @@ final class LoopbackPeer {
 		}
 		evidence.pongSeen = evidence.pongSeen || state.pongSeen
 		evidence.quitSeen = evidence.quitSeen || state.quitSeen
-		evidence.joined = evidence.joined || state.joined || state.banAccount?.joined == true
+		evidence.joined = evidence.joined || state.joined
 		evidence.messageSeen = evidence.messageSeen || state.messageSeen
 		evidence.replySeen = evidence.replySeen || state.replySeen
-		if let consent = state.consent {
-			evidence.consent = consent.evidence
-		}
 		if let phase = state.deniedJoin?.phase, evidence.deniedJoinPhases.last != phase {
 			evidence.deniedJoinPhases.append(phase)
 		}
 		if let interaction = state.interaction {
 			evidence.interactionStage = interaction.stage
-		}
-		if let ban = state.banAccount?.banLine {
-			evidence.banLine = ban
 		}
 		if let scripted = state.scripted {
 			evidence.scripted = scripted.evidence
@@ -352,22 +348,44 @@ final class LoopbackPeer {
 		evidence.offerHeld = state.interaction?.heldOffer != nil
 	}
 
-	/// Sends the burst at its own pace, off the main actor: the harness's
-	/// Accessibility reads must not slow the server down.
+	/** Sends the burst at its own pace, off the main actor: the harness's
+	 Accessibility reads must not slow the server down.
+
+	 The numbered batches come first. Filler then keeps the channel busy until
+	 the reader has made every switch, however long this machine takes over
+	 them, and the closing lines end it. */
 	private func startBurst(on peer: NWConnection) {
+		let switches = burstSwitches
+		let send: @Sendable ([String]) -> Void = { [weak self] lines in
+			for line in lines {
+				peer.send(content: Data((line + "\r\n").utf8), completion: .contentProcessed { error in
+					if error != nil {
+						Task { @MainActor in self?.record(HarnessFailure.assertion("Burst send failed")) }
+					}
+				})
+			}
+		}
 		burstTask = Task.detached { [weak self] in
 			for index in 0 ..< 100 {
 				guard Task.isCancelled == false else { return }
-				for line in InteractiveFixture.burstBatch(index) {
-					peer.send(content: Data((line + "\r\n").utf8), completion: .contentProcessed { error in
-						if error != nil {
-							Task { @MainActor in self?.record(HarnessFailure.assertion("Burst send failed")) }
-						}
-					})
-				}
+				send(InteractiveFixture.burstBatch(index))
 				Task { @MainActor in self?.evidence.burstBatches = index + 1 }
 				try? await Task.sleep(for: .milliseconds(150))
 			}
+			var filler = 0
+			while switches.generation < InteractiveFixture.burstSwitches {
+				guard Task.isCancelled == false else { return }
+				guard filler < InteractiveFixture.burstFillerLimit else {
+					Task { @MainActor in
+						self?.record(HarnessFailure.assertion("The burst ran out of filler before the reader's last switch"))
+					}
+					return
+				}
+				send(InteractiveFixture.burstFiller(filler))
+				filler += 1
+				try? await Task.sleep(for: .milliseconds(150))
+			}
+			send(InteractiveFixture.burstEnd())
 			Task { @MainActor in self?.evidence.burstComplete = true }
 		}
 	}

@@ -227,11 +227,11 @@ struct ConnectionInboundDeliveryTests {
 		if storedInKeychain {
 			try await KeychainWriter.shared.apply([origin.keychainItem: origin.pendingServerPassword])
 			origin.pendingServerPassword = .unchanged
-			try #require(origin.serverPasswordFromKeychain == "endpoint-secret")
+			try #require(origin.keychainItem.passwordRead == .present("endpoint-secret"))
 		}
 		session.config.serverList = [origin]
 		session.endpoints.current = origin
-		let stored = await KeychainSecretLoader.passwords(for: [origin.keychainItem])
+		let stored = await KeychainSecretLoader.read([origin.keychainItem])
 		session.sessionCredentials.install(stored, items: [origin.keychainItem], applying: session.config.pendingKeychainEdits)
 		var config = ConnectionConfig()
 		config.serverAddress = origin.serverAddress
@@ -252,7 +252,7 @@ struct ConnectionInboundDeliveryTests {
 		let pending = try #require(session.endpoints.pending)
 		#expect(pending.reason == .stsUpgrade)
 		#expect(pending.origin?.uniqueIdentifier == origin.uniqueIdentifier)
-		session.retiredServerKeychainItems.insert(origin.keychainItem)
+		session.sessionCredentials.retire(origin.keychainItem)
 		session.resetAllPropertyValues()
 		let endpoint = try #require(session.takeConnectionEndpoint())
 		#expect(endpoint.serverAddress == origin.serverAddress)

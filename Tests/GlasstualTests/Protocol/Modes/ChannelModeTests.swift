@@ -125,12 +125,12 @@ struct ChannelModeTests {
 		var modes = channelMode.modes
 		modes.changeMode("k", modeIsSet: true, modeParameter: "secret")
 
-		#expect(channelMode.modes.modeIsDefined("k") == false)
-		#expect(modes.modeIsDefined("k"))
+		#expect(channelMode.modes.modeInfo(for: "k") == nil)
+		#expect(modes.modeInfo(for: "k") != nil)
 
 		modes.clear()
 
-		#expect(channelMode.modes.modeIsDefined("n"))
+		#expect(channelMode.modes.modeInfo(for: "n") != nil)
 		#expect(modes.modes.isEmpty)
 	}
 }

@@ -70,20 +70,8 @@ final class SessionRequestedCommands {
 		requests.removeAll { $0.command == .ison && $0.responseIsHidden }
 	}
 
-	var visibleWhoRequest: Bool {
-		responseIsVisible(for: .who)
-	}
-
 	func visibleWhoRequest(for target: String) -> Bool {
 		requests.first(where: { $0.command == .who && $0.target == target })?.responseIsHidden == false
-	}
-
-	func recordWhoRequestOpened() {
-		addRequest(for: .who, responseIsHidden: true)
-	}
-
-	func recordWhoRequestOpenedAsVisible() {
-		addRequest(for: .who, responseIsHidden: false)
 	}
 
 	func recordWhoRequestOpened(for target: String, sentAt: Date = .now, expiresWithNextSweep: Bool = false) {

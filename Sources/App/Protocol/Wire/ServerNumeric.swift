@@ -28,7 +28,6 @@ enum ServerNumeric: UInt, CaseIterable, Sendable {
 	case globalusers = 266
 	case silelist = 271
 	case endofsilelist = 272
-	case whoiscertfp = 276
 	case away = 301
 	case ison = 303
 	case unaway = 305
@@ -86,10 +85,7 @@ enum ServerNumeric: UInt, CaseIterable, Sendable {
 	case nomotd = 422
 	case erroneusnickname = 432
 	case nicknameinuse = 433
-	case bannickchange = 435
 	case unavailresource = 437
-	case nicktoofast = 438
-	case cantchangenick = 447
 	case forbiddenchannel = 448
 	case nohiding = 459
 	case needmoreparams = 461
@@ -105,7 +101,6 @@ enum ServerNumeric: UInt, CaseIterable, Sendable {
 	case secureonlychan = 489
 	case delayrejoin = 495
 	case toomanyjoins = 500
-	case toomanywatch = 512
 	case disabled = 517
 	case admonly = 519
 	case operonly = 520
@@ -123,9 +118,7 @@ enum ServerNumeric: UInt, CaseIterable, Sendable {
 	case nowoff = 605
 	case watchlist = 606
 	case endofwatchlist = 607
-	case clearwatch = 608
 	case channelsmsg = 651
-	case whowasip = 652
 	case whoissecure = 671
 	case whoisrealip = 672
 	case targumodeg = 716

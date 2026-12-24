@@ -11,6 +11,8 @@ $(SRCROOT)/Sources/App/Resources/Glasstual.help/Contents/Resources/en.lproj/page
 $(SRCROOT)/Sources/App/Resources/Glasstual.help/Contents/Resources/en.lproj/pages/messages.html
 $(SRCROOT)/Sources/App/Resources/Glasstual.help/Contents/Resources/en.lproj/pages/history.html
 $(SRCROOT)/Sources/App/Resources/Glasstual.help/Contents/Resources/en.lproj/pages/commands.html
+$(SRCROOT)/Sources/App/Resources/Glasstual.help/Contents/Resources/en.lproj/pages/message-rules.html
+$(SRCROOT)/Sources/App/Resources/Glasstual.help/Contents/Resources/en.lproj/pages/user-scripts.html
 $(SRCROOT)/Sources/App/Resources/Glasstual.help/Contents/Resources/en.lproj/pages/file-transfers.html
 $(SRCROOT)/Sources/App/Resources/Glasstual.help/Contents/Resources/en.lproj/pages/secure-dcc.html
 $(SRCROOT)/Sources/App/Resources/Glasstual.help/Contents/Resources/en.lproj/pages/bouncers.html
