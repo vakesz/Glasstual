@@ -13,7 +13,7 @@ extension TranscriptController {
 
 	func jumpToCurrentSession() {
 		for lineNumber in [transcriptSessionBoundary.firstCurrentSessionLineNumber,
-		                   newestLineNumberFromPreviousSession, oldestLineNumber].compactMap(\.self)
+		                   transcriptSessionBoundary.newestPreviousSessionLineNumber, oldestLineNumber].compactMap(\.self)
 			where backingView?.jump(to: lineNumber) == true
 		{
 			return
@@ -23,8 +23,8 @@ extension TranscriptController {
 	/// The end of the conversation: the bottom of what is drawn, or, when a
 	/// window of old history is showing, the live end that window left.
 	func jumpToPresent() {
-		if historyRecovery.isDetachedFromLive {
-			returnToLive()
+		if history.recovery.isDetachedFromLive {
+			history.window.returnToLive()
 		} else {
 			backingView?.scrollToBottom()
 		}
@@ -99,7 +99,7 @@ extension TranscriptController {
 
 	func notifyDidBecomeVisible() {
 		refreshTopicBar()
-		maybeReloadHistory()
+		history.reloadIfNeeded()
 	}
 
 	func updateTextScale() {

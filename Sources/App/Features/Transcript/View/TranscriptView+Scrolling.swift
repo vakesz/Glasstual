@@ -95,7 +95,7 @@ extension TranscriptView {
 	/// The button is offered exactly while the reader is somewhere other than
 	/// the end of a transcript that has an end to go to.
 	func updateJumpToLatestVisibility() {
-		let showsLiveEnd = viewController?.historyRecovery.isDetachedFromLive != true
+		let showsLiveEnd = viewController?.history.recovery.isDetachedFromLive != true
 		jumpToLatest.isHidden = (followsBottom && showsLiveEnd) || document.isEmpty
 	}
 

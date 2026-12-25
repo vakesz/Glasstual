@@ -87,7 +87,7 @@ extension TranscriptController {
 		forgetRetiredProjectionMessages()
 		/* Showing a window of old history, a new line is stored below and drawn
 		 when the reader returns to the live end, which reads it back. */
-		let drawsLine = !historyRecovery.isDetachedFromLive
+		let drawsLine = !history.recovery.isDetachedFromLive
 		if case .append = projectionAction, !alreadyDisplayed, drawsLine {
 			var displayedLine = applyingCurrentState(to: result.transcriptLine)
 			if transcriptSessionBoundary.consumePendingMarker(for: result) {

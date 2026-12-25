@@ -15,10 +15,8 @@ struct TranscriptControllerReplayOwnershipTests {
 			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
 			styleMask: .borderless, backing: .buffered, defer: false
 		)
-		let controller = TranscriptController(item: session, in: window)
+		let controller = TranscriptController(item: session, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
-		controller.loadsHistoryLazily = { false }
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		view.setBufferLimit(1)
@@ -54,10 +52,8 @@ struct TranscriptControllerReplayOwnershipTests {
 			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
 			styleMask: .borderless, backing: .buffered, defer: false
 		)
-		let controller = TranscriptController(item: session, in: window)
+		let controller = TranscriptController(item: session, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
-		controller.loadsHistoryLazily = { false }
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 
@@ -81,7 +77,7 @@ struct TranscriptControllerReplayOwnershipTests {
 		controller.mark()
 		#expect(controller.transcriptProjection.lineCount == 0)
 
-		controller.reloadHistory()
+		controller.history.reload()
 		await controller.drainRenderJobs()
 
 		#expect(view.displayedLines.count == 1)

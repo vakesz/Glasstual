@@ -39,6 +39,6 @@ struct TranscriptMissingHistoryBannerTests {
 
 		let sent = (session.sentLines as NSArray).compactMap { $0 as? String }
 		#expect(sent.last?.hasSuffix("CHATHISTORY BETWEEN #gap msgid=a msgid=z 100") == true)
-		#expect(controller.historyRecovery.missingServerHistory == .loading)
+		#expect(controller.history.recovery.missingServerHistory == .loading)
 	}
 }

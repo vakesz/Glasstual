@@ -23,7 +23,7 @@ extension TranscriptController {
 		if jumpToDisplayedMessage(identifier) {
 			return .shown
 		}
-		await settleInitialHistory()
+		await history.settleInitialLoad()
 		if jumpToDisplayedMessage(identifier) {
 			return .shown
 		}
@@ -31,12 +31,12 @@ extension TranscriptController {
 			viewIdentifier: associatedItem.uniqueIdentifier,
 			kind: .messageWindow(
 				messageIdentifier: identifier,
-				olderLimit: Self.historyWindowRadius,
-				newerLimit: Self.historyWindowRadius
+				olderLimit: TranscriptHistoryWindow.radius,
+				newerLimit: TranscriptHistoryWindow.radius
 			)
 		)
 		let isAnchor: (ScrollbackEntry) -> Bool = { MessageIdentifierKey.equal($0.messageIdentifier, identifier) }
-		if await showHistoryWindow(request, anchoredAt: isAnchor) {
+		if await history.window.show(request, anchoredAt: isAnchor) {
 			return .shown
 		}
 		guard let session = associatedSession, let conversation = associatedConversation,
@@ -48,8 +48,8 @@ extension TranscriptController {
 		guard await session.chatHistory.requests.requestMessageContext(identifier: identifier, in: conversation) else {
 			return .notFound
 		}
-		await settleInitialHistory()
-		return await showHistoryWindow(request, anchoredAt: isAnchor) ? .shown : .notFound
+		await history.settleInitialLoad()
+		return await history.window.show(request, anchoredAt: isAnchor) ? .shown : .notFound
 	}
 
 	/// Reveals the message and says so in the transcript where it is gone.
@@ -58,7 +58,7 @@ extension TranscriptController {
 			guard let self else { return }
 			let outcome = await revealMessage(identifier: identifier)
 			guard outcome != .shown else { return }
-			historyRecovery.unavailableMessageNotice = true
+			history.recovery.unavailableMessageNotice = true
 		}
 	}
 

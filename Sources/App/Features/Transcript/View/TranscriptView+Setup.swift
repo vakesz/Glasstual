@@ -130,7 +130,7 @@ extension TranscriptView {
 			let movedUp = top < lastVisibleTop
 			lastVisibleTop = top
 			guard movedUp, top < TranscriptMetrics.historyFetchTrigger else { return }
-			viewController?.loadOlderHistory()
+			viewController?.history.loadOlder()
 		}
 		/* The reader's own scrolling updates whether they follow the end.
 		 The live-scroll notifications are posted for wheel, trackpad and

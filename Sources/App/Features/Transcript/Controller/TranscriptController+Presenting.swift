@@ -18,6 +18,24 @@ extension TranscriptController {
 		lastLineStorage
 	}
 
+	func prependEarlierChatLines(_ chatLines: [ChatLine]) {
+		history.prepend(chatLines)
+	}
+
+	func archiveRecoveredChatLines(_ chatLines: [ChatLine]) {
+		history.archiveRecovered(chatLines)
+	}
+
+	func noteMissingServerHistory(_ state: MissingServerHistoryState) {
+		history.recovery.missingServerHistory = state
+	}
+
+	/// Asks the session to load the messages the banner says are missing.
+	func loadMissingServerHistory() {
+		guard let session = associatedSession, let conversation = associatedConversation else { return }
+		session.chatHistory.fillGap(in: conversation)
+	}
+
 	func lastRenderedLineDate() -> Date? {
 		backingView?.lastRenderedConversationLineDate
 	}

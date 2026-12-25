@@ -13,6 +13,7 @@ struct TranscriptRevealMessageTests {
 		let session: TestServerSession
 		let conversation: Conversation
 		let controller: TranscriptController
+		let history: ScriptedHistory
 	}
 
 	private func makeFixture(chatHistory: Bool) throws -> Fixture {
@@ -29,14 +30,14 @@ struct TranscriptRevealMessageTests {
 		session.sentLines.removeAllObjects()
 		let window = MainWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
 		                        styleMask: .borderless, backing: .buffered, defer: false)
+		let history = ScriptedHistory()
 		let controller = TranscriptController(
 			item: conversation,
-			in: window
+			in: window,
+			historySource: .eager(fetchPage: history.fetch)
 		)
 		conversation.presentation = controller
-		controller.loadsHistoryLazily = { false }
-		controller.historyPageFetcher = { _ in .page([]) }
-		return Fixture(session: session, conversation: conversation, controller: controller)
+		return Fixture(session: session, conversation: conversation, controller: controller, history: history)
 	}
 
 	@Test("A message stored for the view is shown in a window of history")
@@ -52,7 +53,7 @@ struct TranscriptRevealMessageTests {
 		original.messageBody = "the original"
 		original.messageIdentifier = "orig"
 		let entry = original.scrollbackEntry(forView: fixture.conversation.uniqueIdentifier)
-		fixture.controller.historyPageFetcher = { request in
+		fixture.history.respond { request in
 			if case .messageWindow = request.kind {
 				return .page([entry])
 			}
@@ -62,7 +63,7 @@ struct TranscriptRevealMessageTests {
 		await fixture.controller.drainRenderJobs()
 
 		#expect(await fixture.controller.revealMessage(identifier: "orig") == .shown)
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive)
 	}
 
 	@Test("Nothing stored and no server lookup means it is unavailable")

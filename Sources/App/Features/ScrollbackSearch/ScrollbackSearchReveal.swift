@@ -19,7 +19,7 @@ enum ScrollbackSearchReveal {
 			mainWindow.makeKeyAndOrderFront(nil)
 		}
 		guard let controller = item.transcriptController else { return false }
-		return await controller.showHistoryWindow(around: hit)
+		return await controller.history.window.show(around: hit)
 	}
 }
 

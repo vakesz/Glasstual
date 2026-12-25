@@ -24,7 +24,7 @@ enum HighlightLogReveal {
 		}
 		guard let controller = conversation.transcriptController else { return false }
 		controller.ensureBackingView()
-		await controller.settleInitialHistory()
+		await controller.history.settleInitialLoad()
 
 		var isDisplayed = false
 		controller.jump(toLine: highlight.lineNumber) { isDisplayed = $0 }

@@ -66,7 +66,7 @@ struct TranscriptRecoveredHistoryTests {
 	private func drain(_ controller: TranscriptController) async {
 		for _ in 0 ..< 20 {
 			await controller.drainRenderJobs()
-			guard controller.historyRecovery.isReloading else { return }
+			guard controller.history.recovery.isReloading else { return }
 			await Task.yield()
 		}
 	}
@@ -76,12 +76,14 @@ struct TranscriptRecoveredHistoryTests {
 	private struct Fixture {
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+		let history = ScriptedHistory()
 		let controller: TranscriptController
 
 		init() {
-			controller = TranscriptController(item: session, in: window)
-			controller.loadsHistoryLazily = { false }
-			controller.reloadsScrollbackOnLaunch = { true }
+			controller = TranscriptController(
+				item: session, in: window,
+				historySource: .eager(reloadsScrollbackOnLaunch: true, fetchPage: history.fetch)
+			)
 		}
 	}
 
@@ -97,7 +99,7 @@ struct TranscriptRecoveredHistoryTests {
 		let gate = FirstFetchGate(page: [
 			line("live end", at: 500), line("before the gap", at: 100),
 		].map { $0.scrollbackEntry(forView: controller.uniqueIdentifier) }, parks: false)
-		controller.historyPageFetcher = { _ in await gate.fetch() }
+		fixture.history.respond { _ in await gate.fetch() }
 		controller.ensureBackingView()
 		await drain(controller)
 		#expect(displayedText(controller) == ["before the gap", "live end"])
@@ -123,11 +125,11 @@ struct TranscriptRecoveredHistoryTests {
 		let gate = FirstFetchGate(page: [
 			line("live end", at: 500), line("before the gap", at: 100),
 		].map { $0.scrollbackEntry(forView: controller.uniqueIdentifier) }, parks: true)
-		controller.historyPageFetcher = { _ in await gate.fetch() }
+		fixture.history.respond { _ in await gate.fetch() }
 
 		controller.ensureBackingView()
 		await gate.waitUntilParked()
-		#expect(controller.historyRecovery.isReloading)
+		#expect(controller.history.recovery.isReloading)
 		controller.archiveRecoveredChatLines([line("gap", at: 300)])
 
 		await gate.release()
@@ -135,7 +137,7 @@ struct TranscriptRecoveredHistoryTests {
 
 		#expect(displayedText(controller) == ["before the gap", "gap", "live end"])
 		#expect(await gate.fetchCount == 1)
-		#expect(controller.historyRecovery.isReloading == false)
+		#expect(controller.history.recovery.isReloading == false)
 	}
 
 	@Test("A window of stored history keeps what it shows; the recovered lines are only stored")
@@ -144,10 +146,10 @@ struct TranscriptRecoveredHistoryTests {
 		let controller = fixture.controller
 		defer { withExtendedLifetime(fixture) { controller.tearDown(.permanentRemoval) } }
 		let gate = FirstFetchGate(parks: false)
-		controller.historyPageFetcher = { _ in await gate.fetch() }
+		fixture.history.respond { _ in await gate.fetch() }
 		controller.ensureBackingView()
 		await drain(controller)
-		controller.historyRecovery.showWindow()
+		controller.history.recovery.showWindow()
 
 		controller.archiveRecoveredChatLines([line("gap", at: 300)])
 		await drain(controller)

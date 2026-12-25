@@ -34,11 +34,10 @@ struct LabeledEchoTests {
 		let controller = TranscriptController(
 			item: conversation,
 			in: window,
-			scrollback: history
+			scrollback: history,
+			historySource: .eager()
 		)
 		conversation.presentation = controller
-		controller.historyPageFetcher = { _ in .page([]) }
-		controller.loadsHistoryLazily = { false }
 		defer {
 			controller.tearDown(.preservingRemoval)
 			session.stopAllTimers()

@@ -40,6 +40,8 @@ struct TranscriptControllerHistoryWindowTests {
 		let directory: URL
 		let context: NSManagedObjectContext
 		let history: ScrollbackSession
+		/// What the controller reads, which is `history` until a test says otherwise.
+		let stored: ScriptedHistory
 		let controller: TranscriptController
 		let identifier: String
 		let view: TranscriptView
@@ -78,16 +80,16 @@ struct TranscriptControllerHistoryWindowTests {
 		}
 		#expect(await store.saveData() == .saved)
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+		let stored = ScriptedHistory { await history.fetchOutcome($0) }
 		let controller = TranscriptController(
 			item: session, in: window, inlineImageLoader: InlineImageLoader(),
-			scrollback: Scrollback(session: history)
+			scrollback: Scrollback(session: history),
+			historySource: .eager(reloadsScrollbackOnLaunch: true, fetchPage: stored.fetch)
 		)
-		controller.loadsHistoryLazily = { false }
-		controller.reloadsScrollbackOnLaunch = { true }
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		return Fixture(
-			directory: directory, context: context, history: history, controller: controller,
+			directory: directory, context: context, history: history, stored: stored, controller: controller,
 			identifier: identifier, view: view, session: session, window: window
 		)
 	}
@@ -121,10 +123,10 @@ struct TranscriptControllerHistoryWindowTests {
 		#expect(displays(10, in: fixture) == false)
 		let target = try await hit(for: 10, in: fixture)
 
-		let shown = await fixture.controller.showHistoryWindow(around: target)
+		let shown = await fixture.controller.history.window.show(around: target)
 
 		#expect(shown)
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive)
 		#expect(displays(10, in: fixture))
 		#expect(displays(0, in: fixture))
 		#expect(displays(60, in: fixture))
@@ -138,7 +140,7 @@ struct TranscriptControllerHistoryWindowTests {
 	func liveLinesWaitForTheReturn() async throws {
 		let fixture = try await makeFixture()
 		let middle = try await hit(for: 150, in: fixture)
-		#expect(await fixture.controller.showHistoryWindow(around: middle))
+		#expect(await fixture.controller.history.window.show(around: middle))
 
 		var live = ChatLine()
 		live.messageBody = "arrived while detached"
@@ -149,12 +151,12 @@ struct TranscriptControllerHistoryWindowTests {
 
 		// Stored, and not drawn into a window of old lines.
 		#expect(fixture.view.containsLine(identifier: live.uniqueIdentifier) == false)
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive)
 
-		fixture.controller.returnToLive()
+		fixture.controller.history.window.returnToLive()
 		await fixture.controller.drainRenderJobs()
 
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive == false)
 		#expect(fixture.view.containsLine(identifier: live.uniqueIdentifier))
 		#expect(displays(299, in: fixture))
 		#expect(displays(150, in: fixture) == false)
@@ -165,12 +167,12 @@ struct TranscriptControllerHistoryWindowTests {
 	func jumpToPresentReturns() async throws {
 		let fixture = try await makeFixture()
 		let early = try await hit(for: 20, in: fixture)
-		#expect(await fixture.controller.showHistoryWindow(around: early))
+		#expect(await fixture.controller.history.window.show(around: early))
 
 		fixture.controller.jumpToPresent()
 		await fixture.controller.drainRenderJobs()
 
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive == false)
 		#expect(displays(299, in: fixture))
 		try await finish(fixture)
 	}
@@ -179,16 +181,16 @@ struct TranscriptControllerHistoryWindowTests {
 	func clearLeavesTheWindow() async throws {
 		let fixture = try await makeFixture(count: 120)
 		let early = try await hit(for: 3, in: fixture)
-		#expect(await fixture.controller.showHistoryWindow(around: early))
-		fixture.controller.historyRecovery.unavailableMessageNotice = true
+		#expect(await fixture.controller.history.window.show(around: early))
+		fixture.controller.history.recovery.unavailableMessageNotice = true
 		fixture.controller.noteMissingServerHistory(.missing)
 
 		fixture.controller.clear()
 		await fixture.controller.drainRenderJobs()
 
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
-		#expect(fixture.controller.historyRecovery.unavailableMessageNotice == false)
-		#expect(fixture.controller.historyRecovery.missingServerHistory == .none)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive == false)
+		#expect(fixture.controller.history.recovery.unavailableMessageNotice == false)
+		#expect(fixture.controller.history.recovery.missingServerHistory == .none)
 		#expect(fixture.view.displayedLines.isEmpty)
 		#expect(fixture.view.jumpToLatest.isHidden)
 
@@ -208,7 +210,7 @@ struct TranscriptControllerHistoryWindowTests {
 		let early = try await hit(for: 3, in: fixture)
 		let gate = WindowGate()
 		let history = fixture.history
-		fixture.controller.historyPageFetcher = { request in
+		fixture.stored.respond { request in
 			let outcome = await history.fetchOutcome(request)
 			if case .window = request.kind {
 				await gate.park()
@@ -216,14 +218,14 @@ struct TranscriptControllerHistoryWindowTests {
 			return outcome
 		}
 
-		let window = Task { await fixture.controller.showHistoryWindow(around: early) }
+		let window = Task { await fixture.controller.history.window.show(around: early) }
 		await gate.waitUntilParked()
 		fixture.controller.clear()
 		await gate.release()
 
 		#expect(await window.value == false)
 		await fixture.controller.drainRenderJobs()
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive == false)
 		#expect(fixture.view.displayedLines.isEmpty)
 		try await finish(fixture)
 	}
@@ -233,10 +235,10 @@ struct TranscriptControllerHistoryWindowTests {
 		let fixture = try await makeFixture()
 		let target = try await hit(for: 290, in: fixture)
 
-		let shown = await fixture.controller.showHistoryWindow(around: target)
+		let shown = await fixture.controller.history.window.show(around: target)
 
 		#expect(shown)
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive == false)
 		#expect(displays(299, in: fixture))
 		try await finish(fixture)
 	}
@@ -247,10 +249,10 @@ struct TranscriptControllerHistoryWindowTests {
 		let target = try await hit(for: 5, in: fixture)
 		_ = await fixture.history.removeHistory(fixture.identifier, forget: false)
 
-		let shown = await fixture.controller.showHistoryWindow(around: target)
+		let shown = await fixture.controller.history.window.show(around: target)
 
 		#expect(shown == false)
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive == false)
 		#expect(displays(299, in: fixture))
 		try await finish(fixture)
 	}
@@ -264,8 +266,8 @@ struct TranscriptControllerHistoryWindowTests {
 			text: target.text, timestamp: target.timestamp, cursor: target.cursor
 		)
 
-		#expect(await fixture.controller.showHistoryWindow(around: target) == false)
-		#expect(fixture.controller.historyRecovery.isDetachedFromLive == false)
+		#expect(await fixture.controller.history.window.show(around: target) == false)
+		#expect(fixture.controller.history.recovery.isDetachedFromLive == false)
 		try await finish(fixture)
 	}
 
@@ -274,7 +276,7 @@ struct TranscriptControllerHistoryWindowTests {
 		let fixture = try await makeFixture(count: 120)
 		let before = fixture.view.displayedLines.map(\.lineNumber)
 
-		fixture.controller.returnToLive()
+		fixture.controller.history.window.returnToLive()
 		await fixture.controller.drainRenderJobs()
 
 		#expect(fixture.view.displayedLines.map(\.lineNumber) == before)

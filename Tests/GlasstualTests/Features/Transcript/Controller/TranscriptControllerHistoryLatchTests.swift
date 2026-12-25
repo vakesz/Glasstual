@@ -57,16 +57,16 @@ struct TranscriptControllerHistoryLatchTests {
 	func droppedHistoryJobDoesNotLatchTheReload() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
-		controller.loadsHistoryLazily = { false }
-		controller.reloadsScrollbackOnLaunch = { true }
-		defer { controller.tearDown(.permanentRemoval) }
 		let gate = FirstFetchGate()
-		controller.historyPageFetcher = { _ in await gate.fetch() }
+		let controller = TranscriptController(
+			item: session, in: window,
+			historySource: .eager(reloadsScrollbackOnLaunch: true) { _ in await gate.fetch() }
+		)
+		defer { controller.tearDown(.permanentRemoval) }
 
 		controller.ensureBackingView()
 		await gate.waitUntilRequested()
-		#expect(controller.historyRecovery.isReloading)
+		#expect(controller.history.recovery.isReloading)
 
 		/* Clearing retires the generation the parked read is rendering for, so
 		 its output is dropped when it finally arrives. */
@@ -74,8 +74,8 @@ struct TranscriptControllerHistoryLatchTests {
 		await gate.release()
 		await controller.drainRenderJobs()
 
-		#expect(controller.historyRecovery.isReloading == false)
-		#expect(controller.historyRecovery.isLoaded)
+		#expect(controller.history.recovery.isReloading == false)
+		#expect(controller.history.recovery.isLoaded)
 		#expect(await gate.fetchCount == 2)
 	}
 
@@ -86,15 +86,15 @@ struct TranscriptControllerHistoryLatchTests {
 	func reloadWithoutAnItemDoesNotLatchTheFlag() async throws {
 		var session: ServerSession? = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = try TranscriptController(item: #require(session), in: window)
-		controller.loadsHistoryLazily = { false }
+		let controller = try TranscriptController(
+			item: #require(session), in: window, historySource: .eager { _ in .failed(.unavailable) }
+		)
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .failed(.unavailable) }
 
 		controller.ensureBackingView()
 		await controller.drainRenderJobs()
-		#expect(controller.historyRecovery.isLoaded == false)
-		#expect(controller.historyRecovery.isReloading == false)
+		#expect(controller.history.recovery.isLoaded == false)
+		#expect(controller.history.recovery.isReloading == false)
 
 		weak let retiredSession = session
 		session = nil
@@ -103,7 +103,7 @@ struct TranscriptControllerHistoryLatchTests {
 
 		controller.notifyDidBecomeVisible()
 
-		#expect(controller.historyRecovery.isReloading == false)
+		#expect(controller.history.recovery.isReloading == false)
 	}
 
 	/** A retired view can no longer read history into a transcript, so Retry
@@ -126,21 +126,21 @@ struct TranscriptControllerHistoryLatchTests {
 		let window = window()
 		let controller = TranscriptController(
 			item: session, in: window, inlineImageLoader: InlineImageLoader(),
-			scrollback: Scrollback(session: historySession)
+			scrollback: Scrollback(session: historySession),
+			historySource: .eager()
 		)
-		controller.historyPageFetcher = { _ in .page([]) }
-		controller.historyRecovery.initialFailure = .unavailable
-		#expect(controller.historyRecovery.localMessage != nil)
+		controller.history.recovery.initialFailure = .unavailable
+		#expect(controller.history.recovery.localMessage != nil)
 		#expect(controller.storageRecovery.localMessage == nil)
 
 		controller.tearDown(.preservingRemoval)
-		controller.retryHistory()
-		#expect(controller.historyRecovery.isRetrying)
-		await controller.historyRetryTask?.value
+		controller.history.retry()
+		#expect(controller.history.recovery.isRetrying)
+		await controller.history.retryTask?.value
 
-		#expect(controller.historyRecovery.isRetrying == false)
-		#expect(controller.historyRecovery.initialFailure == nil)
-		#expect(controller.historyRecovery.localMessage == nil)
+		#expect(controller.history.recovery.isRetrying == false)
+		#expect(controller.history.recovery.initialFailure == nil)
+		#expect(controller.history.recovery.localMessage == nil)
 		await historySession.prepareForTermination()
 	}
 
@@ -150,24 +150,23 @@ struct TranscriptControllerHistoryLatchTests {
 	/// line the view shows. A view with no line has nothing to ask before, and
 	/// a server console has no channel to ask about, so neither offers it.
 	@Test("Retry Server History is offered only while the view can ask again")
-	func serverHistoryRetryAvailability() async {
+	func serverHistoryRetryAvailability() async throws {
 		let session = TestServerSession()
 		session.enableCapability(.batch)
 		session.enableCapability(.serverTime)
 		session.enableCapability(.messageTags)
 		session.enableCapability(.chatHistory)
+		session.enableCapability(.labeledResponse)
 		session.isLoggedIn = true
 		let channel = Conversation(config: ConversationConfig(name: "#retry"))
 		channel.associatedSession = session
 		channel.activate()
 		let window = window()
-		let controller = TranscriptController(item: channel, in: window)
+		let controller = TranscriptController(item: channel, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
-		controller.loadsHistoryLazily = { false }
 		controller.ensureBackingView()
 		await controller.drainRenderJobs()
-		#expect(controller.serverHistoryRetryIsAvailable == false)
+		#expect(controller.history.server.retryIsAvailable == false)
 
 		var line = ChatLine()
 		line.messageBody = "oldest shown"
@@ -175,24 +174,24 @@ struct TranscriptControllerHistoryLatchTests {
 		line.nickname = "alice"
 		controller.print(line)
 		await controller.drainRenderJobs()
-		#expect(controller.serverHistoryRetryIsAvailable)
+		#expect(controller.history.server.retryIsAvailable)
 
-		controller.serverHistory.request = ServerHistoryRequest(
-			id: UUID(), before: Date(timeIntervalSince1970: 100), oldestLineNumber: "line"
-		)
-		#expect(controller.serverHistoryRetryIsAvailable == false)
-		controller.serverHistory.request = nil
-		#expect(controller.serverHistoryRetryIsAvailable)
+		controller.history.server.requestPage()
+		let request = try #require(controller.history.server.handshake.request)
+		#expect(controller.history.server.retryIsAvailable == false)
+		session.chatHistory.requests.cancel(request)
+		#expect(controller.history.server.handshake.request == nil)
+		#expect(controller.history.server.retryIsAvailable)
 
 		session.isLoggedIn = false
-		#expect(controller.serverHistoryRetryIsAvailable == false)
+		#expect(controller.history.server.retryIsAvailable == false)
 		session.isLoggedIn = true
 
 		let console = TranscriptController(item: session, in: window)
 		defer { console.tearDown(.permanentRemoval) }
-		#expect(console.serverHistoryRetryIsAvailable == false)
+		#expect(console.history.server.retryIsAvailable == false)
 
 		controller.tearDown(.preservingRemoval)
-		#expect(controller.serverHistoryRetryIsAvailable == false)
+		#expect(controller.history.server.retryIsAvailable == false)
 	}
 }

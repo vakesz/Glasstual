@@ -32,10 +32,8 @@ struct TranscriptReadMarkerTests {
 	func bufferedRenderingIsNotViewed() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
+		let controller = TranscriptController(item: session, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
-		controller.loadsHistoryLazily = { false }
 		let message = line("waiting for the view")
 		var wasDisplayed: Bool?
 		controller.print(message) { wasDisplayed = $0.isDisplayed }
@@ -51,10 +49,8 @@ struct TranscriptReadMarkerTests {
 	func echoedIdentifierDoesNotEstablishServerTimestamp() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
+		let controller = TranscriptController(item: session, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
-		controller.loadsHistoryLazily = { false }
 		_ = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		var message = line("printed locally")

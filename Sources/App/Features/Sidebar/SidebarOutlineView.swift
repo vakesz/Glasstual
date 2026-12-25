@@ -366,22 +366,6 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 
 	// MARK: - Reordering
 
-	private func adjacentMove(_ identity: SidebarNodeID, upward: Bool) -> SidebarOutlineMove? {
-		guard !model.isFiltering, identity.isReorderable, let node = tree.nodes[identity] else { return nil }
-		let siblings = siblings(of: node)
-		guard let index = siblings.firstIndex(where: { $0.identity == identity }) else { return nil }
-		let destination = upward ? index - 1 : index + 2
-		return proposedMove(identity: identity, parent: node.parentIdentifier, childIndex: destination)
-	}
-
-	/// The nodes `node` is ordered among: connections move among connections
-	/// and conversations among conversations, under the same parent.
-	private func siblings(of node: SidebarOutlineNode) -> [SidebarOutlineNode] {
-		let all = node.parentIdentifier.flatMap { tree.nodes[.server($0)]?.children }
-			?? tree.roots.filter { $0.identity != .favorites }
-		return all.filter { $0.identity.isServer == node.identity.isServer }
-	}
-
 	func canMove(_ identity: SidebarNodeID, upward: Bool) -> Bool {
 		adjacentMove(identity, upward: upward) != nil
 	}
@@ -392,21 +376,12 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 		return perform(move)
 	}
 
+	private func adjacentMove(_ identity: SidebarNodeID, upward: Bool) -> SidebarOutlineMove? {
+		model.isFiltering ? nil : tree.adjacentMove(identity, upward: upward)
+	}
+
 	func proposedMove(identity: SidebarNodeID, parent: String?, childIndex: Int) -> SidebarOutlineMove? {
-		guard !model.isFiltering, identity.isReorderable, childIndex >= 0, let node = tree.nodes[identity],
-		      node.parentIdentifier == parent else { return nil }
-		let siblings = siblings(of: node)
-		guard childIndex <= siblings.count, let from = siblings.firstIndex(where: { $0.identity == identity }),
-		      let move = SidebarReorderPolicy.move(fromOffsets: IndexSet(integer: from), toOffset: childIndex),
-		      siblings.indices.contains(move.to) else { return nil }
-		if case let .conversation(source) = node.content,
-		   case let .conversation(destination) = siblings[move.to].content,
-		   !SidebarReorderPolicy.permitsMove(draggedIsChannel: source.kind == .channel, destinationIsChannel: destination.kind == .channel)
-		{
-			return nil
-		}
-		return SidebarOutlineMove(identity: identity, parent: parent,
-		                          before: childIndex < siblings.count ? siblings[childIndex].identity.itemIdentifier : nil)
+		model.isFiltering ? nil : tree.proposedMove(identity: identity, parent: parent, childIndex: childIndex)
 	}
 
 	private func perform(_ move: SidebarOutlineMove) -> Bool {
@@ -473,12 +448,6 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 			childIndex: index - favoriteOffset - conversationOffset
 		)
 	}
-}
-
-struct SidebarOutlineMove: Equatable {
-	let identity: SidebarNodeID
-	let parent: String?
-	let before: String?
 }
 
 private struct SidebarMenuMove {

@@ -8,7 +8,7 @@ import SwiftUI
 /** The state of one transcript's local history loads and recovery banner.
 
  One object per view, observed by ``TranscriptHistoryRecoveryView``: the
- controller records load phases and failures, and the banner presents them. Failures
+ loader records load phases and failures, and the banner presents them. Failures
  that belong to the database rather than to any one conversation are
  ``ScrollbackStorageRecovery``'s, which the banner composes with this. */
 @MainActor
@@ -125,8 +125,8 @@ final class TranscriptHistoryRecovery {
 	var olderFailure: ScrollbackFetchFailure?
 	var serverFailed = false
 	var serverFailureReason: String?
-	/// Mirrors `TranscriptController.serverHistoryRetryIsAvailable`, which reads
-	/// state SwiftUI does not observe; the controller refreshes it whenever
+	/// Mirrors ``TranscriptServerHistoryPager/retryIsAvailable``, which reads
+	/// state SwiftUI does not observe; the pager refreshes it whenever
 	/// that state moves.
 	var serverRetryIsAvailable = false
 	var isRetrying = false
@@ -158,14 +158,14 @@ struct TranscriptHistoryRecoveryView: View {
 	let scrollback: Scrollback
 
 	var body: some View {
-		let history = controller?.historyRecovery
+		let history = controller?.history.recovery
 		let storage = controller?.storageRecovery ?? scrollback.recovery
 		let message = history?.localMessage ?? storage.localMessage
 		let isRetrying = history?.isRetrying ?? storage.isRetrying
 		let serverFailed = history?.serverFailed ?? false
 		VStack(spacing: 0) {
 			if history?.isDetachedFromLive == true {
-				TranscriptDetachedBanner { controller?.returnToLive() }
+				TranscriptDetachedBanner { controller?.history.window.returnToLive() }
 			}
 			if let history, history.unavailableMessageNotice {
 				TranscriptNoticeBanner(
@@ -211,7 +211,7 @@ struct TranscriptHistoryRecoveryView: View {
 				isEnabled: isRetrying == false
 			) {
 				if let controller {
-					controller.retryHistory()
+					controller.history.retry()
 				} else {
 					storage.isRetrying = true
 					Task {
@@ -224,7 +224,7 @@ struct TranscriptHistoryRecoveryView: View {
 				title: String(localized: .Transcript.retryServer),
 				identifier: AccessibilityIdentifier.serverHistoryRetry,
 				isEnabled: history?.serverRetryIsAvailable == true
-			) { controller?.retryServerHistory() }
+			) { controller?.history.server.retry() }
 			let startNewAction = TranscriptNoticeBanner.Action(
 				title: String(localized: .ChatHistory.startNewHistory),
 				identifier: AccessibilityIdentifier.historyStartNew,
@@ -237,7 +237,7 @@ struct TranscriptHistoryRecoveryView: View {
 					history?.isRetrying = false
 					storage.isRetrying = false
 					if started {
-						controller?.retryHistory()
+						controller?.history.retry()
 					}
 				}
 			}

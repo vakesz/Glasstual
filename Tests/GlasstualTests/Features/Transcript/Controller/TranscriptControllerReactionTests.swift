@@ -23,8 +23,11 @@ struct TranscriptControllerReactionTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = window.transcriptControllers.controller(for: session)
-		controller.loadsHistoryLazily = { false }
+		let scrollback = TestAppServices.host.scrollback
+		let controller = TranscriptController(
+			item: session, in: window, historySource: .eager { await scrollback.fetchOutcome($0) }
+		)
+		session.presentation = controller
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = transcriptView
@@ -55,9 +58,6 @@ struct TranscriptControllerReactionTests {
 	func reactionSurvivesAReload() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-		let controller = window.transcriptControllers.controller(for: session)
-		defer { controller.tearDown(.permanentRemoval) }
-		controller.loadsHistoryLazily = { false }
 		var line = ChatLine()
 		line.messageBody = "shipping it"
 		line.lineType = .privateMessage
@@ -65,14 +65,18 @@ struct TranscriptControllerReactionTests {
 		line.messageIdentifier = "stored-message"
 		line.reactions = ["\u{1f44d}": ["carol"]]
 		let entry = line.scrollbackEntry(forView: session.uniqueIdentifier)
-		controller.historyPageFetcher = { _ in .page([entry]) }
+		let controller = TranscriptController(
+			item: session, in: window, historySource: .eager { _ in .page([entry]) }
+		)
+		session.presentation = controller
+		defer { controller.tearDown(.permanentRemoval) }
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		#expect(view.displayedLines.first?.reactions == ["\u{1f44d}": ["carol"]])
 
 		controller.noteReaction("\u{1f44d}", fromNickname: "bob", toMessageIdentifier: "stored-message")
 		await controller.drainRenderJobs()
-		controller.reloadHistory()
+		controller.history.reload()
 		await controller.drainRenderJobs()
 
 		#expect(view.displayedLines.count == 1)

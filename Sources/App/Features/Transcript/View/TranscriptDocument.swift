@@ -334,146 +334,24 @@ struct TranscriptDocument {
 		checkInvariant()
 	}
 
-	/// Applies a delivery receipt. `true` when the line exists and the caller
-	/// has to redraw it.
-	mutating func updateDelivery(_ update: TranscriptDeliveryUpdate) -> Int? {
-		guard let index = index(ofLine: update.lineNumber) else { return nil }
-		unindexMessage(of: lines[index], ordinal: firstLineOrdinal + index)
+	/** Edits the content of one held line in place, and keeps what the document
+	 counts and indexes by that content in step.
+
+	 The line keeps its place and its line number. */
+	mutating func editLine(at index: Int, _ edit: (inout TranscriptRow) -> Void) {
+		let ordinal = firstLineOrdinal + index
 		highlightedLineCount -= lines[index].body.isHighlight ? 1 : 0
-		lines[index] = update.applying(to: lines[index])
+		unindexMessage(of: lines[index], ordinal: ordinal)
+		edit(&lines[index])
+		indexMessage(of: lines[index], ordinal: ordinal)
 		highlightedLineCount += lines[index].body.isHighlight ? 1 : 0
-		indexMessage(of: lines[index], ordinal: firstLineOrdinal + index)
-		if update.replacement != nil {
-			inlineMedia.removeValue(forKey: update.lineNumber)
-		}
-		return index
 	}
 
-	/// Replaces every line that carries `messageIdentifier` with the deleted
-	/// placeholder, and answers with the indices the caller has to redraw. A
-	/// line that is already the placeholder is left alone.
-	mutating func redactMessage(messageIdentifier: String, placeholder: String) -> [Int] {
-		var changed: [Int] = []
-		for ordinal in messageLineOrdinals[MessageIdentifierKey(messageIdentifier)] ?? [] {
-			let index = ordinal - firstLineOrdinal
-			guard lines.indices.contains(index),
-			      lines[index].lineType != .redacted || lines[index].body.plainText != placeholder
-			else { continue }
-			highlightedLineCount -= lines[index].body.isHighlight ? 1 : 0
-			lines[index].redact(placeholder: placeholder)
-			inlineMedia.removeValue(forKey: lines[index].lineNumber)
-			changed.append(index)
-		}
-		return changed
-	}
-
-	/// Merges reactions into every line that carries `messageIdentifier`, and
-	/// answers with the indices the caller has to redraw. A redacted line
-	/// carries none: its message is gone.
-	mutating func mergeReactions(_ reactions: ReactionsByEmoji, messageIdentifier: String) -> [Int] {
-		var changed: [Int] = []
-		for ordinal in messageLineOrdinals[MessageIdentifierKey(messageIdentifier)] ?? [] {
-			let index = ordinal - firstLineOrdinal
-			guard lines.indices.contains(index), lines[index].lineType != .redacted else { continue }
-			lines[index].mergeReactions(reactions)
-			changed.append(index)
-		}
-		return changed
-	}
-
-	/** Moves the unread boundary, and answers with the indices to redraw.
-
-	 `caption` is the marker's text, which the caller reads from the catalog. */
-	mutating func setUnreadMarker(_ mark: UnreadMarker, caption: String) -> [Int] {
-		var changed: [Int] = []
-		for index in lines.indices where lines[index].markers.contains(where: \.isUnread) {
-			lines[index].markers.removeAll(where: \.isUnread)
-			changed.append(index)
-		}
-		let target: Int? = switch mark {
-		case .none: nil
-		case .latest: lines.indices.last
-		/* A line the buffer no longer holds is one it has already trimmed, and
-		 it only ever trims the oldest: everything on screen arrived after the
-		 line the reader stopped at, so the boundary belongs above all of it.
-		 A conversation opened unseen carries its marker the same way. */
-		case let .line(identifier): index(ofLine: identifier) ?? lines.indices.first
-		case let .before(identifier): index(ofLine: identifier)
-		case let .after(date): lines.firstIndex { $0.receivedAt >= date && $0.lineType.isConversation }
-		}
-		if let target {
-			lines[target].markers.insert(.unread(caption), at: 0)
-			if changed.contains(target) == false {
-				changed.append(target)
-			}
-		}
-		return changed.sorted()
-	}
-
-	/// Gives the line at `index` the date marker `caption`, or none. `true`
-	/// when that changed the line and the caller has to redraw it.
-	mutating func setDateMarker(_ caption: String?, at index: Int) -> Bool {
-		lines[index].setDateMarker(caption)
-	}
-
-	/// Records a decoded image against the line that asked for it, in place of
-	/// the placeholder that stood for it. `nil` when the line has already been
-	/// trimmed, or already carries this image.
-	mutating func addInlineImage(_ image: CachedTranscriptImage, to lineNumber: String) -> Int? {
-		guard let index = index(ofLine: lineNumber), lines[index].lineNumber == lineNumber else { return nil }
-		var media = inlineMedia[lineNumber] ?? []
-		if let existing = media.firstIndex(where: { $0.linkIdentifier == image.linkIdentifier }) {
-			guard media[existing].placeholder != nil else { return nil }
-			media[existing] = .image(image)
-		} else {
-			media.append(.image(image))
-		}
-		inlineMedia[lineNumber] = media
-		return index
-	}
-
-	/// Records a placeholder for a link whose image waits for the reader. `nil`
-	/// when the line has been trimmed, or already draws something for the link.
-	mutating func addInlineImagePlaceholder(_ placeholder: TranscriptInlineImagePlaceholder) -> Int? {
-		let lineNumber = placeholder.key.lineNumber
-		guard let index = index(ofLine: lineNumber), lines[index].lineNumber == lineNumber else { return nil }
-		var media = inlineMedia[lineNumber] ?? []
-		guard media.contains(where: { $0.linkIdentifier == placeholder.key.linkIdentifier }) == false else { return nil }
-		media.append(.placeholder(placeholder))
-		inlineMedia[lineNumber] = media
-		return index
-	}
-
-	/// The placeholder `key` names, while the line still draws one there.
-	func inlineImagePlaceholder(_ key: TranscriptInlineImagePlaceholder.Key) -> TranscriptInlineImagePlaceholder? {
-		inlineMedia[key.lineNumber]?.lazy.compactMap(\.placeholder).first { $0.key == key }
-	}
-
-	/// Moves a placeholder to `state`, and answers with the index of the line
-	/// to redraw; `nil` when there is no such placeholder or nothing changed.
-	mutating func setInlineImagePlaceholderState(
-		_ state: TranscriptInlineImagePlaceholder.State,
-		for key: TranscriptInlineImagePlaceholder.Key
-	) -> Int? {
-		guard let index = index(ofLine: key.lineNumber), var media = inlineMedia[key.lineNumber],
-		      let position = media.firstIndex(where: { $0.placeholder?.key == key }),
-		      var placeholder = media[position].placeholder, placeholder.state != state
-		else { return nil }
-		placeholder.state = state
-		media[position] = .placeholder(placeholder)
-		inlineMedia[key.lineNumber] = media
-		return index
-	}
-
-	/// Takes a placeholder away, and answers with the index of the line to
-	/// redraw; `nil` when there is no such placeholder.
-	mutating func removeInlineImagePlaceholder(_ key: TranscriptInlineImagePlaceholder.Key) -> Int? {
-		guard let index = index(ofLine: key.lineNumber), var media = inlineMedia[key.lineNumber],
-		      let position = media.firstIndex(where: { $0.placeholder?.key == key })
-		else { return nil }
-		media.remove(at: position)
-		inlineMedia[key.lineNumber] = media.isEmpty ? nil : media
-		return index
+	/// Replaces what the held line `lineNumber` draws for its images. Nothing,
+	/// or an empty list, takes the line's entry away.
+	mutating func setInlineMedia(_ media: [TranscriptInlineMedia]?, forLine lineNumber: String) {
+		precondition(media == nil || lineOrdinals[lineNumber] != nil)
+		inlineMedia[lineNumber] = media?.isEmpty == true ? nil : media
 	}
 
 	// MARK: - Indexes

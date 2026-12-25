@@ -7,10 +7,9 @@ import Foundation
 
  The transcript asks the server for the lines before the oldest it holds, one
  page at a time, and what the answer said about that cursor is what decides
- whether asking again could bring anything back. A value the controller owns
- rather than six properties spread across it: each of them changes what the
- recovery banner offers, so the controller mirrors the whole of it in one place
- whenever it moves. */
+ whether asking again could bring anything back. A value the
+ transcript's pager owns: every part of it changes what the recovery banner
+ offers, so the pager mirrors the whole of it in one place whenever it moves. */
 struct ServerHistoryHandshake {
 	/// The page the server has been asked for and has not answered.
 	var request: ServerHistoryRequest?

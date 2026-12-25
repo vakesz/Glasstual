@@ -37,26 +37,30 @@ struct TranscriptOfflineHistoryTests {
 			                        styleMask: .borderless, backing: .buffered, defer: false)
 			window.sidebar.chatSessionSource = { chat }
 			window.sidebar.filter = .all
-			let serverController = window.transcriptControllers.controller(for: session)
-			let channelController = window.transcriptControllers.controller(for: channel)
-			let controllers = [serverController, channelController]
+			let controllers = [session, channel].map { item in
+				let controller = TranscriptController(
+					item: item, in: window,
+					historySource: TranscriptHistorySource(
+						loadsLazily: { true },
+						reloadsScrollbackOnLaunch: { reloadOnLaunch },
+						fetchPage: { await archive.fetch($0) }
+					)
+				)
+				item.presentation = controller
+				return controller
+			}
 			defer {
 				for controller in controllers {
 					controller.tearDown(.preservingRemoval)
 				}
 			}
 			let archivedIdentifiers = try await seedArchive(for: controllers, in: archive)
-			for controller in controllers {
-				controller.historyPageFetcher = { await archive.fetch($0) }
-				controller.loadsHistoryLazily = { true }
-				controller.reloadsScrollbackOnLaunch = { reloadOnLaunch }
-			}
 
 			// Creating a transcript before it is selected must defer the local read.
 			for controller in controllers {
 				_ = controller.ensureBackingView()
 				await controller.drainRenderJobs()
-				#expect(controller.historyRecovery.isLoaded == false)
+				#expect(controller.history.recovery.isLoaded == false)
 			}
 			#expect(await archive.requests.isEmpty)
 			let orderedItems: [ChatItem] = selectChannelFirst ? [channel, session] : [session, channel]
@@ -68,7 +72,7 @@ struct TranscriptOfflineHistoryTests {
 				let expected = try #require(archivedIdentifiers[item.uniqueIdentifier])
 				#expect(window.selectedItem === item)
 				#expect(view === controller.backingView)
-				#expect(controller.historyRecovery.isLoaded)
+				#expect(controller.history.recovery.isLoaded)
 				if reloadOnLaunch == false {
 					#expect(view.displayedLines.isEmpty)
 					#expect(await archive.requests.isEmpty)
@@ -78,15 +82,15 @@ struct TranscriptOfflineHistoryTests {
 				#expect(view.displayedLines.map(\.body.plainText) == (2 ..< 102).map { "Saved message \($0)" })
 				#expect(view.displayedLines.allSatisfy { $0.historyCursor != nil })
 
-				controller.loadOlderHistory()
+				controller.history.loadOlder()
 				await controller.drainRenderJobs()
 				#expect(view.displayedLines.compactMap { $0.historyCursor?.lineIdentifier } == expected)
 				#expect(view.displayedLines.map(\.body.plainText) == (0 ..< 102).map { "Saved message \($0)" })
 				let oldestDisplayedIdentifier = try #require(view.displayedLines.first?.lineNumber)
-				controller.loadOlderHistory()
+				controller.history.loadOlder()
 				await controller.drainRenderJobs()
-				#expect(controller.locallyExhaustedBefore == oldestDisplayedIdentifier)
-				#expect(controller.serverHistory.request == nil)
+				#expect(controller.history.storeExhaustedBefore == oldestDisplayedIdentifier)
+				#expect(controller.history.server.handshake.request == nil)
 			}
 			let requestsBeforeRevisit = await archive.requests.count
 			window.select(orderedItems[0])

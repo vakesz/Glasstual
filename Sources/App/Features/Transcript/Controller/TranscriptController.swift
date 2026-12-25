@@ -13,13 +13,12 @@ private nonisolated let transcriptControllerLogger = Logger(
 )
 
 @MainActor
-final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
+final class TranscriptController: ChatItemPresenting {
 	private(set) var backingView: TranscriptView?
 	/// Where the commands the reader raises in this transcript are carried out.
 	let commandSink: TranscriptCommandSink
 	private(set) var viewIsLoaded = false
 	private(set) weak var attachedWindow: MainWindow?
-	var newestLineNumberFromPreviousSession: String?
 	var oldestLineNumber: String? {
 		backingView?.displayedBounds.oldest
 	}
@@ -29,44 +28,17 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	}
 
 	private(set) var terminating = false
-	/* Loading history is the other half of this controller, and it lives in
-	 `TranscriptController+HistoryLoading.swift`: the initial replay, the scrollback
-	 pages and the server-history handshake. Local load status lives in
-	 ``historyRecovery``; the server handshake remains separate. */
-	var olderHistoryTask: Task<Void, Never>?
-	var locallyExhaustedBefore: String?
-	/// Where this transcript stands with the server's own history. None of it is
-	/// observable, so every change to it is mirrored into the banner state here.
-	var serverHistory = ServerHistoryHandshake() {
-		didSet {
-			historyRecovery.serverFailed = serverHistory.failed
-			historyRecovery.serverFailureReason = serverHistory.failed ? serverHistory.failureReason : nil
-			refreshServerRetryAvailability()
-		}
-	}
-
-	let historyRecovery = TranscriptHistoryRecovery()
+	/// Everything that puts stored lines into this transcript. This file owns
+	/// live printing's queue and the view's life cycle.
+	private(set) lazy var history = TranscriptHistoryLoader(
+		host: self, source: historySource, scrollback: scrollback, renderScheduler: renderScheduler
+	)
+	private let historySource: TranscriptHistorySource
 	/// The process-wide storage failures, which the banner composes with this
 	/// view's own. Owned by the scrollback facade, not by any one transcript.
 	var storageRecovery: ScrollbackStorageRecovery {
 		scrollback.recovery
 	}
-
-	var historyRetryTask: Task<Void, Never>?
-
-	var historyPageFetcher: @Sendable @concurrent (ScrollbackFetchRequest) async
-		-> ScrollbackFetchOutcome
-	/** Whether the first history read waits until the view becomes visible.
-
-	 A closure rather than a direct read so a test can pin the decision for one
-	 controller; writing `SettingsKeys.Logging.loadHistoryLazily` instead would
-	 change what every other suite running beside it sees. Read on each reload,
-	 so a setting change still takes effect at once. */
-	var loadsHistoryLazily: @MainActor () -> Bool = { SettingsKeys.Logging.loadHistoryLazily.value }
-	/** Whether a view's first load replays the stored scrollback, and whether
-	 closing the view keeps it. A closure for the same reason as
-	 ``loadsHistoryLazily``: the setting is one value for the whole process. */
-	var reloadsScrollbackOnLaunch: @MainActor () -> Bool = { SettingsKeys.Logging.reloadScrollbackOnLaunch.value }
 
 	private let memberRenderCache = TranscriptMemberDirectoryCache()
 	/// How senders' profiles draw, kept until the members, the profiles or the
@@ -103,15 +75,6 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	/// The messages deleted this session, checked against every row as it is
 	/// drawn. See ``TranscriptRedactionLedger``.
 	var redactions = TranscriptRedactionLedger()
-	private(set) var viewLoadedTimestamp: TimeInterval = 0
-
-	/// The view counts as loaded from now: history it reads next ends at this
-	/// moment, which is how a return to the live end takes in what was stored
-	/// while a window was showing.
-	func markViewLoadedNow() {
-		viewLoadedTimestamp = Date().timeIntervalSince1970
-	}
-
 	var lastLineStorage: ChatLine?
 	/** The lines handed to `print` that have not been applied to the view yet.
 
@@ -170,13 +133,15 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 		return attachedWindow.isItemVisible(associatedSession)
 	}
 
-	/// Draws `item`: a server session's console, or one conversation in it.
+	/// Draws `item`: a server session's console, or one conversation in it. Its
+	/// history is read from the scrollback unless `historySource` says otherwise.
 	init(
 		item: ChatItem, in window: MainWindow,
-		dependencies: TranscriptDependencies, commands: TranscriptCommandSink
+		dependencies: TranscriptDependencies, commands: TranscriptCommandSink,
+		historySource: TranscriptHistorySource? = nil
 	) {
-		let scrollback = dependencies.scrollback
-		self.scrollback = scrollback
+		scrollback = dependencies.scrollback
+		self.historySource = historySource ?? TranscriptHistorySource(scrollback: dependencies.scrollback)
 		inlineImageLoader = dependencies.inlineImageLoader
 		highlightExpressions = dependencies.highlightExpressions
 		settings = dependencies.settings
@@ -185,7 +150,6 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 		prompts = dependencies.prompts
 		applicationState = dependencies.applicationState
 		commandSink = commands
-		historyPageFetcher = { await scrollback.fetchOutcome($0) }
 		associatedSession = item.associatedSession
 		associatedConversation = item.associatedConversation
 		uniqueIdentifier = item.uniqueIdentifier
@@ -203,8 +167,6 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 
 	isolated deinit {
 		associatedSession?.renderAdmission.retire(view: uniqueIdentifier)
-		historyRetryTask?.cancel()
-		olderHistoryTask?.cancel()
 		backingView?.clearLines()
 		inlineImageLoader.cancelLoads(forView: uniqueIdentifier)
 	}
@@ -238,33 +200,19 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 			return
 		}
 		renderScheduler.invalidate()
-		cancelOlderHistory()
+		history.cancel()
 		awaitingRender.removeAll()
 		/* The dropped jobs include whatever was going to finish the replay, so
 		 the latch has to be released here rather than waiting for a completion
 		 that is never going to arrive. */
-		historyRecovery.cancelReload()
+		history.recovery.cancelReload()
 		associatedSession?.renderAdmission.retire(view: uniqueIdentifier)
 		renderScheduler.restart()
 	}
 
 	func drainRenderJobs() async {
-		await olderHistoryTask?.value
+		await history.olderPageTask?.value
 		await renderScheduler.drain()
-	}
-
-	func cancelOlderHistory() {
-		historyRetryTask?.cancel()
-		historyRetryTask = nil
-		historyRecovery.isRetrying = false
-		olderHistoryTask?.cancel()
-		olderHistoryTask = nil
-		historyRecovery.endOlderPage()
-		locallyExhaustedBefore = nil
-		if let retiredRequest = serverHistory.reset() {
-			associatedSession?.chatHistory.requests.cancel(retiredRequest)
-		}
-		historyRecovery.olderFailure = nil
 	}
 
 	func acceptsRenderGeneration(_ generation: Int) -> Bool {
@@ -287,7 +235,7 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 
 	private func closeScrollback() {
 		/* What the next launch would not read back is not kept. */
-		if historyLoadPolicy(firstLoad: true).includesStoredHistory == false {
+		if history.loadPolicy(firstLoad: true).includesStoredHistory == false {
 			resetScrollback()
 		}
 	}
@@ -303,8 +251,7 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 		renderScheduler.invalidate()
 		terminating = true
 		awaitingRender.removeAll()
-		refreshServerRetryAvailability()
-		cancelOlderHistory()
+		history.cancel()
 		renderScheduler.stop()
 		viewIsLoaded = false
 		reactions.removeAll()
@@ -409,21 +356,6 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 			highlightExpressions: highlightExpressions
 		)
 	}
-
-	func applyReloadedLines(_ results: [TranscriptRenderResult], isReload: Bool) {
-		guard results.isEmpty == false else {
-			return
-		}
-		let lines = results.map { applyingCurrentState(to: $0.transcriptLine) }
-		if isReload {
-			backingView?.appendLines(lines)
-		} else {
-			backingView?.replaceLines(lines)
-		}
-		for result in results where result.processesInlineMedia {
-			processInlineMedia(result.links, atLineNumber: result.lineNumber)
-		}
-	}
 }
 
 extension TranscriptController {
@@ -438,11 +370,10 @@ extension TranscriptController {
 		resetScrollback()
 		transcriptProjection.reset()
 		transcriptSessionBoundary.reset()
-		newestLineNumberFromPreviousSession = nil
 		reactions.removeAll()
 		highlightCursor.reset()
 		lastLineStorage = nil
-		historyRecovery.reset()
+		history.recovery.reset()
 		backingView?.clearLines()
 		if let backingView {
 			viewIsLoaded = false
@@ -484,11 +415,10 @@ extension TranscriptController {
 		}
 		withExtendedLifetime((associatedSession, attachedWindow)) {
 			viewIsLoaded = true
-			viewLoadedTimestamp = Date().timeIntervalSince1970
 			view.setBufferLimit(bufferPolicy.hardLimit)
 			view.setTextScale(attachedWindow.textSizeMultiplier)
 			setTopic(associatedConversation?.topic)
-			reloadHistory()
+			history.loadUpToNow()
 		}
 	}
 

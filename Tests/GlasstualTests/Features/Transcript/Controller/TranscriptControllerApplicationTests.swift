@@ -74,10 +74,8 @@ struct TranscriptControllerApplicationTests {
 	func conversationLinesCountBeforeRenderingAndOnlyOnce() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
+		let controller = TranscriptController(item: session, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
-		controller.loadsHistoryLazily = { false }
 		_ = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		let marker = Date(timeIntervalSince1970: 50)
@@ -110,10 +108,8 @@ struct TranscriptControllerApplicationTests {
 	func cancelledRenderingForgetsWaitingLines() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
+		let controller = TranscriptController(item: session, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
-		controller.loadsHistoryLazily = { false }
 		_ = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 
@@ -136,10 +132,8 @@ struct TranscriptControllerApplicationTests {
 	func jumpToPresentFollowsSubsequentPrints(fromHistory: Bool) async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
-		controller.loadsHistoryLazily = { false }
+		let controller = TranscriptController(item: session, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
 		let view = controller.ensureBackingView()
 		view.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = view
@@ -189,23 +183,21 @@ struct TranscriptControllerApplicationTests {
 	func staleOlderPageCannotMutateController(destroy: Bool) async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
-		controller.loadsHistoryLazily = { false }
 		let gate = TranscriptPageGate()
-		controller.historyPageFetcher = { request in
+		let controller = TranscriptController(item: session, in: window, historySource: .eager { request in
 			if case .before = request.kind {
 				return await gate.suspend()
 			}
 			return .page([])
-		}
+		})
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		controller.print(line("live"))
 		await controller.drainRenderJobs()
-		controller.loadOlderHistory()
+		controller.history.loadOlder()
 		await gate.waitUntilRequested()
 		let stale = line("stale", date: 1)
-		let retiredFetch = controller.olderHistoryTask
+		let retiredFetch = controller.history.olderPageTask
 		let entry = stale.scrollbackEntry(forView: controller.uniqueIdentifier)
 		if destroy {
 			controller.tearDown(.permanentRemoval)
@@ -228,12 +220,12 @@ struct TranscriptControllerApplicationTests {
 	func initialReplayKeepsLiveState() async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
-		controller.loadsHistoryLazily = { false }
-		controller.reloadsScrollbackOnLaunch = { true }
-		defer { controller.tearDown(.permanentRemoval) }
 		let gate = TranscriptPageGate()
-		controller.historyPageFetcher = { _ in await gate.suspend() }
+		let controller = TranscriptController(
+			item: session, in: window,
+			historySource: .eager(reloadsScrollbackOnLaunch: true) { _ in await gate.suspend() }
+		)
+		defer { controller.tearDown(.permanentRemoval) }
 		let view = controller.ensureBackingView()
 		await gate.waitUntilRequested()
 		var archived = line("archived")
@@ -265,10 +257,9 @@ struct TranscriptControllerApplicationTests {
 	func movedDisplayedCursorRejectsPage() async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
-		controller.loadsHistoryLazily = { false }
+		let stored = ScriptedHistory()
+		let controller = TranscriptController(item: session, in: window, historySource: .eager(fetchPage: stored.fetch))
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		view.setBufferLimit(1)
@@ -276,8 +267,8 @@ struct TranscriptControllerApplicationTests {
 		controller.print(previous)
 		await controller.drainRenderJobs()
 		let gate = TranscriptPageGate()
-		controller.historyPageFetcher = { _ in await gate.suspend() }
-		controller.loadOlderHistory()
+		stored.respond { _ in await gate.suspend() }
+		controller.history.loadOlder()
 		await gate.waitUntilRequested()
 		let current = line("current", date: 200)
 		let (completed, completion) = AsyncStream<Void>.makeStream()
@@ -299,13 +290,13 @@ struct TranscriptControllerApplicationTests {
 		))
 		let currentIdentifier = current.uniqueIdentifier
 		let adjacentEntry = previous.scrollbackEntry(forView: controller.uniqueIdentifier)
-		controller.historyPageFetcher = { request in
+		stored.respond { request in
 			if case let .before(identifier, _, _) = request.kind {
 				#expect(identifier == currentIdentifier)
 			}
 			return .page([adjacentEntry])
 		}
-		controller.loadOlderHistory()
+		controller.history.loadOlder()
 		await controller.drainRenderJobs()
 		#expect(view.displayedLines.map(\.lineNumber) == [previous.uniqueIdentifier, current.uniqueIdentifier])
 	}
@@ -314,20 +305,19 @@ struct TranscriptControllerApplicationTests {
 	func failedPageDoesNotAdvanceCursor() async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
-		controller.loadsHistoryLazily = { false }
+		let stored = ScriptedHistory()
+		let controller = TranscriptController(item: session, in: window, historySource: .eager(fetchPage: stored.fetch))
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		let live = line("live")
 		controller.print(live)
 		await controller.drainRenderJobs()
-		controller.historyPageFetcher = { _ in .failed(.read("Injected read failure")) }
-		controller.loadOlderHistory()
+		stored.respond { _ in .failed(.read("Injected read failure")) }
+		controller.history.loadOlder()
 		await controller.drainRenderJobs()
-		#expect(controller.historyRecovery.olderFailure != nil)
-		#expect(controller.historyRecovery.olderFailure == .read("Injected read failure"))
+		#expect(controller.history.recovery.olderFailure != nil)
+		#expect(controller.history.recovery.olderFailure == .read("Injected read failure"))
 		#expect(controller.oldestLineNumber == live.uniqueIdentifier)
 		var older = line("older", date: 1)
 		older.reactions = ["+1": ["alice"]]
@@ -335,10 +325,10 @@ struct TranscriptControllerApplicationTests {
 		let entry = older.scrollbackEntry(forView: controller.uniqueIdentifier)
 		// A reaction to an unknown message is deliberately outside retention.
 		controller.noteReaction("+1", fromNickname: "bob", toMessageIdentifier: identifier)
-		controller.historyPageFetcher = { _ in .page([entry]) }
-		controller.loadOlderHistory()
+		stored.respond { _ in .page([entry]) }
+		controller.history.loadOlder()
 		await controller.drainRenderJobs()
-		#expect(controller.historyRecovery.olderFailure == nil)
+		#expect(controller.history.recovery.olderFailure == nil)
 		#expect(controller.oldestLineNumber == older.uniqueIdentifier)
 		#expect(view.displayedLines.first?.reactions == ["+1": ["alice"]])
 	}
@@ -347,10 +337,8 @@ struct TranscriptControllerApplicationTests {
 	func completionOrderSurvivesBatchingAndTrim() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
-		controller.loadsHistoryLazily = { false }
+		let controller = TranscriptController(item: session, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		view.setBufferLimit(5)
@@ -378,33 +366,33 @@ struct TranscriptControllerApplicationTests {
 	func emptyServerPageCompletes(labeled: Bool, nested: Bool) async throws {
 		try await withServerHistoryController(labeled: labeled) { session, channel, controller in
 			_ = try #require(session.socket)
-			let request = try #require(controller.serverHistory.request)
+			let request = try #require(controller.history.server.handshake.request)
 			let label = try outgoingHistoryLabel(on: session)
 			let tags = label.map { "@label=\($0) " } ?? ""
 			if nested {
 				session.connectionDidReceive("\(tags)BATCH +wrapper labeled-response")
 				session.connectionDidReceive("@batch=wrapper BATCH +page chathistory \(channel.name)")
 				session.connectionDidReceive("BATCH -page")
-				#expect(controller.serverHistory.request == request)
+				#expect(controller.history.server.handshake.request == request)
 				session.connectionDidReceive("BATCH -wrapper")
 			} else {
 				session.connectionDidReceive("\(tags)BATCH +page chathistory \(channel.name)")
 				session.connectionDidReceive("BATCH -page")
 			}
-			#expect(controller.serverHistory.request == nil)
-			#expect(controller.serverHistory.exhaustedBefore == (labeled ? request.before : nil))
-			#expect(!controller.serverHistory.failed)
+			#expect(controller.history.server.handshake.request == nil)
+			#expect(controller.history.server.handshake.exhaustedBefore == (labeled ? request.before : nil))
+			#expect(!controller.history.server.handshake.failed)
 			#expect(session.chatHistory.requests.isEmpty)
 			let count = session.sentLines.count
-			controller.loadOlderHistory()
+			controller.history.loadOlder()
 			await controller.drainRenderJobs()
 			#expect(
 				session.sentLines.count == count,
 				"An empty or duplicate-only response must not create a scroll-triggered request loop"
 			)
-			controller.retryServerHistory()
-			#expect(controller.serverHistory.request?.id != request.id)
-			#expect(controller.serverHistory.request != nil)
+			controller.history.server.retry()
+			#expect(controller.history.server.handshake.request?.id != request.id)
+			#expect(controller.history.server.handshake.request != nil)
 		}
 	}
 
@@ -412,24 +400,24 @@ struct TranscriptControllerApplicationTests {
 	func failedServerPageCanRetry(labeled: Bool) async throws {
 		try await withServerHistoryController(labeled: labeled) { session, channel, controller in
 			_ = try #require(session.socket)
-			let first = try #require(controller.serverHistory.request)
+			let first = try #require(controller.history.server.handshake.request)
 			let label = try outgoingHistoryLabel(on: session)
 			let tags = label.map { "@label=\($0) " } ?? ""
 			let failure = "\(tags)FAIL CHATHISTORY TEMPORARILY_UNAVAILABLE BEFORE \(channel.name) :Retry later"
 			session.connectionDidReceive(failure)
-			#expect(controller.serverHistory.failed)
-			#expect(controller.serverHistory.exhaustedBefore == nil)
-			#expect(controller.serverHistory.request == nil)
+			#expect(controller.history.server.handshake.failed)
+			#expect(controller.history.server.handshake.exhaustedBefore == nil)
+			#expect(controller.history.server.handshake.request == nil)
 			#expect(session.chatHistory.requests.isAvailable(for: channel))
-			controller.loadOlderHistory()
+			controller.history.loadOlder()
 			await controller.drainRenderJobs()
-			let retry = try #require(controller.serverHistory.request)
+			let retry = try #require(controller.history.server.handshake.request)
 			#expect(retry.id != first.id)
-			#expect(!controller.serverHistory.failed)
+			#expect(!controller.history.server.handshake.failed)
 			if labeled {
 				session.connectionDidReceive(failure)
-				#expect(controller.serverHistory.request == retry)
-				#expect(!controller.serverHistory.failed)
+				#expect(controller.history.server.handshake.request == retry)
+				#expect(!controller.history.server.handshake.failed)
 			}
 		}
 	}
@@ -449,14 +437,14 @@ struct TranscriptControllerApplicationTests {
 			await controller.drainRenderJobs()
 			controller.print(line("new generation", date: 200))
 			await controller.drainRenderJobs()
-			controller.loadOlderHistory()
+			controller.history.loadOlder()
 			await controller.drainRenderJobs()
-			let current = try #require(controller.serverHistory.request)
+			let current = try #require(controller.history.server.handshake.request)
 			session.connectionDidReceive("BATCH -old")
 			await controller.drainRenderJobs()
-			#expect(controller.serverHistory.request == current)
-			#expect(!controller.serverHistory.failed)
-			#expect(controller.serverHistory.exhaustedBefore == nil)
+			#expect(controller.history.server.handshake.request == current)
+			#expect(!controller.history.server.handshake.failed)
+			#expect(controller.history.server.handshake.exhaustedBefore == nil)
 			#expect(controller.backingView?.displayedLines.map(\.receivedAt) == [Date(timeIntervalSince1970: 200)])
 			#expect(!TestAppServices.host.scrollback.duplicates.containsMessageIdentifier(
 				identifier,
@@ -469,11 +457,11 @@ struct TranscriptControllerApplicationTests {
 	func unrelatedEmptyBatchDoesNotExhaust() async throws {
 		try await withServerHistoryController(labeled: true) { session, channel, controller in
 			_ = try #require(session.socket)
-			let request = try #require(controller.serverHistory.request)
+			let request = try #require(controller.history.server.handshake.request)
 			session.connectionDidReceive("BATCH +unsolicited chathistory \(channel.name)")
 			session.connectionDidReceive("BATCH -unsolicited")
-			#expect(controller.serverHistory.request == request)
-			#expect(controller.serverHistory.exhaustedBefore == nil)
+			#expect(controller.history.server.handshake.request == request)
+			#expect(controller.history.server.handshake.exhaustedBefore == nil)
 		}
 	}
 
@@ -492,9 +480,9 @@ struct TranscriptControllerApplicationTests {
 			] {
 				session.connectionDidReceive(wire)
 			}
-			#expect(controller.serverHistory.request == nil)
-			#expect(controller.serverHistory.exhaustedBefore == nil)
-			#expect(!controller.serverHistory.failed)
+			#expect(controller.history.server.handshake.request == nil)
+			#expect(controller.history.server.handshake.exhaustedBefore == nil)
+			#expect(!controller.history.server.handshake.failed)
 		}
 	}
 
@@ -513,8 +501,8 @@ struct TranscriptControllerApplicationTests {
 				session.connectionDidReceive(wire)
 			}
 			await controller.drainRenderJobs()
-			#expect(controller.serverHistory.request == nil)
-			#expect(controller.serverHistory.exhaustedBefore == nil)
+			#expect(controller.history.server.handshake.request == nil)
+			#expect(controller.history.server.handshake.exhaustedBefore == nil)
 			#expect(controller.backingView?.displayedLines.map(\.receivedAt) == [50, 100]
 				.map { Date(timeIntervalSince1970: $0) })
 			#expect(TestAppServices.host.scrollback.duplicates.containsMessageIdentifier(
@@ -547,22 +535,23 @@ struct TranscriptControllerApplicationTests {
 	func initialReadFailureIsRetryable() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window)
-		controller.loadsHistoryLazily = { false }
-		controller.reloadsScrollbackOnLaunch = { true }
+		let stored = ScriptedHistory { _ in .failed(.read("Cannot read history")) }
+		let controller = TranscriptController(
+			item: session, in: window,
+			historySource: .eager(reloadsScrollbackOnLaunch: true, fetchPage: stored.fetch)
+		)
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .failed(.read("Cannot read history")) }
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
-		#expect(controller.historyRecovery.initialFailure == .read("Cannot read history"))
+		#expect(controller.history.recovery.initialFailure == .read("Cannot read history"))
 		let live = line("live")
 		controller.print(live)
 		await controller.drainRenderJobs()
 		#expect(view.displayedLines.map(\.lineNumber) == [live.uniqueIdentifier])
-		controller.historyPageFetcher = { _ in .page([]) }
+		stored.respond { _ in .page([]) }
 		controller.notifyDidBecomeVisible()
 		await controller.drainRenderJobs()
-		#expect(controller.historyRecovery.initialFailure == nil)
+		#expect(controller.history.recovery.initialFailure == nil)
 		#expect(view.displayedLines.map(\.lineNumber) == [live.uniqueIdentifier])
 	}
 
@@ -575,10 +564,8 @@ struct TranscriptControllerApplicationTests {
 		let member = Member(user: session.findUserOrCreate("alice"), prefixes: session.currentUserPrefixes)
 		channel.addMember(member)
 		let window = window()
-		let controller = TranscriptController(item: channel, in: window)
-		controller.loadsHistoryLazily = { false }
+		let controller = TranscriptController(item: channel, in: window, historySource: .eager())
 		defer { controller.tearDown(.permanentRemoval) }
-		controller.historyPageFetcher = { _ in .page([]) }
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		controller.print(line("hello @alice"))
@@ -612,8 +599,8 @@ struct TranscriptControllerApplicationTests {
 			session.connectionDidReceive("BATCH -older")
 			await controller.drainRenderJobs()
 			#expect(controller.backingView?.displayedLines.first?.body.plainText == "earlier")
-			#expect(controller.serverHistory.request == nil)
-			controller.loadOlderHistory()
+			#expect(controller.history.server.handshake.request == nil)
+			controller.history.loadOlder()
 			await controller.drainRenderJobs()
 			#expect(session.sentLines.compactMap { $0 as? String }.last?.contains("BEFORE #history msgid=older-\(identifier) 100") == true)
 		}
@@ -642,22 +629,20 @@ struct TranscriptControllerApplicationTests {
 		session.forwardsProcessedMessages = true
 		session.linePrintObserver = nil
 		let window = window()
-		let controller = TranscriptController(item: channel, in: window)
-		controller.loadsHistoryLazily = { false }
+		let controller = TranscriptController(item: channel, in: window, historySource: .eager())
 		channel.presentation = controller
 		defer {
 			controller.tearDown(.permanentRemoval)
 			session.chatHistory.connectionDidReset()
 			session.stopAllTimers()
 		}
-		controller.historyPageFetcher = { _ in .page([]) }
 		_ = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		controller.print(line("live", date: 100))
 		await controller.drainRenderJobs()
-		controller.loadOlderHistory()
+		controller.history.loadOlder()
 		await controller.drainRenderJobs()
-		try #require(controller.serverHistory.request != nil)
+		try #require(controller.history.server.handshake.request != nil)
 		try await body(session, channel, controller)
 	}
 }

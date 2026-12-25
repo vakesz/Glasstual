@@ -78,7 +78,8 @@ extension TranscriptController {
 		inlineImageLoader: InlineImageLoader? = nil,
 		settings: TranscriptSettingsStore? = nil,
 		scrollback: Scrollback? = nil,
-		commands: TranscriptCommandSink? = nil
+		commands: TranscriptCommandSink? = nil,
+		historySource: TranscriptHistorySource? = nil
 	) {
 		let host = TestAppServices.host.transcriptDependencies
 		self.init(
@@ -94,7 +95,8 @@ extension TranscriptController {
 				prompts: host.prompts,
 				applicationState: host.applicationState
 			),
-			commands: commands ?? .raised(in: window, through: window.menuController)
+			commands: commands ?? .raised(in: window, through: window.menuController),
+			historySource: historySource
 		)
 	}
 }

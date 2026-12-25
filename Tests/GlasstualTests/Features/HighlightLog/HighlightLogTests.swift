@@ -141,9 +141,11 @@ struct HighlightLogTests {
 		window.order(.below, relativeTo: 0)
 		window.sidebar.chatSessionSource = { chatSession }
 		window.sidebar.filterText = ""
-		let controller = TranscriptController(item: conversation, in: window)
+		let history = ScriptedHistory()
+		let controller = TranscriptController(
+			item: conversation, in: window, historySource: .eager(fetchPage: history.fetch)
+		)
 		conversation.presentation = controller
-		controller.loadsHistoryLazily = { false }
 		defer {
 			controller.tearDown(.preservingRemoval)
 			session.stopAllTimers()
@@ -155,7 +157,7 @@ struct HighlightLogTests {
 		highlight.conversationId = conversation.uniqueIdentifier
 		highlight.lineLogged.messageIdentifier = "highlight-1"
 		let stored = highlight.lineLogged.scrollbackEntry(forView: conversation.uniqueIdentifier)
-		controller.historyPageFetcher = { request in
+		history.respond { request in
 			if case .messageWindow = request.kind {
 				return .page([stored])
 			}

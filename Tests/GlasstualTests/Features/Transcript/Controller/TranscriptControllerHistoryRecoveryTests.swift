@@ -41,9 +41,10 @@ struct TranscriptControllerHistoryRecoveryTests {
 		#expect(await store.saveData() == .saved)
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		let controller = TranscriptController(item: session, in: window, inlineImageLoader: InlineImageLoader(),
-		                                      scrollback: Scrollback(session: historySession))
-		controller.loadsHistoryLazily = { false }
-		controller.reloadsScrollbackOnLaunch = { true }
+		                                      scrollback: Scrollback(session: historySession),
+		                                      historySource: .eager(reloadsScrollbackOnLaunch: true) {
+		                                      	await historySession.fetchOutcome($0)
+		                                      })
 		var archive: Data?
 		if !olderPage {
 			archive = try await replaceArchive(with: Data("damaged".utf8), context: context, view: identifier)
@@ -52,18 +53,18 @@ struct TranscriptControllerHistoryRecoveryTests {
 		await controller.drainRenderJobs()
 		if olderPage {
 			archive = try await replaceArchive(with: Data("damaged".utf8), context: context, view: identifier)
-			controller.loadOlderHistory()
+			controller.history.loadOlder()
 			await controller.drainRenderJobs()
-			#expect(controller.historyRecovery.olderFailure == .invalidEntry)
+			#expect(controller.history.recovery.olderFailure == .invalidEntry)
 		} else {
-			#expect(controller.historyRecovery.initialFailure == .invalidEntry)
+			#expect(controller.history.recovery.initialFailure == .invalidEntry)
 		}
-		#expect(controller.historyRecovery.localMessage != nil)
+		#expect(controller.history.recovery.localMessage != nil)
 		_ = try await replaceArchive(with: #require(archive), context: context, view: identifier)
-		controller.retryHistory()
-		await controller.historyRetryTask?.value
-		#expect(!controller.historyRecovery.isRetrying)
-		#expect(controller.historyRecovery.localMessage == nil)
+		controller.history.retry()
+		await controller.history.retryTask?.value
+		#expect(!controller.history.recovery.isRetrying)
+		#expect(controller.history.recovery.localMessage == nil)
 		#expect(view.displayedLines.contains { $0.body.plainText == "row0" })
 		#expect(await store.fetchOutcome(.newestEntries(forView: identifier, fetchLimit: 1000)).entries
 			.count == count)

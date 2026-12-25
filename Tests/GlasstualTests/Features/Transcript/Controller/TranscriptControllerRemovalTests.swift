@@ -26,11 +26,9 @@ struct TranscriptControllerRemovalTests {
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		let controller = TranscriptController(
-			item: session, in: window, inlineImageLoader: InlineImageLoader(), scrollback: history
+			item: session, in: window, inlineImageLoader: InlineImageLoader(), scrollback: history,
+			historySource: .eager(reloadsScrollbackOnLaunch: reloadScrollback) { await historySession.fetchOutcome($0) }
 		)
-		controller.loadsHistoryLazily = { false }
-		controller.reloadsScrollbackOnLaunch = { reloadScrollback }
-		controller.historyPageFetcher = { await historySession.fetchOutcome($0) }
 		var line = ChatLine()
 		line.messageBody = "retained archive"
 		line.lineType = .privateMessage
