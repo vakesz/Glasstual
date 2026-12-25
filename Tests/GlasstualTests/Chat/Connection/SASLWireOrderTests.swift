@@ -294,6 +294,28 @@ struct SASLWireOrderTests {
 		#expect(log.events.isEmpty)
 	}
 
+	@Test("A refusal given after another mechanism took over leaves that one running")
+	func lateRefusalKeepsTheNextMechanism() async throws {
+		let session = try await securedSession(validated: false)
+		session.config.saslMechanismPreference = .plain
+		session.recordedOutput.answersManually = true
+		let log = SASLExchangeLog(session: session)
+		defer { session.stopAllTimers() }
+		try log.offer("SCRAM-SHA-256,PLAIN")
+		try log.receive("AUTHENTICATE +")
+		try await Eventually.until("the question") { !session.recordedOutput.presentedAlertCompletions.isEmpty }
+		try log.receive(":irc.example.test 904 me :Refused")
+		#expect(log.events.suffix(2) == ["reply 904", "AUTHENTICATE SCRAM-SHA-256"])
+		log.clear()
+
+		let answer = try #require(session.recordedOutput.presentedAlertCompletions.first)
+		answer(AlertOutcome(response: .default, isSuppressed: false))
+		try await Eventually.until("the answer to be handled") { session.scheduled.confirmations.isEmpty }
+
+		#expect(log.events.isEmpty)
+		#expect(session.sasl.isNegotiating)
+	}
+
 	// MARK: - Signing in again
 
 	@Test("Signing in again reports each step without touching negotiation")

@@ -226,14 +226,15 @@ final class SASLNegotiator: ConnectionScoped {
 	 the connection cannot vouch for the server they wait for the user. The
 	 server has asked for the payload and the exchange's own timer bounds the
 	 wait; an answer that comes after SASL has ended, or after it moved on to
-	 another mechanism, sends nothing. */
+	 another mechanism, changes nothing. */
 	private func holdForConsent(_ serverData: String, mechanism: SASLMechanism, on host: any SASLHost) {
 		host.askToSendSASLCredential(sent: { [weak self] in
 			guard let self, let host = self.host,
 			      state.isNegotiating, state.exchange?.mechanism == mechanism else { return }
 			answer(serverData, on: host)
 		}, declined: { [weak self] in
-			guard let self, let host = self.host else { return }
+			guard let self, let host = self.host,
+			      state.isNegotiating, state.exchange?.mechanism == mechanism else { return }
 			abort(reason: ConnectionSafetyStrings.Credentials.withheldUnverifiedCertificate, on: host)
 		})
 	}
