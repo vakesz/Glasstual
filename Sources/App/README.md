@@ -14,7 +14,7 @@ views, models, strings and platform adapters together.
 | `Features` | User-facing features and their presentation state. |
 | `Controls` | Shared controls, keyboard dispatch, text editing, layout metrics and color math. |
 | `Localization` | Shared catalogs, typed accessors and text formatting. |
-| `Platform` | What every other directory may use: log identifiers, property-list values, application paths, info and group, bundle resources, launch mode and system handoff, notification messages and subscriptions, link scheme rules, public addresses, signposts and accessibility identifiers. |
+| `Platform` | What every other directory may use: log identifiers, property-list values, application paths, info and group, bundle resources, launch mode and system handoff, notification messages and subscriptions, link scheme rules, public addresses, private files, signposts and accessibility identifiers. |
 | `Resources` | App icon, documents and runtime property lists. |
 
 ## Dependencies

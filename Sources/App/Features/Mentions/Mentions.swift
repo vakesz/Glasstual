@@ -50,8 +50,6 @@ final class Mentions: MentionRecording {
 	/// follow without waiting.
 	@ObservationIgnored private var isUnsaved = false
 	@ObservationIgnored private var isUrgent = false
-	/// Whether the next save also deletes what the store set aside.
-	@ObservationIgnored private var erasesEverything = false
 	@ObservationIgnored private var writer: Task<Void, Never>?
 	@ObservationIgnored private var delay: Task<Void, Never>?
 
@@ -157,9 +155,8 @@ final class Mentions: MentionRecording {
 			records = kept
 			revision += 1
 			save(immediately: true)
-		}
-		if removal == .everything {
-			erasesEverything = true
+		} else if removal == .everything {
+			// The file can hold what the list does not.
 			save(immediately: true)
 		}
 	}
@@ -203,21 +200,15 @@ final class Mentions: MentionRecording {
 				await delay.value
 				self.delay = nil
 			}
-			let erases = erasesEverything
 			isUnsaved = false
 			isUrgent = false
-			erasesEverything = false
 			do {
-				if erases {
-					try await store.erase()
-				}
 				try await store.save(records)
 				savingFailed = false
 			} catch {
 				mentionsLogger.error("Could not save the mentions: \(error.localizedDescription, privacy: .public)")
 				// The next change, or quitting, tries again.
 				isUnsaved = true
-				erasesEverything = erasesEverything || erases
 				savingFailed = true
 				return
 			}

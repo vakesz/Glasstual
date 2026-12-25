@@ -81,11 +81,11 @@ struct MentionsTests {
 		let mentions = try await fixture.makeMentions(holding: [MentionsFixture.record("stored")])
 		try mentions.recordMention(MentionsFixture.line("new", at: 200), in: channel())
 		await Task.yield()
-		#expect(await fixture.storedText() == ["stored"])
+		#expect(fixture.storedText() == ["stored"])
 
 		await mentions.flush()
 
-		#expect(await fixture.storedText() == ["new", "stored"])
+		#expect(fixture.storedText() == ["new", "stored"])
 	}
 
 	@Test("A mention is saved without quitting once the interval passes")
@@ -94,7 +94,7 @@ struct MentionsTests {
 
 		try mentions.recordMention(MentionsFixture.line("hello"), in: channel())
 
-		try await Eventually.untilResolved("the mention to be saved") { await fixture.storedText() == ["hello"] }
+		try await Eventually.untilResolved("the mention to be saved") { fixture.storedText() == ["hello"] }
 		await mentions.flush()
 	}
 
@@ -129,7 +129,7 @@ struct MentionsTests {
 		await mentions.flush()
 
 		#expect(mentions.records.map(\.text) == ["me: ███ ██████ did it"])
-		#expect(await fixture.storedText() == ["me: ███ ██████ did it"])
+		#expect(fixture.storedText() == ["me: ███ ██████ did it"])
 		let contents = try Data(contentsOf: fixture.fileURL)
 		#expect(contents.range(of: Data("butler".utf8)) == nil)
 		#expect(contents.range(of: Data("butler".data(using: .utf16BigEndian) ?? Data())) == nil)
@@ -179,7 +179,7 @@ struct MentionsTests {
 
 		let expected = removal == .everything ? [] : Self.remaining(after: removal) + ["waiting"]
 		#expect(mentions.records.map(\.text) == expected)
-		try await Eventually.untilResolved("the removal to be saved") { await fixture.storedText() == expected }
+		try await Eventually.untilResolved("the removal to be saved") { fixture.storedText() == expected }
 	}
 
 	@Test("A removal that comes before the saved list is read is applied to it", arguments: Self.removals)
@@ -194,7 +194,7 @@ struct MentionsTests {
 		await mentions.flush()
 
 		#expect(mentions.records.map(\.text) == Self.remaining(after: removal))
-		#expect(await fixture.storedText() == Self.remaining(after: removal))
+		#expect(fixture.storedText() == Self.remaining(after: removal))
 	}
 
 	@Test("A removal takes only what it names")
@@ -211,26 +211,10 @@ struct MentionsTests {
 		#expect(MentionRemoval.server("other").covers(record) == false)
 	}
 
-	@Test("Clearing everything also deletes a file set aside as unreadable")
-	func clearingDeletesTheFileSetAside() async throws {
-		try Data("not a property list".utf8).write(to: fixture.fileURL)
-		let mentions = fixture.makeMentions()
-		mentions.start()
-		await mentions.flush()
-		#expect(try fixture.files() == ["Mentions.unreadable.plist"])
-
-		mentions.remove(.everything)
-		await mentions.flush()
-
-		#expect(try fixture.files().isEmpty)
-	}
-
 	// MARK: - The setting
 
-	@Test("Turning the setting off deletes the list and every file of it")
+	@Test("Turning the setting off deletes the list and its file")
 	func settingTurnedOff() async throws {
-		let setAside = fixture.directory.appendingPathComponent("Mentions.unreadable.plist")
-		try Data("text".utf8).write(to: setAside)
 		let mentions = try await fixture.makeMentions(holding: Self.records)
 
 		fixture.isKept = false
@@ -263,7 +247,7 @@ struct MentionsTests {
 		mentions.settingDidChange()
 		await mentions.flush()
 
-		#expect(await fixture.storedRecords() == Self.records)
+		#expect(fixture.storedRecords() == Self.records)
 	}
 
 	// MARK: - The limit
@@ -280,7 +264,7 @@ struct MentionsTests {
 		mentions.recordMention(MentionsFixture.line("newest", at: 20000), in: channel)
 		await mentions.flush()
 
-		let stored = await fixture.storedText()
+		let stored = fixture.storedText()
 		#expect(stored.count == Mentions.limit)
 		#expect(stored.first == "newest")
 		#expect(stored.last == "\(Mentions.limit - 2)")
@@ -293,7 +277,7 @@ struct MentionsTests {
 		let mentions = try await fixture.makeMentions(holding: records)
 
 		#expect(mentions.records == Array(records.prefix(Mentions.limit)))
-		#expect(await fixture.storedRecords().count == Mentions.limit)
+		#expect(fixture.storedRecords().count == Mentions.limit)
 	}
 
 	// MARK: - Failure
@@ -307,7 +291,7 @@ struct MentionsTests {
 		await mentions.flush()
 		#expect(mentions.savingFailed)
 		#expect(mentions.records.isEmpty)
-		#expect(await fixture.storedText().isEmpty == false)
+		#expect(fixture.storedText().isEmpty == false)
 
 		try fixture.setDirectoryIsWritable(true)
 		await mentions.flush()

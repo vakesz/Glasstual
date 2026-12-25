@@ -32,14 +32,14 @@ struct MentionForgettingTests {
 		mentions.recordMention(MentionsFixture.line("gone", messageIdentifier: "msg-1", at: 200), in: conversation)
 		mentions.recordMention(MentionsFixture.line("kept", messageIdentifier: "msg-2", at: 100), in: other)
 		await mentions.flush()
-		#expect(await files.storedText() == ["gone", "kept"])
+		#expect(files.storedText() == ["gone", "kept"])
 		return conversation
 	}
 
 	private func expectOnly(_ texts: [String]) async {
 		#expect(mentions.records.map(\.text) == texts)
 		await mentions.flush()
-		#expect(await files.storedText() == texts)
+		#expect(files.storedText() == texts)
 	}
 
 	private func redact(_ line: String) throws {
@@ -89,7 +89,7 @@ struct MentionForgettingTests {
 		await relaunched.flush()
 
 		#expect(relaunched.records.map(\.text) == ["gone", "kept"])
-		#expect(await files.storedText() == ["gone", "kept"])
+		#expect(files.storedText() == ["gone", "kept"])
 	}
 
 	@Test("A deletion the server does not support takes nothing")

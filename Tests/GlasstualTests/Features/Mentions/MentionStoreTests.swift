@@ -16,10 +16,6 @@ struct MentionStoreTests {
 		store = MentionStore(fileURL: fixture.fileURL)
 	}
 
-	private var setAsideURL: URL {
-		fixture.directory.appendingPathComponent("Mentions.unreadable.plist")
-	}
-
 	@Test("Every field of a mention comes back")
 	func roundTrip() async throws {
 		let records = [
@@ -52,16 +48,6 @@ struct MentionStoreTests {
 		])
 	}
 
-	@Test("Only this user can read the file, also after it is replaced")
-	func permissions() async throws {
-		for text in ["first", "second"] {
-			try await store.save([MentionsFixture.record(text)])
-			let attributes = try FileManager.default.attributesOfItem(atPath: fixture.fileURL.path)
-			#expect(attributes[.posixPermissions] as? Int == 0o600)
-		}
-		#expect(try fixture.files() == ["Mentions.plist"])
-	}
-
 	@Test("Saving an empty list leaves no file")
 	func emptyListHasNoFile() async throws {
 		try await store.save([])
@@ -73,8 +59,8 @@ struct MentionStoreTests {
 		#expect(await store.load().isEmpty)
 	}
 
-	@Test("A damaged file, or one a newer build wrote, is set aside and a new one started", arguments: [false, true])
-	func unreadableFileIsSetAside(isNewer: Bool) async throws {
+	@Test("A damaged file, or one a newer build wrote, is deleted and a new one started", arguments: [false, true])
+	func unreadableFileIsDeleted(isNewer: Bool) async throws {
 		let encoder = PropertyListEncoder()
 		let unreadable = isNewer
 			? try encoder.encode(MentionFile(version: 2, mentions: [MentionsFixture.record("newer")]))
@@ -82,38 +68,11 @@ struct MentionStoreTests {
 		try unreadable.write(to: fixture.fileURL)
 
 		#expect(await store.load().isEmpty)
-		#expect(try fixture.files() == ["Mentions.unreadable.plist"])
-		#expect(try Data(contentsOf: setAsideURL) == unreadable)
+		#expect(try fixture.files().isEmpty)
 
 		let record = MentionsFixture.record("hello")
 		try await store.save([record])
 		#expect(await store.load() == [record])
-		#expect(try Data(contentsOf: setAsideURL) == unreadable)
-	}
-
-	@Test("An unreadable file that cannot be moved is not overwritten")
-	func unmovableFileIsKept() async throws {
-		let unreadable = Data("not a property list".utf8)
-		try unreadable.write(to: fixture.fileURL)
-		try fixture.setDirectoryIsWritable(false)
-		#expect(await store.load().isEmpty)
-		try fixture.setDirectoryIsWritable(true)
-
-		await #expect(throws: (any Error).self) {
-			try await store.save([MentionsFixture.record("hello")])
-		}
-		#expect(try Data(contentsOf: fixture.fileURL) == unreadable)
-	}
-
-	@Test("Erasing deletes the list, a write cut short and the file set aside")
-	func eraseDeletesEveryCopy() async throws {
-		for name in ["Mentions.plist", ".Mentions.plist.new", "Mentions.unreadable.plist"] {
-			try Data("text".utf8).write(to: fixture.directory.appendingPathComponent(name))
-		}
-
-		try await store.erase()
-
-		#expect(try fixture.files().isEmpty)
 	}
 
 	@Test("With no place to keep it, nothing is read or written")
@@ -121,7 +80,6 @@ struct MentionStoreTests {
 		let store = MentionStore(fileURL: nil)
 
 		try await store.save([MentionsFixture.record("hello")])
-		try await store.erase()
 
 		#expect(await store.load().isEmpty)
 	}

@@ -123,7 +123,7 @@ struct MentionsModelTests {
 		#expect(model.rows.isEmpty)
 		#expect(model.selection.isEmpty)
 		await mentions.flush()
-		#expect(await fixture.storedRecords().isEmpty)
+		#expect(fixture.storedRecords().isEmpty)
 	}
 
 	@Test("Copied rows are one item in the order shown, with the time written out")

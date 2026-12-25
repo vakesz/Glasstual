@@ -44,13 +44,15 @@ final class MentionsFixture {
 		try await MentionStore(fileURL: fileURL).save(records)
 	}
 
-	/// What the next launch would read.
-	func storedRecords() async -> [MentionRecord] {
-		await MentionStore(fileURL: fileURL).load()
+	/// What the next launch would read. It looks at the file alone, because a
+	/// second store would clear away a write the first is in the middle of.
+	func storedRecords() -> [MentionRecord] {
+		guard let data = try? Data(contentsOf: fileURL) else { return [] }
+		return (try? PropertyListDecoder().decode(MentionFile.self, from: data))?.mentions ?? []
 	}
 
-	func storedText() async -> [String] {
-		await storedRecords().map(\.text)
+	func storedText() -> [String] {
+		storedRecords().map(\.text)
 	}
 
 	/// The names of everything in the directory, hidden files included.
