@@ -329,7 +329,7 @@ class Conversation: ChatItem {
 
 	func deactivate() {
 		associatedSession?.typingTracker.removeAll(in: self)
-		associatedSession?.metadataChannelDidDeactivate(self)
+		associatedSession?.metadata.channelDidDeactivate(self)
 		statusChangedByAction = true
 		resetStatus(.parted)
 	}

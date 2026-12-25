@@ -20,12 +20,12 @@ struct AccountRegistrationSessionTests {
 		try session.receive(":irc.example.net 001 ada :Welcome")
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		#expect(session.wireLines.last == "REGISTER * * :correct horse")
 		#expect(log.last == .started)
 
-		session.cancelAccountRegistration()
-		session.registerAccount(customRequest, observer: log.observer)
+		session.accountRegistration.cancel()
+		session.accountRegistration.register(customRequest, observer: log.observer)
 		#expect(session.wireLines.last == "REGISTER adal ada@example.org hunter22")
 	}
 
@@ -34,8 +34,8 @@ struct AccountRegistrationSessionTests {
 		let session = makeRegistrationSession()
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(request, observer: log.observer)
-		#expect(session.accountRegistration.phase == .awaitingCapability(request))
+		session.accountRegistration.register(request, observer: log.observer)
+		#expect(session.accountRegistration.stage == .awaitingCapability)
 
 		try session.negotiate("draft/account-registration=before-connect")
 		#expect(session.wireLines.last == "REGISTER * * :correct horse")
@@ -56,7 +56,7 @@ struct AccountRegistrationSessionTests {
 		let session = makeRegistrationSession()
 		try session.negotiate("draft/account-registration")
 
-		session.registerAccount(request, observer: AccountRegistrationEventLog().observer)
+		session.accountRegistration.register(request, observer: AccountRegistrationEventLog().observer)
 		#expect(session.wireLines.contains { $0.hasPrefix("REGISTER") } == false)
 		#expect(session.capabilityLines.last == "END")
 
@@ -68,19 +68,20 @@ struct AccountRegistrationSessionTests {
 	func completeConnectionRetriedOnce() throws {
 		let session = makeRegistrationSession()
 		let log = AccountRegistrationEventLog()
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		try session.negotiate("draft/account-registration=before-connect")
 
 		try session.receive(":irc.example.net FAIL REGISTER COMPLETE_CONNECTION_REQUIRED :Finish connecting")
 		#expect(session.capabilityLines.last == "END")
-		#expect(session.accountRegistration.phase == .awaitingWelcome(.register(request), isRetry: true))
+		#expect(session.accountRegistration.stage == .awaitingWelcome(isRetry: true))
 
 		try session.receive(":irc.example.net 001 ada :Welcome")
 		#expect(session.wireLines.filter { $0.hasPrefix("REGISTER") }.count == 2)
+		#expect(session.wireLines.last == "REGISTER * * :correct horse")
 
 		try session.receive(":irc.example.net FAIL REGISTER COMPLETE_CONNECTION_REQUIRED :Finish connecting")
 		#expect(log.last == .failed(.completeConnectionRequired, serverMessage: "Finish connecting"))
-		#expect(session.accountRegistration.phase == .idle)
+		#expect(session.accountRegistration.stage == .idle)
 	}
 
 	@Test("A code is asked for, and VERIFY uses the account the server named")
@@ -90,11 +91,11 @@ struct AccountRegistrationSessionTests {
 		try session.receive(":irc.example.net 001 ada :Welcome")
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		try session.receive(":irc.example.net REGISTER VERIFICATION_REQUIRED Ada :Code sent to your email")
 		#expect(log.last == .verificationRequired(account: "Ada", serverMessage: "Code sent to your email"))
 
-		session.verifyAccount(code: "4242")
+		session.accountRegistration.verify(code: "4242")
 		#expect(session.wireLines.last == "VERIFY Ada 4242")
 
 		try session.receive(":irc.example.net VERIFY SUCCESS Ada :Verified")
@@ -104,19 +105,66 @@ struct AccountRegistrationSessionTests {
 	}
 
 	@Test("A wrong code keeps the flow open for another")
-	func invalidCodeKeepsFlow() throws {
+	func invalidCodeKeepsFlow() async throws {
 		let session = makeRegistrationSession()
 		try session.negotiate("draft/account-registration")
 		try session.receive(":irc.example.net 001 ada :Welcome")
 		let log = AccountRegistrationEventLog()
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		try session.receive(":irc.example.net REGISTER VERIFICATION_REQUIRED ada :Check email")
 
-		session.verifyAccount(code: "1111")
+		session.accountRegistration.verify(code: "1111")
 		try session.receive(":irc.example.net FAIL VERIFY INVALID_CODE ada :Wrong code")
 
 		#expect(log.last == .failed(.invalidCode, serverMessage: "Wrong code"))
-		#expect(session.accountRegistration.phase == .awaitingCode(account: "ada", request: request, holdsNegotiation: false))
+		#expect(session.accountRegistration.stage == .awaitingCode(account: "ada", holdsNegotiation: false))
+
+		// The registration it completes, password included, is still there.
+		session.accountRegistration.verify(code: "4242")
+		try session.receive(":irc.example.net VERIFY SUCCESS ada :Verified")
+		try await Eventually.until("the outcome") {
+			log.last == .succeeded(account: "ada", serverMessage: "Verified", credentialsSaved: true)
+		}
+		let savedTheRequestedPassword = session.sessionCredentials
+			.password(for: session.config.nicknamePasswordKeychainItem) == request.password
+		#expect(savedTheRequestedPassword)
+	}
+
+	@Test("A refusal before the welcome lifts the hold")
+	func refusalLiftsHold() throws {
+		let session = makeRegistrationSession()
+		let log = AccountRegistrationEventLog()
+		session.accountRegistration.register(request, observer: log.observer)
+		try session.negotiate("draft/account-registration=before-connect")
+		#expect(session.capabilityNegotiation.holds == .accountRegistration)
+
+		try session.receive(":irc.example.net FAIL REGISTER WEAK_PASSWORD ada :Too weak")
+
+		#expect(log.last == .failed(.weakPassword, serverMessage: "Too weak"))
+		#expect(session.accountRegistration.stage == .idle)
+		#expect(session.capabilityNegotiation.holds.isEmpty)
+		#expect(session.capabilityLines.last == "END")
+	}
+
+	@Test("Cancelling or verifying while CAP END waits for a code lifts the hold", arguments: [true, false])
+	func codeWaitEndsHold(cancels: Bool) throws {
+		let session = makeRegistrationSession()
+		session.accountRegistration.register(request, observer: AccountRegistrationEventLog().observer)
+		try session.negotiate("draft/account-registration=before-connect")
+		try session.receive(":irc.example.net REGISTER VERIFICATION_REQUIRED ada :Check email")
+		#expect(session.accountRegistration.stage == .awaitingCode(account: "ada", holdsNegotiation: true))
+		#expect(session.capabilityLines.contains("END") == false)
+
+		if cancels {
+			#expect(session.accountRegistration.cancel())
+		} else {
+			session.accountRegistration.verify(code: "4242")
+			#expect(session.capabilityLines.contains("END") == false)
+			try session.receive(":irc.example.net VERIFY SUCCESS ada :Verified")
+		}
+
+		#expect(session.capabilityNegotiation.holds.isEmpty)
+		#expect(session.capabilityLines.filter { $0 == "END" }.count == 1)
 	}
 
 	@Test("The code hold lifts CAP END after 90 seconds, and VERIFY goes after the welcome")
@@ -125,7 +173,7 @@ struct AccountRegistrationSessionTests {
 		defer { clock.finish() }
 		let session = makeRegistrationSession()
 		session.accountRegistration.clock = clock.timerClock
-		session.registerAccount(request, observer: AccountRegistrationEventLog().observer)
+		session.accountRegistration.register(request, observer: AccountRegistrationEventLog().observer)
 		try session.negotiate("draft/account-registration=before-connect")
 		try session.receive(":irc.example.net REGISTER VERIFICATION_REQUIRED ada :Check email")
 		#expect(session.capabilityLines.contains("END") == false)
@@ -135,7 +183,7 @@ struct AccountRegistrationSessionTests {
 		await clock.advance(by: 2)
 		#expect(session.capabilityLines.last == "END")
 
-		session.verifyAccount(code: "4242")
+		session.accountRegistration.verify(code: "4242")
 		#expect(session.wireLines.last?.hasPrefix("VERIFY") == false)
 		try session.receive(":irc.example.net 001 ada :Welcome")
 		#expect(session.wireLines.last == "VERIFY ada 4242")
@@ -148,7 +196,7 @@ struct AccountRegistrationSessionTests {
 		let session = makeRegistrationSession()
 		session.accountRegistration.clock = clock.timerClock
 		let log = AccountRegistrationEventLog()
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		try session.negotiate("draft/account-registration=before-connect")
 
 		await clock.advance(by: 61)
@@ -161,10 +209,10 @@ struct AccountRegistrationSessionTests {
 	func cancelThenLateSuccess() throws {
 		let session = makeRegistrationSession()
 		let log = AccountRegistrationEventLog()
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		try session.negotiate("draft/account-registration=before-connect")
 
-		#expect(session.cancelAccountRegistration())
+		#expect(session.accountRegistration.cancel())
 		#expect(log.last == .cancelled)
 		#expect(session.capabilityLines.last == "END")
 
@@ -178,7 +226,7 @@ struct AccountRegistrationSessionTests {
 	func saslSuppressed() throws {
 		let session = TestServerSession(configDictionary: ["nickname": "ada", "usesSASL": true], nicknamePassword: "old")
 		session.setConnectionTransportForTesting(.connected)
-		session.registerAccount(request, observer: AccountRegistrationEventLog().observer)
+		session.accountRegistration.register(request, observer: AccountRegistrationEventLog().observer)
 
 		try session.receive(":irc.example.net CAP * LS :sasl=PLAIN draft/account-registration")
 
@@ -189,7 +237,7 @@ struct AccountRegistrationSessionTests {
 	func capabilityWithdrawn() throws {
 		let session = makeRegistrationSession()
 		let log = AccountRegistrationEventLog()
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		try session.negotiate("draft/account-registration=before-connect")
 
 		try session.receive(":irc.example.net CAP ada DEL :draft/account-registration")
@@ -202,7 +250,7 @@ struct AccountRegistrationSessionTests {
 	func unsupportedAtWelcome() throws {
 		let session = makeRegistrationSession()
 		let log = AccountRegistrationEventLog()
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 
 		try session.negotiate("multi-prefix")
 		try session.receive(":irc.example.net 001 ada :Welcome")
@@ -210,17 +258,19 @@ struct AccountRegistrationSessionTests {
 		#expect(log.last == .failed(.unsupported, serverMessage: nil))
 	}
 
-	@Test("A disconnect fails the flow")
+	@Test("A disconnect fails the flow and lifts the hold")
 	func disconnectFails() throws {
 		let session = makeRegistrationSession()
 		let log = AccountRegistrationEventLog()
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		try session.negotiate("draft/account-registration=before-connect")
+		#expect(session.capabilityNegotiation.holds == .accountRegistration)
 
 		session.resetAllPropertyValues()
 
+		#expect(session.capabilityNegotiation.holds.isEmpty)
 		#expect(log.last == .failed(.disconnected, serverMessage: nil))
-		#expect(session.accountRegistration.phase == .idle)
+		#expect(session.accountRegistration.stage == .idle)
 	}
 
 	@Test("FAIL * ACCOUNT_REQUIRED prints the hint to register")
@@ -265,7 +315,7 @@ struct AccountRegistrationSessionTests {
 		try session.negotiate("draft/account-registration")
 		try session.receive(":irc.example.net 001 ada :Welcome")
 		let log = AccountRegistrationEventLog()
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 
 		try session.receive(":irc.example.net FAIL REGISTER WEAK_PASSWORD ada :\u{02}Too\u{02} weak\u{202E}")
 

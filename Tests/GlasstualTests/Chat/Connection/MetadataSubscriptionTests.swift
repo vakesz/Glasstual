@@ -77,7 +77,7 @@ struct MetadataSubscriptionTests {
 		try session.receive(":irc.example.net METADATA peer display-name * :Peer")
 
 		session.environment.settings.showsServerProfiles = false
-		session.serverProfilesSettingDidChange()
+		session.metadata.serverProfilesSettingDidChange()
 
 		#expect(session.wireLines.last == "METADATA * UNSUB display-name avatar color")
 		#expect(session.findUser("peer")?.profile.isEmpty == true)

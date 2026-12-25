@@ -78,7 +78,7 @@ extension ServerSession {
 			case .authentication:
 				handleAuthenticationTrackingNumeric(numeric, message: message, shouldPrint: shouldPrint)
 			case .metadata:
-				handleMetadataNumeric(numeric, message: message)
+				metadata.receiveNumeric(numeric, message: message)
 			}
 
 			return
@@ -190,15 +190,15 @@ private extension ServerSession {
 		case .fail, .warn, .note:
 			receiveStandardReply(message)
 		case .markread:
-			receiveReadMarker(message)
+			readMarkers.receive(message)
 		case .redact:
 			receiveRedact(message)
 		case .rename:
 			receiveRename(message)
 		case .register, .verify:
-			receiveAccountRegistrationReply(message)
+			accountRegistration.receive(message)
 		case .metadata:
-			receiveMetadata(message)
+			metadata.receive(message)
 		default:
 			break
 		}

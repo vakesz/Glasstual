@@ -420,7 +420,7 @@ struct TranscriptControllerApplicationTests {
 			#expect(controller.serverHistory.failed)
 			#expect(controller.serverHistory.exhaustedBefore == nil)
 			#expect(controller.serverHistory.request == nil)
-			#expect(session.chatHistoryIsAvailable(for: channel))
+			#expect(session.chatHistory.requests.isAvailable(for: channel))
 			controller.loadOlderHistory()
 			await controller.drainRenderJobs()
 			let retry = try #require(controller.serverHistory.request)
@@ -647,7 +647,7 @@ struct TranscriptControllerApplicationTests {
 		channel.presentation = controller
 		defer {
 			controller.tearDown(.permanentRemoval)
-			session.resetChatHistoryState()
+			session.chatHistory.connectionDidReset()
 			session.stopAllTimers()
 		}
 		controller.historyPageFetcher = { _ in .page([]) }

@@ -27,7 +27,7 @@ extension ServerSession {
 			print(text, by: nil, in: nil, as: .debug, command: message.command, receivedAt: message.receivedAt)
 		case .motd, .motdstart, .endofmotd, .nomotd:
 			if numeric == .endofmotd || numeric == .nomotd {
-				metadataRegistrationBurstDidEnd()
+				metadata.registrationBurstDidEnd()
 			}
 			guard shouldPrint, environment.settings.displayServerMOTD else { return }
 			if numeric == .nomotd {

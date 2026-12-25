@@ -16,11 +16,11 @@ struct MetadataSetTests {
 	func setShapes() throws {
 		let session = try makeMetadataSession(joined: false)
 
-		session.setOwnMetadata(key: "display-name", value: "Ada Lovelace")
+		session.metadata.setOwnValue("Ada Lovelace", forKey: "display-name")
 		#expect(session.wireLines.last == "METADATA * SET display-name :Ada Lovelace")
-		session.setOwnMetadata(key: "avatar", value: "")
+		session.metadata.setOwnValue("", forKey: "avatar")
 		#expect(session.wireLines.last == "METADATA * SET avatar :")
-		session.setOwnMetadata(key: "color", value: nil)
+		session.metadata.setOwnValue(nil, forKey: "color")
 		#expect(session.wireLines.last == "METADATA * SET color")
 	}
 
@@ -29,13 +29,13 @@ struct MetadataSetTests {
 		let session = try makeMetadataSession()
 		let outcomes = Outcomes()
 
-		session.setOwnMetadata(key: "display-name", value: "  Ada  ") { outcomes.values.append($0) }
+		session.metadata.setOwnValue("  Ada  ", forKey: "display-name") { outcomes.values.append($0) }
 		try session.receive(":irc.example.net 761 ada * display-name * :Ada")
 		#expect(outcomes.values == [.stored("Ada")])
 		#expect(session.metadata.ownWireValues["display-name"] == "Ada")
 		#expect(session.myself?.profile.displayName?.text == "Ada")
 
-		session.setOwnMetadata(key: "display-name", value: nil) { outcomes.values.append($0) }
+		session.metadata.setOwnValue(nil, forKey: "display-name") { outcomes.values.append($0) }
 		try session.receive(":irc.example.net 766 ada * display-name :key not set")
 		#expect(outcomes.values.last == .stored(nil))
 		#expect(session.metadata.ownWireValues["display-name"] == nil)
@@ -49,11 +49,11 @@ struct MetadataSetTests {
 		session.metadata.clock = clock.timerClock
 		let outcomes = Outcomes()
 
-		session.setOwnMetadata(key: "display-name", value: "First") { outcomes.values.append($0) }
+		session.metadata.setOwnValue("First", forKey: "display-name") { outcomes.values.append($0) }
 		try session.receive(":irc.example.net FAIL METADATA RATE_LIMITED * display-name 3 :Slow down")
 		#expect(outcomes.values == [.rateLimited(retryAfter: 3)])
 
-		session.setOwnMetadata(key: "display-name", value: "Second") { outcomes.values.append($0) }
+		session.metadata.setOwnValue("Second", forKey: "display-name") { outcomes.values.append($0) }
 		let sets = { session.wireLines.filter { $0.hasPrefix("METADATA * SET") } }
 		#expect(sets().count == 1)
 
@@ -72,7 +72,7 @@ struct MetadataSetTests {
 		session.metadata.clock = clock.timerClock
 		let outcomes = Outcomes()
 
-		session.setOwnMetadata(key: "color", value: "#000000") { outcomes.values.append($0) }
+		session.metadata.setOwnValue("#000000", forKey: "color") { outcomes.values.append($0) }
 		for delay in [5, 10, 20, 40] {
 			try session.receive(":irc.example.net FAIL METADATA RATE_LIMITED * color * :Slow down")
 			#expect(outcomes.values.last == .rateLimited(retryAfter: delay))
@@ -96,7 +96,7 @@ struct MetadataSetTests {
 		let session = try makeMetadataSession(offer: "batch draft/metadata-2=max-keys=5", joined: false)
 		let outcomes = Outcomes()
 
-		session.setOwnMetadata(key: "display-name", value: "Ada") { outcomes.values.append($0) }
+		session.metadata.setOwnValue("Ada", forKey: "display-name") { outcomes.values.append($0) }
 		try session.receive(":irc.example.net FAIL METADATA \(testCase.line)")
 
 		#expect(outcomes.values == [.failed(testCase.failure)])
@@ -107,7 +107,7 @@ struct MetadataSetTests {
 		let session = try makeMetadataSession(joined: false)
 		let outcomes = Outcomes()
 
-		session.setOwnMetadata(key: "avatar", value: nil) { outcomes.values.append($0) }
+		session.metadata.setOwnValue(nil, forKey: "avatar") { outcomes.values.append($0) }
 		try session.receive(":irc.example.net FAIL METADATA KEY_NOT_SET * avatar :Not set")
 
 		#expect(outcomes.values == [.stored(nil)])
@@ -119,7 +119,7 @@ struct MetadataSetTests {
 		try session.receive(":irc.example.net METADATA ada display-name * :Ada")
 		var completions: [MetadataFailure?] = []
 
-		session.clearOwnMetadata { completions.append($0) }
+		session.metadata.clearOwnValues { completions.append($0) }
 		#expect(session.wireLines.last == "METADATA * CLEAR")
 		try session.receive(":irc.example.net BATCH +c metadata ada")
 		try session.receive("@batch=c :irc.example.net 766 ada ada display-name :key not set")
@@ -155,27 +155,28 @@ struct MetadataSetTests {
 	@Test("A query pushed out of a full table fails once")
 	func evictedQueryCompletes() throws {
 		let session = try makeMetadataSession(joined: false)
-		session.metadata.queries.removeAll()
+		let queries = session.metadata.queries
+		#expect(queries.pending.isEmpty)
 		var failures: [MetadataFailure?] = []
 
-		session.sendMetadataQuery(.list, target: "first", arguments: [], printsOutput: false) { failures.append($0) }
-		for index in 1 ..< MetadataSession.maximumQueries {
-			session.sendMetadataQuery(.list, target: "peer\(index)", arguments: [], printsOutput: false)
+		queries.send(.list, target: "first", printsOutput: false) { failures.append($0) }
+		for index in 1 ..< MetadataQueries.capacity {
+			queries.send(.list, target: "peer\(index)", printsOutput: false)
 		}
 		#expect(failures.isEmpty)
 
-		session.sendMetadataQuery(.list, target: "last", arguments: [], printsOutput: false)
-		session.completeMetadataQuery(for: session.metadataTargetKey("first"), failure: nil)
+		queries.send(.list, target: "last", printsOutput: false)
+		queries.complete(for: session.metadataTargetKey("first"), failure: nil)
 
 		#expect(failures == [.rateLimitExhausted])
-		#expect(session.metadata.queries.count == MetadataSession.maximumQueries)
+		#expect(queries.pending.count == MetadataQueries.capacity)
 	}
 
 	@Test("Setting a key remembers it in the server's configuration")
 	func setRemembers() throws {
 		let session = try makeMetadataSession(joined: false)
 
-		session.setOwnMetadata(key: "display-name", value: "Ada")
+		session.metadata.setOwnValue("Ada", forKey: "display-name")
 
 		#expect(session.config.serverProfile?.displayName == "Ada")
 	}
@@ -185,7 +186,7 @@ struct MetadataSetTests {
 		let session = makeRegistrationSession()
 		var outcomes: [MetadataSetOutcome] = []
 
-		session.setOwnMetadata(key: "display-name", value: "Ada") { outcomes.append($0) }
+		session.metadata.setOwnValue("Ada", forKey: "display-name") { outcomes.append($0) }
 
 		#expect(outcomes == [.failed(.unsupported)])
 	}

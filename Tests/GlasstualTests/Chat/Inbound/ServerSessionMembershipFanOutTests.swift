@@ -143,15 +143,21 @@ struct ServerSessionMembershipFanOutTests {
 		let session = session()
 		let one = try channel("#one", on: session)
 		let two = try channel("#two", on: session)
+		defer { session.stopAllTimers() }
+		session.isLoggedIn = true
+		session.enableCapability(.readMarker)
 		let date = Date(timeIntervalSince1970: 1000)
-		session.readMarkers.sentDates[one.uniqueIdentifier] = date
-		session.readMarkers.sentDates[two.uniqueIdentifier] = date
-		session.readMarkers.pendingConversations[one.uniqueIdentifier] = date
+		for name in ["#one", "#two"] {
+			try receive(":irc.example.net MARKREAD \(name) timestamp=1970-01-01T00:16:40.000Z", on: session)
+		}
+		session.readMarkers.schedule(for: one, date: date.addingTimeInterval(1))
+		try #require(session.readMarkers.sentDate(for: one) == date)
+		try #require(session.readMarkers.pendingDates[one.uniqueIdentifier] != nil)
 
 		session.chatSession?.destroyConversation(one, options: [])
 
-		#expect(session.readMarkers.sentDates[one.uniqueIdentifier] == nil)
-		#expect(session.readMarkers.pendingConversations[one.uniqueIdentifier] == nil)
-		#expect(session.readMarkers.sentDates[two.uniqueIdentifier] == date)
+		#expect(session.readMarkers.sentDate(for: one) == nil)
+		#expect(session.readMarkers.pendingDates[one.uniqueIdentifier] == nil)
+		#expect(session.readMarkers.sentDate(for: two) == date)
 	}
 }

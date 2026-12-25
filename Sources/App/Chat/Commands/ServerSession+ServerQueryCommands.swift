@@ -72,7 +72,7 @@ extension ServerSession {
 		let arguments = parsed.arguments.rest
 		switch command {
 		case .chathistory:
-			dispatchChatHistoryCommand(parsed, targetConversation: targetConversation)
+			chatHistory.perform(parsed, targetConversation: targetConversation)
 
 		case .umode:
 			guard isLoggedIn else { return }

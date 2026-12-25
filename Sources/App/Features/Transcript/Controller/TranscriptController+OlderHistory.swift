@@ -80,7 +80,7 @@ extension TranscriptController {
 	private func noteLocalScrollbackExhausted() {
 		guard let conversation = associatedConversation,
 		      let session = associatedSession,
-		      session.chatHistoryIsAvailable(for: conversation),
+		      session.chatHistory.requests.isAvailable(for: conversation),
 		      let oldestDate = backingView?.oldestDisplayedLine?.receivedAt,
 		      serverHistory.canAsk(before: oldestDate, lineNumber: oldestLineNumber)
 		else {
@@ -89,7 +89,7 @@ extension TranscriptController {
 		let request = ServerHistoryRequest(id: UUID(), before: oldestDate, oldestLineNumber: oldestLineNumber,
 		                                   messageIdentifier: backingView?.oldestDisplayedLine?.messageIdentifier)
 		serverHistory.request = request
-		if session.requestServerHistory(request, in: conversation, presentation: self) {
+		if session.chatHistory.requests.requestPage(request, in: conversation, presentation: self) {
 			serverHistory.noteAdmitted()
 		} else {
 			serverHistory.retire()
@@ -154,7 +154,7 @@ extension TranscriptController {
 		      let oldest = backingView?.oldestDisplayedLine else { return false }
 		let request = ServerHistoryRequest(id: UUID(), before: oldest.receivedAt, oldestLineNumber: oldest.lineNumber,
 		                                   messageIdentifier: oldest.messageIdentifier)
-		return session.canRetryServerHistory(for: conversation, request: request)
+		return session.chatHistory.requests.canRequestPage(in: conversation, request)
 	}
 
 	/// Copies the answer into the observable recovery state the banner draws

@@ -93,6 +93,32 @@ nonisolated enum AccountRegistrationPhase: Sendable, Equatable {
 		case let .awaitingCode(_, request, _): request
 		}
 	}
+
+	var stage: AccountRegistrationStage {
+		switch self {
+		case .idle: .idle
+		case .awaitingCapability: .awaitingCapability
+		case .awaitingConsent: .awaitingConsent
+		case let .awaitingWelcome(_, isRetry): .awaitingWelcome(isRetry: isRetry)
+		case .sent: .sent
+		case let .awaitingCode(account, _, holdsNegotiation):
+			.awaitingCode(account: account, holdsNegotiation: holdsNegotiation)
+		}
+	}
+}
+
+/// An ``AccountRegistrationPhase`` without the password it carries.
+nonisolated enum AccountRegistrationStage: Sendable, Equatable {
+	case idle
+	case awaitingCapability
+	case awaitingConsent
+	case awaitingWelcome(isRetry: Bool)
+	case sent
+	case awaitingCode(account: String, holdsNegotiation: Bool)
+
+	var isIdle: Bool {
+		self == .idle
+	}
 }
 
 /// What a registration flow reports to whoever started it.
@@ -223,6 +249,16 @@ nonisolated enum AccountRegistrationUnavailability: Sendable, Equatable {
 	case unsupported
 	case bouncerNetwork
 	case inFlight
+
+	/// What a registration tried anyway fails with.
+	var failure: AccountRegistrationFailure {
+		switch self {
+		case .alreadyAuthenticated: .alreadyAuthenticated
+		case .unsupported: .unsupported
+		case .bouncerNetwork: .unsupportedOnBouncerNetwork
+		case .inFlight: .alreadyInProgress
+		}
+	}
 }
 
 /// Whether a session can register an account, and on what terms.
@@ -253,8 +289,8 @@ nonisolated enum AccountRegistrationAvailability: Sendable, Equatable {
 
 /** One account registration on one connection.
 
- A value the session owns, beside the SASL exchange. The password lives only in
- the phase, and only until the outcome. */
+ The private state of ``AccountRegistrar``. The password lives only in the
+ phase, and only until the outcome. */
 struct AccountRegistrationSession {
 	/// How long the server has to answer a `REGISTER` or `VERIFY`.
 	static let answerTimeout: TimeInterval = 60
@@ -269,10 +305,8 @@ struct AccountRegistrationSession {
 	/// Set by `ACCOUNT_NAME_MUST_BE_NICK`: the server named the account after
 	/// the nickname whatever it advertised.
 	var refusesCustomAccountNames = false
-	/// Paces the deadlines; tests step their own.
-	var clock = TimerClock.continuous
 
-	/// Ends the flow without reporting it. The clock stays.
+	/// Ends the flow without reporting it.
 	mutating func reset() {
 		stopTimers()
 		phase = .idle

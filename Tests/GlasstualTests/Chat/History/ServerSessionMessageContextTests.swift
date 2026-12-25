@@ -50,7 +50,7 @@ struct ServerSessionMessageContextTests {
 		let (session, channel) = try session()
 		defer { session.stopAllTimers() }
 
-		let request = Task { await session.requestMessageContext(identifier: "xyz", in: channel) }
+		let request = Task { await session.chatHistory.requests.requestMessageContext(identifier: "xyz", in: channel) }
 		let label = try await requestLabel(session)
 		try feed([
 			"@label=\(label) :irc.example.net BATCH +a chathistory #chat",
@@ -67,7 +67,7 @@ struct ServerSessionMessageContextTests {
 		let (session, channel) = try session()
 		defer { session.stopAllTimers() }
 
-		let request = Task { await session.requestMessageContext(identifier: "xyz", in: channel) }
+		let request = Task { await session.chatHistory.requests.requestMessageContext(identifier: "xyz", in: channel) }
 		let label = try await requestLabel(session)
 		try feed(["@label=\(label) :irc.example.net FAIL CHATHISTORY INVALID_TARGET AROUND #chat :No"], to: session)
 
@@ -79,9 +79,9 @@ struct ServerSessionMessageContextTests {
 		let (session, channel) = try session()
 		defer { session.stopAllTimers() }
 
-		let request = Task { await session.requestMessageContext(identifier: "xyz", in: channel) }
+		let request = Task { await session.chatHistory.requests.requestMessageContext(identifier: "xyz", in: channel) }
 		_ = try await requestLabel(session)
-		session.resetChatHistoryState()
+		session.chatHistory.connectionDidReset()
 
 		#expect(await request.value == false)
 	}
@@ -90,7 +90,7 @@ struct ServerSessionMessageContextTests {
 	func timestampOnlyServerIsNotAsked() async throws {
 		let (session, channel) = try session(isupport: "MSGREFTYPES=timestamp")
 
-		#expect(await session.requestMessageContext(identifier: "xyz", in: channel) == false)
+		#expect(await session.chatHistory.requests.requestMessageContext(identifier: "xyz", in: channel) == false)
 		#expect(sent(by: session).isEmpty)
 	}
 }

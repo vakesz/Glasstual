@@ -44,7 +44,7 @@ extension ServerSession {
 		 either. Without a marker nothing is known to have been read, and a line
 		 with no server time is stamped by the local clock, which says nothing
 		 about where it falls against a server timestamp. */
-		guard message.hasServerTime, let marker = readMarkers.sentDates[conversation.uniqueIdentifier] else {
+		guard message.hasServerTime, let marker = readMarkers.sentDate(for: conversation) else {
 			return false
 		}
 

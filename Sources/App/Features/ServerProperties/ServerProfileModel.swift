@@ -226,7 +226,7 @@ final class ServerProfileModel {
 		for field in changedFields {
 			let value = editedValue(field)
 			fieldStates[field] = .sending
-			session.setOwnMetadata(key: field.key, value: value) { [weak self] outcome in
+			session.metadata.setOwnValue(value, forKey: field.key) { [weak self] outcome in
 				self?.receive(outcome, for: field, sent: value)
 			}
 		}
@@ -264,7 +264,7 @@ final class ServerProfileModel {
 		for field in Field.allCases {
 			fieldStates[field] = .sending
 		}
-		session.clearOwnMetadata { [weak self] failure in
+		session.metadata.clearOwnValues { [weak self] failure in
 			guard let self else { return }
 			for field in Field.allCases {
 				fieldStates[field] = failure.map { .failed($0.localizedDescription) } ?? .updated(rewritten: false)
@@ -316,7 +316,7 @@ final class ServerProfileModel {
 		}
 
 		nickname = session.userNickname
-		maximumValueBytes = session.metadataValues.maximumValueBytes
+		maximumValueBytes = session.offeredMetadata.maximumValueBytes
 
 		if session.isLoggedIn == false {
 			availability = .disconnected

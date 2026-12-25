@@ -143,8 +143,8 @@ struct MainWindowTests {
 		makeWindow().markAllAsRead()
 
 		#expect(unread.isUnread == false)
-		#expect(Set(session.readMarkers.pendingConversations.keys) == [unread.uniqueIdentifier])
-		session.onReadMarkerTimer()
+		#expect(Set(session.readMarkers.pendingDates.keys) == [unread.uniqueIdentifier])
+		session.readMarkers.sendPending()
 		#expect(session.sentLines.count == 1)
 	}
 

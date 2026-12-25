@@ -490,9 +490,13 @@ struct MenuItemValidatorTests {
 		#expect(validate() == false)
 
 		session.config.bouncerNetwork = nil
-		session.accountRegistration.phase = .awaitingCapability(
-			AccountRegistrationRequest(account: .currentNickname, email: nil, password: "pw")
+		session.addCapabilityFacts(.accountRegistration)
+		#expect(validate())
+		session.accountRegistration.register(
+			AccountRegistrationRequest(account: .currentNickname, email: nil, password: "pw"),
+			observer: { _ in }
 		)
+		#expect(session.accountRegistration.stage == .sent)
 		#expect(validate() == false)
 	}
 }

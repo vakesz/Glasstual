@@ -234,16 +234,23 @@ extension ServerSession {
 		}
 
 		if action.contains(.serverProfiles) {
-			serverProfilesSettingDidChange()
+			metadata.serverProfilesSettingDidChange()
 		}
+	}
+
+	/// Called by a conversation that was joined or opened, to ask the server what
+	/// it missed and how far it was read.
+	func noteConversationActivated(_ conversation: Conversation) {
+		guard !isTerminating else { return }
+		chatHistory.catchUp(conversation)
+		readMarkers.request(for: conversation)
 	}
 
 	/// Called by `ChatSession` before the conversation is torn down, so what the
 	/// session holds for it is dropped while the conversation is still whole.
 	func willDestroyConversation(_ conversation: Conversation) {
 		guard conversation.associatedSession === self else { return }
-		readMarkers.sentDates.removeValue(forKey: conversation.uniqueIdentifier)
-		readMarkers.pendingConversations.removeValue(forKey: conversation.uniqueIdentifier)
+		readMarkers.forget(conversation)
 		if conversation.isDirect {
 			stopTrackingDirectPeer(conversation.name)
 		}

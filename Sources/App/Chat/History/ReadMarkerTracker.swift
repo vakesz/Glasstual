@@ -4,7 +4,8 @@
 
 import Foundation
 
-/** Where each conversation's read marker has got to.
+/** Where each conversation's read marker has got to. The private state of
+ ``ReadMarkerSync``.
 
  Marking a conversation read is debounced: the user scrolls through several
  conversations in a second and the server only needs the newest point in each.
@@ -14,7 +15,7 @@ struct ReadMarkerTracker {
 	/// The newest marker sent per conversation, keyed by conversation identifier.
 	var sentDates: [String: Date] = [:]
 	/// Markers waiting for the debounce to expire, keyed by conversation identifier.
-	var pendingConversations: [String: Date] = [:]
+	var pendingDates: [String: Date] = [:]
 	/// Fires once the debounce window closes, sending what is pending.
-	let timer: SessionTimer
+	var timer: SessionTimer?
 }

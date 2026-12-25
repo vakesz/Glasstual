@@ -97,7 +97,7 @@ extension MenuActionController {
 	}
 
 	@objc func showRegisterAccountSheet(_: Any?) {
-		guard let session = context.selectedSession, session.accountRegistrationAvailability.isAvailable else { return }
+		guard let session = context.selectedSession, session.accountRegistration.availability.isAvailable else { return }
 		MenuSheetPresenter.presentAccountRegistration(for: session)
 	}
 

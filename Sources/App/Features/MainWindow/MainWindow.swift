@@ -374,7 +374,7 @@ extension MainWindow {
 
 	func noteItemWasViewed(_ item: ChatItem) {
 		guard isKeyWindow, let conversation = item.associatedConversation else { return }
-		conversation.associatedSession?.markConversation(asRead: conversation)
+		conversation.associatedSession?.readMarkers.markConversation(asRead: conversation)
 	}
 
 	func windowDidChangeScreen(_: Notification) {

@@ -88,7 +88,7 @@ struct AlertRequestKeyRoleTests {
 			ServerSession.saslBearerTokenRequest(connectionName: "Example")
 		},
 		PromptKind(name: "registration password", roles: routine) {
-			ServerSession.registrationPasswordRequest(account: "alice", connectionName: "Example")
+			AccountRegistrar.passwordRequest(account: "alice", connectionName: "Example")
 		},
 		PromptKind(name: "configuration secret", roles: routine) {
 			ConfigurationCommands.secretRequest(title: "Password", connectionName: "Example")

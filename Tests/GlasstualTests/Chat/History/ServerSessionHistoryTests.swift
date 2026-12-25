@@ -11,7 +11,7 @@ import Testing
 struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 	@discardableResult
 	private func requestPage(before date: Date, in channel: Conversation, of session: TestServerSession) -> Bool {
-		session.requestServerHistory(ServerHistoryRequest(id: UUID(), before: date, oldestLineNumber: nil), in: channel)
+		session.chatHistory.requests.requestPage(ServerHistoryRequest(id: UUID(), before: date, oldestLineNumber: nil), in: channel)
 	}
 
 	private func capabilityCommands(of session: TestServerSession) -> [String] {
@@ -66,10 +66,10 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 		try withChannel(named: "#chat", on: session) { channel in
 			let date = Date(timeIntervalSince1970: 1_725_000_000)
 			index(chatLine(messageIdentifier: "known", nickname: "alice", text: "hello", date: date), for: channel)
-			session.requestChatHistory(for: channel)
+			session.chatHistory.catchUp(channel)
 			let request = ServerHistoryRequest(id: UUID(), before: date, oldestLineNumber: nil)
-			#expect(session.requestServerHistory(request, in: channel) == false)
-			#expect(session.canRetryServerHistory(for: channel) == false)
+			#expect(session.chatHistory.requests.requestPage(request, in: channel) == false)
+			#expect(session.chatHistory.requests.canRequestPage(in: channel) == false)
 			#expect(session.chatHistory.requests.isEmpty)
 			#expect(sentLines(of: session) == ["CHATHISTORY LATEST #chat * 100"])
 		}
@@ -79,17 +79,17 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 	func chatHistoryLimitComesFromISupport() {
 		let session = makeHistorySession()
 
-		#expect(session.chatHistoryRequestLimit() == 100)
+		#expect(session.chatHistory.requests.pageLimit() == 100)
 
 		session.supportInfo.processConfigurationData("CHATHISTORY=50")
 		#expect(session.supportInfo.chatHistoryMaximumLines == 50)
-		#expect(session.chatHistoryRequestLimit() == 50)
+		#expect(session.chatHistory.requests.pageLimit() == 50)
 
 		session.supportInfo.processConfigurationData("draft/CHATHISTORY=20")
-		#expect(session.chatHistoryRequestLimit() == 20)
+		#expect(session.chatHistory.requests.pageLimit() == 20)
 
 		session.supportInfo.processConfigurationData("CHATHISTORY=1000")
-		#expect(session.chatHistoryRequestLimit() == 100)
+		#expect(session.chatHistory.requests.pageLimit() == 100)
 	}
 
 	@Test("Nothing is requested without the chat history capability")
@@ -98,7 +98,7 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 		session.isLoggedIn = true
 
 		try withChannel(named: "#chat", on: session) { channel in
-			session.requestChatHistory(for: channel)
+			session.chatHistory.catchUp(channel)
 
 			#expect(session.sentLines.count == 0)
 		}
@@ -154,7 +154,7 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 					== "FAIL CHATHISTORY/INVALID_TARGET: No history for #chat"
 			)
 
-			session.requestChatHistory(for: channel)
+			session.chatHistory.catchUp(channel)
 			requestPage(before: Date(), in: channel, of: session)
 
 			#expect(session.sentLines.count == 0)
@@ -172,7 +172,7 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 			let before = Date(timeIntervalSince1970: 100)
 			requestPage(before: before, in: channel, of: session)
 			let pending = try #require(session.chatHistory.requests.request(for: channel.uniqueIdentifier)?.scrollBackRequest)
-			session.cancelServerHistoryRequest(pending)
+			session.chatHistory.requests.cancel(pending)
 			requestPage(before: before, in: channel, of: session)
 			#expect(session.sentLines.count == 1)
 			for wire in [
@@ -186,7 +186,7 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 			#expect(session.chatHistory.requests.isEmpty)
 			requestPage(before: before, in: channel, of: session)
 			#expect(session.sentLines.count == 2)
-			session.resetChatHistoryState()
+			session.chatHistory.connectionDidReset()
 		}
 	}
 
@@ -199,23 +199,23 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 	func retiredSlotReportsThatRetryIsUnavailable() throws {
 		let session = makeHistorySession()
 		try withChannel(named: "#chat", on: session) { channel in
-			#expect(session.canRetryServerHistory(for: channel))
+			#expect(session.chatHistory.requests.canRequestPage(in: channel))
 
 			let before = Date(timeIntervalSince1970: 100)
 			requestPage(before: before, in: channel, of: session)
 
 			// A request in flight is not a retry opportunity either.
-			#expect(session.canRetryServerHistory(for: channel) == false)
+			#expect(session.chatHistory.requests.canRequestPage(in: channel) == false)
 
 			let pending = try #require(session.chatHistory.requests.request(for: channel.uniqueIdentifier)?.scrollBackRequest)
-			session.cancelServerHistoryRequest(pending)
+			session.chatHistory.requests.cancel(pending)
 
 			#expect(session.chatHistory.requests.request(for: channel.uniqueIdentifier)?.isRetired == true)
-			#expect(session.canRetryServerHistory(for: channel) == false)
+			#expect(session.chatHistory.requests.canRequestPage(in: channel) == false)
 
-			session.resetChatHistoryState()
+			session.chatHistory.connectionDidReset()
 
-			#expect(session.canRetryServerHistory(for: channel))
+			#expect(session.chatHistory.requests.canRequestPage(in: channel))
 		}
 	}
 

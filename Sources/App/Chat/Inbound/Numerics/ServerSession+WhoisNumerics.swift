@@ -53,7 +53,7 @@ extension ServerSession {
 			printWhoisLine(
 				String(localized: .Metadata.whoisEntry(
 					ControlCharacterDisposition.singleLine(message.params[1]),
-					Self.formattedMetadataEntry(key: message.params[2], visibility: message.params[3], value: message.params[4])
+					MetadataEntryText.line(key: message.params[2], visibility: message.params[3], value: message.params[4])
 				)),
 				message: message, in: selectedConversation
 			)

@@ -91,21 +91,6 @@ nonisolated enum MetadataSubcommand: String, Sendable, CaseIterable {
 	}
 }
 
-/// A query whose answer arrives in a batch, kept in the order it was sent so a
-/// reply without a label can be matched to the oldest one for its target.
-struct MetadataQuery {
-	let subcommand: MetadataSubcommand
-	/// The target as the session compares it: `*` for the user, casefolded otherwise.
-	let target: String
-	/// Whether `/metadata` asked, so the entries are printed.
-	let printsOutput: Bool
-	var printedEntries = 0
-	/// The keys a `SUBS` listing collected.
-	var listedKeys: [String] = []
-	/// Told when the batch closes, with the failure if the server refused.
-	var completion: (@MainActor (MetadataFailure?) -> Void)?
-}
-
 /// One of the user's own keys on its way to the server.
 struct PendingMetadataSet {
 	/// The latest value asked for; `nil` removes the key.
@@ -117,19 +102,11 @@ struct PendingMetadataSet {
 	var observer: (@MainActor (MetadataSetOutcome) -> Void)?
 }
 
-/// A target the server asked to synchronize later.
-struct MetadataSyncRetry {
-	var attempts = 0
-	var timer: SessionTimer?
-}
-
-/** Everything `draft/metadata-2` keeps for one connection.
+/** What ``ProfileMetadata`` keeps for one connection.
 
  Remote values live on the users and channels themselves; this holds the
  bookkeeping around them. All of it is in memory and goes on disconnect. */
 struct MetadataSession {
-	static let maximumQueries = 64
-	static let maximumSyncAttempts = 6
 	static let maximumRateLimitAttempts = 4
 	/// How long profile changes are gathered before views hear about them.
 	static let refreshDelay: TimeInterval = 0.1
@@ -145,33 +122,14 @@ struct MetadataSession {
 	var pendingSets: [String: PendingMetadataSet] = [:]
 	/// Keys with a set awaiting its reply, oldest first.
 	var setOrder: [String] = []
-	var syncRetries: [String: MetadataSyncRetry] = [:]
-	var queries: [MetadataQuery] = []
-	var changedNicknames: Set<String> = []
-	var changedChannels: Set<String> = []
+	/// What views have not heard about yet.
+	var changes = ProfileChanges()
 	var refreshTimer: SessionTimer?
-	/// Paces retries and the refresh; tests step their own.
-	var clock = TimerClock.continuous
-
-	/// Forgets the connection's metadata. The clock stays.
-	mutating func reset() {
-		stopTimers()
-		self = MetadataSession(clock: clock)
-	}
 
 	func stopTimers() {
 		refreshTimer?.stop()
 		for pending in pendingSets.values {
 			pending.retryTimer?.stop()
 		}
-		for retry in syncRetries.values {
-			retry.timer?.stop()
-		}
 	}
-
-	private init(clock: TimerClock) {
-		self.clock = clock
-	}
-
-	init() {}
 }

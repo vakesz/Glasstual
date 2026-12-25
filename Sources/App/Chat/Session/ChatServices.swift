@@ -40,6 +40,10 @@ final class ChatServices {
 	/// an account registration created.
 	var credentialPersistence = KeychainPersistence.shared
 
+	/// The lines stored for every conversation. Lazy, so services made without
+	/// one open no history database.
+	lazy var scrollback = Scrollback.shared
+
 	var connectToServer: @MainActor (ServerConnectionRequest) -> Void
 
 	let certificates: (any CertificatePresenting)?

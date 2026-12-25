@@ -51,7 +51,11 @@ struct ConversationReadMarkerTests {
 		let channel = try #require(session.findConversationOrCreate("#channel"))
 
 		if let marker {
-			session.readMarkers.sentDates[channel.uniqueIdentifier] = marker
+			let timestamp = DateFormatting.iso8601String(from: marker)
+			try session.readMarkers.receive(#require(
+				Message(line: ":irc.example.net MARKREAD #channel timestamp=\(timestamp)", on: session)
+			))
+			try #require(session.readMarkers.sentDate(for: channel) == marker)
 		}
 
 		var message = try #require(Message(line: ":a!u@h PRIVMSG #channel :hello", on: session))

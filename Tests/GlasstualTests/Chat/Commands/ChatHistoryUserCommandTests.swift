@@ -96,7 +96,7 @@ struct ChatHistoryUserCommandTests {
 		let (session, channel) = try session()
 		defer { session.stopAllTimers() }
 		let request = ServerHistoryRequest(id: UUID(), before: Self.date, oldestLineNumber: nil, messageIdentifier: "abc")
-		#expect(session.requestServerHistory(request, in: channel))
+		#expect(session.chatHistory.requests.requestPage(request, in: channel))
 		let first = try #require(sent(by: session).first)
 		let label = try #require(first.split(separator: " ").first?.dropFirst("@label=".count)).description
 
@@ -109,7 +109,7 @@ struct ChatHistoryUserCommandTests {
 		let retry = try #require(sent(by: session).last)
 		#expect(sent(by: session).count == 2)
 		#expect(retry.hasSuffix("CHATHISTORY BEFORE #chat timestamp=2026-10-29T08:00:00.000Z 100"))
-		#expect(session.chatHistory.refusesMessageIdentifiers)
+		#expect(session.chatHistory.requests.refusesMessageIdentifiers)
 	}
 
 	@Test("An unknown subcommand points at /quote")

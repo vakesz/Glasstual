@@ -177,7 +177,7 @@ struct MenuItemValidator {
 		case .signInAgainWithSASL:
 			session?.canBeginSASLReauthentication == true
 		case .registerAccount:
-			session?.accountRegistrationAvailability.isAvailable == true
+			session?.accountRegistration.availability.isAvailable == true
 		default:
 			isAllowedForMembers(command, on: item)
 		}

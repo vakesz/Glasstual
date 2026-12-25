@@ -50,109 +50,113 @@ nonisolated struct MetadataCommandRequest: Equatable {
 	}
 }
 
-extension ServerSession {
-	func dispatchMetadataCommand(_ parsed: ParsedUserCommand) {
+extension ProfileMetadata {
+	/// Carries out `/metadata`.
+	func perform(_ parsed: ParsedUserCommand) {
+		guard let host else { return }
+
 		let arguments = parsed.arguments.rest
 
 		guard arguments.isEmpty == false else {
-			printInvalidSyntaxMessage(for: parsed.command)
-			printOwnProfileSummary()
+			host.printInvalidSyntaxMessage(for: parsed.command)
+			printOwnProfileSummary(on: host)
 			return
 		}
 
 		guard let request = MetadataCommandRequest(arguments: arguments) else {
-			printInvalidSyntaxMessage(for: parsed.command)
+			host.printInvalidSyntaxMessage(for: parsed.command)
 			return
 		}
 
-		guard canSendMetadata else {
-			printDebugInformation(toConsole: String(localized: .Metadata.unsupported))
+		guard host.canSendMetadata else {
+			host.printDebugInformation(toConsole: String(localized: .Metadata.unsupported))
 			return
 		}
 
 		if let invalid = request.keys.first(where: { MetadataKey.isValid($0) == false }) {
-			printDebugInformation(toConsole: String(localized: .Metadata.invalidKey(ControlCharacterDisposition.singleLine(invalid))))
+			host.printDebugInformation(
+				toConsole: String(localized: .Metadata.invalidKey(ControlCharacterDisposition.singleLine(invalid)))
+			)
 			return
 		}
 
-		perform(request, command: parsed.command)
+		perform(request, command: parsed.command, on: host)
 	}
 
-	private func perform(_ request: MetadataCommandRequest, command: String) {
-		let isOwn = metadataTargetKey(request.target) == "*"
+	private func perform(_ request: MetadataCommandRequest, command: String, on host: any MetadataHost) {
+		let isOwn = host.metadataTargetKey(request.target) == "*"
 
 		switch request.subcommand {
 		case .get, .sub, .unsub:
 			guard request.keys.isEmpty == false else {
-				printInvalidSyntaxMessage(for: command)
+				host.printInvalidSyntaxMessage(for: command)
 				return
 			}
-			if request.subcommand == .sub, let maximum = metadataValues.maximumSubscriptions,
-			   metadata.subscribed.union(request.keys).count > maximum
+			if request.subcommand == .sub, let maximum = host.offeredMetadata.maximumSubscriptions,
+			   subscribed.union(request.keys).count > maximum
 			{
-				printDebugInformation(toConsole: String(localized: .Metadata.tooManySubscriptions(maximum)))
+				host.printDebugInformation(toConsole: String(localized: .Metadata.tooManySubscriptions(maximum)))
 				return
 			}
 			if request.subcommand == .get {
-				sendMetadataQuery(.get, target: request.target, arguments: request.keys, printsOutput: true)
+				queries.send(.get, target: request.target, arguments: request.keys, printsOutput: true)
 			} else {
-				send(.metadata, arguments: ["*", request.subcommand.wireName] + request.keys)
+				host.send(.metadata, arguments: ["*", request.subcommand.wireName] + request.keys)
 			}
 		case .list, .sync:
-			sendMetadataQuery(request.subcommand, target: request.target, arguments: [], printsOutput: true)
+			queries.send(request.subcommand, target: request.target, printsOutput: true)
 		case .subs:
-			sendMetadataQuery(.subs, target: "*", arguments: [], printsOutput: true)
+			queries.send(.subs, target: "*", printsOutput: true)
 		case .clear:
 			if isOwn {
-				clearOwnMetadata { [weak self] failure in
-					self?.printDebugInformation(toConsole: failure?.localizedDescription
+				clearOwnValues { [weak host] failure in
+					host?.printDebugInformation(toConsole: failure?.localizedDescription
 						?? String(localized: .Metadata.profileCleared))
 				}
 			} else {
-				sendMetadataQuery(.clear, target: request.target, arguments: [], printsOutput: true)
+				queries.send(.clear, target: request.target, printsOutput: true)
 			}
 		case .set:
 			guard let key = request.keys.first else {
-				printInvalidSyntaxMessage(for: command)
+				host.printInvalidSyntaxMessage(for: command)
 				return
 			}
 			if isOwn {
-				setOwnMetadata(key: key, value: request.value) { [weak self] outcome in
-					self?.printMetadataSetOutcome(outcome, key: key)
+				setOwnValue(request.value, forKey: key) { [weak host] outcome in
+					host?.printDebugInformation(toConsole: Self.text(for: outcome, key: key))
 				}
 			} else {
-				sendMetadataQuery(
+				queries.send(
 					.set, target: request.target, arguments: [key] + (request.value.map { [$0] } ?? []), printsOutput: true
 				)
 			}
 		}
 	}
 
-	private func printMetadataSetOutcome(_ outcome: MetadataSetOutcome, key: String) {
-		let text = switch outcome {
-		case let .stored(value): Self.formattedMetadataEntry(key: key, visibility: nil, value: value)
+	private static func text(for outcome: MetadataSetOutcome, key: String) -> String {
+		switch outcome {
+		case let .stored(value): MetadataEntryText.line(key: key, visibility: nil, value: value)
 		case let .rateLimited(retryAfter): String(localized: .Metadata.rateLimitedRetrying(retryAfter))
 		case let .failed(failure): failure.localizedDescription
 		}
-		printDebugInformation(toConsole: text)
 	}
 
 	/// What `/metadata` alone prints after its syntax: the user's own profile.
-	private func printOwnProfileSummary() {
-		guard isCapabilityEnabled(.metadata) else {
-			printDebugInformation(toConsole: String(localized: .Metadata.unsupported))
+	private func printOwnProfileSummary(on host: any MetadataHost) {
+		guard host.isCapabilityEnabled(.metadata) else {
+			host.printDebugInformation(toConsole: String(localized: .Metadata.unsupported))
 			return
 		}
 
-		let values = metadata.ownWireValues.filter { MetadataKey.profileKeys.contains($0.key) }
+		let values = ownWireValues.filter { MetadataKey.profileKeys.contains($0.key) }
 		guard values.isEmpty == false else {
-			printDebugInformation(toConsole: String(localized: .Metadata.noMetadata))
+			host.printDebugInformation(toConsole: String(localized: .Metadata.noMetadata))
 			return
 		}
 
 		for key in MetadataKey.profileKeys {
 			guard let value = values[key] else { continue }
-			printDebugInformation(toConsole: Self.formattedMetadataEntry(key: key, visibility: nil, value: value))
+			host.printDebugInformation(toConsole: MetadataEntryText.line(key: key, visibility: nil, value: value))
 		}
 	}
 }

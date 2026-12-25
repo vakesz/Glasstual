@@ -16,12 +16,12 @@ struct ChatHistoryReferenceTests {
 		session.enableCapability([.batch, .serverTime, .messageTags, .chatHistory])
 		session.supportInfo.processConfigurationData("MSGREFTYPES=msgid")
 		let channel = try #require(session.findConversationOrCreate("#history"))
-		defer { session.resetChatHistoryState() }
+		defer { session.chatHistory.connectionDidReset() }
 		let request = ServerHistoryRequest(id: UUID(), before: Date(timeIntervalSince1970: 100),
 		                                   oldestLineNumber: "local", messageIdentifier: identifier)
 		let valid = !identifier.isEmpty && !identifier.hasPrefix(":") && !identifier.contains(" ") && !identifier.contains("\n")
-		#expect(session.canRetryServerHistory(for: channel, request: request) == valid)
-		#expect(session.requestServerHistory(request, in: channel) == valid)
+		#expect(session.chatHistory.requests.canRequestPage(in: channel, request) == valid)
+		#expect(session.chatHistory.requests.requestPage(request, in: channel) == valid)
 		let lines = session.sentLines.compactMap { $0 as? String }
 		if valid {
 			#expect(lines == ["CHATHISTORY BEFORE #history msgid=\(identifier) 100"])
@@ -48,7 +48,7 @@ struct ChatHistoryReferenceTests {
 		defer {
 			Scrollback.shared.duplicates.forgetLines([known.uniqueIdentifier, local.uniqueIdentifier], inView: channel.uniqueIdentifier)
 		}
-		session.requestChatHistory(for: channel)
+		session.chatHistory.catchUp(channel)
 		/* The catch-up counts from the last server timestamp, five seconds
 		 early; with none, it asks for the latest page. */
 		let expected = hasServerMessage
@@ -65,14 +65,14 @@ struct ChatHistoryReferenceTests {
 		session.enableCapability([.batch, .labeledResponse, .serverTime, .messageTags, .chatHistory])
 		let channel = try #require(session.findConversationOrCreate("#history"))
 		let request = ServerHistoryRequest(id: UUID(), before: Date(timeIntervalSince1970: 100), oldestLineNumber: nil)
-		#expect(session.requestServerHistory(request, in: channel))
+		#expect(session.chatHistory.requests.requestPage(request, in: channel))
 		let pending = try #require(session.chatHistory.requests.request(for: channel.uniqueIdentifier))
 		let label = try #require(pending.label)
 		let message = try #require(Message(line: "@label=\(label) :server \(numeric) me CHATHISTORY :Rejected", on: session))
 		session.dispatchIncomingMessage(message)
 		#expect(session.chatHistory.requests.isEmpty)
 		#expect(pending.timeoutTimer == nil)
-		#expect(session.canRetryServerHistory(for: channel))
+		#expect(session.chatHistory.requests.canRequestPage(in: channel))
 		#expect(session.printedLines.count > 0, "The numeric still follows its ordinary presentation path")
 	}
 
@@ -87,7 +87,7 @@ struct ChatHistoryReferenceTests {
 		session.setConnectionTransportForTesting(.connected)
 		session.forwardsProcessedMessages = true
 		let request = ServerHistoryRequest(id: UUID(), before: Date(timeIntervalSince1970: 100), oldestLineNumber: nil)
-		#expect(session.requestServerHistory(request, in: channel))
+		#expect(session.chatHistory.requests.requestPage(request, in: channel))
 		let pending = try #require(session.chatHistory.requests.request(for: channel.uniqueIdentifier))
 		#expect(pending.label == nil)
 
@@ -173,14 +173,14 @@ struct ChatHistoryReferenceTests {
 		switch page {
 		case .scrollBack:
 			let request = ServerHistoryRequest(id: UUID(), before: time, oldestLineNumber: nil, messageIdentifier: "known")
-			#expect(session.requestServerHistory(request, in: channel))
+			#expect(session.chatHistory.requests.requestPage(request, in: channel))
 		case .catchUp:
-			session.requestChatHistory(for: channel)
+			session.chatHistory.catchUp(channel)
 		case .gapFill:
-			session.chatHistory.gaps[channel.uniqueIdentifier] = ChatHistoryGap(
+			session.chatHistory.requests.recordGap(ChatHistoryGap(
 				after: ChatHistoryPosition(messageIdentifier: "known", time: time), before: nil
-			)
-			#expect(session.fillChatHistoryGap(in: channel))
+			), in: channel)
+			#expect(session.chatHistory.fillGap(in: channel))
 		}
 		#expect((session.sentLines.lastObject as? String)?.contains(" msgid=known ") == true)
 
@@ -199,12 +199,12 @@ struct ChatHistoryReferenceTests {
 		let (session, channel) = (fixture.session, fixture.channel)
 		defer { withExtendedLifetime(fixture.presentation) { session.stopAllTimers() } }
 
-		let request = Task { await session.requestMessageContext(identifier: "xyz", in: channel) }
+		let request = Task { await session.chatHistory.requests.requestMessageContext(identifier: "xyz", in: channel) }
 		try await Eventually.until("the request") { session.sentLines.count == 1 }
 		try refuseLastRequest(of: session)
 
 		#expect(await request.value == false)
 		#expect(session.sentLines.count == 1)
-		#expect(session.chatHistoryReferenceSupport.messageIdentifiers == false)
+		#expect(session.chatHistory.requests.referenceSupport.messageIdentifiers == false)
 	}
 }

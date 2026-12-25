@@ -32,10 +32,10 @@ struct TranscriptMissingHistoryBannerTests {
 			controller.tearDown(.preservingRemoval)
 			session.stopAllTimers()
 		}
-		session.chatHistory.gaps[conversation.uniqueIdentifier] = ChatHistoryGap(
+		session.chatHistory.requests.recordGap(ChatHistoryGap(
 			after: ChatHistoryPosition(messageIdentifier: "a"),
 			before: ChatHistoryPosition(messageIdentifier: "z")
-		)
+		), in: conversation)
 
 		controller.loadMissingServerHistory()
 

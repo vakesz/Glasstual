@@ -164,8 +164,7 @@ private extension ServerSession {
 			printAndLog(chatLine, completionBlock: request.completionBlock)
 			return
 		}
-		if chatHistory.prependConversation === conversation {
-			chatHistory.prependedLines?.append(chatLine)
+		if chatHistory.collect(chatLine, printedIn: conversation) {
 			return
 		}
 		guard let output else {
@@ -263,7 +262,7 @@ private extension ServerSession {
 			      conversation.readStateGeneration == readGeneration,
 			      output?.isKeyWindow == true, output?.isItemVisible(conversation) == true,
 			      let readMarkerTimestamp else { return }
-			scheduleReadMarker(for: conversation, date: readMarkerTimestamp)
+			readMarkers.schedule(for: conversation, date: readMarkerTimestamp)
 		}
 	}
 }

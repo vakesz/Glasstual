@@ -206,9 +206,9 @@ class ServerSession: ChatItem {
 	/// it is waiting on.
 	var sasl: SASLSession
 	/// An account registration on this connection, beside the SASL exchange.
-	var accountRegistration = AccountRegistrationSession()
-	/// What `draft/metadata-2` keeps for this connection besides the profiles.
-	var metadata = MetadataSession()
+	private(set) lazy var accountRegistration = AccountRegistrar(host: self)
+	/// The profiles people set on the server through `draft/metadata-2`.
+	private(set) lazy var metadata = ProfileMetadata(host: self)
 	var sts = STSUpgradeState()
 	/// Whether the sidebar shows what is listed under this connection. The
 	/// configuration holds it, so it is stored with the connection.
@@ -308,12 +308,11 @@ class ServerSession: ChatItem {
 	lazy var typingTracker = TypingTracker(session: self)
 	lazy var typingSender = TypingSender(session: self)
 	var replies = PendingReplies()
-	/// The chat history this session has asked for and is still waiting on.
-	var chatHistory = ChatHistorySession()
+	/// What this session asks of the server's chat history, and draws from it.
+	private(set) lazy var chatHistory = ChatHistoryCoordinator(host: self)
 	let batchMessages = MessageBatchContainer()
 	/// Where each conversation's read marker has got to.
-	var readMarkers: ReadMarkerTracker
-	private let notifications = NotificationSubscriptions()
+	private(set) lazy var readMarkers = ReadMarkerSync(host: self)
 	/// The messages whose labelled answer has not arrived yet.
 	var labeledResponses = LabeledResponseRegistry()
 	let trackedUsers = AddressBookUserTrackingContainer()
@@ -373,7 +372,6 @@ class ServerSession: ChatItem {
 		)
 		liveness = ConnectionLiveness(pongTimer: timerOwner.makeTimer { $0.onPongTimer() })
 		retryTimer = timerOwner.makeTimer { $0.onRetryTimer() }
-		readMarkers = ReadMarkerTracker(timer: timerOwner.makeTimer { $0.onReadMarkerTimer() })
 		autojoin = AutojoinSchedule(
 			timer: timerOwner.makeTimer { $0.onAutojoinTimer() },
 			delayedWarningTimer: timerOwner.makeTimer { $0.onAutojoinDelayedWarningTimer() }
@@ -391,14 +389,16 @@ class ServerSession: ChatItem {
 	/// Resolves the session for the timers built before `super.init()`.
 	private let timerOwner: SessionTimerOwner
 
+	/** Stops what the session itself owns. A lazily created collaborator is never
+	 touched here: creating one would take a weak reference to a session that is
+	 already going away, which traps. Each one ends its own work. */
 	isolated deinit {
 		sasl.scramTask?.cancel()
 		scheduled.cancelAll()
 		outboundTextProducer?.cancel()
-		notifications.cancelAll()
 		[
 			autojoin.timer, autojoin.delayedWarningTimer,
-			presencePolling.isonTimer, liveness.pongTimer, reconnect.timer, retryTimer, presencePolling.whoTimer, readMarkers.timer,
+			presencePolling.isonTimer, liveness.pongTimer, reconnect.timer, retryTimer, presencePolling.whoTimer,
 			sasl.timeoutTimer,
 		].forEach { timer in timer.stop() }
 		startup.cancel()

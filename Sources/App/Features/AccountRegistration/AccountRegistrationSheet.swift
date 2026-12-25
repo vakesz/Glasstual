@@ -44,21 +44,21 @@ final class AccountRegistrationSheet: SheetSession, SessionScoped {
 
 	private func stopFlowIfRunning() {
 		guard model.phase.isInFlight else { return }
-		session?.cancelAccountRegistration()
+		session?.accountRegistration.cancel()
 	}
 
 	private func actions() -> AccountRegistrationModel.Actions {
 		AccountRegistrationModel.Actions(
 			register: { [weak self] request in
 				guard let self, let session else { return }
-				session.registerAccount(request, observer: observer(on: session))
+				session.accountRegistration.register(request, observer: observer(on: session))
 			},
 			verify: { [weak self] code, account in
 				guard let self, let session else { return }
-				session.verifyAccount(code: code, account: account, observer: observer(on: session))
+				session.accountRegistration.verify(code: code, account: account, observer: observer(on: session))
 			},
 			stop: { [weak self] in
-				guard let self, session?.cancelAccountRegistration() != true else { return }
+				guard let self, session?.accountRegistration.cancel() != true else { return }
 				// The session had nothing left to stop, so it reports nothing.
 				model.handle(.cancelled)
 			},
@@ -66,7 +66,7 @@ final class AccountRegistrationSheet: SheetSession, SessionScoped {
 				self?.submit()
 			},
 			problems: { [weak self] request in
-				self?.session?.accountRegistrationProblems(in: request) ?? []
+				self?.session?.accountRegistration.problems(in: request) ?? []
 			}
 		)
 	}
@@ -85,7 +85,7 @@ final class AccountRegistrationSheet: SheetSession, SessionScoped {
 
 	/// The server's rules, once the capability is enabled.
 	private static func values(on session: ServerSession) -> AccountRegistrationCapabilityValues? {
-		session.isCapabilityEnabled(.accountRegistration) ? session.accountRegistrationValues : nil
+		session.isCapabilityEnabled(.accountRegistration) ? session.offeredAccountRegistration : nil
 	}
 
 	/// What the credential gate would do with a password on this connection.

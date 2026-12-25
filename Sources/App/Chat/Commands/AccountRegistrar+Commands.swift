@@ -62,42 +62,35 @@ nonisolated enum AccountRegistrationCommandRequest: Equatable {
 	}
 }
 
-extension ServerSession {
-	/// `/register`, `/verify` and `/metadata`: the user's account and profile.
-	func dispatchAccountCommand(_ command: LocalCommand, parsed: ParsedUserCommand) {
-		if command == .metadata {
-			dispatchMetadataCommand(parsed)
-		} else {
-			dispatchAccountRegistrationCommand(command, parsed: parsed)
-		}
-	}
+extension AccountRegistrar {
+	/// Carries out `/register` and `/verify`.
+	func perform(_ command: LocalCommand, parsed: ParsedUserCommand) {
+		guard let host else { return }
 
-	func dispatchAccountRegistrationCommand(_ command: LocalCommand, parsed: ParsedUserCommand) {
 		switch AccountRegistrationCommandRequest(command: command, arguments: parsed.arguments.rest) {
 		case .describe:
-			printAccountRegistrationSummary()
+			printSummary(on: host)
 		case .cancel:
-			if cancelAccountRegistration() == false {
-				printDebugInformation(toConsole: String(localized: .AccountRegistration.nothingToCancel))
+			if cancel() == false {
+				host.printDebugInformation(toConsole: String(localized: .AccountRegistration.nothingToCancel))
 			}
 		case let .register(request):
-			dispatchAccountRegistrationRequest(request)
+			registerFromTranscript(request, on: host)
 		case let .askPassword(account, email):
-			askForRegistrationPassword(account: account, email: email)
+			askForPassword(account: account, email: email, on: host)
 		case let .verify(account, code):
-			let savesPassword = accountRegistration.phase.request != nil
-			verifyAccount(
+			verify(
 				code: code,
 				account: account,
-				observer: accountRegistration.observer ?? transcriptAccountRegistrationObserver(savesPassword: savesPassword)
+				observer: observer ?? transcriptObserver(on: host, savesPassword: savesPassword)
 			)
 		case .invalidSyntax:
-			printInvalidSyntaxMessage(for: parsed.command)
+			host.printInvalidSyntaxMessage(for: parsed.command)
 		}
 	}
 
 	/// The question asking for a new account's password, in a secure field.
-	static func registrationPasswordRequest(account name: String, connectionName: String) -> AlertRequest {
+	static func passwordRequest(account name: String, connectionName: String) -> AlertRequest {
 		AlertRequest(
 			title: String(localized: .AccountRegistration.passwordPromptTitle(name)),
 			body: String(localized: .AccountRegistration.passwordPromptBody(connectionName)),
@@ -111,51 +104,46 @@ extension ServerSession {
 	/** Asks for the new account's password in a secure field, as an alert or
 	 in the conversation the command was typed in, and registers with it. The password goes from the field to
 	 the registration and nowhere else: not the transcript, not input history. */
-	private func askForRegistrationPassword(account: AccountRegistrationRequest.AccountName, email: String?) {
-		let name = account == .currentNickname ? userNickname : (AccountRegistrationRequest(
+	private func askForPassword(
+		account: AccountRegistrationRequest.AccountName,
+		email: String?,
+		on host: any AccountRegistrationHost
+	) {
+		let name = account == .currentNickname ? host.userNickname : (AccountRegistrationRequest(
 			account: account, email: email, password: ""
 		).wireAccount)
-		requestAnswer(
-			Self.registrationPasswordRequest(account: name, connectionName: config.connectionName),
-			boundToConnection: false,
-			unattended: .alternate
-		) { session, answer in
-			guard answer.response == .default, let password = answer.text, password.isEmpty == false else { return }
-			session.dispatchAccountRegistrationRequest(AccountRegistrationRequest(
-				account: account, email: email, password: password
-			))
+		host.askForRegistrationPassword(account: name) { [weak self] password in
+			guard let self, let host = self.host else { return }
+			registerFromTranscript(
+				AccountRegistrationRequest(account: account, email: email, password: password),
+				on: host
+			)
 		}
 	}
 
-	private func dispatchAccountRegistrationRequest(_ request: AccountRegistrationRequest) {
-		printDebugInformation(toConsole: String(localized: .AccountRegistration.registeringAccount(
-			request.account == .currentNickname ? userNickname : request.wireAccount
+	private func registerFromTranscript(_ request: AccountRegistrationRequest, on host: any AccountRegistrationHost) {
+		host.printDebugInformation(toConsole: String(localized: .AccountRegistration.registeringAccount(
+			request.account == .currentNickname ? host.userNickname : request.wireAccount
 		)))
-		registerAccount(request, observer: transcriptAccountRegistrationObserver(savesPassword: true))
+		register(request, observer: transcriptObserver(on: host, savesPassword: true))
 	}
 
 	/// What `/register` alone prints: the server's rules, or why it cannot.
-	func printAccountRegistrationSummary() {
-		switch accountRegistrationAvailability {
+	private func printSummary(on host: any AccountRegistrationHost) {
+		switch availability {
 		case let .available(values):
-			for line in Self.accountRegistrationSummary(values) {
-				printDebugInformation(toConsole: line)
+			for line in Self.summary(of: values) {
+				host.printDebugInformation(toConsole: line)
 			}
 		case .availableAfterConnecting:
-			printDebugInformation(toConsole: String(localized: .AccountRegistration.summaryAfterConnecting))
+			host.printDebugInformation(toConsole: String(localized: .AccountRegistration.summaryAfterConnecting))
 		case let .unavailable(reason):
-			let failure: AccountRegistrationFailure = switch reason {
-			case .alreadyAuthenticated: .alreadyAuthenticated
-			case .unsupported: .unsupported
-			case .bouncerNetwork: .unsupportedOnBouncerNetwork
-			case .inFlight: .alreadyInProgress
-			}
-			printDebugInformation(toConsole: failure.localizedDescription)
+			host.printDebugInformation(toConsole: reason.failure.localizedDescription)
 		}
 	}
 
 	/// The lines that describe a server's registration rules, in order.
-	static func accountRegistrationSummary(_ values: AccountRegistrationCapabilityValues) -> [String] {
+	private static func summary(of values: AccountRegistrationCapabilityValues) -> [String] {
 		var lines = [String(localized: .AccountRegistration.summaryHeader)]
 
 		lines.append(values.customAccountName
@@ -182,20 +170,23 @@ extension ServerSession {
 
 	 `savesPassword` says whether a success stores a password: a `/verify` for
 	 an account registered earlier has none to store. */
-	private func transcriptAccountRegistrationObserver(
+	private func transcriptObserver(
+		on host: any AccountRegistrationHost,
 		savesPassword: Bool
 	) -> @MainActor (AccountRegistrationEvent) -> Void {
-		{ [weak self] event in
-			guard let self else { return }
+		{ [weak host] event in
+			guard let host else { return }
 
 			switch event {
 			case .started:
 				break
 			case let .verificationRequired(account, serverMessage):
 				if serverMessage.isEmpty == false {
-					printDebugInformation(toConsole: String(localized: .AccountRegistration.serverMessage(serverMessage)))
+					host.printDebugInformation(toConsole: String(localized: .AccountRegistration.serverMessage(serverMessage)))
 				}
-				printDebugInformation(toConsole: String(localized: .AccountRegistration.verificationRequiredCommandHint(account)))
+				host.printDebugInformation(
+					toConsole: String(localized: .AccountRegistration.verificationRequiredCommandHint(account))
+				)
 			case let .succeeded(account, _, credentialsSaved):
 				let text = if credentialsSaved {
 					String(localized: .AccountRegistration.registeredAndSaved(account))
@@ -204,16 +195,16 @@ extension ServerSession {
 				} else {
 					String(localized: .AccountRegistration.verifiedWithoutPassword(account))
 				}
-				printDebugInformation(toConsole: text)
+				host.printDebugInformation(toConsole: text)
 			case let .failed(failure, serverMessage):
-				printDebugInformation(toConsole: String(localized: .AccountRegistration.registrationFailed(
+				host.printDebugInformation(toConsole: String(localized: .AccountRegistration.registrationFailed(
 					failure.localizedDescription
 				)))
 				if let serverMessage, serverMessage.isEmpty == false {
-					printDebugInformation(toConsole: String(localized: .AccountRegistration.serverMessage(serverMessage)))
+					host.printDebugInformation(toConsole: String(localized: .AccountRegistration.serverMessage(serverMessage)))
 				}
 			case .cancelled:
-				printDebugInformation(toConsole: String(localized: .AccountRegistration.registrationCancelled))
+				host.printDebugInformation(toConsole: String(localized: .AccountRegistration.registrationCancelled))
 			}
 		}
 	}

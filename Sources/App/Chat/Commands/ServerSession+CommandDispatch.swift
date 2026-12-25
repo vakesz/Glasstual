@@ -76,8 +76,10 @@ extension ServerSession {
 			dispatchNativeCapabilityCommand(command, parsed: parsed, targetConversation: targetConversation)
 		case .information:
 			dispatchNativeInformationCommand(command, parsed: parsed, targetConversation: targetConversation)
+		case .account where command == .metadata:
+			metadata.perform(parsed)
 		case .account:
-			dispatchAccountCommand(command, parsed: parsed)
+			accountRegistration.perform(command, parsed: parsed)
 		case .prompt:
 			refuseUntypedPromptAnswer()
 		case .forwarded:

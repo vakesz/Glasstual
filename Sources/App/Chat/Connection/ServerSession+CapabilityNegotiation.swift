@@ -48,7 +48,7 @@ extension ServerSession {
 			 in flight. The choice is made once, on the ACK. */
 			/* Registering an account and signing in to an older one on the same
 			 connection contradict each other. */
-			if capability.negotiation == .sasl, accountRegistration.phase.isIdle == false {
+			if capability.negotiation == .sasl, accountRegistration.stage.isIdle == false {
 				return nil
 			}
 
@@ -175,9 +175,9 @@ extension ServerSession {
 		}
 
 		if identifier == .accountRegistration {
-			noteAccountRegistrationCapability(enabled: enabled)
+			accountRegistration.capabilityChanged(enabled: enabled)
 		} else if identifier == .metadata {
-			noteMetadataCapability(enabled: enabled)
+			metadata.capabilityChanged(enabled: enabled)
 		}
 
 		SessionCapabilitiesDidChange(subject: self).post()

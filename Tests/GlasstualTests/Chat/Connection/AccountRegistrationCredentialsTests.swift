@@ -23,7 +23,7 @@ struct AccountRegistrationCredentialsTests {
 		let session = try registeredSession()
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(
+		session.accountRegistration.register(
 			AccountRegistrationRequest(account: .currentNickname, email: nil, password: "first pass"),
 			observer: log.observer
 		)
@@ -37,7 +37,7 @@ struct AccountRegistrationCredentialsTests {
 
 		let second = try registeredSession()
 		let secondLog = AccountRegistrationEventLog()
-		second.registerAccount(
+		second.accountRegistration.register(
 			AccountRegistrationRequest(account: .named("lovelace"), email: nil, password: "second"),
 			observer: secondLog.observer
 		)
@@ -52,7 +52,7 @@ struct AccountRegistrationCredentialsTests {
 		let session = try registeredSession()
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(
+		session.accountRegistration.register(
 			AccountRegistrationRequest(account: .named("lovelace"), email: nil, password: "pw"),
 			observer: log.observer
 		)
@@ -68,7 +68,7 @@ struct AccountRegistrationCredentialsTests {
 		let session = try registeredSession(keychainWorks: false)
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(
+		session.accountRegistration.register(
 			AccountRegistrationRequest(account: .currentNickname, email: nil, password: "pw"),
 			observer: log.observer
 		)

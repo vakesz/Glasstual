@@ -254,7 +254,7 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 		historyRecovery.endOlderPage()
 		locallyExhaustedBefore = nil
 		if let retiredRequest = serverHistory.reset() {
-			associatedSession?.cancelServerHistoryRequest(retiredRequest)
+			associatedSession?.chatHistory.requests.cancel(retiredRequest)
 		}
 		historyRecovery.olderFailure = nil
 	}

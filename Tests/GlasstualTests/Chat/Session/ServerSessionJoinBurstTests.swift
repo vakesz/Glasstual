@@ -164,11 +164,11 @@ struct ServerSessionJoinBurstTests {
 			let channel = try joinedChannel(on: session, at: Date(), drawnInto: presentation)
 			try session.receivePrivmsgAndNotice(message(":bob!u@h PRIVMSG #chat :hello", on: session))
 			channel.resetState()
-			session.markConversation(asRead: channel)
-			#expect(session.readMarkers.pendingConversations.isEmpty)
+			session.readMarkers.markConversation(asRead: channel)
+			#expect(session.readMarkers.pendingDates.isEmpty)
 			presentation.finishPrinting()
 			#expect(channel.unreadCount == 0)
-			#expect(session.readMarkers.pendingConversations.isEmpty)
+			#expect(session.readMarkers.pendingDates.isEmpty)
 		}
 	}
 
@@ -359,9 +359,9 @@ struct ServerSessionJoinBurstTests {
 				on: session
 			)
 
-			session.receiveReadMarker(marker)
+			session.readMarkers.receive(marker)
 
-			#expect(session.readMarkers.sentDates[channel.uniqueIdentifier] != nil)
+			#expect(session.readMarkers.sentDate(for: channel) != nil)
 
 			let behindTheMarker = try message(
 				"@time=\(stamp(now.addingTimeInterval(-1))) :bob!u@h PRIVMSG #chat :old news",
@@ -395,7 +395,7 @@ struct ServerSessionJoinBurstTests {
 			replayed.isReplayed = true
 			session.receivePrivmsgAndNotice(replayed)
 
-			#expect(session.readMarkers.pendingConversations.isEmpty)
+			#expect(session.readMarkers.pendingDates.isEmpty)
 
 			/* Said a second after the join and still inside the window: live, so
 			 the marker may follow it. */
@@ -406,7 +406,7 @@ struct ServerSessionJoinBurstTests {
 
 			session.receivePrivmsgAndNotice(live)
 
-			#expect(session.readMarkers.pendingConversations.count == 1)
+			#expect(session.readMarkers.pendingDates.count == 1)
 		}
 	}
 
@@ -437,7 +437,7 @@ struct ServerSessionJoinBurstTests {
 				on: session
 			)
 
-			session.receiveReadMarker(marker)
+			session.readMarkers.receive(marker)
 
 			#expect(channel.unreadCount == 0)
 			#expect(channel.dockUnreadCount == 0)
@@ -475,7 +475,7 @@ struct ServerSessionJoinBurstTests {
 				on: session
 			)
 
-			session.receiveReadMarker(marker)
+			session.readMarkers.receive(marker)
 
 			#expect(presentation.markedDates.count == 1)
 			#expect(abs((presentation.markedDates.first ?? .distantPast).timeIntervalSince(markerDate)) < 0.002)
@@ -511,7 +511,7 @@ struct ServerSessionJoinBurstTests {
 				on: session
 			)
 
-			session.receiveReadMarker(marker)
+			session.readMarkers.receive(marker)
 
 			#expect(presentation.markedDates.count == 1)
 			#expect(channel.unreadCount == 2)
@@ -548,7 +548,7 @@ struct ServerSessionJoinBurstTests {
 				on: session
 			)
 
-			session.receiveReadMarker(marker)
+			session.readMarkers.receive(marker)
 
 			#expect(channel.unreadCount == 0)
 			#expect(channel.dockUnreadCount == 0)
@@ -578,7 +578,7 @@ struct ServerSessionJoinBurstTests {
 
 			let line = try #require(presentation.printedLines.last)
 			#expect(line.serverTimestamp == (hasTime ? timestamp : nil))
-			#expect(session.readMarkers.pendingConversations[channel.uniqueIdentifier] == (hasTime ? timestamp : nil))
+			#expect(session.readMarkers.pendingDates[channel.uniqueIdentifier] == (hasTime ? timestamp : nil))
 		}
 	}
 
@@ -592,7 +592,7 @@ struct ServerSessionJoinBurstTests {
 			session.recordedOutput.isKeyWindow = true
 			session.recordedOutput.visibleItems = [channel]
 			try session.receivePrivmsgAndNotice(message(":bob!u@h PRIVMSG #chat :still loading", on: session))
-			#expect(session.readMarkers.pendingConversations.isEmpty)
+			#expect(session.readMarkers.pendingDates.isEmpty)
 		}
 	}
 }

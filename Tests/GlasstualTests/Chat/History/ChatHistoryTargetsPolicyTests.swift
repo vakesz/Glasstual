@@ -94,7 +94,7 @@ struct ServerSessionChatHistoryTargetsTests {
 		defer { session.stopAllTimers() }
 		let since = Date(timeIntervalSince1970: 1_793_000_000)
 
-		#expect(session.requestChatHistoryTargets(since: since, reason: .automatic))
+		#expect(session.chatHistory.requestTargets(since: since, reason: .automatic))
 
 		let line = try #require(sent(by: session).last)
 		let parts = line.split(separator: " ").map(String.init)
@@ -105,21 +105,27 @@ struct ServerSessionChatHistoryTargetsTests {
 		let to = try #require(DateFormatting.date(fromISO8601: String(parts[4].dropFirst("timestamp=".count))))
 		#expect(from > to)
 		#expect(to == since.addingTimeInterval(-5))
-		#expect(session.requestChatHistoryTargets(since: since, reason: .automatic) == false)
+		#expect(session.chatHistory.requestTargets(since: since, reason: .automatic) == false)
 	}
 
 	@Test("The sweep applies only with the settings on, a last-seen time, and a bound connection")
 	func sweepConditions() {
-		#expect(session().discoversMissedDirectMessages)
-		#expect(session(lastSeen: 0).discoversMissedDirectMessages == false)
+		#expect(sweeps(session()))
+		#expect(sweeps(session(lastSeen: 0)) == false)
 
 		var off = ChatSettings.current()
 		off.discoverMissedDirectMessages = false
-		#expect(session(settings: off).discoversMissedDirectMessages == false)
+		#expect(sweeps(session(settings: off)) == false)
 
 		let bouncer = session()
 		bouncer.enableCapability(.bouncerNetworks)
-		#expect(bouncer.discoversMissedDirectMessages == false)
+		#expect(sweeps(bouncer) == false)
+	}
+
+	/// The history holds its session weakly and answers no without one, so the
+	/// session is kept for as long as it is asked.
+	private func sweeps(_ session: TestServerSession) -> Bool {
+		withExtendedLifetime(session) { session.chatHistory.discoversMissedDirectMessages }
 	}
 
 	@Test("The batch asks for the latest page of new direct names only, and lists the rest")
@@ -128,7 +134,7 @@ struct ServerSessionChatHistoryTargetsTests {
 		defer { session.stopAllTimers() }
 		_ = session.findConversationOrCreate("known", isDirect: true)
 		session.sentLines.removeAllObjects()
-		session.requestChatHistoryTargets(since: Date(timeIntervalSince1970: 1_793_000_000), reason: .automatic)
+		session.chatHistory.requestTargets(since: Date(timeIntervalSince1970: 1_793_000_000), reason: .automatic)
 		let label = try label(session)
 		var lines = ["@label=\(label) :irc.example.net BATCH +t draft/chathistory-targets"]
 		let names = ["#chan", "known", "me", "broken"] + (1 ... 21).map { "user\($0)" }
@@ -156,7 +162,7 @@ struct ServerSessionChatHistoryTargetsTests {
 		let session = session()
 		defer { session.stopAllTimers() }
 		session.config.ignoreList = [AddressBookEntry.newIgnoreEntry(forHostmask: "*!*@spam.example")]
-		session.requestChatHistoryTargets(since: Date(timeIntervalSince1970: 1_793_000_000), reason: .automatic)
+		session.chatHistory.requestTargets(since: Date(timeIntervalSince1970: 1_793_000_000), reason: .automatic)
 		try feed([
 			"@label=\(label(session)) :irc.example.net BATCH +t draft/chathistory-targets",
 			"@batch=t :irc.example.net CHATHISTORY TARGETS alice timestamp=2026-10-29T08:00:00.000Z",
@@ -183,7 +189,7 @@ struct ServerSessionChatHistoryTargetsTests {
 	func failureStopsTheSweep() throws {
 		let session = session()
 		defer { session.stopAllTimers() }
-		session.requestChatHistoryTargets(since: Date(timeIntervalSince1970: 1_793_000_000), reason: .automatic)
+		session.chatHistory.requestTargets(since: Date(timeIntervalSince1970: 1_793_000_000), reason: .automatic)
 		let label = try label(session)
 
 		try session.receiveStandardReply(#require(Message(
@@ -192,7 +198,7 @@ struct ServerSessionChatHistoryTargetsTests {
 		)))
 
 		#expect(session.chatHistory.requests.isEmpty)
-		#expect(session.discoversMissedDirectMessages == false)
+		#expect(session.chatHistory.discoversMissedDirectMessages == false)
 	}
 
 	@Test("/chathistory targets lists what it found and fetches it")

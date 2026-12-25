@@ -141,7 +141,7 @@ private extension ServerSession {
 		if isCapabilityEnabled(.labeledResponse), let label = message.messageTags?["label"], !label.isEmpty {
 			batch.labeledDelivery.label = label
 		}
-		associateServerHistoryRequest(with: batch)
+		chatHistory.batchDidOpen(batch)
 	}
 
 	func closeBatch(token: String) {
@@ -151,7 +151,7 @@ private extension ServerSession {
 		}
 		batch.batchIsOpen = false
 		if batch.kind == .metadata || batch.kind == .metadataSubs {
-			closeMetadataBatch(batch)
+			metadata.closeBatch(batch)
 		}
 		if batch.parentBatchMessage != nil {
 			// Keep closed children admitted until the root replays. Messages retain
@@ -178,13 +178,13 @@ private extension ServerSession {
 		let nestedHistory = historyBatches.first { $0.parentBatchMessage != nil }
 
 		if let targets = family.first(where: { $0.kind == .chatHistoryTargets }) {
-			receiveChatHistoryTargetsBatch(targets, contents: batch)
+			chatHistory.receiveTargets(targets, contents: batch)
 		} else if let nestedHistory, historyBatches.count == 1 {
-			replayChatHistoryBatch(nestedHistory, contents: batch)
+			chatHistory.replay(nestedHistory, contents: batch)
 		} else {
 			switch batch.kind {
 			case .chatHistory:
-				replayChatHistoryBatch(batch)
+				chatHistory.replay(batch, contents: batch)
 			case .netsplit, .netjoin:
 				replayNetsplitBatch(batch)
 			case .bouncerNetworks:

@@ -40,12 +40,12 @@ extension TranscriptController {
 			return .shown
 		}
 		guard let session = associatedSession, let conversation = associatedConversation,
-		      session.chatHistoryIsAvailable(for: conversation),
-		      session.chatHistoryReferenceSupport.messageIdentifiers
+		      session.chatHistory.requests.isAvailable(for: conversation),
+		      session.chatHistory.requests.referenceSupport.messageIdentifiers
 		else {
 			return .unavailable
 		}
-		guard await session.requestMessageContext(identifier: identifier, in: conversation) else {
+		guard await session.chatHistory.requests.requestMessageContext(identifier: identifier, in: conversation) else {
 			return .notFound
 		}
 		await settleInitialHistory()

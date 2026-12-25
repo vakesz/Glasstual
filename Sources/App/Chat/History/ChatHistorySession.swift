@@ -4,16 +4,13 @@
 
 import Foundation
 
-/** The chat history this session has asked for and is still waiting on.
+/** The chat history a session has asked for and is still waiting on.
 
- A `CHATHISTORY` reply arrives as a batch some time after the request, so what
- the session is waiting for outlives the call that asked. */
+ The private state of ``ChatHistoryRequests``. A `CHATHISTORY` reply arrives as
+ a batch some time after the request, so what the session is waiting for
+ outlives the call that asked. */
 struct ChatHistorySession {
 	var requests = ChatHistoryRequestRegistry()
-	/// The conversation whose page is being collected, `nil` between batches.
-	var prependConversation: Conversation?
-	/// The lines of the page collected so far.
-	var prependedLines: [ChatLine]?
 	/// Casefolded targets whose history request the server refused.
 	var failedTargets: Set<String> = []
 	/// Set once the server answered a message identifier with
@@ -23,9 +20,6 @@ struct ChatHistorySession {
 	/// outlive the connection: the next catch-up starts from the newest line
 	/// known, which is past them.
 	var gaps: [String: ChatHistoryGap] = [:]
-	/// Delays the automatic sweep after registration, so the catch-ups the
-	/// autojoin starts go first.
-	var targetsSweepTimer: SessionTimer?
 	/// Set once the server refused `TARGETS`; it is not asked again on this connection.
 	var refusesTargets = false
 }

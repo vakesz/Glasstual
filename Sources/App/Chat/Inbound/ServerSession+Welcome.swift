@@ -44,10 +44,10 @@ extension ServerSession {
 		output?.updateTitle(for: self)
 		flushPreRegistrationISupportEffects()
 
-		accountRegistrationDidReceiveWelcome()
-		metadataDidReceiveWelcome()
+		accountRegistration.didReceiveWelcome()
+		metadata.didReceiveWelcome()
 		performAutoJoin()
-		scheduleChatHistoryTargetsSweep()
+		chatHistory.scheduleTargetsSweep()
 
 		presencePolling.populationTask?.stop()
 		presencePolling.populationTask = SessionTimer.once(after: 10) { [weak self] in

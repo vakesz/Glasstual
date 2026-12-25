@@ -76,8 +76,7 @@ extension ServerSession {
 			output?.updateTitle(for: self)
 		}
 		scheduled.cancelPending()
-		readMarkers.timer.stop()
-		readMarkers.pendingConversations.removeAll()
+		readMarkers.discardPending()
 		resetSASLNegotiation()
 		sessionCredentials.forget()
 		cancelConnectCommandSettling()

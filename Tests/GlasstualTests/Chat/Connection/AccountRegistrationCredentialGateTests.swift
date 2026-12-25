@@ -16,6 +16,17 @@ struct AccountRegistrationCredentialGateTests {
 	private func session(secured: Bool, validatingChain: Bool = false, prefersTLS: Bool = false) async throws
 		-> TestServerSession
 	{
+		let session = try await connectedSession(secured: secured, validatingChain: validatingChain, prefersTLS: prefersTLS)
+		try session.negotiate("draft/account-registration")
+		try session.receive(":irc.example.net 001 ada :Welcome")
+
+		return session
+	}
+
+	/// The same connection before it says anything.
+	private func connectedSession(secured: Bool, validatingChain: Bool = false, prefersTLS: Bool = false) async throws
+		-> TestServerSession
+	{
 		let session = makeRegistrationSession()
 		var config = ConnectionConfig()
 		config.serverAddress = "irc.example.test"
@@ -33,8 +44,6 @@ struct AccountRegistrationCredentialGateTests {
 			)
 			try await Eventually.until("TLS to come up") { connection.isSecured }
 		}
-		try session.negotiate("draft/account-registration")
-		try session.receive(":irc.example.net 001 ada :Welcome")
 
 		return session
 	}
@@ -48,7 +57,7 @@ struct AccountRegistrationCredentialGateTests {
 		let session = try await session(secured: false, prefersTLS: true)
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 
 		#expect(log.last == .failed(.credentialsWithheld(.plaintext), serverMessage: nil))
 		#expect(registerLines(session).isEmpty)
@@ -60,7 +69,7 @@ struct AccountRegistrationCredentialGateTests {
 		session.recordedOutput.responseAnswer = .alternate
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		try await Eventually.until("the answer") { registerLines(session).count == 1 }
 
 		#expect(session.recordedOutput.responseRequests.count == 1)
@@ -73,11 +82,30 @@ struct AccountRegistrationCredentialGateTests {
 		session.recordedOutput.responseAnswer = .default
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 		try await Eventually.until("the answer") { log.last != nil }
 
 		#expect(log.last == .failed(.credentialsWithheld(.unverifiedCertificate), serverMessage: nil))
 		#expect(registerLines(session).isEmpty)
+	}
+
+	@Test("A password kept back before the welcome lifts the hold on CAP END")
+	func withheldBeforeWelcomeLiftsHold() async throws {
+		let declined = try await connectedSession(secured: true)
+		declined.recordedOutput.responseAnswer = .default
+		let refused = try await connectedSession(secured: false, prefersTLS: true)
+
+		for session in [declined, refused] {
+			let log = AccountRegistrationEventLog()
+			session.accountRegistration.register(request, observer: log.observer)
+			try session.negotiate("draft/account-registration=before-connect")
+			try await Eventually.until("the outcome") { log.last != nil }
+
+			#expect(registerLines(session).isEmpty)
+			#expect(session.accountRegistration.stage == .idle)
+			#expect(session.capabilityNegotiation.holds.isEmpty)
+			#expect(session.capabilityLines.last == "END")
+		}
 	}
 
 	@Test("The question is asked even after a password was withheld once")
@@ -86,7 +114,7 @@ struct AccountRegistrationCredentialGateTests {
 		session.sessionCredentials.reportedWithheldCredentials = true
 		session.recordedOutput.responseAnswer = .alternate
 
-		session.registerAccount(request, observer: AccountRegistrationEventLog().observer)
+		session.accountRegistration.register(request, observer: AccountRegistrationEventLog().observer)
 		try await Eventually.until("the answer") { registerLines(session).count == 1 }
 	}
 
@@ -96,7 +124,7 @@ struct AccountRegistrationCredentialGateTests {
 		session.sessionCredentials.withholdsAccountCredentials = true
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 
 		#expect(log.last == .failed(.credentialsWithheld(.unconfiguredHost), serverMessage: nil))
 		#expect(registerLines(session).isEmpty)
@@ -108,9 +136,9 @@ struct AccountRegistrationCredentialGateTests {
 		session.config.bouncerNetwork = BouncerNetworkBinding(parentIdentifier: "parent", networkIdentifier: "1")
 		let log = AccountRegistrationEventLog()
 
-		session.registerAccount(request, observer: log.observer)
+		session.accountRegistration.register(request, observer: log.observer)
 
-		#expect(session.accountRegistrationAvailability == .unavailable(.bouncerNetwork))
+		#expect(session.accountRegistration.availability == .unavailable(.bouncerNetwork))
 		#expect(log.last == .failed(.unsupportedOnBouncerNetwork, serverMessage: nil))
 		#expect(registerLines(session).isEmpty)
 	}
@@ -119,7 +147,7 @@ struct AccountRegistrationCredentialGateTests {
 	func validatedChainSends() async throws {
 		let session = try await session(secured: true, validatingChain: true)
 
-		session.registerAccount(request, observer: AccountRegistrationEventLog().observer)
+		session.accountRegistration.register(request, observer: AccountRegistrationEventLog().observer)
 
 		#expect(registerLines(session) == ["REGISTER * * secret"])
 	}

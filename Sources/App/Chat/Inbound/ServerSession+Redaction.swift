@@ -44,7 +44,7 @@ extension ServerSession {
 		if let presentation = conversation.presentation {
 			presentation.noteRedaction(ofMessageIdentifier: identifier)
 		} else {
-			Scrollback.shared.redactMessage(withIdentifier: identifier, inView: conversation.uniqueIdentifier)
+			environment.services.scrollback.redactMessage(withIdentifier: identifier, inView: conversation.uniqueIdentifier)
 		}
 
 		/* A replayed redaction was logged when it first arrived. */

@@ -72,7 +72,7 @@ struct MetadataSyncLaterTests {
 		await clock.advance(by: 301)
 
 		#expect(syncs(session) == 6)
-		#expect(session.metadata.syncRetries["#c"] == nil)
+		#expect(session.metadata.queries.syncRetries["#c"] == nil)
 	}
 
 	@Test("Leaving the channel cancels its sync")

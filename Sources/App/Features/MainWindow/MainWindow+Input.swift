@@ -53,7 +53,7 @@ extension MainWindow {
 				let hadUnreadLines = conversation.isUnread || conversation.nicknameHighlightCount > 0
 				conversation.resetState()
 				if hadUnreadLines {
-					session.markConversation(asRead: conversation)
+					session.readMarkers.markConversation(asRead: conversation)
 				}
 			}
 		}

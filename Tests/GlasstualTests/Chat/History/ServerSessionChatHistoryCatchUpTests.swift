@@ -75,7 +75,7 @@ struct ServerSessionChatHistoryCatchUpTests {
 		defer { withExtendedLifetime(presentation) {} }
 		defer { session.stopAllTimers() }
 
-		session.requestChatHistory(for: channel)
+		session.chatHistory.catchUp(channel)
 		let first = try #require(sent(by: session).last)
 		#expect(first.hasPrefix("@label=history-"))
 		#expect(first.hasSuffix("CHATHISTORY AFTER #chat msgid=known 2"))
@@ -90,7 +90,7 @@ struct ServerSessionChatHistoryCatchUpTests {
 
 		try feed(page([], label: label(of: third), token: "p3"), to: session)
 		#expect(session.chatHistory.requests.isEmpty)
-		#expect(session.chatHistory.gaps.isEmpty)
+		#expect(session.chatHistory.requests.gaps.isEmpty)
 	}
 
 	@Test("A scroll-back page is refused while a catch-up runs")
@@ -100,10 +100,10 @@ struct ServerSessionChatHistoryCatchUpTests {
 		defer { withExtendedLifetime(presentation) {} }
 		defer { session.stopAllTimers() }
 
-		session.requestChatHistory(for: channel)
+		session.chatHistory.catchUp(channel)
 		let request = ServerHistoryRequest(id: UUID(), before: Date(), oldestLineNumber: nil)
 
-		#expect(session.requestServerHistory(request, in: channel) == false)
+		#expect(session.chatHistory.requests.requestPage(request, in: channel) == false)
 	}
 
 	@Test("The server's end tag ends the catch-up, and context messages are not where the next page starts")
@@ -112,7 +112,7 @@ struct ServerSessionChatHistoryCatchUpTests {
 		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
 		defer { withExtendedLifetime(presentation) { session.stopAllTimers() } }
 
-		session.requestChatHistory(for: channel)
+		session.chatHistory.catchUp(channel)
 		let first = try label(of: #require(sent(by: session).last))
 		try feed([
 			"@label=\(first) :irc.example.net BATCH +c chathistory #chat",
@@ -143,14 +143,14 @@ struct ServerSessionChatHistoryCatchUpTests {
 		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
 		defer { session.stopAllTimers() }
 
-		session.requestChatHistory(for: channel)
+		session.chatHistory.catchUp(channel)
 		try feed(page(["m1", "m2"], label: label(of: #require(sent(by: session).last)), token: "p1"), to: session)
 		let second = try label(of: #require(sent(by: session).last))
 		switch interruption {
 		case .failure:
 			try feed(["@label=\(second) :irc.example.net FAIL CHATHISTORY MESSAGE_ERROR AFTER #chat :Nope"], to: session)
 		case .timeout:
-			try session.timeoutChatHistoryRequest(#require(session.chatHistory.requests.request(for: channel.uniqueIdentifier)))
+			try session.chatHistory.requests.didTimeOut(#require(session.chatHistory.requests.request(for: channel.uniqueIdentifier)))
 		case .incompleteBatch:
 			try feed([
 				"@label=\(second) :irc.example.net BATCH +w labeled-response",
@@ -160,10 +160,10 @@ struct ServerSessionChatHistoryCatchUpTests {
 		}
 
 		#expect(session.chatHistory.requests.isEmpty)
-		#expect(session.chatHistory.gaps[channel.uniqueIdentifier] == ChatHistoryGap(after: position("m2"), before: nil))
+		#expect(session.chatHistory.requests.gaps[channel.uniqueIdentifier] == ChatHistoryGap(after: position("m2"), before: nil))
 		#expect(presentation.states.last == .failed(reason: interruption == .failure ? "Nope" : nil))
 
-		#expect(session.fillChatHistoryGap(in: channel))
+		#expect(session.chatHistory.fillGap(in: channel))
 		#expect(sent(by: session).last?.hasSuffix("CHATHISTORY AFTER #chat msgid=m2 2") == true)
 	}
 
@@ -173,14 +173,14 @@ struct ServerSessionChatHistoryCatchUpTests {
 		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
 		defer { session.stopAllTimers() }
 
-		session.requestChatHistory(for: channel)
+		session.chatHistory.catchUp(channel)
 		let request = try label(of: #require(sent(by: session).last))
 		try feed(["@label=\(request) :irc.example.net FAIL CHATHISTORY \(code) AFTER #chat :Nope"], to: session)
 
 		#expect(session.chatHistory.requests.isEmpty)
-		#expect(session.chatHistory.gaps.isEmpty)
+		#expect(session.chatHistory.requests.gaps.isEmpty)
 		#expect(presentation.states.isEmpty)
-		#expect(session.chatHistoryIsAvailable(for: channel) == false)
+		#expect(session.chatHistory.requests.isAvailable(for: channel) == false)
 	}
 
 	@Test("A gap outlives the connection, and is offered again by the next one")
@@ -189,13 +189,13 @@ struct ServerSessionChatHistoryCatchUpTests {
 		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
 		defer { session.stopAllTimers() }
 		let gap = ChatHistoryGap(after: position("m1"), before: nil)
-		session.chatHistory.gaps[channel.uniqueIdentifier] = gap
+		session.chatHistory.requests.recordGap(gap, in: channel)
 
-		session.resetChatHistoryState()
+		session.chatHistory.connectionDidReset()
 		#expect(presentation.states == [.none])
-		#expect(session.chatHistory.gaps[channel.uniqueIdentifier] == gap)
+		#expect(session.chatHistory.requests.gaps[channel.uniqueIdentifier] == gap)
 
-		session.requestChatHistory(for: channel)
+		session.chatHistory.catchUp(channel)
 		#expect(presentation.states == [.none, .missing])
 	}
 
@@ -205,7 +205,7 @@ struct ServerSessionChatHistoryCatchUpTests {
 		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
 		defer { session.stopAllTimers() }
 
-		session.requestChatHistory(for: channel)
+		session.chatHistory.catchUp(channel)
 		for index in 1 ... ChatHistoryPolicy.maximumPagingPages {
 			try feed(page(["m\(index)"], label: label(of: #require(sent(by: session).last)), token: "p\(index)"), to: session)
 		}
@@ -213,12 +213,12 @@ struct ServerSessionChatHistoryCatchUpTests {
 		#expect(latest.hasSuffix("CHATHISTORY LATEST #chat * 1"))
 		try feed(page(["live"], label: label(of: latest), token: "live"), to: session)
 
-		#expect(session.chatHistory.gaps[channel.uniqueIdentifier]
+		#expect(session.chatHistory.requests.gaps[channel.uniqueIdentifier]
 			== ChatHistoryGap(after: position("m10"), before: position("live")))
 		#expect(presentation.states.last == .missing)
 
 		let printedBeforeFill = presentation.printed.count
-		#expect(session.fillChatHistoryGap(in: channel))
+		#expect(session.chatHistory.fillGap(in: channel))
 		let fill = try #require(sent(by: session).last)
 		#expect(fill.hasSuffix("CHATHISTORY BETWEEN #chat msgid=m10 msgid=live 1"))
 		#expect(presentation.states.last == .loading)
@@ -228,7 +228,7 @@ struct ServerSessionChatHistoryCatchUpTests {
 			":irc.example.net BATCH -f",
 		], to: session)
 
-		#expect(session.chatHistory.gaps.isEmpty)
+		#expect(session.chatHistory.requests.gaps.isEmpty)
 		#expect(presentation.states.last == MissingServerHistoryState.none)
 		#expect(presentation.printed.count == printedBeforeFill)
 	}
@@ -238,18 +238,18 @@ struct ServerSessionChatHistoryCatchUpTests {
 		let fixture = try makeFixture(limit: 5)
 		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
 		defer { session.stopAllTimers() }
-		session.chatHistory.gaps[channel.uniqueIdentifier] = ChatHistoryGap(after: position("m0"), before: position("live"))
+		session.chatHistory.requests.recordGap(ChatHistoryGap(after: position("m0"), before: position("live")), in: channel)
 		// Lines take the real printing path, which is where a fill collects them.
 		session.linePrintObserver = nil
 
-		#expect(session.fillChatHistoryGap(in: channel))
+		#expect(session.chatHistory.fillGap(in: channel))
 		let fill = try #require(sent(by: session).last)
 		try feed(page(["m1", "m2"], label: label(of: fill), token: "g"), to: session)
 		try feed(page([], label: label(of: #require(sent(by: session).last)), token: "end"), to: session)
 
 		#expect(presentation.archived.map(\.messageIdentifier) == ["m1", "m2"])
 		#expect(presentation.printed.isEmpty)
-		#expect(session.chatHistory.gaps.isEmpty)
+		#expect(session.chatHistory.requests.gaps.isEmpty)
 	}
 
 	@Test("/chathistory fill with nothing missing says so")

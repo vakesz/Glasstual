@@ -8,7 +8,7 @@ extension ServerSession {
 	func receiveErrorNumericReply(_ message: Message, shouldPrint: Bool) {
 		let label = message.messageTags?["label"] ?? message.parentBatchMessage?.labeledResponseBatch?.labeledDelivery.label
 		if label?.hasPrefix(ChatHistoryPolicy.requestLabelPrefix) == true {
-			_ = noteChatHistoryFailure(message)
+			_ = chatHistory.requests.receiveFailure(message)
 		}
 
 		if CapabilityListingRefusal.isRefusal(message.commandNumeric, naming: message.param(at: 1)) {

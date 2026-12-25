@@ -72,6 +72,13 @@ struct ChatHistoryRequestRegistry {
 		return all
 	}
 
+	/// Stops the clock on every answer. The requests keep their slots.
+	func stopTimeouts() {
+		for request in Array(requests.values) + [targets].compactMap(\.self) {
+			request.stopTimeout()
+		}
+	}
+
 	// MARK: - Answers
 
 	/// The request a batch answers: the one with its label, or without a label

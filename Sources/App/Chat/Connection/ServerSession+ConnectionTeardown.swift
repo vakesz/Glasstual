@@ -30,7 +30,7 @@ extension ServerSession {
 		stopPongTimer()
 		stopSASLTimeoutTimer()
 		stopWhoTimer()
-		readMarkers.timer.stop()
+		readMarkers.cancelScheduledWork()
 	}
 
 	func resetAllPropertyValues() {
@@ -61,7 +61,9 @@ extension ServerSession {
 		prompts?.withdrawPrompts(inSession: uniqueIdentifier, connectionBoundOnly: true)
 		resetXDCCRequests()
 
-		resetChatHistoryState()
+		for collaborator in [chatHistory, readMarkers] as [any ConnectionScoped] {
+			collaborator.connectionDidReset()
+		}
 		// Reconnect intent belongs to the pending schedule, which survives this reset.
 		liveness.resetForTeardown()
 		endpoints.current = nil
@@ -69,8 +71,9 @@ extension ServerSession {
 		identity = SessionIdentity()
 
 		resetSASLNegotiation()
-		accountRegistrationConnectionDidReset()
-		metadataConnectionDidReset()
+		for collaborator in [accountRegistration, metadata] as [any ConnectionScoped] {
+			collaborator.connectionDidReset()
+		}
 		resetCapabilityNegotiation()
 		removeAllUsers()
 	}

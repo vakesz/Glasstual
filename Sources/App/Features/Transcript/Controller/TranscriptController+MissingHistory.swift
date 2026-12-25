@@ -13,7 +13,7 @@ extension TranscriptController {
 	/// Asks the session to load the missing messages.
 	func loadMissingServerHistory() {
 		guard let session = associatedSession, let conversation = associatedConversation,
-		      session.fillChatHistoryGap(in: conversation)
+		      session.chatHistory.fillGap(in: conversation)
 		else { return }
 	}
 

@@ -31,19 +31,19 @@ struct ServerSessionReadMarkerTests: ServerSessionHistoryFixture {
 			)
 			let starMarker = try message(":irc.example.net MARKREAD #chat *", on: session)
 
-			session.receiveReadMarker(olderMarker)
+			session.readMarkers.receive(olderMarker)
 
 			#expect(channel.unreadCount == 3)
 			#expect(channel.nicknameHighlightCount == 1)
 
-			session.receiveReadMarker(newestMarker)
+			session.readMarkers.receive(newestMarker)
 
 			#expect(channel.unreadCount == 0)
 			#expect(channel.nicknameHighlightCount == 0)
 			#expect(channel.isUnread == false)
 
 			channel.unreadCount = 1
-			session.receiveReadMarker(starMarker)
+			session.readMarkers.receive(starMarker)
 
 			#expect(channel.unreadCount == 1)
 		}
@@ -56,10 +56,10 @@ struct ServerSessionReadMarkerTests: ServerSessionHistoryFixture {
 		try withChannel(named: "#chat", on: session) { channel in
 			let date = Date(timeIntervalSince1970: 1_700_000_000)
 			index(chatLine(messageIdentifier: "seen", nickname: "a", text: "seen", date: date), for: channel)
-			session.markConversation(asRead: channel)
+			session.readMarkers.markConversation(asRead: channel)
 			index(chatLine(messageIdentifier: "unseen", nickname: "a", text: "unseen",
 			               date: date.addingTimeInterval(5)), for: channel)
-			session.onReadMarkerTimer()
+			session.readMarkers.sendPending()
 			#expect(sentLines(of: session) == ["MARKREAD #chat timestamp=2023-11-14T22:13:20.000Z"])
 		}
 	}
@@ -70,29 +70,29 @@ struct ServerSessionReadMarkerTests: ServerSessionHistoryFixture {
 		session.enableCapability(.readMarker)
 
 		try withChannel(named: "#chat", on: session) { channel in
-			session.markConversation(asRead: channel)
-			session.onReadMarkerTimer()
+			session.readMarkers.markConversation(asRead: channel)
+			session.readMarkers.sendPending()
 			#expect(session.sentLines.count == 0)
 
 			let date = Date(timeIntervalSince1970: 1_700_000_000)
 			index(chatLine(messageIdentifier: "r1", nickname: "a", text: "hi", date: date), for: channel)
 
-			session.markConversation(asRead: channel)
-			session.markConversation(asRead: channel)
-			session.onReadMarkerTimer()
+			session.readMarkers.markConversation(asRead: channel)
+			session.readMarkers.markConversation(asRead: channel)
+			session.readMarkers.sendPending()
 
 			#expect(sentLines(of: session) == ["MARKREAD #chat timestamp=2023-11-14T22:13:20.000Z"])
 
-			session.markConversation(asRead: channel)
-			session.onReadMarkerTimer()
+			session.readMarkers.markConversation(asRead: channel)
+			session.readMarkers.sendPending()
 			#expect(session.sentLines.count == 1)
 
 			index(
 				chatLine(messageIdentifier: "r2", nickname: "a", text: "again", date: date.addingTimeInterval(5)),
 				for: channel
 			)
-			session.markConversation(asRead: channel)
-			session.onReadMarkerTimer()
+			session.readMarkers.markConversation(asRead: channel)
+			session.readMarkers.sendPending()
 
 			#expect(sentLines(of: session).last == "MARKREAD #chat timestamp=2023-11-14T22:13:25.000Z")
 			#expect(session.sentLines.count == 2)
@@ -117,7 +117,7 @@ struct ServerSessionReadMarkerTests: ServerSessionHistoryFixture {
 
 		try withChannel(named: "#chat", on: session) { channel in
 			index(chatLine(messageIdentifier: "r1", nickname: "a", text: "hi", date: Date()), for: channel)
-			session.sendReadMarker(for: channel, date: Date())
+			session.readMarkers.send(for: channel, date: Date())
 
 			#expect(session.sentLines.count == 0)
 		}

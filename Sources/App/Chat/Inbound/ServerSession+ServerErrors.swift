@@ -28,7 +28,7 @@ extension ServerSession {
 		let code = message.params[1]
 		let description = message.params.last ?? ""
 		if message.remoteCommand == .fail, RemoteCommand(wireName: command) == .chathistory,
-		   !noteChatHistoryFailure(message)
+		   !chatHistory.requests.receiveFailure(message)
 		{
 			return
 		}
@@ -37,7 +37,7 @@ extension ServerSession {
 			receiveBouncerFailure(message)
 		}
 
-		if receiveAccountRegistrationFailure(message) || receiveMetadataFailure(message) {
+		if accountRegistration.receiveFailure(message) || metadata.receiveFailure(message) {
 			return
 		}
 

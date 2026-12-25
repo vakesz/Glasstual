@@ -27,7 +27,7 @@ extension TranscriptController {
 	 to the first synchronously on the main actor, so neither holds it twice.
 
 	 Lines loaded from storage are in neither list, which is why
-	 `newestKnownConversationLineDate(for:)` combines this with the scrollback's
+	 ``ReadMarkerSync`` combines this with the scrollback's
 	 duplicate index: history seeding fills that index synchronously, so it already
 	 accounts for the scrollback. */
 	func newestConversationLineDate() -> Date? {
