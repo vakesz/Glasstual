@@ -322,6 +322,27 @@ actor ScrollbackSession {
 		return await store.redactChatLine(messageIdentifier: messageIdentifier, inView: viewIdentifier)
 	}
 
+	/// A reaction follows the write of the line it answers and any clear or
+	/// redaction already requested.
+	nonisolated func updateReactions( // nonisolated: pure
+		_ update: ReactionUpdate,
+		messageIdentifier: String,
+		inView viewIdentifier: String,
+		completion: @escaping @MainActor @Sendable (ScrollbackReplacementOutcome) -> Void
+	) {
+		changes.yield { [self] in
+			let outcome = await updateStoredReactions(update, messageIdentifier: messageIdentifier, inView: viewIdentifier)
+			await completion(outcome)
+		}
+	}
+
+	private func updateStoredReactions(
+		_ update: ReactionUpdate, messageIdentifier: String, inView viewIdentifier: String
+	) async -> ScrollbackReplacementOutcome {
+		guard await ensureLoaded(), !isTerminating else { return .unavailable }
+		return await store.updateReactions(update, messageIdentifier: messageIdentifier, inView: viewIdentifier)
+	}
+
 	/// Queues a view's removal behind the writes already asked for it, and reports
 	/// whether the queue took it.
 	nonisolated func removeHistory( // nonisolated: pure

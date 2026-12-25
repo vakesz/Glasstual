@@ -24,6 +24,7 @@ struct IRCv3Pane: View {
 		"chghost": .Settings.ircv3CapabilityChghost,
 		"draft/account-registration": .Settings.ircv3CapabilityAccountRegistration,
 		"draft/channel-rename": .Settings.ircv3CapabilityChannelRename,
+		"draft/event-playback": .Settings.ircv3CapabilityEventPlayback,
 		"extended-join": .Settings.ircv3CapabilityExtendedJoin,
 		"extended-monitor": .Settings.ircv3CapabilityExtendedMonitor,
 		"invite-notify": .Settings.ircv3CapabilityInviteNotify,

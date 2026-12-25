@@ -106,6 +106,7 @@ nonisolated struct ChatLineSnapshot: Sendable {
 	var replyToMessageIdentifier: String?
 	var deliveryState = ChatLineDeliveryState.none
 	var reactions: [String: [String]]?
+	var reactionChangeDates: MessageReactions.ChangeDates?
 	var highlightKeywords: [String]?
 	var excludeKeywords: [String]?
 	var fromCurrentSession = true
@@ -137,6 +138,7 @@ nonisolated struct ChatLineSnapshot: Sendable {
 		replyToMessageIdentifier = chatLine.replyToMessageIdentifier
 		deliveryState = chatLine.deliveryState
 		reactions = chatLine.reactions
+		reactionChangeDates = chatLine.reactionChangeDates
 		highlightKeywords = chatLine.highlightKeywords
 		excludeKeywords = chatLine.excludeKeywords
 		fromCurrentSession = chatLine.fromCurrentSession

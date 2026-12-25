@@ -388,7 +388,6 @@ struct SessionNotificationTests {
 		func mark() {}
 		func mark(before _: String) {}
 		func mark(at _: Date) {}
-		func noteReaction(_: String, fromNickname _: String, toMessageIdentifier _: String) {}
 		func prependEarlierChatLines(_: [ChatLine]) {}
 		func tearDown(_: ChatItemTeardown) {}
 	}

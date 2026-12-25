@@ -29,6 +29,9 @@ nonisolated struct ChatHistoryPage: Equatable, Sendable {
 	var positions: [ChatHistoryPosition] = []
 	/// Whether the server said that nothing follows this page.
 	var isEnd = false
+	/// Whether the page holds events, such as people joining, which the
+	/// settings may hide.
+	var holdsEvents = false
 
 	/// Whether the page holds `position`, or something at least as old.
 	func reaches(_ position: ChatHistoryPosition) -> Bool {

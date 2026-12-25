@@ -37,6 +37,9 @@ extension ServerSession {
 			handleZNCStatusNotice(message)
 			return
 		}
+		if consumeReplayedEvent(message) {
+			return
+		}
 
 		if message.commandNumeric > 0 {
 			receiveNumericReply(message)

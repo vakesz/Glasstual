@@ -129,6 +129,19 @@ struct FixtureProtocol {
 		":e2e.local NOTICE e2euser :E2E_TRANSCRIPT_READY",
 	]
 
+	/// The reaction that stays on the server's reply, and the one taken back.
+	static let keptReaction = "\u{1F44D}"
+	static let withdrawnReaction = "\u{1F389}"
+
+	/// The server's reply and its reactions. The kept one is last, so once it
+	/// shows, the other has come and gone.
+	private static let replyWithReactions = [
+		"@msgid=e2e-server-reply :fixture!fixture@localhost PRIVMSG #e2e :E2E_SERVER_REPLY",
+		"@+draft/react=\(withdrawnReaction);+draft/reply=e2e-server-reply :fixture!fixture@localhost TAGMSG #e2e",
+		"@+draft/unreact=\(withdrawnReaction);+draft/reply=e2e-server-reply :fixture!fixture@localhost TAGMSG #e2e",
+		"@+draft/react=\(keptReaction);+draft/reply=e2e-server-reply :fixture!fixture@localhost TAGMSG #e2e",
+	]
+
 	static let registration = [
 		["CAP LS 302", "CAP LS :302"], ["NICK e2euser", "NICK :e2euser"],
 		["USER e2euser 0 * :Synthetic E2E User"], ["CAP END", "CAP :END"],
@@ -141,6 +154,8 @@ struct FixtureProtocol {
 	var replySeen = false
 	let reject: Bool
 	let messaging: Bool
+	/// Whether the reply to the typed message is reacted to.
+	let reacts: Bool
 	var deniedJoin: DeniedJoinFixture?
 	var interaction: InteractiveFixture?
 	let acceptsOnboardingQuit: Bool
@@ -150,6 +165,7 @@ struct FixtureProtocol {
 	init(
 		reject: Bool,
 		messaging: Bool,
+		reacts: Bool = false,
 		deniedJoin: DeniedJoinFixture? = nil,
 		interaction: InteractiveFixture? = nil,
 		acceptsOnboardingQuit: Bool = false,
@@ -157,6 +173,7 @@ struct FixtureProtocol {
 	) {
 		self.reject = reject
 		self.messaging = messaging
+		self.reacts = reacts
 		self.deniedJoin = deniedJoin
 		self.interaction = interaction
 		self.acceptsOnboardingQuit = acceptsOnboardingQuit
@@ -168,6 +185,7 @@ struct FixtureProtocol {
 		self.init(
 			reject: attempt <= mode.rejectionCount,
 			messaging: mode.messaging,
+			reacts: mode == .historyRelaunch,
 			deniedJoin: mode == .channelDenied ? DeniedJoinFixture() : nil,
 			interaction: interaction,
 			acceptsOnboardingQuit: mode == .onboardingFinish,
@@ -277,7 +295,7 @@ struct FixtureProtocol {
 		case "PRIVMSG #e2e :E2E_TYPED_MESSAGE":
 			guard joined, !messageSeen else { throw HarnessFailure.assertion("Unexpected typed message") }
 			messageSeen = true
-			return [":fixture!fixture@localhost PRIVMSG #e2e :E2E_SERVER_REPLY"]
+			return reacts ? Self.replyWithReactions : [":fixture!fixture@localhost PRIVMSG #e2e :E2E_SERVER_REPLY"]
 		case "PRIVMSG #e2e :fixture: E2E_TYPED_REPLY":
 			guard messageSeen, !replySeen else { throw HarnessFailure.assertion("Unexpected typed reply") }
 			replySeen = true

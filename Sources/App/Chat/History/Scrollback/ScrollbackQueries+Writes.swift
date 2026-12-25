@@ -72,7 +72,45 @@ nonisolated extension ScrollbackQueries {
 		viewIdentifier: String,
 		in context: NSManagedObjectContext
 	) -> ScrollbackRedactionOutcome {
-		guard messageIdentifier.isEmpty == false else { return .missing }
+		do {
+			let line = try rewriteLines(messageIdentifier: messageIdentifier, viewIdentifier: viewIdentifier, in: context) {
+				$0.redact()
+				return true
+			}
+			return line.map { .redacted($0) } ?? .missing
+		} catch { return .failed(error.localizedDescription) }
+	}
+
+	/** Applies `update` to the reactions of the stored line `messageIdentifier`
+	 names in one view.
+
+	 The line is read and written back in one turn of the context, so what
+	 another change made of it in the meantime, a redaction above all, is never
+	 overwritten with an older copy. */
+	static func updateReactions(
+		_ update: ReactionUpdate,
+		messageIdentifier: String,
+		viewIdentifier: String,
+		in context: NSManagedObjectContext
+	) -> ScrollbackReplacementOutcome {
+		do {
+			let line = try rewriteLines(messageIdentifier: messageIdentifier, viewIdentifier: viewIdentifier, in: context) {
+				$0.apply(update)
+			}
+			return line == nil ? .missing : .replaced
+		} catch { return .failed(error.localizedDescription) }
+	}
+
+	/// Lets `change` edit every stored line of the view that carries the message
+	/// identifier, and answers with the first of them as it is stored now. A
+	/// row is written only where `change` reports that the line changed.
+	private static func rewriteLines(
+		messageIdentifier: String,
+		viewIdentifier: String,
+		in context: NSManagedObjectContext,
+		change: (inout ChatLine) -> Bool
+	) throws -> ChatLine? {
+		guard messageIdentifier.isEmpty == false else { return nil }
 		let request = NSFetchRequest<NSManagedObject>(entityName: entityName)
 		request.predicate = NSPredicate(
 			format: "%K == %@ AND %K == %@",
@@ -80,25 +118,23 @@ nonisolated extension ScrollbackQueries {
 			ScrollbackAttribute.messageID.rawValue, messageIdentifier
 		)
 		request.includesPendingChanges = true
-		do {
-			var redactedLine: ChatLine?
-			for row in try context.fetch(request) {
-				guard let data = row.value(forKey: ScrollbackAttribute.lineData.rawValue) as? Data,
-				      var line = ChatLine(data: data),
-				      MessageIdentifierKey.equal(line.messageIdentifier, messageIdentifier)
-				else { continue }
-				line.redact()
-				let payload = ChatLineStoredPayload(line: line)
-				guard let encoded = try? PropertyListEncoder().encode(payload) else {
-					return .failed(CocoaError(.coderInvalidValue).localizedDescription)
+		var firstLine: ChatLine?
+		for row in try context.fetch(request) {
+			guard let data = row.value(forKey: ScrollbackAttribute.lineData.rawValue) as? Data,
+			      var line = ChatLine(data: data),
+			      MessageIdentifierKey.equal(line.messageIdentifier, messageIdentifier)
+			else { continue }
+			if change(&line) {
+				guard let encoded = try? PropertyListEncoder().encode(ChatLineStoredPayload(line: line)) else {
+					throw CocoaError(.coderInvalidValue)
 				}
 				row.setValue(encoded, forKey: ScrollbackAttribute.lineData.rawValue)
-				// The words are withdrawn from every column, not only from the archive.
+				// The search columns follow the archive, so a deleted text leaves both.
 				ScrollbackSearchFields(line: line).write(to: row)
-				redactedLine = redactedLine ?? line
 			}
-			return redactedLine.map { .redacted($0) } ?? .missing
-		} catch { return .failed(error.localizedDescription) }
+			firstLine = firstLine ?? line
+		}
+		return firstLine
 	}
 
 	@discardableResult

@@ -66,6 +66,9 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 	var reactions: ReactionsByEmoji
 	var markers: [TranscriptMarker]
 	var body: TranscriptBody
+	/// When the people in `reactions`, and those who took theirs back, did so,
+	/// as the stored line had it. See ``MessageReactions``.
+	var reactionChangeDates: MessageReactions.ChangeDates = [:]
 	var modeSymbol = ""
 	var historyCursor: ScrollbackRowCursor?
 	var serverTimestamp: Date?
@@ -100,6 +103,7 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 	mutating func redact(placeholder: String) {
 		lineType = .redacted
 		reactions = [:]
+		reactionChangeDates = [:]
 		xdccPack = nil
 		body = TranscriptBody(
 			plainText: placeholder,
@@ -128,7 +132,7 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 	}
 
 	mutating func mergeReactions(_ delta: ReactionsByEmoji) {
-		reactions = TranscriptReactionLedger.merging(delta, into: reactions)
+		reactions = MessageReactions.merging(delta, into: reactions)
 	}
 
 	/// The timestamp and sender the row is drawn with. Main-actor because the

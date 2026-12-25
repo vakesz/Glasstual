@@ -54,7 +54,7 @@ struct TranscriptReactionLedgerTests {
 	@Test("Carrying keeps the per-reaction cap, favouring the earlier reactors")
 	func carryRespectsCap() throws {
 		var ledger = TranscriptReactionLedger()
-		let cap = TranscriptReactionLedger.maximumReactorsPerReaction
+		let cap = MessageReactions.maximumReactorsPerReaction
 		for index in 0 ..< cap {
 			_ = ledger.record("👍", from: "old\(index)", forMessage: "old")
 			_ = ledger.record("👍", from: "new\(index)", forMessage: "new")
@@ -80,7 +80,7 @@ struct TranscriptReactionLedgerTests {
 	@Test("A message records at most the per-message number of distinct reactions")
 	func distinctReactionCap() {
 		var ledger = TranscriptReactionLedger()
-		let cap = TranscriptReactionLedger.maximumReactionsPerMessage
+		let cap = MessageReactions.maximumReactionsPerMessage
 		for index in 0 ..< cap + 10 {
 			let recorded = ledger.record("r\(index)", from: "alice", forMessage: "m")
 			#expect((recorded != nil) == (index < cap))
@@ -91,18 +91,18 @@ struct TranscriptReactionLedgerTests {
 	@Test("A reaction already recorded still gains reactors once the message is at the cap")
 	func existingReactionGainsReactorsAtCap() {
 		var ledger = TranscriptReactionLedger()
-		for index in 0 ..< TranscriptReactionLedger.maximumReactionsPerMessage {
+		for index in 0 ..< MessageReactions.maximumReactionsPerMessage {
 			_ = ledger.record("r\(index)", from: "alice", forMessage: "m")
 		}
 		let recorded = ledger.record("r0", from: "bob", forMessage: "m")
 		#expect(recorded?["r0"] == ["alice", "bob"])
-		#expect(ledger.reactions(forMessage: "m")?.count == TranscriptReactionLedger.maximumReactionsPerMessage)
+		#expect(ledger.reactions(forMessage: "m")?.count == MessageReactions.maximumReactionsPerMessage)
 	}
 
 	@Test("One message at the cap does not limit another")
 	func capIsPerMessage() {
 		var ledger = TranscriptReactionLedger()
-		for index in 0 ..< TranscriptReactionLedger.maximumReactionsPerMessage + 1 {
+		for index in 0 ..< MessageReactions.maximumReactionsPerMessage + 1 {
 			_ = ledger.record("r\(index)", from: "alice", forMessage: "full")
 		}
 		#expect(ledger.record("fresh", from: "alice", forMessage: "other") == ["fresh": ["alice"]])
@@ -111,7 +111,7 @@ struct TranscriptReactionLedgerTests {
 	@Test("Carrying onto an identifier with reactions never exceeds the per-message cap and keeps what it had")
 	func carryRespectsMessageCap() throws {
 		var ledger = TranscriptReactionLedger()
-		let cap = TranscriptReactionLedger.maximumReactionsPerMessage
+		let cap = MessageReactions.maximumReactionsPerMessage
 		for index in 0 ..< cap {
 			_ = ledger.record("old\(index)", from: "alice", forMessage: "old")
 		}
@@ -187,13 +187,13 @@ struct TranscriptReactionLedgerTests {
 	@Test("Adopting a stored line keeps both caps")
 	func adoptRespectsCaps() {
 		var ledger = TranscriptReactionLedger()
-		let people = (0 ... TranscriptReactionLedger.maximumReactorsPerReaction).map { "n\($0)" }
-		let stored = Dictionary(uniqueKeysWithValues: (0 ... TranscriptReactionLedger.maximumReactionsPerMessage).map {
+		let people = (0 ... MessageReactions.maximumReactorsPerReaction).map { "n\($0)" }
+		let stored = Dictionary(uniqueKeysWithValues: (0 ... MessageReactions.maximumReactionsPerMessage).map {
 			("r\($0)", people)
 		})
 		let adopted = ledger.adopt(stored, forMessage: "m")
-		#expect(adopted.count == TranscriptReactionLedger.maximumReactionsPerMessage)
-		#expect(adopted.values.allSatisfy { $0.count == TranscriptReactionLedger.maximumReactorsPerReaction })
+		#expect(adopted.count == MessageReactions.maximumReactionsPerMessage)
+		#expect(adopted.values.allSatisfy { $0.count == MessageReactions.maximumReactorsPerReaction })
 	}
 
 	@Test("Carrying follows what was taken back, and the new identifier wins")
@@ -205,5 +205,67 @@ struct TranscriptReactionLedgerTests {
 		ledger.carry(from: "old", to: "new")
 		#expect(ledger.reactions(forMessage: "new") == ["👍": ["bob"], "🎉": ["carol"]])
 		#expect(ledger.adopt(["❤️": ["dave"]], forMessage: "new") == ["👍": ["bob"], "🎉": ["carol"]])
+	}
+
+	private func rename(_ nickname: String, to newNickname: String, at date: Date = Date()) -> ReactionUpdate {
+		ReactionUpdate(action: .renamed(to: newNickname), nickname: nickname, date: date)
+	}
+
+	@Test("A new nickname takes the place of the old one on every message, and an old line does not bring that back")
+	func renameKeepsTheReaction() {
+		var ledger = ledger([
+			.init("👍", "alice", "m"), .init("👍", "bob", "m"), .init("🎉", "ALICE", "n"), .init("👍", "bob", "o"),
+		])
+		#expect(Set(ledger.rename(rename("Alice", to: "alicia"))) == ["m", "n"])
+		#expect(ledger.reactions(forMessage: "m") == ["👍": ["alicia", "bob"]])
+		#expect(ledger.adopt(["🎉": ["alice"]], forMessage: "n") == ["🎉": ["alicia"]])
+	}
+
+	@Test("Somebody who takes the name of another who reacted is counted once, and a new casing is shown")
+	func renameOntoAnotherReactor() {
+		var ledger = ledger([.init("👍", "alice", "m"), .init("👍", "bob", "m")])
+		_ = ledger.rename(rename("bob", to: "BOB"))
+		#expect(ledger.reactions(forMessage: "m") == ["👍": ["alice", "BOB"]])
+		_ = ledger.rename(rename("alice", to: "bob"))
+		#expect(ledger.reactions(forMessage: "m") == ["👍": ["BOB"]])
+	}
+
+	@Test("An old change that history repeats does not undo a later one, and a new one it brings counts")
+	func replayedChangesFollowTheirTime() {
+		let start = Date(timeIntervalSince1970: 1_700_000_000)
+		var ledger = TranscriptReactionLedger()
+		_ = ledger.record("👍", from: "alice", forMessage: "m", at: start)
+		_ = ledger.withdraw("👍", from: "alice", forMessage: "m", at: start + 10)
+		#expect(ledger.record("👍", from: "alice", forMessage: "m", at: start, isReplayed: true) == nil)
+		#expect(ledger.reactions(forMessage: "m")?.isEmpty == true)
+
+		#expect(ledger.record("👍", from: "alice", forMessage: "m", at: start + 20, isReplayed: true) == ["👍": ["alice"]])
+		#expect(ledger.withdraw("👍", from: "alice", forMessage: "m", at: start + 10, isReplayed: true) == nil)
+		#expect(ledger.reactions(forMessage: "m") == ["👍": ["alice"]])
+	}
+
+	@Test("Where the stored line and the ledger disagree, the later change wins")
+	func adoptFollowsTheLaterChange() {
+		let start = Date(timeIntervalSince1970: 1_700_000_000)
+		var ledger = TranscriptReactionLedger()
+		_ = ledger.withdraw("👍", from: "alice", forMessage: "m", at: start)
+		_ = ledger.record("🎉", from: "bob", forMessage: "m", at: start)
+		let adopted = ledger.adopt(
+			["👍": ["alice"]], changeDates: ["👍": ["alice": start + 1], "🎉": ["bob": start + 1]], forMessage: "m"
+		)
+		#expect(adopted == ["👍": ["alice"]])
+	}
+
+	@Test("What is remembered about withdrawals is bounded, and the reaction itself still goes")
+	func changeDatesAreBounded() {
+		var reactions = MessageReactions()
+		for index in 0 ..< MessageReactions.maximumChangeDates + 5 {
+			_ = reactions.apply(ReactionUpdate(action: .reaction(.withdrawn("👍")), nickname: "n\(index)"))
+		}
+		#expect(reactions.changeDates.values.reduce(0) { $0 + $1.count } == MessageReactions.maximumChangeDates)
+		_ = reactions.apply(ReactionUpdate(action: .reaction(.added("🎉")), nickname: "late"))
+		#expect(reactions.people == ["🎉": ["late"]])
+		_ = reactions.apply(ReactionUpdate(action: .reaction(.withdrawn("🎉")), nickname: "late"))
+		#expect(reactions.people.isEmpty)
 	}
 }

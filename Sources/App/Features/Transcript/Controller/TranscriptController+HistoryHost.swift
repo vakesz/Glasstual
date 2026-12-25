@@ -161,6 +161,7 @@ extension TranscriptController: TranscriptHistoryHost {
 			applyDeliveryUpdate(update)
 		}
 		forgetRetiredProjectionMessages()
+		forgetReactionsWithoutRows()
 		for (identifier, merged) in reactions.all {
 			backingView?.updateReactions(merged, messageIdentifier: identifier.rawValue)
 		}

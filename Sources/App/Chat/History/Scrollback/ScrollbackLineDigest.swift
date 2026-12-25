@@ -15,6 +15,7 @@ nonisolated struct LineDigest: Hashable, Sendable {
 	private enum Domain: UInt8 {
 		case messageIdentifier = 1
 		case fallback = 2
+		case event = 3
 	}
 
 	private let high: UInt64
@@ -62,6 +63,16 @@ nonisolated struct LineDigest: Hashable, Sendable {
 				hasher.update(bufferPointer: UnsafeRawBufferPointer(bytes))
 			}
 			messageBody.withUTF8 { hasher.update(bufferPointer: UnsafeRawBufferPointer($0)) }
+		}
+	}
+
+	/// An event line, by its time, its kind and its subject.
+	static func event(milliseconds: Int64, kind: ChatLineKind, subject: String) -> Self {
+		var subject = subject
+		return Self(domain: .event) { hasher in
+			withUnsafeBytes(of: milliseconds.littleEndian) { hasher.update(bufferPointer: $0) }
+			withUnsafeBytes(of: UInt64(kind.rawValue).littleEndian) { hasher.update(bufferPointer: $0) }
+			subject.withUTF8 { hasher.update(bufferPointer: UnsafeRawBufferPointer($0)) }
 		}
 	}
 }

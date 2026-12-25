@@ -286,8 +286,14 @@ extension ChatHistoryCoordinator {
 		}
 		let page = process(batch, contents: contents, on: host)
 		guard let pending else { return }
-		let lines = pending.collectsLines ? collectedPage?.lines ?? [] : []
+		var lines: [ChatLine] = []
 		if pending.collectsLines {
+			/* A reaction follows its message in the page, and nothing holds the
+			 message yet to take it. */
+			let scrollback = host.environment.services.scrollback
+			lines = collectedPage.map { page in
+				page.lines.map { scrollback.applyingPendingReactions(to: $0, inView: page.conversation.uniqueIdentifier) }
+			} ?? []
 			collectedPage = nil
 		}
 		receive(page, lines: lines, isIncomplete: isIncomplete, for: pending)
@@ -309,6 +315,7 @@ extension ChatHistoryCoordinator {
 						messageIdentifier: message.messageIdentifier,
 						time: message.receivedAt
 					))
+					page.holdsEvents = page.holdsEvents || message.remoteCommand?.isConversationEvent == true
 				}
 				guard !isDuplicate(message, on: host) else { continue }
 				message.isReplayed = true
@@ -320,7 +327,10 @@ extension ChatHistoryCoordinator {
 	}
 
 	private func isDuplicate(_ message: Message, on host: any ChatHistoryHost) -> Bool {
-		guard let conversation = host.conversation(forTargetedMessage: message) else { return false }
+		/* Not every event names its conversation, or its person the way a
+		 message does. They are checked where they are printed. */
+		guard message.remoteCommand?.isConversationEvent != true,
+		      let conversation = host.conversation(forTargetedMessage: message) else { return false }
 		let duplicates = host.environment.services.scrollback.duplicates
 		if let identifier = message.messageIdentifier, !identifier.isEmpty {
 			return duplicates.containsMessageIdentifier(identifier, forView: conversation.uniqueIdentifier)
@@ -362,6 +372,11 @@ extension ChatHistoryCoordinator {
 		switch pending.kind {
 		case let .scrollBack(_, delivery):
 			let isExhausted = page.isEnd || (pending.label != nil && page.positions.isEmpty)
+			if lines.isEmpty, page.holdsEvents, isExhausted == false, let oldest = page.positions.first,
+			   pending.continueScrollBack(before: oldest), requests.send(pending)
+			{
+				return
+			}
 			guard requests.finishScrollBack(
 				pending, outcome: .page(lines: lines, extent: isExhausted ? .exhausted : .unknown)
 			) else { return }

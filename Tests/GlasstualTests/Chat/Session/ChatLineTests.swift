@@ -129,10 +129,30 @@ struct ChatLineTests {
 
 		#expect(Set(encodedLine.keys) == Set(fixtureLine.keys))
 		// Optional additions remain absent when re-encoding an older row.
-		#expect(
-			Set(encodedLine.keys).union(["serverTimestamp", "statusMessageTarget", "channelContext", "privatePeer"])
-				== Set(ChatLine.CodingKeys.allCases.map(\.rawValue))
-		)
+		let additions: Set = [
+			"serverTimestamp", "statusMessageTarget", "channelContext", "privatePeer", "reactionChangeDates", "eventSubject",
+		]
+		#expect(Set(encodedLine.keys).union(additions) == Set(ChatLine.CodingKeys.allCases.map(\.rawValue)))
+	}
+
+	@Test("What an event is about, and when reactions changed, survive the archive, and a deleted message loses the latter")
+	func eventSubjectAndReactionDatesSurviveArchiving() throws {
+		let date = Date(timeIntervalSince1970: 1_700_000_000)
+		var line = ChatLine()
+		line.lineType = .privateMessage
+		line.eventSubject = "alice"
+		_ = line.apply(ReactionUpdate(action: .reaction(.added("👍")), nickname: "Bob", date: date))
+		_ = line.apply(ReactionUpdate(action: .reaction(.withdrawn("🎉")), nickname: "carol", date: date))
+
+		var decoded = try #require(ChatLine(data: line.scrollbackEntry(forView: "view").data))
+
+		#expect(decoded.eventSubject == "alice")
+		#expect(decoded.reactions == ["👍": ["Bob"]])
+		#expect(decoded.reactionChangeDates == ["👍": ["bob": date], "🎉": ["carol": date]])
+		decoded.redact()
+		#expect(decoded.reactionChangeDates == nil)
+		#expect(decoded.apply(ReactionUpdate(action: .reaction(.added("👍")), nickname: "dave")) == false)
+		#expect(decoded.reactions == nil)
 	}
 
 	@Test("The target of a message only some members received survives the scrollback archive")

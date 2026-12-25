@@ -30,7 +30,6 @@ final class ChatHistoryRecordingPresentation: ChatItemPresenting {
 	func mark() {}
 	func mark(before _: String) {}
 	func mark(at _: Date) {}
-	func noteReaction(_: String, fromNickname _: String, toMessageIdentifier _: String) {}
 	func replacePendingLine(_: ChatLine, reason _: String?) {}
 	func prependEarlierChatLines(_: [ChatLine]) {}
 	func archiveRecoveredChatLines(_ lines: [ChatLine]) {

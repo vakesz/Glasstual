@@ -104,6 +104,15 @@ nonisolated extension RemoteCommand { // nonisolated: pure
 		self.init(rawValue: wireName.lowercased())
 	}
 
+	/// Whether the command tells of something that happened in a conversation,
+	/// as opposed to something said there. History can repeat it.
+	var isConversationEvent: Bool {
+		switch self {
+		case .join, .part, .kick, .quit, .nick, .mode, .topic: true
+		default: false
+		}
+	}
+
 	/// The wire name as it goes out.
 	var wireName: String {
 		self == .privmsgAction ? "PRIVMSG" : rawValue.uppercased()

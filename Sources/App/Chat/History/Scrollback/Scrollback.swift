@@ -86,7 +86,10 @@ final class Scrollback {
 	func writeNewEntry(_ entry: ScrollbackEntry, for chatLine: ChatLine) {
 		let viewIdentifier = entry.viewIdentifier
 		let indexed = duplicates.indexChatLine(chatLine, forView: viewIdentifier)
-		defer { applyPendingRedaction(to: chatLine, inView: viewIdentifier) }
+		defer {
+			applyPendingRedaction(to: chatLine, inView: viewIdentifier)
+			storePendingReactions(to: chatLine, inView: viewIdentifier)
+		}
 		session.write(entry) { [weak self] outcome in
 			guard let self else { return }
 			if case .accepted = outcome {
@@ -108,6 +111,7 @@ final class Scrollback {
 	/// Updates a confirmed outgoing message without inserting a second history row.
 	func replaceEntry(_ entry: ScrollbackEntry, for line: ChatLine) {
 		duplicates.replaceChatLine(line, forView: entry.viewIdentifier)
+		defer { storePendingReactions(to: line, inView: entry.viewIdentifier) }
 		session.replace(entry) { [weak self] outcome in
 			guard let self else { return }
 			switch outcome {
@@ -127,6 +131,7 @@ final class Scrollback {
 	 after it was deleted. */
 	func redactMessage(withIdentifier messageIdentifier: String, inView viewIdentifier: String) {
 		guard messageIdentifier.isEmpty == false else { return }
+		pendingReactions[viewIdentifier]?.removeAll(for: MessageIdentifierKey(messageIdentifier))
 		session.redact(messageIdentifier: messageIdentifier, inView: viewIdentifier) { [weak self] outcome in
 			guard let self else { return }
 			switch outcome {
@@ -171,6 +176,65 @@ final class Scrollback {
 		redactMessage(withIdentifier: identifier, inView: viewIdentifier)
 	}
 
+	// MARK: - Reactions
+
+	/// Changes to reactions no stored line has taken yet, per view.
+	private var pendingReactions: [String: ScrollbackPendingReactions] = [:]
+	private static let pendingReactionLimit = 1024
+
+	/** Applies `update` to the reactions of the stored line `messageIdentifier`
+	 names.
+
+	 A message that is not stored yet takes it once it is: the change waits, in
+	 memory only, and is applied again when the line is written. */
+	func updateReactions(_ update: ReactionUpdate, toMessage messageIdentifier: String, inView viewIdentifier: String) {
+		guard messageIdentifier.isEmpty == false else { return }
+		let message = MessageIdentifierKey(messageIdentifier)
+		let identifier = pendingReactions[
+			viewIdentifier, default: ScrollbackPendingReactions(limit: Self.pendingReactionLimit)
+		].add(update, to: message)
+		store(update, as: identifier, toMessage: message, inView: viewIdentifier)
+	}
+
+	/// `line` with the changes that are still waiting for it, for a line that
+	/// is about to be drawn or stored.
+	func applyingPendingReactions(to line: ChatLine, inView viewIdentifier: String) -> ChatLine {
+		var line = line
+		for change in changesWaiting(for: line, inView: viewIdentifier) {
+			_ = line.apply(change.update)
+		}
+		return line
+	}
+
+	private func changesWaiting(
+		for line: ChatLine, inView viewIdentifier: String
+	) -> [ScrollbackPendingReactions.Change] {
+		guard let pending = pendingReactions[viewIdentifier], let identifier = line.messageIdentifier else { return [] }
+		return pending.changes(for: MessageIdentifierKey(identifier))
+	}
+
+	/// Queues what waits for `line` behind the write of it.
+	private func storePendingReactions(to line: ChatLine, inView viewIdentifier: String) {
+		for change in changesWaiting(for: line, inView: viewIdentifier) {
+			store(change.update, as: change.id, toMessage: MessageIdentifierKey(line.messageIdentifier ?? ""),
+			      inView: viewIdentifier)
+		}
+	}
+
+	private func store(
+		_ update: ReactionUpdate, as identifier: Int, toMessage message: MessageIdentifierKey, inView viewIdentifier: String
+	) {
+		session.updateReactions(update, messageIdentifier: message.rawValue, inView: viewIdentifier) { [weak self] outcome in
+			guard let self else { return }
+			switch outcome {
+			case .replaced: pendingReactions[viewIdentifier]?.remove(identifier, for: message)
+			case .missing: break
+			case .unavailable: recovery.storageFailure = PromptStrings.Logging.scrollbackFailureBody
+			case let .failed(reason): recovery.storageFailure = reason
+			}
+		}
+	}
+
 	/// Drops a view's history. `forget` also drops what the store remembers
 	/// about the view itself, which is what a conversation being removed asks for;
 	/// clearing a conversation the reader is still in does not.
@@ -193,6 +257,7 @@ final class Scrollback {
 					 reset keeps them: the reader is still in the view, and a
 					 line still rendering there must be redacted when it lands. */
 					pendingRedactions.removeValue(forKey: viewIdentifier)
+					pendingReactions.removeValue(forKey: viewIdentifier)
 				}
 				recovery.deletionFailures.removeValue(forKey: viewIdentifier)
 			case let .failed(reason): recovery.deletionFailures[viewIdentifier] = reason

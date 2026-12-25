@@ -40,20 +40,29 @@ final class ScrollbackDuplicateIndex {
 		nickname: String?,
 		messageBody: String?
 	) -> LineDigest? {
-		guard let date, let messageBody else {
-			return nil
-		}
-
-		/* Server timestamps carry millisecond precision. Rounding to the
-		 millisecond keeps a value parsed twice from the same string equal.
-
-		 A date so far from the epoch that its millisecond count leaves `Int64`
-		 cannot have been written by anything that reads it back, so it gets no
-		 fallback key rather than trapping the conversion. */
-		guard let milliseconds = Int64(exactly: (date.timeIntervalSince1970 * 1000.0).rounded()) else {
+		guard let messageBody, let milliseconds = date.flatMap(milliseconds) else {
 			return nil
 		}
 		return LineDigest.fallback(milliseconds: milliseconds, nickname: nickname ?? "", messageBody: messageBody)
+	}
+
+	/** Server timestamps carry millisecond precision. Rounding to the
+	 millisecond keeps a value parsed twice from the same string equal.
+
+	 A date so far from the epoch that its millisecond count leaves `Int64`
+	 cannot have been written by anything that reads it back, so it gets no
+	 key rather than trapping the conversion. */
+	private static func milliseconds(of date: Date) -> Int64? {
+		Int64(exactly: (date.timeIntervalSince1970 * 1000.0).rounded())
+	}
+
+	private static func fallbackKey(for line: ChatLine) -> LineDigest? {
+		if let subject = line.eventSubject {
+			return milliseconds(of: line.receivedAt).map {
+				LineDigest.event(milliseconds: $0, kind: line.lineType, subject: subject)
+			}
+		}
+		return fallbackKey(for: line.receivedAt, nickname: line.nickname, messageBody: line.messageBody)
 	}
 
 	/// Indexes `chatLine` for the duplicate checks, and reports whether this call
@@ -78,7 +87,7 @@ final class ScrollbackDuplicateIndex {
 	private static func contribution(of line: ChatLine) -> ScrollbackContribution {
 		ScrollbackContribution(
 			messageIdentifier: line.messageIdentifier.flatMap { $0.isEmpty ? nil : LineDigest.messageIdentifier($0) },
-			fallbackKey: fallbackKey(for: line.receivedAt, nickname: line.nickname, messageBody: line.messageBody),
+			fallbackKey: fallbackKey(for: line),
 			receivedAt: line.receivedAt, isConversation: line.lineType.isConversation,
 			readMarkerTimestamp: line.readMarkerTimestamp
 		)
@@ -118,6 +127,13 @@ final class ScrollbackDuplicateIndex {
 		}
 
 		return index.fallbackKeys[fallbackKey] != nil
+	}
+
+	/// Whether the view has a line for this kind of event, with this subject,
+	/// at this time.
+	func containsEvent(_ kind: ChatLineKind, about subject: String, at date: Date, forView viewIdentifier: String) -> Bool {
+		guard let index = viewIndexes[viewIdentifier], let milliseconds = Self.milliseconds(of: date) else { return false }
+		return index.fallbackKeys[LineDigest.event(milliseconds: milliseconds, kind: kind, subject: subject)] != nil
 	}
 
 	func newestLineDate(forView viewIdentifier: String) -> Date? {

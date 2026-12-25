@@ -14,12 +14,16 @@ nonisolated struct PrintedLineRender: Sendable {
 
 extension TranscriptController {
 	func print(
-		_ chatLine: ChatLine,
+		_ printedLine: ChatLine,
 		completionBlock postPrintBlock: PrintedLineCompletion? = nil
 	) {
 		guard !terminating else {
 			return
 		}
+		// A reaction can arrive before the message it answers.
+		let chatLine = associatedItem.map {
+			scrollback.applyingPendingReactions(to: printedLine, inView: $0.uniqueIdentifier)
+		} ?? printedLine
 		lastLineStorage = chatLine
 		let context = makeRenderContext(includingMembers: chatLine.lineType.mentionsMembers)
 		let conversation = associatedConversation
@@ -80,6 +84,9 @@ extension TranscriptController {
 				$0,
 				forView: associatedItem.uniqueIdentifier
 			) } == true
+		/* History can repeat an event while its line was still rendering, too
+		 early to be recognised when the page arrived. */
+		guard !isDuplicate || alreadyPrinted || chatLine.eventSubject == nil else { return }
 		if result.isHighlight, !isDuplicate, !wasDeletedBeforePrinting(chatLine), let conversation {
 			session.mentions?.recordMention(chatLine, in: conversation)
 		}

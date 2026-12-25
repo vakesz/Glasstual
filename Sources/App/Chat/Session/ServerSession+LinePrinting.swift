@@ -40,6 +40,8 @@ struct LinePrintRequest {
 	var privatePeer: String?
 	/// The message one of our own lines answers. A received line says so itself.
 	var replyIdentifier: String?
+	/// What identifies an event line. See ``ChatLine/eventSubject``.
+	var eventSubject: String?
 }
 
 extension ServerSession {
@@ -65,6 +67,7 @@ extension ServerSession {
 		channelContext: String? = nil,
 		privatePeer: String? = nil,
 		replyIdentifier: String? = nil,
+		eventSubject: String? = nil,
 		completionBlock: PrintedLineCompletion? = nil
 	) {
 		let request = LinePrintRequest(
@@ -81,7 +84,8 @@ extension ServerSession {
 			statusMessageTarget: statusMessageTarget,
 			channelContext: channelContext,
 			privatePeer: privatePeer,
-			replyIdentifier: replyIdentifier
+			replyIdentifier: replyIdentifier,
+			eventSubject: eventSubject
 		)
 		#if DEBUG
 			if let linePrintObserver {
@@ -206,9 +210,12 @@ private extension ServerSession {
 			previousDate: previousLine?.receivedAt
 		)
 		chatLine.receivedAt = request.receivedAt
-		if let reference = request.referenceMessage, reference.hasServerTime {
+		/* Not on an event: a catch-up asks for what came after the newest server
+		 time shown, and the join that starts it is newer than what was missed. */
+		if let reference = request.referenceMessage, reference.hasServerTime, request.eventSubject == nil {
 			chatLine.serverTimestamp = reference.receivedAt
 		}
+		chatLine.eventSubject = request.eventSubject
 		chatLine.statusMessageTarget = request.statusMessageTarget
 		chatLine.channelContext = request.channelContext
 		chatLine.privatePeer = request.privatePeer

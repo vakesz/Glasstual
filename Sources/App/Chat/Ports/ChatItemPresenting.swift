@@ -48,10 +48,14 @@ protocol ChatItemPresenting: AnyObject {
 	/// about to be printed to a reader who is not looking.
 	func mark(before lineIdentifier: String)
 	func mark(at date: Date)
-	func noteReaction(_ emoji: String, fromNickname nickname: String, toMessageIdentifier identifier: String)
-	/// `nickname` took back the reaction `emoji`. One the view does not know of
-	/// changes nothing.
-	func noteReactionWithdrawal(_ emoji: String, fromNickname nickname: String, toMessageIdentifier identifier: String)
+	/** Somebody added a reaction to a message, or took one back. The view draws
+	 it where it holds the message, and the history behind it keeps it.
+
+	 A withdrawal the view does not know the reaction of changes nothing it
+	 draws. */
+	func noteReaction(_ update: ReactionUpdate, toMessageIdentifier identifier: String)
+	/// Somebody whose reactions the view may show changed nickname.
+	func noteReactorRenamed(_ update: ReactionUpdate)
 	/** A message was deleted. The view replaces it with a placeholder, and the
 	 history behind it overwrites the stored text.
 

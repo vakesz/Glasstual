@@ -79,15 +79,14 @@ extension ServerSession {
 			ServerSessionNicknameChanged(
 				subject: self, oldNickname: oldNickname, newNickname: newNickname
 			).post()
+			renameReactor(from: oldNickname, to: newNickname, at: message.receivedAt)
 		}
 		xdcc.noteNicknameChange(from: oldNickname, to: newNickname, message: message)
 		let user = printOnly ? nil : findUser(oldNickname)
 		if !printOnly, user == nil {
 			return
 		}
-		let text = isLocalUser
-			? String(localized: .IRC.youreNowKnown(newNickname))
-			: String(localized: .IRC.isNowKnown(oldNickname, newNickname))
+		let event = EventLine.nick(from: oldNickname, to: newNickname, isLocalUser: isLocalUser)
 
 		var actedRules: Set<String> = []
 		func process(_ conversation: Conversation) {
@@ -116,7 +115,7 @@ extension ServerSession {
 				) && printsGeneralEvent(isLocalUser: isLocalUser, in: conversation, ignoring: oldIgnore)
 				guard canPrint else { return }
 			}
-			print(text, by: nil, in: conversation, as: .nick, command: message.command, receivedAt: message.receivedAt)
+			print(event, in: conversation, for: message)
 		}
 
 		if printOnly {

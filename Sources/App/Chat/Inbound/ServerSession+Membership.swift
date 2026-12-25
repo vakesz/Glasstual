@@ -84,12 +84,7 @@ extension ServerSession {
 		   collapseNetsplitMessage(message, in: channel) == false,
 		   printsGeneralEvent(isLocalUser: isLocalUser, in: channel, ignoring: ignore)
 		{
-			let address = (message.sender.address ?? "").stringByAppendingIRCFormattingStop
-			print(
-				String(localized: .IRC.joinedTheChannel(sender, message.sender.username ?? "", address)),
-				by: nil,
-				in: channel, as: .join, command: message.command, receivedAt: message.receivedAt
-			)
+			print(.join(message, by: sender), in: channel, for: message)
 		}
 		guard !printOnly else { return }
 		output?.updateTitle(for: channel)
@@ -123,15 +118,7 @@ extension ServerSession {
 		if applyMessageRules(to: message, text: comment, destination: channel, membership: membership),
 		   printsGeneralEvent(isLocalUser: isLocalUser, in: channel, ignoring: ignore)
 		{
-			var text = String(localized: .IRC.leftTheChannel(
-				sender,
-				message.sender.username ?? "",
-				(message.sender.address ?? "").stringByAppendingIRCFormattingStop
-			))
-			if !comment.isEmpty {
-				text = String(localized: .IRC.miscellaneousMessagesRelated(text, comment.stringByAppendingIRCFormattingStop))
-			}
-			print(text, by: nil, in: channel, as: .part, command: message.command, receivedAt: message.receivedAt)
+			print(.part(message, by: sender, comment: comment), in: channel, for: message)
 		}
 		if !message.isPrintOnlyMessage {
 			output?.updateTitle(for: channel)
@@ -175,8 +162,7 @@ extension ServerSession {
 		if applyMessageRules(to: message, text: comment, destination: channel, membership: membership),
 		   printsGeneralEvent(isLocalUser: isLocalUser, in: channel, ignoring: ignore)
 		{
-			let text = String(localized: .IRC.kickedFromTheChannel(sender, target, comment.stringByAppendingIRCFormattingStop))
-			print(text, by: nil, in: channel, as: .kick, command: message.command, receivedAt: message.receivedAt)
+			print(.kick(of: target, by: sender, comment: comment), in: channel, for: message)
 		}
 		if !message.isPrintOnlyMessage {
 			output?.updateTitle(for: channel)
@@ -206,15 +192,6 @@ extension ServerSession {
 			presence.updateStatus(for: ignore, message: message)
 		}
 
-		var quitText = String(localized: .IRC.leftIrc(
-			sender,
-			message.sender.username ?? "",
-			(message.sender.address ?? "").stringByAppendingIRCFormattingStop
-		))
-		if !comment.isEmpty {
-			quitText = String(localized: .IRC.miscellaneousMessagesRelatedToIrcEvents(quitText, comment.stringByAppendingIRCFormattingStop))
-		}
-
 		var actedRules: Set<String> = []
 		func process(_ conversation: Conversation) {
 			// Read before the sender leaves the member list.
@@ -229,7 +206,6 @@ extension ServerSession {
 					return
 				}
 			}
-			let text = conversation.isChannel ? quitText : String(localized: .IRC.leftTheQueryByDisconnecting(sender))
 			if conversation.isChannel {
 				let canPrint = applyMessageRules(
 					to: message,
@@ -242,7 +218,8 @@ extension ServerSession {
 				output?.updateTitle(for: conversation)
 				guard canPrint else { return }
 			}
-			print(text, by: nil, in: conversation, as: .quit, command: message.command, receivedAt: message.receivedAt)
+			let event = EventLine.quit(message, by: sender, comment: comment, inQuery: conversation.isChannel == false)
+			print(event, in: conversation, for: message)
 		}
 
 		if printOnly {

@@ -87,6 +87,7 @@ extension TranscriptController {
 			reactions: line.reactions ?? [:],
 			markers: [],
 			body: body,
+			reactionChangeDates: line.reactionChangeDates ?? [:],
 			modeSymbol: line.modeSymbol,
 			historyCursor: line.historyCursor,
 			serverTimestamp: line.serverTimestamp,

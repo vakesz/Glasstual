@@ -15,6 +15,8 @@ private final class ReactionRecordingPresentation: ChatItemPresenting {
 	}
 
 	private(set) var reactions: [Reaction] = []
+	/// The old and the new name of each person who changed nickname.
+	private(set) var renames: [[String]] = []
 
 	let presentationIdentifier = "reaction-recording-presentation"
 
@@ -27,12 +29,14 @@ private final class ReactionRecordingPresentation: ChatItemPresenting {
 	func mark() {}
 	func mark(before _: String) {}
 	func mark(at _: Date) {}
-	func noteReaction(_ emoji: String, fromNickname nickname: String, toMessageIdentifier identifier: String) {
-		reactions.append(Reaction(change: .added(emoji), nickname: nickname, message: identifier))
+	func noteReaction(_ update: ReactionUpdate, toMessageIdentifier identifier: String) {
+		guard case let .reaction(change) = update.action else { return }
+		reactions.append(Reaction(change: change, nickname: update.nickname, message: identifier))
 	}
 
-	func noteReactionWithdrawal(_ emoji: String, fromNickname nickname: String, toMessageIdentifier identifier: String) {
-		reactions.append(Reaction(change: .withdrawn(emoji), nickname: nickname, message: identifier))
+	func noteReactorRenamed(_ update: ReactionUpdate) {
+		guard case let .renamed(nickname) = update.action else { return }
+		renames.append([update.nickname, nickname])
 	}
 
 	func prependEarlierChatLines(_: [ChatLine]) {}
@@ -99,6 +103,16 @@ struct ServerSessionReactionTests {
 			.init(change: .withdrawn("👍"), nickname: "alice", message: "msg-1"),
 			.init(change: .withdrawn("👍"), nickname: "me", message: "msg-2"),
 		])
+	}
+
+	@Test("Somebody who changes nickname keeps their reactions, and a replayed change is not one")
+	func renameReachesTheView() throws {
+		var replayed = try #require(Message(line: ":carol!u@h NICK carla", on: session))
+		replayed.isReplayed = true
+		session.receiveNick(replayed)
+		try session.receiveNick(#require(Message(line: ":alice!u@h NICK alicia", on: session)))
+
+		#expect(presentation.renames == [["alice", "alicia"]])
 	}
 
 	@Test("A message with both tags, or one that answers nothing, is ignored", arguments: [

@@ -101,6 +101,9 @@ nonisolated struct ChatLine: Codable, Hashable, Sendable, CustomStringConvertibl
 	var messageIdentifier: String?
 	var replyToMessageIdentifier: String?
 	var reactions: [String: [String]]?
+	/// When each person last changed each reaction, kept for the ones they took
+	/// back too. Absent on a line stored before the times were kept.
+	var reactionChangeDates: [String: [String: Date]]?
 	var lineType: ChatLineKind = .undefined
 	var memberType: ChatLineMemberKind = .normal
 	var deliveryState: ChatLineDeliveryState = .none
@@ -117,6 +120,13 @@ nonisolated struct ChatLine: Codable, Hashable, Sendable, CustomStringConvertibl
 	var channelContext: String?
 	/// The other party of one of our own private messages filed in a channel.
 	var privatePeer: String?
+	/** What an event line is about: who joined, left, was kicked or changed
+	 nickname, under their old one, or who set a mode or topic and to what.
+
+	 History can send the event again without a message identifier, and the
+	 line's text depends on the language, so an event is recognised by its time,
+	 its kind and this. */
+	var eventSubject: String?
 
 	/// The line's identity, stable across copies and archives.
 	private(set) var uniqueIdentifier = ""
@@ -151,6 +161,8 @@ nonisolated struct ChatLine: Codable, Hashable, Sendable, CustomStringConvertibl
 		case statusMessageTarget
 		case channelContext
 		case privatePeer
+		case reactionChangeDates
+		case eventSubject
 	}
 
 	/** Withdraws everything a reader could read from the line, keeping what
@@ -161,9 +173,25 @@ nonisolated struct ChatLine: Codable, Hashable, Sendable, CustomStringConvertibl
 		guard lineType != .redacted else { return }
 		messageBody = ""
 		reactions = nil
+		reactionChangeDates = nil
+		eventSubject = nil
 		highlightKeywords = nil
 		excludeKeywords = nil
 		lineType = .redacted
+	}
+
+	/// Applies `update` to the reactions the line carries, and reports whether
+	/// that changed it. A deleted message takes none.
+	mutating func apply(_ update: ReactionUpdate) -> Bool {
+		guard lineType != .redacted else { return false }
+		let previous = MessageReactions(
+			people: reactions ?? [:], changeDates: reactionChangeDates ?? [:], caseMapping: update.caseMapping
+		)
+		var updated = previous
+		guard updated.apply(update), updated != previous else { return false }
+		reactions = updated.people.isEmpty ? nil : updated.people
+		reactionChangeDates = updated.changeDates.isEmpty ? nil : updated.changeDates
+		return true
 	}
 
 	var readMarkerTimestamp: Date? {
@@ -210,9 +238,11 @@ nonisolated struct ChatLine: Codable, Hashable, Sendable, CustomStringConvertibl
 		switch lineType {
 		case .actionNoHighlight:
 			lineType = .action
+			eventSubject = nil
 			highlightKeywords = nil
 		case .privateMessageNoHighlight:
 			lineType = .privateMessage
+			eventSubject = nil
 			highlightKeywords = nil
 		default:
 			break

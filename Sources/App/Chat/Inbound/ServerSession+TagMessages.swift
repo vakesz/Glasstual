@@ -9,7 +9,10 @@ extension ServerSession {
 	func receiveTagMessage(_ message: Message) {
 		guard let wireTarget = message.params.first else { return }
 		let target = MessageTarget(wireTarget, support: supportInfo)
-		updateUserIdentity(fromMessageTags: message)
+		// An account from old history says nothing about who holds the name now.
+		if message.isReplayed == false {
+			updateUserIdentity(fromMessageTags: message)
+		}
 
 		let sender = message.senderNickname ?? ""
 		let clientTags = IdentityPolicy.clientTags(from: message.messageTags ?? [:])
@@ -52,7 +55,13 @@ extension ServerSession {
 		 addressed to exists. In particular, typing tags must not create UI
 		 implicitly. */
 		guard let conversation else { return }
-		deliverReaction(in: message.messageTags, fromSender: sender, to: conversation)
-		applyMessageRules(to: message)
+		deliverReaction(
+			in: message.messageTags, fromSender: sender, to: conversation,
+			at: message.receivedAt, isReplayed: message.isReplayed
+		)
+		/* What a rule does, it did when the message first arrived. */
+		if message.isReplayed == false {
+			applyMessageRules(to: message)
+		}
 	}
 }

@@ -3,105 +3,63 @@
 
 import Foundation
 
-/// The people who answered one message with each emoji.
-typealias ReactionsByEmoji = [String: [String]]
-
 /** The reactions to the messages the transcript holds, by the message they
  answer. It is what a row's reactions are drawn from.
 
- Reactions come in three ways: ``record(_:from:forMessage:caseMapping:)`` and
- ``withdraw(_:from:forMessage:caseMapping:)`` for what the connection carries,
- and ``adopt(_:forMessage:caseMapping:)`` for what a stored line already had. A
- withdrawal is remembered, because the stored line it contradicts can be read
- after it, or read again.
+ Reactions come in three ways: ``record(_:from:forMessage:at:isReplayed:caseMapping:)``
+ and ``withdraw(_:from:forMessage:at:isReplayed:caseMapping:)`` for what the
+ connection carries, and ``adopt(_:changeDates:forMessage:caseMapping:)`` for
+ what a stored line already had. A withdrawal is remembered, because the stored
+ line it contradicts can be read after it, or read again. How two accounts of
+ one message are joined, and how much of it is kept, is ``MessageReactions``' to
+ say, which is also what the stored line is changed with.
 
  An entry is dropped when the last row of its message goes, otherwise the ledger
  grows for as long as the process runs. Which messages still have a row is the
- transcript's question, so a caller answers it with the `stillHeld` predicate.
-
- The caps are enforced here rather than at the wire: a reaction is an emoji
- sent by a stranger, and neither its length, the number of people who send it
- nor the number of different reactions one message collects is bounded by
- anything the server promises. Nicknames are compared as the server compares
- them, so one person counts once whatever the casing. */
+ transcript's question, so a caller answers it with the `stillHeld` predicate. */
 nonisolated struct TranscriptReactionLedger: Sendable {
-	/// The longest reaction kept, in UTF-16 units. A reaction is an emoji, and
-	/// the longest sequences in use are a few dozen units.
-	static let maximumReactionLength = 64
-	/// How many people one reaction on one message records.
-	static let maximumReactorsPerReaction = 256
-	/// How many different reactions one message records. A reaction that is
-	/// already recorded still gains reactors once the message is at this cap.
-	static let maximumReactionsPerMessage = 32
-
-	private struct Entry {
-		var reactions: ReactionsByEmoji = [:]
-		/// Who took each reaction back, casefolded, under the same caps.
-		var withdrawn: [String: Set<String>] = [:]
-
-		mutating func noteWithdrawal(of emoji: String, by name: String) {
-			guard withdrawn[emoji] != nil || withdrawn.count < maximumReactionsPerMessage,
-			      withdrawn[emoji, default: []].count < maximumReactorsPerReaction
-			else { return }
-			withdrawn[emoji, default: []].insert(name)
-		}
-
-		/// `reactions` without the people who have taken theirs back.
-		func removingWithdrawn(
-			from reactions: ReactionsByEmoji, caseMapping: ISupportCaseMapping
-		) -> ReactionsByEmoji {
-			guard withdrawn.isEmpty == false else { return reactions }
-			return reactions.reduce(into: [:]) { result, reaction in
-				let names = withdrawn[reaction.key] ?? []
-				let remaining = reaction.value.filter {
-					names.contains(IRCCaseFolding.fold($0, using: caseMapping)) == false
-				}
-				result[reaction.key] = remaining.isEmpty ? nil : remaining
-			}
-		}
-	}
-
-	private var entries: [MessageIdentifierKey: Entry] = [:]
+	private var entries: [MessageIdentifierKey: MessageReactions] = [:]
 
 	/// Everything recorded, for joining to the rows a replay drew.
 	var all: [MessageIdentifierKey: ReactionsByEmoji] {
-		entries.mapValues(\.reactions)
+		entries.mapValues(\.people)
 	}
 
 	/// What the message carries now: empty when every reaction to it was taken
 	/// back, `nil` when nothing is known of it.
 	func reactions(forMessage messageIdentifier: String) -> ReactionsByEmoji? {
-		entries[MessageIdentifierKey(messageIdentifier)]?.reactions
+		entries[MessageIdentifierKey(messageIdentifier)]?.people
+	}
+
+	/// Applies `update` to a message, and returns every reaction it now
+	/// carries. `nil` where the update was refused.
+	mutating func apply(_ update: ReactionUpdate, toMessage messageIdentifier: String) -> ReactionsByEmoji? {
+		guard messageIdentifier.isEmpty == false else { return nil }
+		let key = MessageIdentifierKey(messageIdentifier)
+		var entry = entries[key] ?? MessageReactions()
+		guard entry.apply(update) else { return nil }
+		entries[key] = entry
+		return entry.people
 	}
 
 	/** Records `wireEmoji` from `nickname`, and returns every reaction the
 	 message now carries — what a drawn row is updated with. `nil` where the
-	 reaction was refused: an empty emoji after sanitising, one longer than the
-	 cap, a nameless sender, a message already answered by as many different
-	 reactions as it records, or by as many people as one reaction records. */
+	 reaction was refused. */
 	mutating func record(
 		_ wireEmoji: String,
 		from nickname: String,
 		forMessage messageIdentifier: String,
+		at date: Date = Date(),
+		isReplayed: Bool = false,
 		caseMapping: ISupportCaseMapping = .rfc1459
 	) -> ReactionsByEmoji? {
-		guard let emoji = Self.recordableEmoji(wireEmoji), !nickname.isEmpty, !messageIdentifier.isEmpty else {
-			return nil
-		}
-		let key = MessageIdentifierKey(messageIdentifier)
-		let name = IRCCaseFolding.fold(nickname, using: caseMapping)
-		var entry = entries[key] ?? Entry()
-		guard entry.reactions[emoji] != nil || entry.reactions.count < Self.maximumReactionsPerMessage
-		else { return nil }
-		var nicknames = entry.reactions[emoji] ?? []
-		if nicknames.contains(where: { IRCCaseFolding.fold($0, using: caseMapping) == name }) == false {
-			guard nicknames.count < Self.maximumReactorsPerReaction else { return nil }
-			nicknames.append(nickname)
-		}
-		entry.reactions[emoji] = nicknames
-		entry.withdrawn[emoji]?.remove(name)
-		entries[key] = entry
-		return entry.reactions
+		apply(
+			ReactionUpdate(
+				action: .reaction(.added(wireEmoji)), nickname: nickname, date: date, isReplayed: isReplayed,
+				caseMapping: caseMapping
+			),
+			toMessage: messageIdentifier
+		)
 	}
 
 	/** Takes back `wireEmoji` from `nickname`, and returns every reaction the
@@ -111,20 +69,26 @@ nonisolated struct TranscriptReactionLedger: Sendable {
 		_ wireEmoji: String,
 		from nickname: String,
 		forMessage messageIdentifier: String,
+		at date: Date = Date(),
+		isReplayed: Bool = false,
 		caseMapping: ISupportCaseMapping = .rfc1459
 	) -> ReactionsByEmoji? {
-		guard let emoji = Self.recordableEmoji(wireEmoji), !nickname.isEmpty, !messageIdentifier.isEmpty else {
-			return nil
-		}
-		let key = MessageIdentifierKey(messageIdentifier)
-		let name = IRCCaseFolding.fold(nickname, using: caseMapping)
-		var entry = entries[key] ?? Entry()
-		entry.noteWithdrawal(of: emoji, by: name)
-		let nicknames = entry.reactions[emoji] ?? []
-		let remaining = nicknames.filter { IRCCaseFolding.fold($0, using: caseMapping) != name }
-		entry.reactions[emoji] = remaining.isEmpty ? nil : remaining
-		entries[key] = entry
-		return remaining.count == nicknames.count ? nil : entry.reactions
+		let previous = reactions(forMessage: messageIdentifier) ?? [:]
+		let remaining = apply(
+			ReactionUpdate(
+				action: .reaction(.withdrawn(wireEmoji)), nickname: nickname, date: date, isReplayed: isReplayed,
+				caseMapping: caseMapping
+			),
+			toMessage: messageIdentifier
+		)
+		return remaining == previous ? nil : remaining
+	}
+
+	/// Gives the reactions of somebody who changed nickname to the new name,
+	/// and returns the messages they are on.
+	mutating func rename(_ update: ReactionUpdate) -> [String] {
+		guard case .renamed = update.action else { return [] }
+		return entries.keys.map(\.rawValue).filter { apply(update, toMessage: $0) != nil }
 	}
 
 	/** Takes in the reactions a stored line carries, and returns every reaction
@@ -134,20 +98,21 @@ nonisolated struct TranscriptReactionLedger: Sendable {
 	 reaction back. The same line can be adopted any number of times. */
 	mutating func adopt(
 		_ stored: ReactionsByEmoji,
+		changeDates: MessageReactions.ChangeDates = [:],
 		forMessage messageIdentifier: String,
 		caseMapping: ISupportCaseMapping = .rfc1459
 	) -> ReactionsByEmoji {
 		let key = MessageIdentifierKey(messageIdentifier)
-		guard stored.isEmpty == false, messageIdentifier.isEmpty == false else {
-			return entries[key]?.reactions ?? stored
+		guard !stored.isEmpty || !changeDates.isEmpty, messageIdentifier.isEmpty == false else {
+			return entries[key]?.people ?? stored
 		}
-		var entry = entries[key] ?? Entry()
-		let known = Self.merging(
-			entry.removingWithdrawn(from: stored, caseMapping: caseMapping), into: [:], caseMapping: caseMapping
+		var entry = entries[key] ?? MessageReactions()
+		entry.adopt(
+			MessageReactions(people: stored, changeDates: changeDates, caseMapping: caseMapping),
+			caseMapping: caseMapping
 		)
-		entry.reactions = Self.merging(entry.reactions, into: known, caseMapping: caseMapping)
 		entries[key] = entry
-		return entry.reactions
+		return entry.people
 	}
 
 	/** Copies what `previousIdentifier` recorded onto `messageIdentifier`, for a
@@ -168,54 +133,7 @@ nonisolated struct TranscriptReactionLedger: Sendable {
 		else {
 			return
 		}
-		var entry = entries[key] ?? Entry()
-		let earlier = entry.removingWithdrawn(from: previous.reactions, caseMapping: caseMapping)
-		for (emoji, names) in previous.withdrawn {
-			let present = Set((entry.reactions[emoji] ?? []).map { IRCCaseFolding.fold($0, using: caseMapping) })
-			for name in names.subtracting(present) {
-				entry.noteWithdrawal(of: emoji, by: name)
-			}
-		}
-		entry.reactions = Self.merging(
-			earlier, into: entry.reactions, addedReactorsFirst: true, caseMapping: caseMapping
-		)
-		entries[key] = entry
-	}
-
-	/// The emoji as it is recorded, or `nil` where there is nothing to record or
-	/// it is longer than the cap.
-	private static func recordableEmoji(_ wireEmoji: String) -> String? {
-		let emoji = ControlCharacterDisposition.singleLine(wireEmoji)
-		return emoji.isEmpty || emoji.utf16.count > maximumReactionLength ? nil : emoji
-	}
-
-	/** `existing` with `added` joined in, each person once per reaction.
-
-	 Both caps hold. A reaction `existing` does not have yet is added, in sorted
-	 order, only while there is room for another, and people are appended only
-	 up to the per-reaction cap. `addedReactorsFirst` puts the people in `added`
-	 ahead of the ones already there. */
-	static func merging(
-		_ added: ReactionsByEmoji,
-		into existing: ReactionsByEmoji,
-		addedReactorsFirst: Bool = false,
-		caseMapping: ISupportCaseMapping = .rfc1459
-	) -> ReactionsByEmoji {
-		var merged = existing
-		for (emoji, reactors) in added.sorted(by: { $0.key < $1.key }) where !reactors.isEmpty {
-			guard merged[emoji] != nil || merged.count < maximumReactionsPerMessage else { continue }
-			let current = merged[emoji] ?? []
-			var nicknames = addedReactorsFirst ? reactors : current
-			var names = Set(nicknames.map { IRCCaseFolding.fold($0, using: caseMapping) })
-			for nickname in addedReactorsFirst ? current : reactors {
-				guard nicknames.count < maximumReactorsPerReaction else { break }
-				if names.insert(IRCCaseFolding.fold(nickname, using: caseMapping)).inserted {
-					nicknames.append(nickname)
-				}
-			}
-			merged[emoji] = nicknames
-		}
-		return merged
+		entries[key, default: MessageReactions()].carry(from: previous, caseMapping: caseMapping)
 	}
 
 	/// Drops what `identifiers` recorded, except where the transcript still

@@ -5,36 +5,35 @@
 import Foundation
 
 extension TranscriptController {
-	func noteReaction(
-		_ wireEmoji: String,
-		fromNickname nickname: String,
-		toMessageIdentifier messageIdentifier: String
-	) {
-		guard redactions.contains(messageIdentifier) == false,
-		      holdsMessage(withIdentifier: messageIdentifier),
-		      reactions.record(
-		      	wireEmoji, from: nickname, forMessage: messageIdentifier, caseMapping: nicknameCaseMapping
-		      ) != nil
+	/** A reaction was added or taken back.
+
+	 The stored line takes it whether or not the message is on screen, so it is
+	 still there after a relaunch; the ledger only where there is a row to draw
+	 it on. */
+	func noteReaction(_ update: ReactionUpdate, toMessageIdentifier messageIdentifier: String) {
+		guard !terminating, redactions.contains(messageIdentifier) == false else { return }
+		store(update, toMessageIdentifier: messageIdentifier)
+		guard holdsMessage(withIdentifier: messageIdentifier),
+		      reactions.apply(update, toMessage: messageIdentifier) != nil
 		else {
 			return
 		}
 		redrawReactions(toMessageIdentifier: messageIdentifier)
 	}
 
-	func noteReactionWithdrawal(
-		_ wireEmoji: String,
-		fromNickname nickname: String,
-		toMessageIdentifier messageIdentifier: String
-	) {
-		guard redactions.contains(messageIdentifier) == false,
-		      holdsMessage(withIdentifier: messageIdentifier),
-		      reactions.withdraw(
-		      	wireEmoji, from: nickname, forMessage: messageIdentifier, caseMapping: nicknameCaseMapping
-		      ) != nil
-		else {
-			return
+	/// The messages on screen follow the new name, and so do their stored
+	/// lines. Older ones keep the name the person had.
+	func noteReactorRenamed(_ update: ReactionUpdate) {
+		guard !terminating else { return }
+		for messageIdentifier in reactions.rename(update) {
+			store(update, toMessageIdentifier: messageIdentifier)
+			redrawReactions(toMessageIdentifier: messageIdentifier)
 		}
-		redrawReactions(toMessageIdentifier: messageIdentifier)
+	}
+
+	private func store(_ update: ReactionUpdate, toMessageIdentifier messageIdentifier: String) {
+		guard let associatedItem else { return }
+		scrollback.updateReactions(update, toMessage: messageIdentifier, inView: associatedItem.uniqueIdentifier)
 	}
 
 	/// The reactions the reader has left on a message, in the order its chips are drawn.
@@ -66,9 +65,11 @@ extension TranscriptController {
 
 	/** Whether a reaction to `identifier` has a row to be drawn on, now or once
 	 what is on its way arrives: a row the view shows or the projection keeps,
-	 a printed line still rendering, or a replay that is still loading. */
+	 a printed line still rendering, or a replay that is still loading. A
+	 transcript nobody has opened reads its history back with the reactions
+	 already on it. */
 	private func holdsMessage(withIdentifier identifier: String) -> Bool {
-		transcriptProjection.phase != .active
+		transcriptProjection.phase == .loading
 			|| backingView?.containsMessageIdentifier(identifier) == true
 			|| transcriptProjection.containsMessage(withIdentifier: identifier)
 			|| awaitingRender.lines.contains { MessageIdentifierKey.equal($0.messageIdentifier, identifier) }
@@ -81,6 +82,13 @@ extension TranscriptController {
 
 	func forgetRetiredProjectionMessages() {
 		forgetReactions(for: transcriptProjection.takeRetiredMessageIdentifiers())
+	}
+
+	/// Drops the reactions taken in while a replay loaded whose messages it did
+	/// not bring. A line still rendering keeps its own.
+	func forgetReactionsWithoutRows() {
+		let rendering = Set(awaitingRender.lines.compactMap { $0.messageIdentifier.map { MessageIdentifierKey($0) } })
+		forgetReactions(for: reactions.all.keys.filter { rendering.contains($0) == false }.map(\.rawValue))
 	}
 
 	func forgetReactions(for identifiers: [String]) {

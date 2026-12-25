@@ -146,18 +146,24 @@ final class MessageBatch {
 	/// were said earlier. The walk is bounded the same way the rest of the
 	/// batch code bounds it, so a server that reports a cycle cannot hang us.
 	var isReplay: Bool {
+		replayBatch != nil
+	}
+
+	/// The nearest of this batch and the ones it is nested inside that replays
+	/// history. Its first parameter names the conversation.
+	var replayBatch: MessageBatch? {
 		var batch: MessageBatch? = self
 		var depth = 0
 
 		while let current = batch, depth < BatchPolicy.maximumParentDepth {
 			if current.kind?.isReplay == true {
-				return true
+				return current
 			}
 
 			batch = current.parentBatchMessage
 			depth += 1
 		}
 
-		return false
+		return nil
 	}
 }

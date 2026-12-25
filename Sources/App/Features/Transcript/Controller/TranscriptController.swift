@@ -398,7 +398,8 @@ extension TranscriptController {
 		}
 		if let identifier = line.messageIdentifier {
 			line.reactions = reactions.adopt(
-				line.reactions, forMessage: identifier, caseMapping: nicknameCaseMapping
+				line.reactions, changeDates: line.reactionChangeDates,
+				forMessage: identifier, caseMapping: nicknameCaseMapping
 			)
 		}
 		/* Last, because it withdraws what the two above add. A stored line

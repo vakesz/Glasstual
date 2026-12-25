@@ -49,4 +49,5 @@ nonisolated struct CapabilitySet: OptionSet, Hashable, Sendable {
 	static let extendedISupport = Self(rawValue: 1 << 41)
 	static let accountRegistration = Self(rawValue: 1 << 42)
 	static let metadata = Self(rawValue: 1 << 43)
+	static let eventPlayback = Self(rawValue: 1 << 44)
 }

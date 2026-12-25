@@ -56,6 +56,19 @@ struct ServerSessionInviteAutoJoinTests {
 		}
 	}
 
+	/// `JOIN` takes a list, so one invitation could join several channels.
+	@Test(arguments: ["#room,#other", "#room,0", ":#room #other"])
+	func inviteToSeveralChannelsIsNotAutoJoined(target: String) throws {
+		try withAutoJoinOnInvite {
+			let session = loggedInSession()
+			let message = try #require(Message(line: ":evil!u@h INVITE mynick \(target)", on: session))
+
+			session.receiveInvite(message)
+
+			#expect(sentLines(of: session).contains { $0.hasPrefix("JOIN") } == false)
+		}
+	}
+
 	@Test
 	func inviteToARealChannelIsStillAutoJoined() throws {
 		try withAutoJoinOnInvite {

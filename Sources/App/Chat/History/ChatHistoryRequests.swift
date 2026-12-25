@@ -219,7 +219,7 @@ final class ChatHistoryRequests {
 		guard let target = pending.conversation?.name else { return nil }
 		switch pending.kind {
 		case let .scrollBack(request, _):
-			return beforeArguments(target: target, request: request)
+			return beforeArguments(target: target, request: request, position: pending.continuesBefore)
 		case let .catchUp(_, page), let .gapFill(_, page):
 			return page.command(target: target, limit: pageLimit(), support: referenceSupport)
 				.flatMap { arguments(for: $0) }
@@ -231,9 +231,12 @@ final class ChatHistoryRequests {
 	}
 
 	/// A scroll-back page: before the oldest line's message identifier where
-	/// the server takes those, and before its time otherwise.
-	private func beforeArguments(target: String, request: ServerHistoryRequest) -> [String]? {
-		ChatHistoryPosition(messageIdentifier: request.messageIdentifier, time: request.before)
+	/// the server takes those, and before its time otherwise. `position` is
+	/// where an earlier page of the same request ended.
+	private func beforeArguments(
+		target: String, request: ServerHistoryRequest, position: ChatHistoryPosition? = nil
+	) -> [String]? {
+		(position ?? ChatHistoryPosition(messageIdentifier: request.messageIdentifier, time: request.before))
 			.reference(support: referenceSupport)
 			.flatMap { arguments(for: .before(target: target, $0, limit: pageLimit(request.limit))) }
 	}

@@ -52,19 +52,37 @@ extension ServerSession {
 		return true
 	}
 
-	/// Hands a reaction added or withdrawn in `tags`, spelled as on the wire, to
-	/// the view drawing `item`.
-	func deliverReaction(in tags: [String: String]?, fromSender sender: String, to item: ChatItem) {
+	/** Hands a reaction added or withdrawn in `tags`, spelled as on the wire, to
+	 the view drawing `item`, which also keeps it in the history. Without a view
+	 the history takes it directly. */
+	func deliverReaction(
+		in tags: [String: String]?, fromSender sender: String, to item: ChatItem,
+		at date: Date = Date(), isReplayed: Bool = false
+	) {
 		guard let change = ReactionChange(tags: tags),
 		      let reactedTo = ReplyTag.identifier(in: tags),
 		      !sender.isEmpty
 		else { return }
 
-		switch change {
-		case let .added(emoji):
-			item.presentation?.noteReaction(emoji, fromNickname: sender, toMessageIdentifier: reactedTo)
-		case let .withdrawn(emoji):
-			item.presentation?.noteReactionWithdrawal(emoji, fromNickname: sender, toMessageIdentifier: reactedTo)
+		let update = ReactionUpdate(
+			action: .reaction(change), nickname: sender, date: date, isReplayed: isReplayed,
+			caseMapping: supportInfo.caseMapping
+		)
+		if let presentation = item.presentation {
+			presentation.noteReaction(update, toMessageIdentifier: reactedTo)
+		} else {
+			environment.services.scrollback.updateReactions(update, toMessage: reactedTo, inView: item.uniqueIdentifier)
+		}
+	}
+
+	/// The reactions of somebody who changed nickname are theirs under the new
+	/// one, in every conversation that shows them.
+	func renameReactor(from oldNickname: String, to newNickname: String, at date: Date) {
+		let update = ReactionUpdate(
+			action: .renamed(to: newNickname), nickname: oldNickname, date: date, caseMapping: supportInfo.caseMapping
+		)
+		for conversation in conversationList {
+			conversation.presentation?.noteReactorRenamed(update)
 		}
 	}
 }

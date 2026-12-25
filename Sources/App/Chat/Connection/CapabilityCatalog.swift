@@ -89,6 +89,16 @@ extension CapabilityRegistry {
 				specification: ircv3Specification("chathistory")
 			),
 
+			/* Only history pages change with this, so it goes with the
+				capability that asks for them. */
+			Capability(
+				name: "draft/event-playback",
+				identifier: .eventPlayback,
+				requestedByDefault: true,
+				dependencies: ["draft/chathistory"],
+				specification: ircv3Specification("chathistory")
+			),
+
 			/* The answers to metadata queries arrive in batches, which the
 				specification requires to be negotiated. `metadata-notify` is
 				never requested beside it. */

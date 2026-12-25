@@ -35,14 +35,7 @@ extension ServerSession {
 		if applyMessageRules(to: message, text: modeString, destination: channel),
 		   printsGeneralEvent(isLocalUser: false, in: channel, ignoring: nil)
 		{
-			print(
-				String(localized: .IRC.setsMode(sender, modeString)),
-				by: nil,
-				in: channel,
-				as: .mode,
-				command: message.command,
-				receivedAt: message.receivedAt
-			)
+			print(.mode(modeString, by: sender), in: channel, for: message)
 		}
 		if !message.isPrintOnlyMessage {
 			output?.updateTitle(for: channel)
@@ -58,13 +51,7 @@ extension ServerSession {
 			channel.topic = topic
 		}
 		guard applyMessageRules(to: message, text: topic, destination: channel) else { return }
-		print(
-			String(localized: .IRC.changedTheTopic(message.senderNickname ?? "", topic)),
-			by: nil,
-			in: channel,
-			as: .topic,
-			command: message.command, receivedAt: message.receivedAt
-		)
+		print(.topic(topic, by: message.senderNickname ?? ""), in: channel, for: message)
 	}
 
 	func receiveInvite(_ message: Message) {
@@ -108,10 +95,10 @@ extension ServerSession {
 		/* A replayed invitation is a record. Announcing it or joining from it
 		 would act on an invitation that may have lapsed long ago. */
 		guard message.isReplayed == false else { return }
-		// `JOIN 0` is the "leave every channel" form, and the invite target is
-		// whatever the inviting user typed, so only real channel names may be
-		// joined, here or from the notification.
-		let isChannel = stringIsChannelName(channelName)
+		// `JOIN 0` is the "leave every channel" form, `JOIN` takes a list, and the
+		// invite target is whatever the inviting user typed, so only the name of
+		// one channel may be joined, here or from the notification.
+		let isChannel = supportInfo.isSingleChannelName(channelName)
 		let autojoins = isChannel && environment.settings.autojoinOnInvite
 		notifyEvent(
 			.invite, lineType: .invite, target: nil, nickname: sender, text: channelName,

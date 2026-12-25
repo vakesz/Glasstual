@@ -9,7 +9,9 @@ import Foundation
 extension ChatItemPresenting {
 	func noteRedaction(ofMessageIdentifier _: String) {}
 
-	func noteReactionWithdrawal(_: String, fromNickname _: String, toMessageIdentifier _: String) {}
+	func noteReaction(_: ReactionUpdate, toMessageIdentifier _: String) {}
+
+	func noteReactorRenamed(_: ReactionUpdate) {}
 
 	func archiveRecoveredChatLines(_: [ChatLine]) {}
 

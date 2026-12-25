@@ -54,8 +54,31 @@ extension ServerSession {
 		authorIsMyself: Bool? = nil,
 		actedRules: inout Set<String>
 	) -> Bool {
-		guard let rules = environment.services.messageRules else { return true }
-		let outcome = rules.evaluate(
+		guard let outcome = messageRuleOutcome(
+			for: message, as: kind, text: text, destination: destination,
+			membership: membership, authorIsMyself: authorIsMyself
+		) else { return true }
+		if let ruleID = outcome.ruleID, actedRules.insert(ruleID).inserted {
+			perform(outcome, of: ruleID, receivedAt: message.receivedAt)
+		}
+		return !outcome.hidesMessage
+	}
+
+	/// Whether the user's message rules hide `message`. No rule acts: this is
+	/// for one that history repeats.
+	func messageRulesHide(_ message: Message, text: String?, destination: Conversation?) -> Bool {
+		messageRuleOutcome(for: message, text: text, destination: destination)?.hidesMessage == true
+	}
+
+	private func messageRuleOutcome(
+		for message: Message,
+		as kind: MessageRuleSubject.Kind? = nil,
+		text: String?,
+		destination: Conversation?,
+		membership: MessageRuleSubject.Membership? = nil,
+		authorIsMyself: Bool? = nil
+	) -> MessageRuleOutcome? {
+		environment.services.messageRules?.evaluate(
 			MessageRuleSubject(
 				kind: kind ?? .command(message.command),
 				text: text.map(textForRules),
@@ -67,10 +90,6 @@ extension ServerSession {
 			),
 			onSession: self
 		)
-		if let ruleID = outcome.ruleID, actedRules.insert(ruleID).inserted {
-			perform(outcome, of: ruleID, receivedAt: message.receivedAt)
-		}
-		return !outcome.hidesMessage
 	}
 
 	/// What `nickname` is to `conversation` right now, as the rules read it.

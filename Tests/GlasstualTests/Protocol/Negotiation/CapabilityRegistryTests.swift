@@ -242,6 +242,24 @@ struct CapabilityRegistryTests {
 		#expect(registry.dependenciesSatisfied(for: notify, by: [.bouncerNetworks]))
 	}
 
+	@Test("Events in history are asked for together with history, and not without it")
+	func eventPlaybackNeedsChatHistory() {
+		let registry = CapabilityRegistry.defaultRegistry
+		var offered: [String: [String]] = [
+			"batch": [], "server-time": [], "message-tags": [], "draft/chathistory": [], "draft/event-playback": [],
+		]
+		var settings = settings()
+		settings.requestChatHistory = true
+		#expect(registry.capabilitiesToRequest(fromOffered: offered, settings: settings).contains { $0.name == "draft/event-playback" })
+
+		settings.requestChatHistory = false
+		#expect(!registry.capabilitiesToRequest(fromOffered: offered, settings: settings).contains { $0.name == "draft/event-playback" })
+
+		settings.requestChatHistory = true
+		offered["draft/chathistory"] = nil
+		#expect(!registry.capabilitiesToRequest(fromOffered: offered, settings: settings).contains { $0.name == "draft/event-playback" })
+	}
+
 	@Test("A bouncer that offers the listing without batch is not asked for it")
 	func bouncerListingNeedsBatchOffered() {
 		let registry = CapabilityRegistry.defaultRegistry
@@ -254,7 +272,7 @@ struct CapabilityRegistryTests {
 
 	@Test(
 		"Draft extensions cannot negotiate their reserved future capability names",
-		arguments: ["chathistory", "read-marker", "message-redaction", "extended-isupport"]
+		arguments: ["chathistory", "read-marker", "message-redaction", "extended-isupport", "event-playback"]
 	)
 	func draftCapabilityNamesRemainPrefixed(_ name: String) {
 		let registry = CapabilityRegistry.defaultRegistry

@@ -32,6 +32,12 @@ final class PendingChatHistoryRequest {
 	/// Learns what became of a scroll-back page asked for by a view.
 	weak var presentation: (any ServerHistoryPresenting)?
 
+	/** Where a scroll-back goes on from after a page of events with nothing to
+	 show, such as ones the settings hide. The view asked for lines, and a page
+	 without any would tell it to stop asking. */
+	private(set) var continuesBefore: ChatHistoryPosition?
+	private var emptyPageCount = 0
+
 	/// The label of the request in flight, or `nil` without labelled responses.
 	private(set) var label: String?
 	/// The `CHATHISTORY` subcommand in flight, which a FAIL names.
@@ -73,6 +79,15 @@ final class PendingChatHistoryRequest {
 		usesMessageIdentifier = arguments.dropFirst(2).contains { $0.hasPrefix("msgid=") }
 		self.timeoutTimer?.stop()
 		self.timeoutTimer = timeoutTimer
+	}
+
+	/// Moves a scroll-back past a page with nothing to show. Reports whether
+	/// there is anything new to ask for and pages left to ask for it with.
+	func continueScrollBack(before position: ChatHistoryPosition) -> Bool {
+		guard position != continuesBefore, emptyPageCount + 1 < ChatHistoryPolicy.maximumPagingPages else { return false }
+		emptyPageCount += 1
+		continuesBefore = position
+		return true
 	}
 
 	func stopTimeout() {

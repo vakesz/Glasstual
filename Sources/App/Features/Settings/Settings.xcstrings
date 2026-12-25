@@ -18529,6 +18529,54 @@
         }
       }
     },
+    "ircv3-capability-event-playback": {
+      "comment": "Summary of the draft/event-playback IRCv3 capability, shown beside its switch in Settings.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows joins, departures and other channel events in history from the server."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt im Verlauf vom Server auch, wer beigetreten oder gegangen ist, und andere Kanalereignisse."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra entradas, salidas y otros eventos del canal en el historial del servidor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche les arrivées, les départs et les autres événements du canal dans l’historique du serveur."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kiszolgálótól kapott előzményekben a belépéseket, a kilépéseket és a csatorna más eseményeit is megjeleníti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバから取得した履歴に、参加や退出などのチャンネルのイベントも表示します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra entradas, saídas e outros eventos do canal no histórico do servidor."
+          }
+        }
+      }
+    },
     "notifications-notify-channel-messages": {
       "comment": "Checkbox in the Notifications pane. All Messages is the menu item that makes a channel notify about every message.",
       "extractionState": "manual",

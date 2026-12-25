@@ -165,9 +165,7 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 		guard let sessionId = payload.sessionIdentifier,
 		      let channel = payload.invitedChannel,
 		      let session = chatSession.findSession(withId: sessionId),
-		      session.stringIsChannelName(channel),
-		      channel.rangeOfCharacter(from: CharacterSet(charactersIn: ",")
-		      	.union(.whitespacesAndNewlines).union(.controlCharacters)) == nil
+		      session.supportInfo.isSingleChannelName(channel)
 		else {
 			return nil
 		}

@@ -247,6 +247,22 @@ actor ScrollbackStore {
 		}
 	}
 
+	func updateReactions(
+		_ update: ReactionUpdate,
+		messageIdentifier: String,
+		inView viewIdentifier: String
+	) async -> ScrollbackReplacementOutcome {
+		guard lifecycle == .open else { return .unavailable }
+		await enter()
+		defer { leave() }
+		guard let context else { return .unavailable }
+		return await context.perform {
+			ScrollbackQueries.updateReactions(
+				update, messageIdentifier: messageIdentifier, viewIdentifier: viewIdentifier, in: context
+			)
+		}
+	}
+
 	@discardableResult
 	func forgetView(_ identifier: String) async -> ScrollbackDeletionOutcome {
 		await removeHistory(identifier, forget: true)
