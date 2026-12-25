@@ -2209,6 +2209,102 @@
         }
       }
     },
+    "controls-offers-long-paste-upload": {
+      "comment": "Checkbox in the Controls pane. After a long paste, a row above the message field offers to upload the text as a file.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offer to upload long pastes as a text file"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anbieten, lange eingefügte Texte als Textdatei hochzuladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ofrecer subir como archivo de texto los textos largos pegados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proposer d’envoyer les longs textes collés sous forme de fichier texte"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosszú beillesztett szöveg feltöltésének felajánlása szövegfájlként"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長いテキストをペーストしたときにテキストファイルとしてのアップロードを提案"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oferecer o envio de textos longos colados como arquivo de texto"
+          }
+        }
+      }
+    },
+    "controls-offers-long-paste-upload-note": {
+      "comment": "Subtitle of the toggle that offers to upload a long paste.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on servers that take files, and only after you confirm."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf Servern, die Dateien annehmen, und erst nach deiner Bestätigung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo en servidores que aceptan archivos y solo después de que lo confirmes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uniquement sur les serveurs qui acceptent les fichiers, et seulement après votre confirmation."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Csak fájlokat fogadó kiszolgálókon, és csak a megerősítésed után."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを受け付けるサーバだけが対象で、確認後にのみアップロードされます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somente em servidores que aceitam arquivos e só depois da sua confirmação."
+          }
+        }
+      }
+    },
     "controls-join-on-double-click": {
       "comment": "Checkbox in the Controls pane.",
       "extractionState": "manual",

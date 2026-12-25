@@ -67,6 +67,29 @@ struct MentionFixture: ScriptedFixture {
 	}
 }
 
+/** A server that names a file host. The host is one no network can have, so
+ an upload that was not declined could reach nobody. */
+struct FileHostFixture: ScriptedFixture {
+	static let host = "files.invalid"
+
+	var registration = CapabilityRegistration(
+		offer: ["message-tags"], support: "soju.im/FILEHOST=https://\(FileHostFixture.host)/uploads"
+	)
+	private var channel = ScriptedChannel()
+
+	var finished: Bool {
+		channel.joined
+	}
+
+	var evidence: String {
+		"joined=\(channel.joined)"
+	}
+
+	mutating func receive(_ line: ClientLine, pongSeen: Bool) throws -> [String]? {
+		try channel.receive(line.text, pongSeen: pongSeen, burst: [])
+	}
+}
+
 /** The server side of `draft/chathistory`, for the missing-messages banner and
  for Show Original Message.
 

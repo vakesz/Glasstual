@@ -208,7 +208,8 @@ struct MenuItemValidator {
 	private var canPaste: Bool {
 		let responder = NSApp.keyWindow?.firstResponder
 		return MenuResponderCommandPolicy.canPaste(
-			pasteboardHasText: NSPasteboard.general.string(forType: .string)?.isEmpty == false,
+			pasteboard: FileUploadPasteboard.kinds(on: .general),
+			fieldTakesFiles: mainWindow.inputTextField?.uploads?.isAvailable() == true,
 			responderIsEditableText: (responder as? NSText)?.isEditable == true,
 			responderIsInInputBar: context.responderBelongsToInputBar(responder),
 			hasInputField: mainWindow.isKeyWindow ? mainWindow.inputTextField != nil : false

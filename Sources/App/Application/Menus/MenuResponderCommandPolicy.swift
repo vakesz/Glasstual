@@ -26,25 +26,29 @@ nonisolated enum MenuResponderCommandPolicy { // nonisolated: pure
 	 inputs: the item was enabled only for an editable responder while the
 	 action fell back to the message field, so ⌘V read as unavailable while the
 	 reader was in the transcript -- and the shortcut, which AppKit validates
-	 through the item, did nothing at all. */
+	 through the item, did nothing at all. Files and images go to the message
+	 field only, and only where it can upload them. */
 	static func canPaste(
-		pasteboardHasText: Bool,
+		pasteboard: PasteboardKinds,
+		fieldTakesFiles: Bool,
 		responderIsEditableText: Bool,
 		responderIsInInputBar: Bool,
 		hasInputField: Bool
 	) -> Bool {
-		guard pasteboardHasText else { return false }
-		return pasteTarget(
+		switch pasteTarget(
 			responderIsEditableText: responderIsEditableText,
 			responderIsInInputBar: responderIsInInputBar,
 			hasInputField: hasInputField
-		) != .none
+		) {
+		case .none: false
+		case .firstResponder: pasteboard.contains(.text)
+		case .inputField: pasteboard.contains(.text) || (fieldTakesFiles && pasteboard.isEmpty == false)
+		}
 	}
 
 	/** Which of the two the paste is aimed at.
 
-	 The same question ``canPaste(pasteboardHasText:responderIsEditableText:responderIsInInputBar:hasInputField:)``
-	 answers, asked for the action rather than the menu item: the responder holding
+	 The same question `canPaste` answers, asked for the action rather than the menu item: the responder holding
 	 the keyboard is the destination, and the chat input is only a fallback. Sending
 	 every paste to the input field pulled the focus out of the sidebar's search
 	 field or a sheet's field and dropped the text into the conversation

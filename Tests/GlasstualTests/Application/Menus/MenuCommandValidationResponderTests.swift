@@ -10,11 +10,33 @@ struct MenuCommandValidationResponderTests {
 	@Test("An empty pasteboard refuses the paste whatever has the keyboard")
 	func emptyPasteboardRefusesPaste() {
 		#expect(MenuResponderCommandPolicy.canPaste(
-			pasteboardHasText: false,
+			pasteboard: [],
+			fieldTakesFiles: true,
 			responderIsEditableText: true,
 			responderIsInInputBar: false,
 			hasInputField: true
 		) == false)
+	}
+
+	@Test("Files and images go to the message field, and only where it uploads them", arguments: [
+		PasteboardKinds.files, .image, [.files, .image],
+	])
+	func filesGoToTheFieldOnly(kinds: PasteboardKinds) {
+		func canPaste(fieldTakesFiles: Bool, editable: Bool, inInputBar: Bool, hasField: Bool = true) -> Bool {
+			MenuResponderCommandPolicy.canPaste(
+				pasteboard: kinds,
+				fieldTakesFiles: fieldTakesFiles,
+				responderIsEditableText: editable,
+				responderIsInInputBar: inInputBar,
+				hasInputField: hasField
+			)
+		}
+		#expect(canPaste(fieldTakesFiles: true, editable: true, inInputBar: true))
+		#expect(canPaste(fieldTakesFiles: true, editable: false, inInputBar: false))
+		#expect(canPaste(fieldTakesFiles: false, editable: true, inInputBar: true) == false)
+		// The sidebar's search field, or a sheet's.
+		#expect(canPaste(fieldTakesFiles: true, editable: true, inInputBar: false) == false)
+		#expect(canPaste(fieldTakesFiles: true, editable: false, inInputBar: false, hasField: false) == false)
 	}
 
 	/// Validation and the action read the same three inputs, so no combination
@@ -30,7 +52,8 @@ struct MenuCommandValidationResponderTests {
 						hasInputField: hasField
 					)
 					#expect(MenuResponderCommandPolicy.canPaste(
-						pasteboardHasText: true,
+						pasteboard: .text,
+						fieldTakesFiles: false,
 						responderIsEditableText: editable,
 						responderIsInInputBar: inInputBar,
 						hasInputField: hasField

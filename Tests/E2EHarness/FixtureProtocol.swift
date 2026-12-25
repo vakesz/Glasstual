@@ -37,6 +37,7 @@ enum FixtureMode: String, CaseIterable {
 	case historyGapBanner
 	case showOriginalMessage
 	case mentionsRelaunch
+	case uploadDecline
 
 	var rejectionCount: Int {
 		switch self {
@@ -104,6 +105,7 @@ enum FixtureMode: String, CaseIterable {
 		case .historyGapBanner: HistoryFixture(.gap)
 		case .showOriginalMessage: HistoryFixture(.originalMessage)
 		case .mentionsRelaunch: MentionFixture()
+		case .uploadDecline: FileHostFixture()
 		case .banAccount: BanAccountFixture()
 		default: saslConsent.map(SASLConsentFixture.init(answer:))
 		}

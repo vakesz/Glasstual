@@ -136,6 +136,13 @@ nonisolated extension SettingsKeys {
 			reload: .inputDrafts
 		)
 
+		/// Whether a long paste brings an offer to upload it as a text file.
+		static let offersLongPasteUpload = SettingsKey(
+			group + "Offer Long Paste Upload",
+			default: true,
+			shown: .in(.controls, as: .Settings.controlsOffersLongPasteUpload)
+		)
+
 		/// Whether a sideways trackpad swipe moves between conversations. The
 		/// stored name describes a length because the stored value may be one:
 		/// any number reads as on, and zero as off.
@@ -156,7 +163,8 @@ nonisolated extension SettingsKeys {
 			smartQuotes, smartDashes, smartLinks, dataDetectors, textReplacement, tabKeyAction,
 			commandWKeyAction, tabCompletionSuffix, tabCompletionNoWhitespace, tabCompletionCutForward,
 			focusTextViewOnSelectionChange, textViewFontSize, commandReturnSendsAction,
-			controlEnterSendsMessage, historyIsPerSelection, keepsDrafts, swipeBetweenConversations, userDoubleClickAction,
+			controlEnterSendsMessage, historyIsPerSelection, keepsDrafts, offersLongPasteUpload,
+			swipeBetweenConversations, userDoubleClickAction,
 		]
 	}
 }

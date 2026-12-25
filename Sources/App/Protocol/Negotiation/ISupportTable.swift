@@ -83,6 +83,8 @@ nonisolated struct ISupportTable: Sendable, Equatable {
 	/// `ICON=`: where the network publishes its icon. Only an `http` or `https`
 	/// address with a host is kept; anything else reads as no icon.
 	private(set) var networkIconURL: URL?
+	/// `soju.im/FILEHOST=`: where the server takes uploaded files.
+	private(set) var fileHost: FileHostAddress?
 	private(set) var caseMapping: ISupportCaseMapping = .rfc1459
 
 	/** What class the server put each channel mode in, and therefore whether the
@@ -132,6 +134,8 @@ nonisolated extension ISupportTable {
 			channelNamePrefixes = prefixes
 		case let .networkIcon(url):
 			networkIconURL = url
+		case let .fileHost(address):
+			fileHost = address
 		case let .networkName(name):
 			networkName = name
 		case let .userModePrefixes(modeSymbols, characters):

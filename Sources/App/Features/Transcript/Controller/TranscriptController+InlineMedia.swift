@@ -47,7 +47,7 @@ extension TranscriptController {
 		      let associatedSession,
 		      backingView?.containsLine(identifier: lineNumber) == true else { return nil }
 		// The image goes through the proxy the session's own connection is configured for.
-		let route = InlineImageRoute(session: associatedSession)
+		let route = SessionWebRoute(session: associatedSession)
 		switch route.inlineImageFetch {
 		case .automatic:
 			return requestInlineImage(url, route: route, lineNumber: lineNumber, linkIdentifier: linkIdentifier)
@@ -84,7 +84,7 @@ extension TranscriptController {
 			backingView.removeInlineImagePlaceholder(key)
 			return nil
 		}
-		let route = InlineImageRoute(session: associatedSession)
+		let route = SessionWebRoute(session: associatedSession)
 		let requestIdentifier = requestInlineImage(
 			placeholder.sourceURL, route: route, lineNumber: key.lineNumber, linkIdentifier: key.linkIdentifier
 		) { [weak self] in
@@ -100,7 +100,7 @@ extension TranscriptController {
 	/// failed download, synchronously when the loader refuses at admission.
 	private func requestInlineImage(
 		_ url: URL,
-		route: InlineImageRoute,
+		route: SessionWebRoute,
 		lineNumber: String,
 		linkIdentifier: String,
 		onFailure: (@MainActor () -> Void)? = nil
@@ -117,7 +117,7 @@ extension TranscriptController {
 			linkIdentifier: linkIdentifier,
 			isStillWanted: { [weak self] in
 				guard let self, let associatedSession else { return false }
-				return inlineMediaEnabledForView && InlineImageRoute(session: associatedSession) == route
+				return inlineMediaEnabledForView && SessionWebRoute(session: associatedSession) == route
 			},
 			completion: { [weak self] result in
 				switch result {

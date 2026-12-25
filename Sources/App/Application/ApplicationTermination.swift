@@ -278,18 +278,20 @@ final class ApplicationTermination {
 		performStepTwo()
 	}
 
-	/** Starts writing what only the open window holds, then takes it down.
+	/** Starts writing what only the open window holds and removing the copies it
+	 made, then takes it down.
 
 	 In that order: a window that is down has no conversation open, and what was
 	 typed would belong to none. */
 	func takeDown(_ window: MainWindow) {
 		earlyWrites = [
 			window.inputDrafts.finishForTermination(),
+			window.uploads.finishForTermination(),
 		].compactMap(\.self)
 		window.prepareForApplicationTermination()
 	}
 
-	/// Returns once everything ``takeDown(_:)`` started is on disk.
+	/// Returns once everything ``takeDown(_:)`` started is done.
 	func finishEarlyWrites() async {
 		for write in earlyWrites {
 			await write.value

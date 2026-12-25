@@ -58,7 +58,7 @@ final class InlineImageLoader {
 	private struct Request {
 		let key: Key
 		let url: URL
-		let route: InlineImageRoute
+		let route: SessionWebRoute
 		let isStillWanted: @MainActor () -> Bool
 		let completion: @MainActor (Result<TranscriptInlineImage, Error>) -> Void
 	}
@@ -101,7 +101,7 @@ final class InlineImageLoader {
 	@discardableResult
 	func load(
 		url: URL,
-		route: InlineImageRoute,
+		route: SessionWebRoute,
 		viewIdentifier: String,
 		lineNumber: String,
 		linkIdentifier: String,

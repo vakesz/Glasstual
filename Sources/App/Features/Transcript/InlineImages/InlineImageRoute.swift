@@ -1,113 +1,10 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
-import ConnectionCore
 import Foundation
-import Network
 
-/** How an image fetched on behalf of one session reaches the network.
-
- A session configured for a SOCKS, HTTP or Tor proxy hides the reader's address
- from its IRC network, and an image a line links to, or the icon the network
- advertises, must not undo that. The route follows the session's configuration,
- not its live connection: an image is fetched through the configured proxy even
- while disconnected, or after the user connected once without it. A configured
- proxy is never bypassed; a fetch it cannot carry fails.
-
- The route also decides when a fetch may start at all, in ``inlineImageFetch``,
- ``networkIconFetch`` and ``avatarFetch``. */
-nonisolated enum InlineImageRoute: Sendable, Hashable {
-	/// The system's own proxy settings, which URLSession applies by itself.
-	case system
-	/// The local Tor listener a Tor session connects through.
-	case tor
-	/// The SOCKS5 or HTTP proxy the reader configured for the session.
-	case proxy(Proxy)
-	/// A proxy is configured but has no address, so nothing may be fetched.
-	case unavailable
-
-	enum ProxyKind: Sendable, Hashable {
-		case socks5
-		case httpConnect
-	}
-
-	struct Proxy: Sendable, Hashable {
-		var kind: ProxyKind
-		var host: String
-		var port: UInt16
-		var username: String?
-		var password: String?
-
-		/// The Network proxy a URLSession must use, with no failover to a
-		/// direct connection.
-		var configuration: ProxyConfiguration {
-			let endpoint = NWEndpoint.hostPort(
-				host: NWEndpoint.Host(host),
-				port: NWEndpoint.Port(integerLiteral: port)
-			)
-
-			var configuration = switch kind {
-			case .socks5: ProxyConfiguration(socksv5Proxy: endpoint)
-			case .httpConnect: ProxyConfiguration(httpCONNECTProxy: endpoint)
-			}
-
-			configuration.allowFailover = false
-
-			if let username, let password {
-				configuration.applyCredential(username: username, password: password)
-			}
-
-			return configuration
-		}
-	}
-
-	/// The route a session with `config` takes, given its proxy password.
-	static func forConfig(_ config: ServerConfig, proxyPassword: String?) -> InlineImageRoute {
-		let kind: ProxyKind
-		switch config.proxyType {
-		case .none, .automatic:
-			return .system
-		case .tor:
-			// Tor separates circuits by credential; the connection host sends none either.
-			return .tor
-		case .socks5:
-			kind = .socks5
-		case .HTTP:
-			kind = .httpConnect
-		}
-
-		guard let host = config.proxyAddress, host.isEmpty == false else {
-			return .unavailable
-		}
-
-		var proxy = Proxy(kind: kind, host: host, port: config.proxyPort)
-
-		if let username = config.proxyUsername, username.isEmpty == false,
-		   let proxyPassword, proxyPassword.isEmpty == false
-		{
-			proxy.username = username
-			proxy.password = proxyPassword
-		}
-
-		return .proxy(proxy)
-	}
-
-	/** The route images fetched for `session` take.
-
-	 The password is the one the session's credentials hold, read the same way
-	 `connect()` reads it and never from the keychain here. Before the session
-	 has loaded its credentials there is none, and a proxy that needs one
-	 refuses the fetch rather than the fetch going around it. */
-	@MainActor
-	init(session: ServerSession) {
-		let config = session.config
-		let password = config.pendingProxyPassword.value(
-			orStored: session.sessionCredentials.password(for: config.proxyPasswordKeychainItem)
-		)
-		self = Self.forConfig(config, proxyPassword: password)
-	}
-
+/// When the images a session leads to may be fetched on its route.
+nonisolated extension SessionWebRoute {
 	/// When a fetch on a route may start.
 	enum FetchPolicy: Sendable, Hashable {
 		/// As soon as the link or the icon is seen.
@@ -169,36 +66,5 @@ nonisolated enum InlineImageRoute: Sendable, Hashable {
 	 and the initial stands in. */
 	var avatarFetch: FetchPolicy {
 		networkIconFetch
-	}
-
-	/// Whether a host name may be looked up on this Mac. Through a proxy it may
-	/// not: the lookup itself would tell the resolver what is being fetched.
-	var resolvesNamesLocally: Bool {
-		switch self {
-		case .system, .unavailable: true
-		case .tor, .proxy: false
-		}
-	}
-
-	/** The proxy a fetch on this route goes through, or nil on the system route.
-
-	 Tor Browser and a Tor service of its own listen on different ports, so
-	 `torPort` is asked when the fetch starts, as the connection host asks
-	 before it dials. A route whose proxy has no address, or a Tor that is not
-	 running, throws: a fetch never goes around the proxy. */
-	func proxy(
-		torPort: @Sendable () async -> UInt16? = TorListener.acceptingPort
-	) async throws(InlineImageError) -> Proxy? {
-		switch self {
-		case .system:
-			return nil
-		case let .proxy(proxy):
-			return proxy
-		case .tor:
-			guard let port = await torPort() else { throw .proxyUnavailable }
-			return Proxy(kind: .socks5, host: TorListener.address, port: port)
-		case .unavailable:
-			throw .proxyUnavailable
-		}
 	}
 }

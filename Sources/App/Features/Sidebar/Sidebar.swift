@@ -111,7 +111,7 @@ final class Sidebar {
 		)
 		for session in sessions {
 			guard let url = session.supportInfo.networkIconURL else { continue }
-			networkIcons.request(url, route: InlineImageRoute(session: session), owner: session.uniqueIdentifier)
+			networkIcons.request(url, route: SessionWebRoute(session: session), owner: session.uniqueIdentifier)
 		}
 	}
 

@@ -32,6 +32,16 @@ extension MenuActionController {
 		conversation.setNotifications(notifications)
 	}
 
+	/// Chooses files to upload to the server's file host. A sheet asks before
+	/// any of them is sent.
+	@objc func uploadFile(_: Any?) {
+		guard isRunning, let conversation = context.selectedConversation, FileUploads.isAvailable(in: conversation)
+		else { return }
+		mainWindow.sheetModel.chooseTransferFiles { [uploads = services.uploads] urls in
+			uploads.start(urls.map(FileUploadSource.file), in: conversation)
+		}
+	}
+
 	@objc func joinChannel(_: Any?) {
 		guard isRunning, let session = context.selectedSession, let channel = context.selectedConversation,
 		      session.canJoin(channel)

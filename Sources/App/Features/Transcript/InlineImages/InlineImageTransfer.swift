@@ -42,7 +42,7 @@ final nonisolated class InlineImageTransfer: NSObject, Sendable { // nonisolated
 	 and a Tor route fails when `torPort` finds no Tor running. */
 	@concurrent
 	static func download(_ url: URL, limits: InlineImageLimits,
-	                     route: InlineImageRoute,
+	                     route: SessionWebRoute,
 	                     protocolClasses: [URLProtocol.Type],
 	                     resolver: InlineImageHostResolver = .system,
 	                     torPort: @Sendable () async -> UInt16? = TorListener.acceptingPort) async throws -> Data
@@ -56,9 +56,11 @@ final nonisolated class InlineImageTransfer: NSObject, Sendable { // nonisolated
 		}
 		try Task.checkCancellation()
 		guard limits.workingByteCount != nil else { throw InlineImageError.resourceLimit }
-		let proxy = try await route.proxy(torPort: torPort)
+		let proxy = try await proxy(of: route, torPort: torPort)
 		try Task.checkCancellation()
-		let configuration = configuration(through: proxy, protocolClasses: protocolClasses)
+		let configuration = SessionWebRoute.privateConfiguration(
+			through: proxy, idleTimeout: 30, totalTimeout: 60, protocolClasses: protocolClasses
+		)
 		let delegate = InlineImageTransfer(
 			maximumBytes: limits.maximumEncodedBytes,
 			resolver: localResolver,
@@ -98,26 +100,16 @@ final nonisolated class InlineImageTransfer: NSObject, Sendable { // nonisolated
 		}
 	}
 
-	/// An ephemeral session that keeps nothing, routed through `proxy`, if
-	/// any, with no failover to a direct connection.
-	static func configuration(
-		through proxy: InlineImageRoute.Proxy?,
-		protocolClasses: [URLProtocol.Type] = []
-	) -> URLSessionConfiguration {
-		let configuration = URLSessionConfiguration.ephemeral
-		configuration.urlCache = nil
-		configuration.httpCookieStorage = nil
-		configuration.urlCredentialStorage = nil
-		configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-		configuration.timeoutIntervalForRequest = 30
-		configuration.timeoutIntervalForResource = 60
-		if let proxy {
-			configuration.proxyConfigurations = [proxy.configuration]
+	/// The proxy `route` goes through, if any, as this download's own error
+	/// when the route cannot carry it.
+	private static func proxy(
+		of route: SessionWebRoute, torPort: @Sendable () async -> UInt16?
+	) async throws(InlineImageError) -> SessionWebRoute.Proxy? {
+		do {
+			return try await route.proxy(torPort: torPort)
+		} catch {
+			throw .proxyUnavailable
 		}
-		if !protocolClasses.isEmpty {
-			configuration.protocolClasses = protocolClasses
-		}
-		return configuration
 	}
 }
 

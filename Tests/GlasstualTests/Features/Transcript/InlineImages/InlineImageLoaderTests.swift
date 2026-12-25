@@ -187,7 +187,7 @@ struct InlineImageLoaderTests {
 		}
 	}
 
-	nonisolated static let readerProxy = InlineImageRoute.proxy(.init(kind: .socks5, host: "127.0.0.1", port: 1080))
+	nonisolated static let readerProxy = SessionWebRoute.proxy(.init(kind: .socks5, host: "127.0.0.1", port: 1080))
 
 	/** The reader clicked to load one host. A redirect to a name only the
 	 reader's proxy resolves, perhaps on its own network, is not followed;
@@ -195,9 +195,9 @@ struct InlineImageLoaderTests {
 	@Test("On the reader's proxy a redirect to another host is not followed", arguments: [
 		(readerProxy, "elsewhere.invalid", false),
 		(readerProxy, "inline-image.invalid", true),
-		(InlineImageRoute.tor, "elsewhere.invalid", true),
+		(SessionWebRoute.tor, "elsewhere.invalid", true),
 	])
-	func proxyRedirectStaysOnTheClickedHost(route: InlineImageRoute, targetHost: String, follows: Bool) async {
+	func proxyRedirectStaysOnTheClickedHost(route: SessionWebRoute, targetHost: String, follows: Bool) async {
 		let chunk = Self.gif(frames: 1)
 		let target = InlineImageTestProtocol.register(.init(chunk: chunk), host: targetHost)
 		let link = InlineImageTestProtocol.register(.init(redirect: target))

@@ -62,6 +62,8 @@ nonisolated struct MenuCommandRequirement: OptionSet, Sendable {
 	static let messageTags = Self(rawValue: 1 << 24)
 	/// The server can say which channel a private message belongs to.
 	static let channelContext = Self(rawValue: 1 << 25)
+	/// The server takes uploaded files.
+	static let fileHost = Self(rawValue: 1 << 26)
 
 	/// Acting on people in the active conversation.
 	static let activeMembers: Self = [.loggedIn, .notConsole, .activeConversation]
@@ -106,6 +108,7 @@ struct MenuCommandContext {
 			(.duplicable, { session?.isBouncerNetwork == false }),
 			(.messageTags, { session?.isCapabilityEnabled(.messageTags) == true }),
 			(.channelContext, { session?.canSendChannelContext == true }),
+			(.fileHost, { session?.supportInfo.fileHost != nil }),
 		]
 
 		return checks.allSatisfy { requirement, isMet in

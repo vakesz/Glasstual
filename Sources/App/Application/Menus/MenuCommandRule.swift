@@ -142,6 +142,8 @@ extension MenuCommand {
 		case .conversationNotifications, .notifyAllMessages, .notifyMentionsOnly, .muteForOneHour,
 		     .muteForEightHours, .muteUntilTomorrow, .muteUntilTurnedOff, .unmuteConversation:
 			.init(requirements: .channelOrDirect)
+		case .uploadFile:
+			.init(requirements: [.loggedIn, .channelOrDirect, .fileHost])
 		case .joinChannel:
 			.init(requirements: .joinable, visibility: .paired, symbol: "arrow.right.square")
 		case .leaveChannel:

@@ -47,6 +47,9 @@ nonisolated enum ISupportChange: Sendable, Equatable {
 	case networkName(String)
 	/// `ICON`, already reduced to a web address or to nothing.
 	case networkIcon(URL?)
+	/// `soju.im/FILEHOST`. An address that may not be used withdraws the one
+	/// before it.
+	case fileHost(FileHostAddress?)
 	/// `PREFIX`, as two lists of equal length. Both are empty when the server
 	/// has no membership prefixes at all.
 	case userModePrefixes(modeSymbols: [ChannelModeSymbol], characters: [String])
@@ -96,6 +99,7 @@ private nonisolated extension ISupportChange {
 		case .chantypes: .channelNamePrefixes([])
 		case .modes: .count(.modes, 0)
 		case .maxtargets: .count(.targets, 0)
+		case .fileHost: .fileHost(nil)
 		default: nil
 		}
 	}
@@ -125,6 +129,8 @@ private nonisolated extension ISupportChange {
 			return .networkName(value)
 		case .icon:
 			return .networkIcon(ISupportTokenParser.networkIconURL(from: value))
+		case .fileHost:
+			return .fileHost(FileHostAddress(value))
 		case .prefix:
 			return userModePrefixes(value)
 		case .statusmsg:

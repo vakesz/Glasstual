@@ -38,7 +38,9 @@ struct MainWindowConversationTests {
 			columns: columns,
 			inputContentView: window.inputContentView,
 			promptRegistry: PendingPromptRegistry(),
-			scrollback: TestAppServices.host.scrollback
+			scrollback: TestAppServices.host.scrollback,
+			uploads: window.uploads,
+			pasteOffer: window.pasteOffer
 		))
 		hostingView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = hostingView

@@ -6,7 +6,7 @@ import Foundation
 /** An image a line links to that waits for the reader to ask for it.
 
  A session on the reader's own SOCKS5 or HTTP proxy fetches inline images only
- on request (`InlineImageRoute.inlineImageFetch`). The line draws this in the
+ on request (`SessionWebRoute.inlineImageFetch`). The line draws this in the
  image's place, and activating it starts the one fetch. The state is kept with
  the line, so redrawing the line for a theme or a width redraws the same state
  and never fetches. */

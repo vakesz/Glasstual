@@ -21,6 +21,8 @@ struct MainWindowDependencies {
 	let scripts: ScriptCatalogStore
 	/// The file that keeps unsent messages for the next launch.
 	let drafts: DraftStore
+	/// The files on their way to a server's file host.
+	let uploads: FileUploads
 	/// The settings import or export in progress, shared with Settings.
 	let settingsTransfer: SettingsTransferSession
 	/// The icons networks advertise, drawn on the sidebar's server rows.

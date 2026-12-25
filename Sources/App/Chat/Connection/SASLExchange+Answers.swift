@@ -2,7 +2,6 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 
 /// What the session does about one complete server message.
@@ -34,17 +33,12 @@ extension SASLExchange {
 		case .oauthBearer: answerOAuthBearer(serverData, with: host)
 		}
 	}
-
-	/// The name the mechanisms that carry one sign in with.
-	private static func username(from host: any SASLCredentialHost) -> String {
-		host.config.username.nonEmpty ?? host.config.nickname
-	}
 }
 
 // MARK: - Mechanisms that send the credential
 
 private extension SASLExchange {
-	func answerPlain(with host: any SASLCredentialHost) -> SASLAnswer {
+	mutating func answerPlain(with host: any SASLCredentialHost) -> SASLAnswer {
 		let transport = host.saslTransportAssurance
 		switch SASLPolicy.clearCredentialAvailability(over: transport) {
 		case .usable:
@@ -57,7 +51,7 @@ private extension SASLExchange {
 			}
 			return .abort(reason: ConnectionSafetyStrings.Credentials.withheldUnverifiedCertificate)
 		}
-		let username = Self.username(from: host)
+		let username = host.saslUsername
 		let password = host.sessionNicknamePassword ?? ""
 		/* PLAIN is three fields separated by U+0000. A field that contains
 		 one splits somewhere else on the server, which either authenticates
@@ -66,6 +60,7 @@ private extension SASLExchange {
 		guard username.contains("\0") == false, password.contains("\0") == false else {
 			return .abort(reason: ConnectionSafetyStrings.SASL.credentialsContainNullCharacter)
 		}
+		disclosedSecret = .password(username: username, password: password)
 		return .send(Data("\(username)\0\(username)\0\(password)".utf8))
 	}
 
@@ -108,6 +103,7 @@ private extension SASLExchange {
 			return .abort(reason: ConnectionSafetyStrings.SASL.oauthExchangeInvalid)
 		}
 		proof = .oauth(.sentInitialResponse)
+		disclosedSecret = .bearerToken(token, username: host.saslUsername)
 		return .send(response)
 	}
 }
@@ -121,7 +117,7 @@ private extension SASLExchange {
 			guard let key = host.saslSigningKey else {
 				return .abort(reason: ConnectionSafetyStrings.SASL.ecdsaKeyUnavailable)
 			}
-			let client = ECDSAChallengeClient(privateKey: key, authorizationIdentity: Self.username(from: host))
+			let client = ECDSAChallengeClient(privateKey: key, authorizationIdentity: host.saslUsername)
 			proof = .ecdsa(.sentIdentity(client))
 			return .send(client.identityPayload)
 		case let .ecdsa(.sentIdentity(client)):
@@ -145,7 +141,7 @@ private extension SASLExchange {
 			guard let hash = SCRAMHash(mechanism: mechanism) else {
 				return .abort(reason: String(localized: .IRC.saslScramAuthenticationFailedTheServer))
 			}
-			let client = makeSCRAMClient(hash, Self.username(from: host), host.sessionNicknamePassword ?? "")
+			let client = makeSCRAMClient(hash, host.saslUsername, host.sessionNicknamePassword ?? "")
 			proof = .scram(client)
 			return .send(Data(client.clientFirstMessage.utf8))
 		}

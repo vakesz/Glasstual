@@ -139,7 +139,7 @@ nonisolated struct InlineImageHostResolver: Sendable {
  addresses and local names are still refused, but a public-looking name the
  proxy resolves to an address on its own network would be reached. A reader's
  own SOCKS5 or HTTP proxy therefore fetches an image only when the reader asks
- for it, and never a network icon (`InlineImageRoute.inlineImageFetch`). Tor
+ for it, and never a network icon (`SessionWebRoute.inlineImageFetch`). Tor
  exits refuse private addresses themselves. */
 nonisolated enum InlineImageHostPolicy {
 	enum Verdict: Equatable {

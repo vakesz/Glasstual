@@ -213,7 +213,7 @@ struct InlineImageHostPolicyTests {
 		defer { InlineImageTestProtocol.remove(url) }
 		let counter = LookupCounter()
 		let resolver = InlineImageHostResolver { host in await counter.lookup(host) }
-		let route = InlineImageRoute.proxy(.init(kind: .socks5, host: "127.0.0.1", port: 9150))
+		let route = SessionWebRoute.proxy(.init(kind: .socks5, host: "127.0.0.1", port: 9150))
 
 		let data = try await InlineImageTransfer.download(
 			url,

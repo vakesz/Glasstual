@@ -15,6 +15,7 @@ Updates are installed manually.
 
 - Multiple servers, favorites and unread filters, with network icons and soju
   bouncer networks grouped under one account.
+- File and image uploads on servers and bouncers that offer file hosting.
 - A command palette for conversations, menu commands and settings.
 - A searchable list of mentions, and unsent messages, both kept between
   launches.

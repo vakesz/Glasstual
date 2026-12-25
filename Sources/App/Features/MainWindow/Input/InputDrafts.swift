@@ -226,6 +226,26 @@ final class InputDrafts {
 		scheduleWrite()
 	}
 
+	/// Takes `text` out of the draft of a conversation, once, if it is still there.
+	func remove(_ text: String, from identifier: String) {
+		let isOpen = window?.selectedItem?.uniqueIdentifier == identifier
+		guard var draft = isOpen ? fieldDraft : waiting[identifier] else { return }
+		let range = (draft.text.string as NSString).range(of: text, options: .literal)
+		guard range.length > 0 else { return }
+		let remaining = NSMutableAttributedString(attributedString: draft.text)
+		remaining.deleteCharacters(in: range)
+		draft.text = remaining
+		draft.edited = .now
+		if isOpen {
+			show(draft)
+			fieldOwner = identifier
+			fieldEdited = draft.edited
+		} else {
+			waiting[identifier] = draft
+		}
+		scheduleWrite()
+	}
+
 	/// A private reply stays with the person when they change their nickname.
 	private func nicknameDidChange(_ change: ServerSessionNicknameChanged) {
 		let session = change.subject

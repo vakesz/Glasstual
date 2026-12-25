@@ -40,6 +40,7 @@ final class InputField: FormattedTextView {
 	/// Hears that the text or the reply changed, whoever changed it. The two
 	/// are one draft.
 	var draftDidChange: () -> Void = {}
+	var uploads: InputFieldUploads?
 
 	private let placeholder = InputFieldPlaceholder()
 	/// The text-size setting the current ``preferredFont`` was built for,

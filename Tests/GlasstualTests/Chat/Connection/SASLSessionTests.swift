@@ -90,7 +90,7 @@ struct SASLSessionTests {
 		let task = try #require(session.scramTask)
 		session.offeredMechanisms = ["PLAIN"]
 		session.triedMechanisms = [.plain]
-		session.lastAuthenticatedMechanism = .plain
+		session.signIn = SASLSignIn(mechanism: .plain, disclosedSecret: .password(username: "me", password: "secret"))
 		session.pendingReauthentication = SASLReauthenticationRequest(explicit: nil)
 		session.status = .inProgress(.scramSHA256)
 
@@ -100,7 +100,7 @@ struct SASLSessionTests {
 		#expect(session.exchange == nil)
 		#expect(session.offeredMechanisms == nil)
 		#expect(session.triedMechanisms.isEmpty)
-		#expect(session.lastAuthenticatedMechanism == nil)
+		#expect(session.signIn == nil)
 		#expect(session.pendingReauthentication == nil)
 		#expect(session.status == .idle)
 	}

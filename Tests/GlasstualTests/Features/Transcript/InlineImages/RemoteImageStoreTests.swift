@@ -129,12 +129,12 @@ struct RemoteImageStoreTests {
 
 	@Test(
 		"A session on the reader's own SOCKS5 or HTTP proxy fetches no icon and no avatar",
-		arguments: [InlineImageRoute.ProxyKind.socks5, .httpConnect]
+		arguments: [SessionWebRoute.ProxyKind.socks5, .httpConnect]
 	)
-	func proxiedRouteFetchesNothing(kind: InlineImageRoute.ProxyKind) {
+	func proxiedRouteFetchesNothing(kind: SessionWebRoute.ProxyKind) {
 		let url = InlineImageTestProtocol.register(.init(chunk: Data("GIF89a".utf8)))
 		defer { InlineImageTestProtocol.remove(url) }
-		let route = InlineImageRoute.proxy(.init(kind: kind, host: "proxy.example.org", port: 1080))
+		let route = SessionWebRoute.proxy(.init(kind: kind, host: "proxy.example.org", port: 1080))
 
 		for configuration in [RemoteImageStore.Configuration.networkIcons, .avatars] {
 			let store = store(configuration)
@@ -144,8 +144,8 @@ struct RemoteImageStoreTests {
 		#expect(InlineImageTestProtocol.startCount(url) == 0)
 	}
 
-	@Test("Tor and the system route fetch", arguments: [InlineImageRoute.tor, .system])
-	func automaticRouteFetches(route: InlineImageRoute) async throws {
+	@Test("Tor and the system route fetch", arguments: [SessionWebRoute.tor, .system])
+	func automaticRouteFetches(route: SessionWebRoute) async throws {
 		let url = InlineImageTestProtocol.register(.init(hold: true))
 		defer { InlineImageTestProtocol.remove(url) }
 		let store = store()

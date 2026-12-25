@@ -47,7 +47,12 @@ final class SASLNegotiator: ConnectionScoped {
 
 	/// The mechanism of the last exchange that succeeded on this connection.
 	var lastAuthenticatedMechanism: SASLMechanism? {
-		state.lastAuthenticatedMechanism
+		state.signIn?.mechanism
+	}
+
+	/// The secret the server was given when this connection signed in.
+	var disclosedSecret: SASLDisclosedSecret? {
+		state.signIn?.disclosedSecret
 	}
 
 	/// The sign-in waiting for the server to acknowledge `sasl`.
@@ -350,7 +355,10 @@ final class SASLNegotiator: ConnectionScoped {
 			return
 		}
 		if !failed {
-			state.lastAuthenticatedMechanism = state.exchange?.mechanism
+			// With 907 the server knew the account already, and no exchange proved it.
+			state.signIn = numeric == .saslalready ? nil : state.exchange.map {
+				SASLSignIn(mechanism: $0.mechanism, disclosedSecret: $0.disclosedSecret)
+			}
 			host.enableCapability(.isIdentifiedWithSASL)
 			host.noteAccountAuthenticated()
 		}
@@ -417,6 +425,7 @@ final class SASLNegotiator: ConnectionScoped {
 		host?.dropNegotiationHoldForSASL()
 		state.endExchange()
 		state.pendingReauthentication = nil
+		state.signIn?.disclosedSecret = nil
 		host?.disableCapability(.isIdentifiedWithSASL)
 		setStatus(.idle)
 	}
@@ -424,7 +433,7 @@ final class SASLNegotiator: ConnectionScoped {
 	/// The server signed the connection out, which ends whatever was running.
 	func loggedOut() {
 		reset()
-		state.lastAuthenticatedMechanism = nil
+		state.signIn = nil
 	}
 
 	/// Forgets what the server offered and refused, with the rest of its capabilities.
@@ -535,7 +544,7 @@ final class SASLNegotiator: ConnectionScoped {
 		let added = SASLPolicy.knownMechanisms(in: new).filter { previous.contains($0) == false }
 
 		if host.isCapabilityEnabled(.isIdentifiedWithSASL) {
-			guard let current = state.lastAuthenticatedMechanism,
+			guard let current = lastAuthenticatedMechanism,
 			      let stronger = added.first(where: { mechanism in
 			      	mechanism.strength < current.strength && host.usableSASLMechanisms.contains(mechanism)
 			      })

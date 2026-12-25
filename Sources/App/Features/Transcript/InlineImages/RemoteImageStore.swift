@@ -47,12 +47,12 @@ final class RemoteImageStore {
 		/// How long a failed fetch is not tried again, or `nil` for never.
 		var failureRetryInterval: Duration?
 		/// When a route may fetch at all.
-		var fetchPolicy: @MainActor @Sendable (InlineImageRoute) -> InlineImageRoute.FetchPolicy
+		var fetchPolicy: @MainActor @Sendable (SessionWebRoute) -> SessionWebRoute.FetchPolicy
 	}
 
 	private struct Request: Hashable {
 		let url: URL
-		let route: InlineImageRoute
+		let route: SessionWebRoute
 	}
 
 	/// One fetch in flight. The identifier tells it from a later fetch for the
@@ -116,7 +116,7 @@ final class RemoteImageStore {
 	/** Starts fetching `url` over `route` for `owner`, unless the route fetches
 	 nothing on its own, the image is held, or that fetch is in flight, waiting
 	 or known to fail. */
-	func request(_ url: URL, route: InlineImageRoute, owner: String) {
+	func request(_ url: URL, route: SessionWebRoute, owner: String) {
 		guard configuration.fetchPolicy(route) == .automatic else { return }
 
 		let request = Request(url: url, route: route)
@@ -155,12 +155,12 @@ final class RemoteImageStore {
 	}
 
 	/// Whether a fetch for `url` over `route` is under way.
-	func isFetching(_ url: URL, route: InlineImageRoute) -> Bool {
+	func isFetching(_ url: URL, route: SessionWebRoute) -> Bool {
 		fetches[Request(url: url, route: route)] != nil
 	}
 
 	/// Whether a fetch for `url` over `route` waits for a slot.
-	func isQueued(_ url: URL, route: InlineImageRoute) -> Bool {
+	func isQueued(_ url: URL, route: SessionWebRoute) -> Bool {
 		queue.contains(Request(url: url, route: route))
 	}
 

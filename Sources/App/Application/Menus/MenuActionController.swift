@@ -99,22 +99,26 @@ final class MenuActionController: NSObject, NSMenuDelegate, NSMenuItemValidation
 // MARK: - Dropped files
 
 extension MenuActionController {
-	/// Whether a drop on the transcript has anyone to go to: files go to the
-	/// person on the other side, so this holds for a logged-in one-to-one
-	/// conversation and for nothing else. The transcript highlights itself from
+	/// Whether a drop on the transcript has anywhere to go: to the person on
+	/// the other side of a one-to-one conversation, or from a channel to the
+	/// server's file host, if it has one. The transcript highlights itself from
 	/// this, so the highlight and the drop agree.
 	var acceptsDroppedFiles: Bool {
 		guard let session = context.selectedSession, let conversation = context.selectedConversation
 		else { return false }
-		return session.isLoggedIn && conversation.isDirect
+		return session.isLoggedIn && (conversation.isDirect || FileUploads.isAvailable(in: conversation))
 	}
 
-	/** Asks before offering dropped files: a drop is easy to make by accident,
-	 and the offer goes to another person. The sheet names the files and the
-	 recipient; nothing is sent until it is accepted. */
+	/** Asks before doing anything with dropped files: a drop is easy to make by
+	 accident. The sheet names the files and where they go; nothing is sent
+	 until it is accepted. */
 	func sendDroppedFilesToSelectedConversation(_ files: [String]) {
 		guard acceptsDroppedFiles, let conversation = context.selectedConversation else { return }
-		confirmSendDroppedFiles(files, to: conversation.name)
+		if conversation.isDirect {
+			confirmSendDroppedFiles(files, to: conversation.name)
+		} else {
+			services.uploads.start(files.map { .file(URL(fileURLWithPath: $0)) }, in: conversation)
+		}
 	}
 
 	/// The question asked before dropped files are sent to someone.

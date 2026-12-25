@@ -55,6 +55,16 @@ struct AccessibilityIdentifiersTests {
 		#expect(AccessibilityIdentifier.mentionsClearConfirm == "mentions-clear-confirm")
 	}
 
+	@Test("Uploads to a file host")
+	func fileUploads() {
+		#expect(AccessibilityIdentifier.menu(.uploadFile) == "menu.uploadFile")
+		#expect(AccessibilityIdentifier.fileUploadSheet == "file-upload-sheet")
+		#expect(AccessibilityIdentifier.fileUploadHost == "file-upload-host")
+		#expect(AccessibilityIdentifier.fileUploadConfirm == "file-upload-confirm")
+		#expect(AccessibilityIdentifier.fileUploadCancel == "file-upload-cancel")
+		#expect(AccessibilityIdentifier.fileUploadRow == "file-upload-row")
+	}
+
 	@Test("Server Properties and Settings")
 	func serverPropertiesAndSettings() {
 		#expect(AccessibilityIdentifier.serverPropertiesConnectionName == "server-properties-connection-name")

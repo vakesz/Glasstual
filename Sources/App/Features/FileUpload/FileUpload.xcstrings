@@ -1,0 +1,2166 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "sheet-title": {
+      "comment": "Title of the sheet that asks before files are uploaded. The argument is the host they go to, such as files.example.org.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload to %@?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf %@ hochladen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Subir a %@?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer vers %@ ?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feltöltés ide: %@?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@にアップロードしますか？"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar para %@?"
+          }
+        }
+      }
+    },
+    "link-target": {
+      "comment": "Under the title of the upload sheet. The argument is the channel or person whose unsent message receives the link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link goes into your message to %@. You decide whether to send it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Link kommt in deine Nachricht an %@. Ob du sie sendest, entscheidest du."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace se añade a tu mensaje para %@. Tú decides si lo envías."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le lien est ajouté à votre message pour %@. C’est vous qui décidez de l’envoyer."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A link az itt írt üzenetedbe kerül: %@. Te döntöd el, hogy elküldöd-e."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクは%@宛ての入力中のメッセージに追加されます。送信するかどうかは自分で決められます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O link entra na sua mensagem para %@. Você decide se quer enviá-la."
+          }
+        }
+      }
+    },
+    "file-host": {
+      "comment": "Label in the upload sheet, before the name of the host the files go to.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File host"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateiserver"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor de archivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveur de fichiers"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fájlkiszolgáló"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor de arquivos"
+          }
+        }
+      }
+    },
+    "account": {
+      "comment": "Label in the upload sheet, before the account name the upload signs in with.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signs in as"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldung als"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión como"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion en tant que"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bejelentkezési fiók"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインに使うアカウント"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia a sessão como"
+          }
+        }
+      }
+    },
+    "account-none": {
+      "comment": "In the upload sheet, instead of an account name, when no sign-in is sent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna cuenta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun compte"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nincs fiók"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントなし"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma conta"
+          }
+        }
+      }
+    },
+    "public-note": {
+      "comment": "Under the list of files in the upload sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone with the link can open these files."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder, der den Link hat, kann diese Dateien öffnen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquiera que tenga el enlace puede abrir estos archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toute personne disposant du lien peut ouvrir ces fichiers."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A link birtokában bárki megnyithatja ezeket a fájlokat."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクを知っている人は誰でもこれらのファイルを開けます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualquer pessoa com o link pode abrir estes arquivos."
+          }
+        }
+      }
+    },
+    "warning-other-host": {
+      "comment": "Warning in the upload sheet when the files go to another host than the chat connection. The argument is the chat server's host.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not the server you chat on, %@. Upload only if you trust it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist nicht der Server, auf dem du chattest: %@. Lade nur hoch, wenn du ihm vertraust."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es el servidor en el que chateas, %@. Sube archivos solo si confías en él."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas le serveur sur lequel vous discutez, %@. N’envoyez des fichiers que si vous lui faites confiance."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ez nem az a kiszolgáló, amelyen csevegsz: %@. Csak akkor tölts fel, ha megbízol benne."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットに使っているサーバ（%@）とは別のサーバです。信頼できる場合だけアップロードしてください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este não é o servidor em que você conversa, %@. Envie apenas se confiar nele."
+          }
+        }
+      }
+    },
+    "warning-sign-in": {
+      "comment": "Warning in the upload sheet, after the warning about another host. The password or token used for the chat server is sent to that host.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sign-in for the chat server is sent there too."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Anmeldedaten für den Chatserver werden auch dorthin gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos de acceso al servidor de chat también se envían allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos identifiants pour le serveur de discussion y sont également envoyés."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A csevegőkiszolgálóhoz tartozó bejelentkezési adataidat is megkapja."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットサーバのサインイン情報もそこに送信されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus dados de acesso ao servidor de conversa também são enviados para lá."
+          }
+        }
+      }
+    },
+    "warning-unencrypted": {
+      "comment": "Warning in the upload sheet when the chat connection has no TLS. The upload itself is always encrypted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your chat connection is not encrypted, so someone on the network could have changed this address."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Chatverbindung ist nicht verschlüsselt. Jemand im Netzwerk könnte diese Adresse geändert haben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu conexión de chat no está cifrada, así que alguien en la red podría haber cambiado esta dirección."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre connexion de discussion n’est pas chiffrée : quelqu’un sur le réseau a pu modifier cette adresse."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A csevegési kapcsolatod nincs titkosítva, ezért a hálózaton valaki megváltoztathatta ezt a címet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットの接続が暗号化されていないため、ネットワーク上の誰かがこのアドレスを書き換えた可能性があります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua conexão de conversa não é criptografada, então alguém na rede pode ter alterado este endereço."
+          }
+        }
+      }
+    },
+    "warning-unverified": {
+      "comment": "Warning in the upload sheet when the chat connection is encrypted but set not to check the server’s certificate.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat server’s certificate was not checked, so someone on the network could have changed this address."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat des Chatservers wurde nicht geprüft. Jemand im Netzwerk könnte diese Adresse geändert haben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha comprobado el certificado del servidor de chat, así que alguien en la red podría haber cambiado esta dirección."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat du serveur de discussion n’a pas été vérifié : quelqu’un sur le réseau a pu modifier cette adresse."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A csevegőkiszolgáló tanúsítványa nincs ellenőrizve, ezért a hálózaton valaki megváltoztathatta ezt a címet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットサーバの証明書が確認されていないため、ネットワーク上の誰かがこのアドレスを書き換えた可能性があります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O certificado do servidor de conversa não foi verificado, então alguém na rede pode ter alterado este endereço."
+          }
+        }
+      }
+    },
+    "location-may-remain": {
+      "comment": "Under a file in the upload sheet. The location recorded in a photo or video could not be taken out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "May still contain the place it was made"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enthält möglicherweise noch den Aufnahmeort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es posible que aún contenga el lugar donde se creó"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peut encore contenir le lieu de prise de vue"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lehet, hogy még tartalmazza a készítés helyét"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撮影場所の情報が残っている可能性があります"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda pode conter o local onde foi criado"
+          }
+        }
+      }
+    },
+    "upload": {
+      "comment": "Button in the upload sheet that sends the files.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feltöltés"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロード"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar"
+          }
+        }
+      }
+    },
+    "row-preparing": {
+      "comment": "In the row above the message field while chosen files are copied before the upload sheet appears.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing files…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien werden vorbereitet…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando archivos…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation des fichiers…"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fájlok előkészítése…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを準備中…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando arquivos…"
+          }
+        }
+      }
+    },
+    "row-waiting": {
+      "comment": "In the row above the message field while another upload is running. The argument is a file name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to upload “%@”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wartet auf das Hochladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» en espera para subirse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » en attente d’envoi"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feltöltésre vár: „%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”はアップロード待ちです"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” aguardando envio"
+          }
+        }
+      }
+    },
+    "row-uploading": {
+      "comment": "In the row above the message field while a file is sent. The argument is a file name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploading “%@”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird hochgeladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subiendo «%@»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoi de « %@ »"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feltöltés: „%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”をアップロード中"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviando “%@”"
+          }
+        }
+      }
+    },
+    "row-position": {
+      "comment": "Beside the name of the file being uploaded. The arguments are its position and the number of files.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sur %2$lld"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "row-failed": {
+      "comment": "In the row above the message field, over the reason an upload failed. The argument is a file name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” was not uploaded"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wurde nicht hochgeladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha subido «%@»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » n’a pas été envoyé"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nem sikerült feltölteni: „%@”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”はアップロードされませんでした"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” não foi enviado"
+          }
+        }
+      }
+    },
+    "row-preparation-failed": {
+      "comment": "In the row above the message field, over the reason files could not be prepared for uploading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files were not uploaded"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dateien wurden nicht hochgeladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han subido los archivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fichiers n’ont pas été envoyés"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlok feltöltése nem sikerült"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルはアップロードされませんでした"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os arquivos não foram enviados"
+          }
+        }
+      }
+    },
+    "try-again": {
+      "comment": "Button that repeats an upload that failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Újrapróbálkozás"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再試行"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tentar novamente"
+          }
+        }
+      }
+    },
+    "dismiss": {
+      "comment": "Button that removes a failed upload, or the offer to upload a long paste, from above the message field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausblenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignorer"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elvetés"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閉じる"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispensar"
+          }
+        }
+      }
+    },
+    "offer-text": {
+      "comment": "Above the message field, after a long text was pasted into it. Beside it is a button that uploads the text as a file.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is a long text to send as messages."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist ein langer Text für einzelne Nachrichten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es un texto largo para enviarlo como mensajes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce texte est long à envoyer sous forme de messages."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ez hosszú szöveg ahhoz, hogy üzenetként küldd el."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッセージとして送るには長いテキストです。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este texto é longo para enviar como mensagens."
+          }
+        }
+      }
+    },
+    "offer-upload": {
+      "comment": "Button that uploads the long text just pasted as a text file. A sheet asks first.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload as Text File…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Textdatei hochladen…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subir como archivo de texto…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer comme fichier texte…"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feltöltés szövegfájlként…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキストファイルとしてアップロード…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar como arquivo de texto…"
+          }
+        }
+      }
+    },
+    "link-added": {
+      "comment": "Spoken by VoiceOver when an upload has finished and its link was added to the unsent message.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploaded. The link is in your message."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochgeladen. Der Link steht in deiner Nachricht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subido. El enlace está en tu mensaje."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoi terminé. Le lien est dans votre message."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feltöltve. A link az üzenetedben van."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロードしました。リンクはメッセージに追加されています。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado. O link está na sua mensagem."
+          }
+        }
+      }
+    },
+    "error-too-many-files": {
+      "comment": "Reason an upload failed, shown above the message field. The argument is the largest number of files.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No more than %lld files can be uploaded at once."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es können höchstens %lld Dateien auf einmal hochgeladen werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pueden subir más de %lld archivos a la vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous ne pouvez pas envoyer plus de %lld fichiers à la fois."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egyszerre legfeljebb %lld fájl tölthető fel."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度にアップロードできるファイルは%lld個までです。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível enviar mais de %lld arquivos de uma vez."
+          }
+        }
+      }
+    },
+    "error-not-a-file": {
+      "comment": "Reason an upload failed, shown above the message field. A folder, an application or an alias was chosen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folders, apps and aliases cannot be uploaded."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner, Apps und Aliasse können nicht hochgeladen werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pueden subir carpetas, apps ni alias."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les dossiers, les apps et les alias ne peuvent pas être envoyés."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mappák, appok és aliasok nem tölthetők fel."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダ、アプリ、エイリアスはアップロードできません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não é possível enviar pastas, apps nem aliases."
+          }
+        }
+      }
+    },
+    "error-too-large": {
+      "comment": "Reason an upload failed, shown above the message field. The argument is the largest size Glasstual uploads, such as 1 GB.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual uploads files of up to %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual lädt Dateien bis %@ hoch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual sube archivos de hasta %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual envoie des fichiers jusqu’à %@."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Glasstual legfeljebb ekkora fájlokat tölt fel: %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstualでアップロードできるファイルは%@までです。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Glasstual envia arquivos de até %@."
+          }
+        }
+      }
+    },
+    "error-unreadable-file": {
+      "comment": "Reason an upload failed, shown above the message field. The file is missing or access was refused.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be read."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei konnte nicht gelesen werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido leer el archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas pu être lu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájl nem olvasható."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを読み込めませんでした。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível ler o arquivo."
+          }
+        }
+      }
+    },
+    "error-preparation-failed": {
+      "comment": "Reason an upload failed, shown above the message field. The private copy could not be written, for example because the disk is full.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files could not be prepared. Check that this Mac has enough free space."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dateien konnten nicht vorbereitet werden. Prüfe, ob auf diesem Mac genug Speicherplatz frei ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han podido preparar los archivos. Comprueba que este Mac tiene suficiente espacio libre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fichiers n’ont pas pu être préparés. Vérifiez que ce Mac dispose de suffisamment d’espace libre."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlok előkészítése nem sikerült. Ellenőrizd, hogy van-e elég szabad hely ezen a Macen."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを準備できませんでした。このMacに十分な空き領域があるか確認してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível preparar os arquivos. Verifique se este Mac tem espaço livre suficiente."
+          }
+        }
+      }
+    },
+    "error-unavailable": {
+      "comment": "Reason an upload failed, shown above the message field. The connection is down, or the server no longer names a file host.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is not taking files right now."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server nimmt gerade keine Dateien an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no acepta archivos en este momento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur n’accepte pas de fichiers pour le moment."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kiszolgáló most nem fogad fájlokat."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバは現在ファイルを受け付けていません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor não está aceitando arquivos no momento."
+          }
+        }
+      }
+    },
+    "error-destination-changed": {
+      "comment": "Reason an upload failed, shown above the message field. The address or the account is no longer the one the sheet showed. Trying again shows the sheet again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server changed its upload address or your sign-in changed. Nothing was sent."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hat seine Upload-Adresse geändert oder deine Anmeldung hat sich geändert. Es wurde nichts gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor ha cambiado su dirección de subida o ha cambiado tu inicio de sesión. No se ha enviado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur a changé d’adresse d’envoi ou votre connexion a changé. Rien n’a été envoyé."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kiszolgáló feltöltési címe vagy a bejelentkezésed megváltozott. Semmi sem lett elküldve."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバのアップロード先またはサインインの状態が変わりました。何も送信されていません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor mudou o endereço de envio ou sua sessão mudou. Nada foi enviado."
+          }
+        }
+      }
+    },
+    "error-proxy-unavailable": {
+      "comment": "Reason an upload failed, shown above the message field. The connection uses a proxy or Tor, and uploads never go around it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy or Tor of this connection is not available. Nothing was sent."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Proxy oder Tor für diese Verbindung ist nicht verfügbar. Es wurde nichts gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El proxy o Tor de esta conexión no está disponible. No se ha enviado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le proxy ou Tor de cette connexion n’est pas disponible. Rien n’a été envoyé."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kapcsolat proxyja vagy a Tor nem érhető el. Semmi sem lett elküldve."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この接続のプロキシまたはTorを利用できません。何も送信されていません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O proxy ou o Tor desta conexão não está disponível. Nada foi enviado."
+          }
+        }
+      }
+    },
+    "error-unreachable": {
+      "comment": "Reason an upload failed, shown above the message field. There was no connection to the file host.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host could not be reached. Check your network connection."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiserver ist nicht erreichbar. Prüfe deine Netzwerkverbindung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido conectar con el servidor de archivos. Comprueba tu conexión de red."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers est injoignable. Vérifiez votre connexion réseau."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló nem érhető el. Ellenőrizd a hálózati kapcsolatot."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバに接続できませんでした。ネットワーク接続を確認してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível acessar o servidor de arquivos. Verifique sua conexão de rede."
+          }
+        }
+      }
+    },
+    "error-untrusted-certificate": {
+      "comment": "Reason an upload failed, shown above the message field. macOS does not trust the file host's certificate, or no secure connection could be made.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac does not trust the file host’s certificate. Nothing was sent."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac vertraut dem Zertifikat des Dateiservers nicht. Es wurde nichts gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac no confía en el certificado del servidor de archivos. No se ha enviado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac ne fait pas confiance au certificat du serveur de fichiers. Rien n’a été envoyé."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ez a Mac nem bízik meg a fájlkiszolgáló tanúsítványában. Semmi sem lett elküldve."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacはファイルサーバの証明書を信頼していません。何も送信されていません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac não confia no certificado do servidor de arquivos. Nada foi enviado."
+          }
+        }
+      }
+    },
+    "error-timed-out": {
+      "comment": "Reason an upload failed, shown above the message field. No answer came in time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host did not answer in time. The file may have reached it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiserver hat nicht rechtzeitig geantwortet. Möglicherweise hat er die Datei erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de archivos no ha respondido a tiempo. Es posible que haya recibido el archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers n’a pas répondu à temps. Il a peut-être reçu le fichier."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló nem válaszolt időben. Lehet, hogy a fájl megérkezett hozzá."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバから時間内に応答がありませんでした。ファイルは届いている可能性があります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor de arquivos não respondeu a tempo. Ele pode ter recebido o arquivo."
+          }
+        }
+      }
+    },
+    "error-interrupted": {
+      "comment": "Reason an upload failed, shown above the message field. The connection broke while the file was sent or before the answer came.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection was interrupted. The file may have reached the file host."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung wurde unterbrochen. Möglicherweise hat der Dateiserver die Datei erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha interrumpido la conexión. Es posible que el servidor de archivos haya recibido el archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion a été interrompue. Le serveur de fichiers a peut-être reçu le fichier."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kapcsolat megszakadt. Lehet, hogy a fájl megérkezett a fájlkiszolgálóra."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続が中断されました。ファイルは届いている可能性があります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A conexão foi interrompida. O servidor de arquivos pode ter recebido o arquivo."
+          }
+        }
+      }
+    },
+    "error-sign-in-required": {
+      "comment": "Reason an upload failed, shown above the message field. HTTP 401 when no sign-in was sent. SASL PLAIN is the name of a sign-in method.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host asks for a sign-in. It works only when this connection signs in with a password (SASL PLAIN) or a token."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiserver verlangt eine Anmeldung. Das geht nur, wenn sich diese Verbindung mit einem Passwort (SASL PLAIN) oder einem Token anmeldet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de archivos pide iniciar sesión. Solo funciona si esta conexión inicia sesión con una contraseña (SASL PLAIN) o un token."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers demande une identification. Cela ne fonctionne que si cette connexion s’identifie avec un mot de passe (SASL PLAIN) ou un jeton."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló bejelentkezést kér. Ez csak akkor működik, ha ez a kapcsolat jelszóval (SASL PLAIN) vagy tokennel jelentkezik be."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバがサインインを求めています。この接続がパスワード（SASL PLAIN）またはトークンでサインインしている場合にだけ利用できます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor de arquivos exige autenticação. Isso só funciona quando esta conexão inicia a sessão com uma senha (SASL PLAIN) ou um token."
+          }
+        }
+      }
+    },
+    "error-sign-in-refused": {
+      "comment": "Reason an upload failed, shown above the message field. HTTP 401 although a sign-in was sent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host did not accept your sign-in."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiserver hat deine Anmeldung nicht akzeptiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de archivos no ha aceptado tu inicio de sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers n’a pas accepté votre identification."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló nem fogadta el a bejelentkezésedet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバがサインインを受け付けませんでした。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor de arquivos não aceitou sua autenticação."
+          }
+        }
+      }
+    },
+    "error-forbidden": {
+      "comment": "Reason an upload failed, shown above the message field. HTTP 403: the sign-in was wrong, or the account may not upload.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host refused the upload. Your sign-in may be wrong, or your account may not upload files."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiserver hat das Hochladen abgelehnt. Vielleicht stimmt deine Anmeldung nicht oder dein Account darf keine Dateien hochladen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de archivos ha rechazado la subida. Puede que tu inicio de sesión no sea correcto o que tu cuenta no pueda subir archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers a refusé l’envoi. Votre identification est peut-être incorrecte, ou votre compte n’est pas autorisé à envoyer des fichiers."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló elutasította a feltöltést. Lehet, hogy hibás a bejelentkezésed, vagy a fiókod nem tölthet fel fájlokat."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバがアップロードを拒否しました。サインイン情報が正しくないか、アカウントにアップロードの権限がない可能性があります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor de arquivos recusou o envio. Sua autenticação pode estar incorreta ou sua conta pode não ter permissão para enviar arquivos."
+          }
+        }
+      }
+    },
+    "error-too-large-for-server": {
+      "comment": "Reason an upload failed, shown above the message field. HTTP 413. The argument is the server's limit, such as 50 MB.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too large. The file host takes files of up to %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist zu groß. Der Dateiserver nimmt Dateien bis %@ an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo es demasiado grande. El servidor acepta archivos de hasta %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier est trop volumineux. Le serveur accepte des fichiers jusqu’à %@."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájl túl nagy. A fájlkiszolgáló legfeljebb ekkora fájlokat fogad: %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが大きすぎます。このファイルサーバの上限は%@です。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo é grande demais. O servidor aceita arquivos de até %@."
+          }
+        }
+      }
+    },
+    "error-too-large-for-server-unknown": {
+      "comment": "Reason an upload failed, shown above the message field. HTTP 413 without a limit.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too large for the file host."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist zu groß für den Dateiserver."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo es demasiado grande para el servidor de archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier est trop volumineux pour le serveur de fichiers."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájl túl nagy a fájlkiszolgálónak."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが大きすぎるため、ファイルサーバに保存できません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo é grande demais para o servidor de arquivos."
+          }
+        }
+      }
+    },
+    "error-type-refused": {
+      "comment": "Reason an upload failed, shown above the message field. HTTP 415.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host does not take files of this kind."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiserver nimmt Dateien dieser Art nicht an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de archivos no acepta archivos de este tipo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers n’accepte pas ce type de fichier."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló nem fogad ilyen típusú fájlokat."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルサーバは、この種類のファイルを受け付けません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor de arquivos não aceita arquivos deste tipo."
+          }
+        }
+      }
+    },
+    "error-rejected": {
+      "comment": "Reason an upload failed, shown above the message field. The argument is an HTTP status between 400 and 499.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host refused the upload (error %lld)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiserver hat das Hochladen abgelehnt (Fehler %lld)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de archivos ha rechazado la subida (error %lld)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers a refusé l’envoi (erreur %lld)."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló elutasította a feltöltést (%lld. hiba)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバがアップロードを拒否しました（エラー%lld）。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor de arquivos recusou o envio (erro %lld)."
+          }
+        }
+      }
+    },
+    "error-server-failed": {
+      "comment": "Reason an upload failed, shown above the message field. The argument is an HTTP status of 500 or more.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host has a problem (error %lld). Try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Dateiserver ist ein Problem aufgetreten (Fehler %lld). Versuche es später erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de archivos tiene un problema (error %lld). Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers rencontre un problème (erreur %lld). Réessayez plus tard."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló hibába ütközött (%lld. hiba). Próbáld újra később."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバで問題が発生しました（エラー%lld）。あとでもう一度試してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor de arquivos está com um problema (erro %lld). Tente novamente mais tarde."
+          }
+        }
+      }
+    },
+    "error-redirected": {
+      "comment": "Reason an upload failed, shown above the message field. The host answered with another address. Glasstual never follows one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host wanted to send the file to another address. Glasstual did not follow it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiserver wollte die Datei an eine andere Adresse umleiten. Glasstual ist dem nicht gefolgt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de archivos quería enviar el archivo a otra dirección. Glasstual no lo ha hecho."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers a voulu rediriger le fichier vers une autre adresse. Glasstual n’a pas suivi cette redirection."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló más címre akarta átirányítani a fájlt. A Glasstual nem követte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバが別のアドレスへの転送を求めましたが、Glasstualは従いませんでした。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor de arquivos quis enviar o arquivo a outro endereço. O Glasstual não seguiu."
+          }
+        }
+      }
+    },
+    "error-no-usable-link": {
+      "comment": "Reason an upload failed, shown above the message field. The host answered without a link, or with one that is not a safe web address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file host did not return a usable link. The file may have reached it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Dateiserver hat keinen brauchbaren Link zurückgegeben. Möglicherweise hat er die Datei erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de archivos no ha devuelto un enlace válido. Es posible que haya recibido el archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de fichiers n’a pas renvoyé de lien utilisable. Il a peut-être reçu le fichier."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fájlkiszolgáló nem adott vissza használható linket. Lehet, hogy a fájl megérkezett hozzá."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルサーバから有効なリンクが返されませんでした。ファイルは届いている可能性があります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor de arquivos não retornou um link utilizável. Ele pode ter recebido o arquivo."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

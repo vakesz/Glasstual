@@ -18,6 +18,8 @@ struct MainWindowRootView: View {
 	let inputContentView: InputFieldContentView
 	let promptRegistry: PendingPromptRegistry
 	let scrollback: Scrollback
+	let uploads: FileUploads
+	let pasteOffer: LongPasteOffer
 	/// Routes sidebar and connection actions through the native menu commands.
 	let commands: MenuActionController
 
@@ -165,7 +167,9 @@ struct MainWindowRootView: View {
 				columns: columns,
 				inputContentView: inputContentView,
 				promptRegistry: promptRegistry,
-				scrollback: scrollback
+				scrollback: scrollback,
+				uploads: uploads,
+				pasteOffer: pasteOffer
 			)
 		}
 		.frame(

@@ -285,6 +285,23 @@ enum AccessibilityIdentifier {
 		accountRegistrationError + "-" + field
 	}
 
+	// MARK: - Uploads to a server's file host
+
+	/// The sheet that asks before files are uploaded, and the host it names.
+	static let fileUploadSheet = "file-upload-sheet"
+	static let fileUploadHost = "file-upload-host"
+	static let fileUploadConfirm = "file-upload-confirm"
+	static let fileUploadCancel = "file-upload-cancel"
+	/// An upload above the message field.
+	static let fileUploadRow = "file-upload-row"
+	static let fileUploadRowError = "file-upload-row-error"
+	static let fileUploadRowCancel = "file-upload-row-cancel"
+	static let fileUploadRowRetry = "file-upload-row-retry"
+	static let fileUploadRowDismiss = "file-upload-row-dismiss"
+	/// The offer to upload a long paste as a text file.
+	static let fileUploadOfferText = "file-upload-offer-text"
+	static let fileUploadOfferDismiss = "file-upload-offer-dismiss"
+
 	// MARK: - File transfers
 
 	static let fileTransfersWindow = "file-transfers-window"

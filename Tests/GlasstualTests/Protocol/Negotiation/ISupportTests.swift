@@ -214,6 +214,7 @@ struct ISupportTests {
 		case .clienttagdeny: "*"
 		case .elist: "CTU"
 		case .extban: "~,a"
+		case .fileHost: "https://example.net/uploads"
 		case .icon: "https://example.net/icon.png"
 		case .msgreftypes: "timestamp"
 		case .network: "Example"

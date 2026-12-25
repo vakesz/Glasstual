@@ -11399,6 +11399,54 @@
         }
       }
     },
+    "menu-upload-file": {
+      "comment": "Item of the Channel and Conversation menus. Chooses files to upload to the server's file host; the ellipsis stands for the choice and the sheet that follows.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload File…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei hochladen…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subir archivo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer un fichier…"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fájl feltöltése…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルをアップロード…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar Arquivo…"
+          }
+        }
+      }
+    },
     "menu-notifications": {
       "comment": "Submenu of the Channel and Conversation menus: what this conversation notifies about, and muting it.",
       "extractionState": "manual",

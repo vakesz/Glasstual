@@ -58,6 +58,8 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 	var inputHistory: InputHistory!
 	/// The text typed into every conversation and not sent.
 	private(set) var inputDrafts: InputDrafts!
+	/// The offer to upload the long text just pasted.
+	let pasteOffer = LongPasteOffer()
 	var inputCompletion: InputCompletion!
 	/// The views the sidebar items are drawn into. The window owns them; the items
 	/// hold only a weak back-reference the registry installs.
@@ -112,7 +114,12 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 		setAccessibilityIdentifier(AccessibilityIdentifier.mainWindow)
 		installUIObjects()
 		inputDrafts = InputDrafts(window: self, store: dependencies.drafts)
-		inputTextField.draftDidChange = { [weak self] in self?.inputDrafts.fieldDidChange() }
+		inputTextField.draftDidChange = { [weak self] in
+			guard let self else { return }
+			inputDrafts.fieldDidChange()
+			pasteOffer.fieldDidChange(inputTextField.string, in: selectedItem)
+		}
+		connectFileUploads()
 		inputHistory = InputHistory(window: self)
 		let scriptCommands = { [scripts = dependencies.scripts] in scripts.commandNames }
 		inputCompletion = InputCompletion(window: self, scriptCommands: scriptCommands)
@@ -172,6 +179,11 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 		dependencies.promptRegistry
 	}
 
+	/// The files on their way to a server's file host.
+	var uploads: FileUploads {
+		dependencies.uploads
+	}
+
 	var applicationState: (any ApplicationStatePresenting)? {
 		dependencies.applicationState
 	}
@@ -207,6 +219,8 @@ private extension MainWindow {
 			inputContentView: inputContentView,
 			promptRegistry: promptRegistry,
 			scrollback: dependencies.transcript.scrollback,
+			uploads: uploads,
+			pasteOffer: pasteOffer,
 			commands: menuController
 		)
 		let hostingController = NSHostingController(rootView: rootView)

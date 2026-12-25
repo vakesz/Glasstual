@@ -26,6 +26,8 @@ nonisolated enum ISupportToken: String, CaseIterable, Sendable {
 	case elist = "ELIST"
 	case excepts = "EXCEPTS"
 	case extban = "EXTBAN"
+	/// Where the server takes uploaded files. The token has no other name.
+	case fileHost = "SOJU.IM/FILEHOST"
 	case icon = "ICON"
 	case invex = "INVEX"
 	case keylen = "KEYLEN"

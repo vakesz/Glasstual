@@ -102,6 +102,7 @@ enum MenuCommand: String, CaseIterable, Sendable {
 	case muteUntilTomorrow
 	case muteUntilTurnedOff
 	case unmuteConversation
+	case uploadFile
 	case joinChannel
 	case leaveChannel
 	case addChannel

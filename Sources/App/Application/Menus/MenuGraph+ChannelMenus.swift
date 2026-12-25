@@ -50,10 +50,15 @@ extension MenuGraph {
 		]
 	)
 
+	private static let uploadEntry = Entry.item(
+		String(localized: .MainWindow.menuUploadFile), .uploadFile, #selector(MenuActionController.uploadFile(_:))
+	)
+
 	/// The Channel menu, which the sidebar and the transcript offer as well.
 	static let channelEntries: [Entry] = [
 		favoriteEntry,
 		notificationsEntry,
+		uploadEntry,
 		.separator(),
 		.item(String(localized: .MainWindow.menuChannelJoin), .joinChannel, #selector(MenuActionController.joinChannel(_:))),
 		.item(String(localized: .MainWindow.menuChannelLeave), .leaveChannel, #selector(MenuActionController.leaveConversation(_:))),
@@ -145,6 +150,7 @@ extension MenuGraph {
 	static let directEntries: [Entry] = [
 		favoriteEntry,
 		notificationsEntry,
+		uploadEntry,
 		.separator(),
 		.item(String(localized: .MainWindow.menuQueryClose), .closeQuery, #selector(MenuActionController.leaveConversation(_:))),
 		.separator(),

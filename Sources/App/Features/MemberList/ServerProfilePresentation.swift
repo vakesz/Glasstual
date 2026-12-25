@@ -20,7 +20,7 @@ struct ServerProfilePresentation {
 
 	let showsProfiles: Bool
 	let fetchesAvatars: Bool
-	private let route: InlineImageRoute
+	private let route: SessionWebRoute
 	private let owner: String
 	private let collisions: CollisionForms
 	private let casefold: (String) -> String
@@ -54,7 +54,7 @@ struct ServerProfilePresentation {
 
 		self.showsProfiles = showsProfiles
 		fetchesAvatars = showsProfiles && showsMedia
-		route = InlineImageRoute(session: session)
+		route = SessionWebRoute(session: session)
 		owner = session.uniqueIdentifier
 		casefold = fold
 		collisions = CollisionForms(nicknames: Array(nicknames), localNickname: session.userNickname, casefold: fold)

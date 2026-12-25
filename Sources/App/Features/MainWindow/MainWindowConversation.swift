@@ -12,6 +12,8 @@ struct MainWindowConversation: View {
 	let promptRegistry: PendingPromptRegistry
 	/// The history the notices over the transcript report on.
 	let scrollback: Scrollback
+	let uploads: FileUploads
+	let pasteOffer: LongPasteOffer
 
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.colorSchemeContrast) private var contrast
@@ -20,6 +22,8 @@ struct MainWindowConversation: View {
 	/// The tray's height depends only on its width, so measuring it does not
 	/// feed back into its own layout.
 	@State private var promptTrayHeight: CGFloat = 0
+	/// The same for the uploads under the questions.
+	@State private var uploadTrayHeight: CGFloat = 0
 	/// The height of the notices over the top of the transcript, which the
 	/// transcript keeps its topic and first line below. The banners' height
 	/// depends only on their width and content, as the tray's does.
@@ -40,7 +44,8 @@ struct MainWindowConversation: View {
 					inputField: inputContentView,
 					accessoryHeight: InputBarLayout.accessoryHeight(
 						for: inputContentView.textView.accessoryModel
-					) + SlashCommandDiscoveryView.height(for: inputContentView.textView.commandDiscovery) + promptTrayHeight,
+					) + SlashCommandDiscoveryView.height(for: inputContentView.textView.commandDiscovery)
+						+ promptTrayHeight + uploadTrayHeight,
 					topAccessoryHeight: noticeHeight,
 					isObscured: columns.isConversationObscured
 				)
@@ -76,6 +81,14 @@ struct MainWindowConversation: View {
 					promptTrayHeight = height
 				}
 
+			FileUploadTray(uploads: uploads, offer: pasteOffer, itemID: itemID) {
+				columns.window?.acceptPasteOffer()
+			}
+			.padding(.horizontal, UISpacing.regular)
+			.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+				uploadTrayHeight = height
+			}
+
 			SlashCommandDiscoveryView(model: inputContentView.textView.commandDiscovery) { suggestion in
 				inputContentView.textView.acceptSlashCommand(suggestion)
 			}
@@ -102,9 +115,14 @@ struct MainWindowConversation: View {
 		}
 	}
 
+	/// The conversation on screen.
+	private var itemID: String? {
+		columns.transcript?.viewController?.associatedItem?.uniqueIdentifier
+	}
+
 	/// The questions waiting in the conversation on screen, and elsewhere.
 	private var promptTray: some View {
-		let itemID = columns.transcript?.viewController?.associatedItem?.uniqueIdentifier
+		let itemID = itemID
 		let feedback = promptRegistry.feedback.flatMap { $0.itemID == itemID ? $0.text : nil }
 		return PromptTrayView(registry: promptRegistry, itemID: itemID, feedback: feedback) { anchor in
 			columns.window?.showPromptAnchor(anchor)

@@ -77,7 +77,7 @@ enum FixtureExtensionChecks {
 		case .accountRegistration: ["draft/account-registration"]
 		case .metadataEdit: ["batch", "draft/metadata-2"]
 		case .saslSignInAgain: ["sasl"]
-		case .replyPrivately, .mentionsRelaunch: ["message-tags"]
+		case .replyPrivately, .mentionsRelaunch, .uploadDecline: ["message-tags"]
 		case .banAccount: ["account-notify"]
 		case .credentialConsentSend: ["sasl"]
 		case .credentialConsentDecline: []
@@ -137,6 +137,11 @@ enum FixtureExtensionChecks {
 			]
 		case .mentionsRelaunch:
 			steps = [("JOIN #e2e", "PRIVMSG #e2e :e2euser: \(MentionFixture.mention)\r\n")]
+		case .uploadDecline:
+			guard client.contains(" soju.im/FILEHOST=https://\(FileHostFixture.host)/") else {
+				throw HarnessFailure.assertion("The server did not name its file host")
+			}
+			steps = [("JOIN #e2e", " 366 ")]
 		case .historyGapBanner:
 			let forward = (0 ..< 10).map { page in
 				("CHATHISTORY AFTER #e2e msgid=e2e-\(page * 2 + 1) 2", Optional("E2E_HISTORY_\(page * 2 + 3)_\r\n"))

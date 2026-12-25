@@ -18,6 +18,14 @@ enum SASLExchangeStatus: Equatable {
 	case failed(reason: String)
 }
 
+/// How a connection signed in.
+struct SASLSignIn {
+	let mechanism: SASLMechanism
+	/// The secret the server was given, or nil when it got none: the mechanism
+	/// only proves the user has one, or the server did not wait for it.
+	var disclosedSecret: SASLDisclosedSecret?
+}
+
 /** What one connection knows about signing in with SASL.
 
  The mechanisms the server offered, the ones it refused, and the exchange
@@ -26,8 +34,8 @@ struct SASLSession {
 	/// Raw, because sasl-3.2 has clients tolerate names they do not know.
 	var offeredMechanisms: [String]?
 	var triedMechanisms: [SASLMechanism] = []
-	/// The mechanism of the last exchange that succeeded on this connection.
-	var lastAuthenticatedMechanism: SASLMechanism?
+	/// The last exchange that succeeded on this connection.
+	var signIn: SASLSignIn?
 	var pendingReauthentication: SASLReauthenticationRequest?
 	var status = SASLExchangeStatus.idle
 	/// The exchange that is chosen or running. Replace it through
@@ -61,7 +69,7 @@ struct SASLSession {
 		endExchange()
 		offeredMechanisms = nil
 		triedMechanisms.removeAll()
-		lastAuthenticatedMechanism = nil
+		signIn = nil
 		pendingReauthentication = nil
 		status = .idle
 	}

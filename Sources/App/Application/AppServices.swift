@@ -81,6 +81,12 @@ final class AppServices {
 		fileURL: ApplicationPaths.groupContainerApplicationSupportURL?
 			.appendingPathComponent("Drafts.plist", isDirectory: false)
 	)
+	private(set) lazy var uploads = FileUploads(dependencies: FileUploadDependencies(
+		conversation: { [weak self] in self?.chatSession?.findItem(withId: $0) as? Conversation },
+		ask: { [weak self] in self?.mainWindow?.askToUpload($0) },
+		closeQuestion: { [weak self] in self?.mainWindow?.closeUploadQuestion($0) },
+		addLink: { [weak self] in self?.mainWindow?.addUploadedLink($0, to: $1, replacing: $2) }
+	))
 	private(set) lazy var notifications = UserNotificationController(dependencies: UserNotificationDependencies(
 		chatSession: { [weak self] in self?.chatSession },
 		mainWindow: { [weak self] in self?.mainWindow },
@@ -263,6 +269,8 @@ extension AppServices {
 		}
 		chatSession?.addObserver(conversationIndex)
 		chatSession?.addObserver(muteExpiry)
+		chatSession?.addObserver(uploads)
+		uploads.removeLeftovers()
 		conversationIndex.schedule()
 	}
 
@@ -361,6 +369,7 @@ extension AppServices {
 			appearance: appearance,
 			scripts: scripts,
 			drafts: drafts,
+			uploads: uploads,
 			settingsTransfer: settingsTransfer,
 			networkIcons: networkIcons,
 			transcript: transcriptDependencies,

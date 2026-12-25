@@ -54,6 +54,7 @@ enum Registry {
 		ShowOriginalMessageScenario(),
 		MentionsRelaunchScenario(),
 		MuteConversationScenario(),
+		UploadDeclineScenario(),
 	]
 }
 

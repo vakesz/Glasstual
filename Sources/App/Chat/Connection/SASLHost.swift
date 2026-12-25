@@ -2,6 +2,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import CocoaExtensions
 import CryptoKit
 import Foundation
 
@@ -27,6 +28,11 @@ protocol SASLCredentialHost: AnyObject {
 }
 
 extension SASLCredentialHost {
+	/// The name the mechanisms that carry one sign in with.
+	var saslUsername: String {
+		config.username.nonEmpty ?? config.nickname
+	}
+
 	/// The credentials this connection could sign in with right now.
 	private var saslCredentialInventory: SASLCredentialInventory {
 		SASLCredentialInventory(

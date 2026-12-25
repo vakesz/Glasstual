@@ -30,6 +30,22 @@ enum SASLExchangePhase: Equatable {
 	case reauthentication(wasIdentified: Bool, explicit: SASLMechanism?)
 }
 
+/** A secret as the server was given it.
+
+ The settings can be edited while the connection is open, and hold a secret for
+ another account or server from then on. This one is what the server has. */
+nonisolated enum SASLDisclosedSecret: Sendable, Equatable {
+	case password(username: String, password: String)
+	/// The token says whose it is. The name is only for showing.
+	case bearerToken(String, username: String)
+
+	var username: String {
+		switch self {
+		case let .password(username, _), let .bearerToken(_, username): username
+		}
+	}
+}
+
 /** One attempt to sign in with one mechanism.
 
  Falling back to another mechanism is another exchange, so nothing of a refused
@@ -52,6 +68,8 @@ struct SASLExchange {
 	/// The chunks of a server message that has not ended yet.
 	var incomingPayload: String?
 	var proof = Proof.none
+	/// The secret that went out, for the mechanisms that send theirs.
+	var disclosedSecret: SASLDisclosedSecret?
 
 	var scramClient: SCRAMClient? {
 		if case let .scram(client) = proof {
