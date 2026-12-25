@@ -13,29 +13,6 @@ import Testing
 /// lines it produces rather than against a second copy of the table.
 @MainActor
 struct CommandIndexCorpusTests {
-	@Test
-	func everyLocalCommandResolvesFromItsName() {
-		for command in LocalCommand.allCases {
-			#expect(LocalCommand(typedName: command.rawValue) == command)
-			#expect(LocalCommand(typedName: command.displayName) == command)
-			#expect(command.displayName == command.rawValue.uppercased())
-		}
-	}
-
-	/// An inbound line is matched against the raw value, so every remote
-	/// command has to spell a legal wire name — except the one the session only
-	/// ever sends.
-	@Test
-	func everyRemoteCommandResolvesFromItsWireName() {
-		for command in RemoteCommand.allCases where command != .privmsgAction {
-			#expect(RemoteCommand(wireName: command.rawValue) == command)
-			#expect(RemoteCommand(wireName: command.wireName) == command)
-			#expect(command.rawValue.contains(" ") == false)
-		}
-
-		#expect(RemoteCommand.privmsgAction.rawValue.contains(" "))
-	}
-
 	@Test("Usage is the typed name, followed by the arguments the descriptor names")
 	func usageFollowsTheDescriptor() {
 		for command in LocalCommand.allCases {
@@ -65,18 +42,6 @@ struct CommandIndexCorpusTests {
 		#expect(command.isDeveloperModeOnly)
 		#expect(CommandIndex.candidates(includingDeveloperCommands: false, scriptCommands: [])
 			.contains { $0.name == command.rawValue } == false)
-	}
-
-	@Test
-	func onlyDeveloperCommandsAreHidden() {
-		let offered = Set(CommandIndex.candidates(includingDeveloperCommands: false, scriptCommands: []).map(\.name))
-		let expected = Set(
-			LocalCommand.allCases
-				.filter { $0.isDeveloperModeOnly == false }
-				.map(\.rawValue)
-		)
-
-		#expect(offered == expected)
 	}
 
 	/// Commands with a handler name its group; the rest are forwarded to a user
@@ -123,23 +88,5 @@ struct CommandIndexCorpusTests {
 		 marker to survive the wire as one token. */
 		#expect(try SendingMessage.string(command: .pass, arguments: ["a b"]) == "PASS :a b")
 		#expect(try SendingMessage.string(command: .join, arguments: ["#chat"]) == "JOIN #chat")
-	}
-
-	/// A command that never takes a trailing parameter takes each of its
-	/// parameters as its own wire token.
-	@Test(arguments: [
-		RemoteCommand.join, .mode, .who, .whois, .ping, .pong, .cap, .authenticate,
-	])
-	func commandsWithoutATrailingParameterSaySo(command: RemoteCommand) {
-		#expect(command.trailingParameter == .never)
-	}
-
-	@Test
-	func aDeclaredPositionIsWithinReach() {
-		for command in RemoteCommand.allCases {
-			guard case let .startsAtArgument(position) = command.trailingParameter else { continue }
-
-			#expect((0 ... 3).contains(position), "\(command.rawValue)")
-		}
 	}
 }

@@ -31,13 +31,6 @@ struct ServerTransportTests {
 		#expect(endpoint.webSocketPath == "/")
 	}
 
-	@Test("An IRC entry encodes exactly the keys it always had")
-	func ircEntryEncodesUnchanged() {
-		let endpoint = ServerEndpoint(uniqueIdentifier: "A", serverAddress: "irc.example.net", serverPort: 6667)
-		let encoded = PropertyListModel.encode(endpoint)
-		#expect(Set(encoded.keys) == ["uniqueIdentifier", "serverAddress", "serverPort", "prefersSecuredConnection"])
-	}
-
 	@Test("A WebSocket entry round-trips its transport and path")
 	func webSocketRoundTrip() throws {
 		let endpoint = ServerEndpoint(

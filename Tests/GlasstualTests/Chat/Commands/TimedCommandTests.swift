@@ -8,21 +8,6 @@ import Testing
 @MainActor
 @Suite("Timed commands")
 struct TimedCommandTests {
-	@Test("A timed command records the session and channel it was made for")
-	func initializationCapturesCommandContextAndUniqueIdentifiers() {
-		let session = TestServerSession()
-		let channel = Conversation(config: ConversationConfig(name: "#chat"))
-
-		let first = TimedCommand(command: "WHO #chat", onSession: session, in: channel)
-		let second = TimedCommand(command: "PING", onSession: session)
-
-		#expect(first.command == "WHO #chat")
-		#expect(first.sessionId == session.uniqueIdentifier)
-		#expect(first.conversationId == channel.uniqueIdentifier)
-		#expect(second.conversationId == nil)
-		#expect(first.identifier != second.identifier)
-	}
-
 	@Test("Restarting needs a previous start and reuses that timer's configuration")
 	func restartRequiresPreviousStartAndPreservesTimerConfiguration() {
 		let session = TestServerSession()

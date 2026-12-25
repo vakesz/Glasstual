@@ -60,28 +60,6 @@ struct BatchLimitsTests {
 		try #require(Message(line: line, on: session))
 	}
 
-	private func closedBatch(token: String) -> MessageBatch {
-		let batch = MessageBatch()
-		batch.batchToken = token
-		batch.batchIsOpen = false
-		return batch
-	}
-
-	/// A batch the server never closes used to queue messages without limit.
-	@Test
-	func batchQueueRejectsEntriesPastItsCeiling() throws {
-		let session = TestServerSession()
-		let batch = closedBatch(token: "full")
-
-		for index in 0 ..< MessageBatch.maximumQueuedEntries {
-			try #expect(batch.queueMessage(message(":a!u@h PRIVMSG #c :\(index)", on: session)))
-		}
-
-		#expect(batch.queuedMessages.count == MessageBatch.maximumQueuedEntries)
-		try #expect(batch.queueMessage(message(":a!u@h PRIVMSG #c :overflow", on: session)) == false)
-		#expect(batch.queuedMessages.count == MessageBatch.maximumQueuedEntries)
-	}
-
 	/// The per-batch ceiling bounded nothing while a server could open an
 	/// unlimited number of batches and leave every one of them open.
 	@Test

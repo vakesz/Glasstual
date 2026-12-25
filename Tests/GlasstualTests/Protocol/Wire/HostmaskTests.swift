@@ -17,15 +17,6 @@ struct HostmaskTests {
 	}
 
 	@Test
-	func theFirstAtSignAfterTheBangDelimitsTheAddress() throws {
-		let hostmask = try #require(Hostmask(parsing: "nick!user@example.test"))
-
-		#expect(hostmask.nickname == "nick")
-		#expect(hostmask.username == "user")
-		#expect(hostmask.address == "example.test")
-	}
-
-	@Test
 	func anAtSignBeforeTheBangIsNotASeparator() {
 		#expect(Hostmask(parsing: "ni@ck!user@example.test") == nil)
 		#expect(Hostmask(parsing: "user@example.test") == nil)

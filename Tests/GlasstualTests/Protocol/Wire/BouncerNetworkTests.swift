@@ -48,13 +48,6 @@ struct BouncerNetworkTests {
 		#expect(network.state == nil)
 	}
 
-	@Test("An error attribute that is empty means no error")
-	func emptyErrorIsNoError() throws {
-		let network = try #require(BouncerNetwork(id: "1", attributeText: "name=X;error="))
-
-		#expect(network.error == nil)
-	}
-
 	@Test("The display name falls back to the host and then to the identifier")
 	func displayNameFallsBack() throws {
 		#expect(try #require(BouncerNetwork(id: "4", attributeText: "host=irc.example.net")).displayName == "irc.example.net")

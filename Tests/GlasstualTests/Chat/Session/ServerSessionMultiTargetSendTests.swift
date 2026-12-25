@@ -154,58 +154,59 @@ struct ServerSessionMultiTargetSendTests {
 		}
 	}
 
-	@Test("A server that advertises no TARGMAX gets one command per channel")
-	func withoutTargmaxEachChannelGetsItsOwnLine() throws {
-		let session = session()
-		let targets = try channels(["#one", "#two", "#three"], on: session)
+	nonisolated struct TargetLimitCase: Sendable, CustomTestStringConvertible {
+		let token: String?
+		let channels: [String]
+		let lines: [String]
 
-		/* Zero is what "the server said nothing" reads as, and nothing is what
-		 a session may not build a comma-separated target list on. */
-		#expect(session.supportInfo.maximumTargets(forCommand: "PRIVMSG") == 0)
-		#expect(session.supportInfo.groupsMultipleTargets(forCommand: "PRIVMSG") == false)
-
-		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: targets)
-
-		#expect(
-			session.sentLines.compactMap { $0 as? String } == [
-				"PRIVMSG #one :hello",
-				"PRIVMSG #two :hello",
-				"PRIVMSG #three :hello",
-			]
-		)
+		var testDescription: String {
+			token ?? "no TARGMAX"
+		}
 	}
 
-	/// `TARGMAX=PRIVMSG:1` says outright that one target is the most it takes,
-	/// which has to read the same way as advertising nothing at all.
-	@Test("A TARGMAX of one is the same as no TARGMAX")
-	func aTargmaxOfOneIsUngrouped() throws {
+	nonisolated static let targetLimitCases: [TargetLimitCase] = [
+		/* Without a statement from the server no comma-separated list may be
+		 built, and a limit of one says the same. */
+		TargetLimitCase(
+			token: nil,
+			channels: ["#one", "#two", "#three"],
+			lines: ["PRIVMSG #one :hello", "PRIVMSG #two :hello", "PRIVMSG #three :hello"]
+		),
+		TargetLimitCase(
+			token: "TARGMAX=PRIVMSG:1",
+			channels: ["#one", "#two"],
+			lines: ["PRIVMSG #one :hello", "PRIVMSG #two :hello"]
+		),
+		/* The command named with an empty value imposes no limit. */
+		TargetLimitCase(
+			token: "TARGMAX=PRIVMSG:",
+			channels: ["#one", "#two"],
+			lines: ["PRIVMSG #one,#two :hello"]
+		),
+		TargetLimitCase(
+			token: "TARGMAX=PRIVMSG:2",
+			channels: ["#one", "#two", "#three", "#four", "#five"],
+			lines: ["PRIVMSG #one,#two :hello", "PRIVMSG #three,#four :hello", "PRIVMSG #five :hello"]
+		),
+		/* The command-agnostic MAXTARGETS applies where TARGMAX names nothing. */
+		TargetLimitCase(
+			token: "MAXTARGETS=3",
+			channels: ["#one", "#two", "#three", "#four"],
+			lines: ["PRIVMSG #one,#two,#three :hello", "PRIVMSG #four :hello"]
+		),
+	]
+
+	@Test("The advertised target limit decides how channels share a line", arguments: targetLimitCases)
+	func targetLimitGroupsChannels(_ testCase: TargetLimitCase) throws {
 		let session = session()
-		session.supportInfo.processConfigurationData("TARGMAX=PRIVMSG:1")
-		let targets = try channels(["#one", "#two"], on: session)
+		if let token = testCase.token {
+			session.supportInfo.processConfigurationData(token)
+		}
+		let targets = try channels(testCase.channels, on: session)
 
 		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: targets)
 
-		#expect(
-			session.sentLines.compactMap { $0 as? String } == [
-				"PRIVMSG #one :hello",
-				"PRIVMSG #two :hello",
-			]
-		)
-	}
-
-	/// `TARGMAX=PRIVMSG:`, the command named with an empty value, is how a
-	/// server says it imposes no limit for that command.
-	@Test("An empty TARGMAX value sends one command for all channels")
-	func emptyTargmaxValueGroupsEveryChannel() throws {
-		let session = session()
-		session.supportInfo.processConfigurationData("TARGMAX=PRIVMSG:")
-		let targets = try channels(["#one", "#two"], on: session)
-
-		#expect(session.supportInfo.maximumTargets(forCommand: "PRIVMSG") == 0)
-
-		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: targets)
-
-		#expect(session.sentLines.compactMap { $0 as? String } == ["PRIVMSG #one,#two :hello"])
+		#expect(session.sentLines.compactMap { $0 as? String } == testCase.lines)
 	}
 
 	@Test("An unlimited target list is still split where the line has no room for it")
@@ -222,28 +223,6 @@ struct ServerSessionMultiTargetSendTests {
 		#expect(lines.count > 1)
 		#expect(lines.allSatisfy { $0.hasSuffix(" :hello") && $0.utf8.count <= ProtocolLimits.maximumBodyLength / 2 + 20 })
 		#expect(lists.flatMap { $0.split(separator: ",").map(String.init) } == names)
-	}
-
-	/** A limit the server did advertise is used to the letter: the channels go
-	 out in comma-separated groups of that size, in order, and the remainder
-	 rides the last line. */
-	@Test("A TARGMAX above one groups the channels into lines that size")
-	func aTargmaxAboveOneGroupsChannels() throws {
-		let session = session()
-		session.supportInfo.processConfigurationData("TARGMAX=PRIVMSG:2")
-		let targets = try channels(["#one", "#two", "#three", "#four", "#five"], on: session)
-
-		#expect(session.supportInfo.groupsMultipleTargets(forCommand: "PRIVMSG"))
-
-		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: targets)
-
-		#expect(
-			session.sentLines.compactMap { $0 as? String } == [
-				"PRIVMSG #one,#two :hello",
-				"PRIVMSG #three,#four :hello",
-				"PRIVMSG #five :hello",
-			]
-		)
 	}
 
 	private func labelledSession() -> TestServerSession {
@@ -337,24 +316,6 @@ struct ServerSessionMultiTargetSendTests {
 			"PRIVMSG #one,#two :hello",
 			"PRIVMSG #other :hello",
 		])
-	}
-
-	/// `MAXTARGETS` is the older, command-agnostic form of the same statement,
-	/// and it groups the same way for a command `TARGMAX` did not name.
-	@Test("MAXTARGETS groups the channels where TARGMAX named no command")
-	func maximumTargetsGroupsChannels() throws {
-		let session = session()
-		session.supportInfo.processConfigurationData("MAXTARGETS=3")
-		let targets = try channels(["#one", "#two", "#three", "#four"], on: session)
-
-		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: targets)
-
-		#expect(
-			session.sentLines.compactMap { $0 as? String } == [
-				"PRIVMSG #one,#two,#three :hello",
-				"PRIVMSG #four :hello",
-			]
-		)
 	}
 
 	/// A query is not a channel, so it is sent on its own even where the server

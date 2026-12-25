@@ -99,15 +99,6 @@ private final class TestClock {
 @Suite("Session timer")
 @MainActor
 struct SessionTimerTests {
-	@Test("A timer that has not been started is not active")
-	func startsInactive() {
-		let clock = TestClock()
-		let timer = SessionTimer(clock: clock.timerClock) { _ in }
-
-		#expect(timer.isActive == false)
-		#expect(timer.timeRemaining == 0)
-	}
-
 	@Test("Stopping a timer keeps it from firing")
 	func cancellationPreventsTheAction() async {
 		let clock = TestClock()

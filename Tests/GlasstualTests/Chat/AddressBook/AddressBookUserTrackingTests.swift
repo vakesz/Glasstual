@@ -98,19 +98,23 @@ struct AddressBookUserTrackingTests {
 		#expect(session.trackedUsers.status(ofUser: "bob") == .available)
 	}
 
-	@Test("A session with no channels has no WHO batch to send")
-	func whoBatchPolicyReturnsNoRangeForAnEmptyChannelList() {
-		#expect(UserTrackingWhoBatchPolicy.indexRange(startingAt: 0, conversationCount: 0) == nil)
+	/// A batch is the starting channel plus four more; a start index that no
+	/// longer names a channel wraps to the first one.
+	@Test("A WHO batch spans five channels from the start index", arguments: [
+		WhoBatchCase(start: 0, count: 0, range: nil),
+		WhoBatchCase(start: 20, count: 3, range: 0 ... 2),
+		WhoBatchCase(start: 2, count: 10, range: 2 ... 6),
+	])
+	func whoBatchRange(_ batch: WhoBatchCase) {
+		#expect(UserTrackingWhoBatchPolicy.indexRange(
+			startingAt: batch.start,
+			conversationCount: batch.count
+		) == batch.range)
 	}
 
-	@Test("A start index that no longer names a channel wraps to the first one")
-	func whoBatchPolicyWrapsAStaleStartIndex() {
-		#expect(UserTrackingWhoBatchPolicy.indexRange(startingAt: 20, conversationCount: 3) == 0 ... 2)
-	}
-
-	/// The legacy scheduler walks the starting channel plus four more.
-	@Test("A WHO batch spans five channels from the start index")
-	func whoBatchPolicyPreservesLegacyFiveChannelWindow() {
-		#expect(UserTrackingWhoBatchPolicy.indexRange(startingAt: 2, conversationCount: 10) == 2 ... 6)
+	struct WhoBatchCase {
+		let start: Int
+		let count: Int
+		let range: ClosedRange<Int>?
 	}
 }

@@ -11,7 +11,7 @@ enum NetworkRegistration: UInt, Sendable {
 }
 
 nonisolated struct NetworkList: Sendable {
-	private static let popularNetworkNames = [
+	static let popularNetworkNames = [
 		"Libera.Chat",
 		"HybridIRC",
 		"IRCnet",

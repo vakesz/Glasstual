@@ -95,20 +95,6 @@ struct SendingMessageTests {
 		#expect(message.params == ["#c"])
 	}
 
-	/// The transport is what turns a chat-history request into a line, so a
-	/// labelled one gets its tag through the same path as any other tagged
-	/// command.
-	@Test("A labelled chat history request carries its tag and its own arguments")
-	func chatHistoryRequestsAreTaggedByTheTransport() throws {
-		#expect(
-			try SendingMessage.string(
-				command: .chathistory,
-				arguments: ["BEFORE", "#swift", "timestamp=2026-08-26T12:00:00.000Z", "50"],
-				tags: ["label": "history-1"]
-			) == "@label=history-1 CHATHISTORY BEFORE #swift timestamp=2026-08-26T12:00:00.000Z 50"
-		)
-	}
-
 	/// An empty metadata value is a value; a missing one is a removal.
 	@Test("METADATA SET with an empty value keeps a trailing parameter, and removal has none")
 	func metadataEmptyValueAndRemoval() throws {

@@ -46,15 +46,6 @@ struct ISupportAccountExtBanTests {
 		#expect(support.accountExtendedBanNames.isEmpty)
 	}
 
-	@Test("The token is matched whatever its case")
-	func tokenNameIsCaseInsensitive() {
-		let support = ISupport()
-
-		support.processConfigurationData("accountextban=account")
-
-		#expect(support.accountExtendedBanNames == ["account"])
-	}
-
 	// MARK: - Building a mask
 
 	@Test("The mask uses the prefix and the first name the server lists")

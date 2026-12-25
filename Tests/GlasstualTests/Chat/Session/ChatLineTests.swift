@@ -21,34 +21,6 @@ struct ChatLineTests {
 		#expect(try ChatLine(data: PropertyListEncoder().encode(unsupported)) == nil)
 	}
 
-	@Test("The message identifier survives a Codable history round trip")
-	func messageIdentifierSurvivesArchiving() throws {
-		var line = ChatLine()
-		line.command = "privmsg"
-		line.lineType = .privateMessage
-		line.nickname = "alice"
-		line.messageBody = "hello"
-		line.messageIdentifier = "63E1033A0"
-
-		let data = line.scrollbackEntry(forView: "test-view").data
-		let decoded = try #require(ChatLine(data: data))
-
-		#expect(decoded.messageIdentifier == "63E1033A0")
-		#expect(decoded.uniqueIdentifier == line.uniqueIdentifier)
-		#expect(decoded.messageBody == "hello")
-	}
-
-	@Test("A line with no message identifier decodes without one")
-	func messageIdentifierIsOptional() throws {
-		var line = ChatLine()
-		line.messageBody = "hello"
-
-		let data = line.scrollbackEntry(forView: "test-view").data
-		let decoded = try #require(ChatLine(data: data))
-
-		#expect(decoded.messageIdentifier == nil)
-	}
-
 	/// Scrollback is stored as this archive, so a field the encoder forgets is a
 	/// field the user loses on relaunch. Every property a line carries is set to
 	/// something distinguishable and read back off the decoded value.

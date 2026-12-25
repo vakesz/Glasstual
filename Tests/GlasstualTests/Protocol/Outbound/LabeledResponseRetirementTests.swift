@@ -267,17 +267,19 @@ struct LabeledResponseRetirementTests {
 		session.failPendingDeliveriesForDisconnect()
 	}
 
-	@Test("Every resolved label is retired rather than accumulating")
-	func repeatedDeliveriesDoNotAccumulate() throws {
-		let session = sessionWithLabeledResponse()
-		_ = session.findConversationOrCreate("#chat")
+	@Test("Labels work without message-tags while unrelated client tags stay off the wire")
+	func labelTagHasItsOwnCapability() throws {
+		let session = TestServerSession()
+		session.enableCapability([.batch, .labeledResponse])
+		let label = try #require(session.registerPendingDelivery(for: nil))
+		defer { session.failPendingDeliveriesForDisconnect() }
 
-		for _ in 0 ..< 10 {
-			let label = try #require(session.registerPendingDelivery(for: session.findConversation("#chat")))
-			session.resolveDelivery(withLabel: label, state: .delivered, messageIdentifier: nil, reason: nil)
-		}
+		session.sendCommand(.privmsg, arguments: ["#chat", "hello"], tags: [
+			"label": label,
+			"+draft/reply": "earlier",
+		])
 
-		#expect(session.labeledResponses.pending.count == 0)
+		#expect(session.sentLines.compactMap { $0 as? String } == ["@label=\(label) PRIVMSG #chat :hello"])
 	}
 
 	/// A session whose labelled line to `#chat` was printed and then timed out.

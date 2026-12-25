@@ -9,25 +9,6 @@ import Testing
 /// `hash` override, and no object identity to fall back on.
 @MainActor
 struct UserHashEqualityTests {
-	@Test("Two users with the same nickname are two people")
-	func separatelyCreatedUsersAreDistinct() {
-		let first = User(nickname: "Alice")
-		let second = User(nickname: "Alice")
-
-		#expect(first != second)
-		#expect(Set([first, second]).count == 2)
-	}
-
-	@Test("An edited user is not equal to the one it was copied from")
-	func editedUsersAreNotEqual() {
-		let user = User(nickname: "Alice")
-		var edited = user
-		edited.nickname = "Bob"
-
-		#expect(edited != user)
-		#expect(edited.id == user.id)
-	}
-
 	@Test("Members of the same person with the same modes are equal")
 	func equalChannelMembersHashEqually() {
 		let user = User(nickname: "Alice")

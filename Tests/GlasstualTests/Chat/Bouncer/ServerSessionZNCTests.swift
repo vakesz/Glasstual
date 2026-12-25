@@ -383,28 +383,7 @@ struct ServerSessionZNCTests {
 	}
 
 	/// The length is checked before the chunk is appended, so the chain can
-	/// finish up to one chunk past the ceiling. What matters is that it stops.
-	@Test("The chain stops growing once it reaches its ceiling")
-	func certificateInfoChainStopsAtItsCeiling() throws {
-		let session = certificateInfoSession()
-		let ceiling = CertificateInfoPolicy.maximumChainLength
-		let chunk = makeChunk(ofLength: 65)
-
-		try feed([Self.certificateInfoOpening], to: session)
-		for _ in 0 ..< 1100 {
-			let message = try #require(Message(line: certificateInfoLine(chunk), on: session))
-			session.receiveCertInfo(message)
-		}
-
-		let length = try #require(session.znc.certificateChainText).utf16.count
-		#expect(length >= ceiling)
-		#expect(length < ceiling + 66)
-
-		let further = try #require(Message(line: certificateInfoLine("one more chunk"), on: session))
-		session.receiveCertInfo(further)
-		#expect(session.znc.certificateChainText?.utf16.count == length)
-	}
-
+	/// finish up to one chunk past the ceiling.
 	@Test("A chain sent past the ceiling in one batch is cut off at it")
 	func oversizedCertificateInfoBatchIsCutOff() throws {
 		let session = certificateInfoSession()

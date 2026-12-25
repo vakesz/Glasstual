@@ -10,44 +10,6 @@ import Testing
 /// session list, so an existing settings file survives the move to Codable.
 @Suite("Server endpoint property-list round trip")
 struct ServerEndpointCodableTests {
-	@Test("A stored endpoint decodes into the same values")
-	func decodesCanonicalKeys() throws {
-		let server = try #require(PropertyListModel.decode(ServerEndpoint.self, from: [
-			"uniqueIdentifier": "endpoint-1",
-			"serverAddress": "irc.example.test",
-			"serverPort": 6697,
-			"prefersSecuredConnection": true,
-		]))
-
-		#expect(server.uniqueIdentifier == "endpoint-1")
-		#expect(server.serverAddress == "irc.example.test")
-		#expect(server.serverPort == 6697)
-		#expect(server.prefersSecuredConnection)
-	}
-
-	@Test("Encoding writes exactly the four canonical keys")
-	func encodesCanonicalKeys() {
-		let encoded = PropertyListModel.encode(
-			ServerEndpoint(
-				uniqueIdentifier: "endpoint-1",
-				serverAddress: "irc.example.test",
-				serverPort: 6697,
-				prefersSecuredConnection: true,
-				pendingServerPassword: .set("never-written")
-			)
-		)
-
-		#expect(Set(encoded.keys) == [
-			"uniqueIdentifier",
-			"serverAddress",
-			"serverPort",
-			"prefersSecuredConnection",
-		])
-		#expect(encoded["serverAddress"]?.string == "irc.example.test")
-		#expect(encoded["serverPort"]?.integer == 6697)
-		#expect(encoded["prefersSecuredConnection"]?.boolean == true)
-	}
-
 	@Test("A dictionary written by the previous release re-encodes unchanged")
 	func roundTripsAStoredDictionary() throws {
 		// Captured from the class-based `ServerEndpoint.dictionaryValue`.

@@ -86,18 +86,6 @@ struct ConversationTests {
 		#expect(channel.isActive == false)
 	}
 
-	@Test("Joining records when it happened, on the clock the caller supplies")
-	func activationRecordsTheJoinTime() {
-		let channel = makeChannel(type: .channel)
-		let joinedAt = Date(timeIntervalSince1970: 1_700_000_000)
-
-		#expect(channel.joinedAt == nil)
-
-		channel.activate(at: joinedAt)
-
-		#expect(channel.joinedAt == joinedAt)
-	}
-
 	@Test("Leaving forgets the join time, so a parted channel replays nothing")
 	func deactivationClearsTheJoinTime() {
 		let channel = makeChannel(type: .channel)
@@ -118,16 +106,6 @@ struct ConversationTests {
 		channel.activate(at: second)
 
 		#expect(channel.joinedAt == second)
-	}
-
-	@Test("A channel that was never joined has no members")
-	func inactiveChannelHasNoMembers() {
-		let channel = makeChannel(name: "#inactive", type: .channel)
-
-		#expect(channel.memberInfo == nil)
-		#expect(channel.memberList.isEmpty)
-		#expect(channel.findMember("nobody") == nil)
-		#expect(channel.numberOfMembers == 0)
 	}
 
 	private enum Ending: CaseIterable {

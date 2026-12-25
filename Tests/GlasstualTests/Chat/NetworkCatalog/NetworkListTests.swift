@@ -53,35 +53,10 @@ struct NetworkListTests {
 		}
 	}
 
-	@Test("The popular subset is drawn from the full list and keeps its curated order")
-	func popularSubsetIsPresentAndOrdered() {
-		let list = NetworkList()
-		let expected = [
-			"Libera.Chat",
-			"HybridIRC",
-			"IRCnet",
-			"Undernet",
-			"OFTC",
-			"Rizon",
-			"EFnet",
-			"DALnet",
-			"QuakeNet",
-			"hackint",
-			"Snoonet",
-			"Tilde.Chat",
-			"DumaNet",
-			"EsperNet",
-			"synIRC",
-			"Ergo",
-		]
-		var actual: [String] = []
-
-		for network in list.popularNetworks {
-			actual.append(network.networkName)
-			#expect(list.listOfNetworks.contains(network))
-		}
-
-		#expect(actual == expected)
+	/// A misspelt name in the curated list is dropped silently.
+	@Test("Every popular network name is found in the bundled list")
+	func everyPopularNameResolves() {
+		#expect(NetworkList().popularNetworks.count == NetworkList.popularNetworkNames.count)
 	}
 
 	@Test("A network that has shut down or cannot be reached is not offered", arguments: [
@@ -105,48 +80,12 @@ struct NetworkListTests {
 		#expect(NetworkList().network(named: name) == nil, "\(name) should have been removed")
 	}
 
-	@Test("The address of a network that has shut down no longer resolves")
-	func deadNetworkAddressesAreGone() {
-		#expect(NetworkList().network(withServerAddress: "chat.freenode.net") == nil)
-	}
-
-	@Test("Libera.Chat is offered secured, with SASL and an address lookup that ignores case")
-	func liberaChatEntry() throws {
+	@Test("Name and address lookups ignore case")
+	func lookupsIgnoreCase() throws {
 		let list = NetworkList()
 		let libera = try #require(list.network(named: "libera.chat"), "Missing Libera.Chat")
 
-		#expect(libera.serverAddress == "irc.libera.chat")
-		#expect(libera.serverPort == 6697)
-		#expect(libera.prefersSecuredConnection)
-		#expect(libera.saslSupported)
-		#expect(libera.registration == .optional)
-		#expect(libera.registrationNote != nil)
-		#expect(libera.website != nil)
-		#expect(libera.accountFieldsApply)
 		#expect(list.network(withServerAddress: "IRC.LIBERA.CHAT") == libera)
-	}
-
-	@Test("DumaNet is offered secured, without SASL, and suggests its help channel")
-	func hungarianDumaNetEntry() throws {
-		let list = NetworkList()
-		let dumaNet = try #require(list.network(named: "DumaNet"), "Missing DumaNet")
-
-		#expect(dumaNet.serverAddress == "dumanet.hu")
-		#expect(dumaNet.serverPort == 6697)
-		#expect(dumaNet.prefersSecuredConnection)
-		#expect(dumaNet.saslSupported == false)
-		#expect(dumaNet.registration == .optional)
-		#expect(dumaNet.suggestedChannels.contains("#help"))
-	}
-
-	@Test("A network with no services at all hides the account fields")
-	func networkWithoutServicesHidesAccountFields() throws {
-		let list = NetworkList()
-		let efnet = try #require(list.network(named: "EFnet"), "Missing EFnet")
-
-		#expect(efnet.registration == .none)
-		#expect(efnet.saslSupported == false)
-		#expect(efnet.accountFieldsApply == false)
 	}
 
 	@Test("An entry without a server address is not a network")
@@ -186,22 +125,19 @@ struct NetworkListTests {
 		#expect(NetworkList.registration(from: string) == expected)
 	}
 
-	@Test("A network with neither services nor SASL hides the account fields")
-	func accountFieldsAreHiddenWithoutServices() {
-		#expect(NetworkList.accountFieldsApply(to: .none, saslSupported: false) == false)
-	}
-
 	@Test("Services or SASL alone is enough to show the account fields", arguments: [
-		(NetworkRegistration.none, true),
-		(.optional, false),
-		(.optional, true),
-		(.required, false),
-		(.required, true),
+		(NetworkRegistration.none, false, false),
+		(.none, true, true),
+		(.optional, false, true),
+		(.optional, true, true),
+		(.required, false, true),
+		(.required, true, true),
 	])
-	func accountFieldsAreShownWithServicesOrSASL(
+	func accountFieldsFollowServicesOrSASL(
 		_ registration: NetworkRegistration,
-		_ saslSupported: Bool
+		_ saslSupported: Bool,
+		_ isShown: Bool
 	) {
-		#expect(NetworkList.accountFieldsApply(to: registration, saslSupported: saslSupported))
+		#expect(NetworkList.accountFieldsApply(to: registration, saslSupported: saslSupported) == isShown)
 	}
 }

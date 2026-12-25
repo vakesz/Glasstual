@@ -5,18 +5,13 @@
 import Testing
 
 @MainActor
-@Suite("Conversation kinds and statuses")
+@Suite("Conversation kinds")
 struct ConversationKindTests {
-	@Test("Conversation kind and status raw values are the ones stored configs carry")
-	func conversationKindAndStatusRawValuesRemainStable() {
+	@Test("Conversation kind raw values are the ones stored configs carry")
+	func conversationKindRawValuesRemainStable() {
 		#expect(ConversationKind.channel.rawValue == 0)
 		#expect(ConversationKind.direct.rawValue == 1)
 		#expect(ConversationKind.console.rawValue == 2)
 		#expect(ConversationKind.directChat.rawValue == 3)
-
-		#expect(ConversationStatus.parted.rawValue == 0)
-		#expect(ConversationStatus.joining.rawValue == 1)
-		#expect(ConversationStatus.joined.rawValue == 2)
-		#expect(ConversationStatus.terminated.rawValue == 3)
 	}
 }

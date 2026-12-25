@@ -8,17 +8,6 @@ import Testing
 @MainActor
 @Suite("Member ranks")
 struct MemberRankTests {
-	@Test("Ranks combine as a set, and no rank at all is the empty set")
-	func userRankSetAlgebraRemainsStable() {
-		#expect(UserRank.none.isEmpty)
-
-		let operatorRanks: UserRank = [.channelOwner, .normalOperator, .voiced]
-
-		#expect(operatorRanks.contains(.normalOperator))
-		#expect(operatorRanks.contains(.halfOperator) == false)
-		#expect(operatorRanks.isDisjoint(with: [.halfOperator, .irCopByMode]))
-	}
-
 	@Test("A member's rank comes from its modes, and the higher rank sorts first")
 	func rankIsDerivedFromModesAndOrdersMembers() {
 		let session = TestServerSession()

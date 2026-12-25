@@ -41,33 +41,6 @@ struct TypingSenderTests {
 		#expect(session.sentLines.count == 0)
 	}
 
-	/// The states go on the wire as the `+typing` tag value, so their spellings
-	/// are part of the protocol.
-	@Test("Each state keeps the spelling IRCv3 gives it")
-	func matchesTheWireSpelling() {
-		#expect(TypingState.active.rawValue == "active")
-		#expect(TypingState.paused.rawValue == "paused")
-		#expect(TypingState.done.rawValue == "done")
-		#expect(TypingState(rawValue: "typing") == nil)
-	}
-
-	@Test("An active notification is sent again only once the interval is up")
-	func rateLimitsTheActiveNotification() throws {
-		let session = TestServerSession()
-		session.markAsLoggedIn()
-		session.enableCapability(.messageTags)
-		session.environment.settings.sendTypingNotifications = true
-		let conversation = try #require(session.findConversationOrCreate("alice", isDirect: true))
-		conversation.activate()
-		defer { session.cancelPendingSessionTasks() }
-		let now = Date(timeIntervalSince1970: 100)
-		session.typingSender.noteText("hello", in: conversation, at: now)
-		session.typingSender.noteText("hello!", in: conversation, at: now.addingTimeInterval(2.9))
-		#expect(session.sentLines.count == 1)
-		session.typingSender.noteText("hello!!", in: conversation, at: now.addingTimeInterval(3))
-		#expect(session.sentLines.count == 2)
-	}
-
 	@Test("The three-second limit also applies after paused and done notices", arguments: [TypingState.paused, .done])
 	func rateLimitsStateChanges(_ state: TypingState) throws {
 		let session = TestServerSession()

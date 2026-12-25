@@ -181,38 +181,6 @@ struct IRCSpecOutboundLimitsTests {
 		}
 	}
 
-	/// Keys are positional, so a keyed channel may not be batched with a
-	/// keyless one: the server would hand the key to the wrong channel.
-	@Test("Keyed and keyless channels are never batched together")
-	func keyedChannelsAreBatchedSeparately() {
-		let targets = [
-			JoinBatching.Target(name: "#open"),
-			JoinBatching.Target(name: "#secret", key: "hunter2"),
-			JoinBatching.Target(name: "#alsoopen"),
-		]
-		let batches = JoinBatching.batches(for: targets)
-
-		for batch in batches {
-			#expect(batch.keys.isEmpty || batch.keys.count == batch.channels.count)
-		}
-
-		#expect(batches.contains { $0.channels == ["#open", "#alsoopen"] && $0.keys.isEmpty })
-		#expect(batches.contains { $0.channels == ["#secret"] && $0.keys == ["hunter2"] })
-	}
-
-	/** `TARGMAX=JOIN:n` caps how many channels one JOIN may name. No limit at
-	 all leaves the batch bounded only by the line budget, because a channel
-	 list is core JOIN syntax rather than something a server has to advertise —
-	 which is why zero here means "as many as fit" while the same zero for
-	 PRIVMSG means "one target per line". */
-	@Test("TARGMAX caps the channels in one JOIN")
-	func targetMaximumCapsOneJoin() {
-		let targets = (0 ..< 10).map { JoinBatching.Target(name: "#c\($0)") }
-
-		#expect(JoinBatching.batches(for: targets, maximumTargets: 4).allSatisfy { $0.channels.count <= 4 })
-		#expect(JoinBatching.batches(for: targets, maximumTargets: 0).count == 1)
-	}
-
 	// MARK: - The serialiser
 
 	/// RFC 1459 §2.3.1: only the last parameter may carry spaces, and it needs

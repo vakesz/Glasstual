@@ -65,18 +65,6 @@ struct LineSplittingProgressTests {
 		#expect(cursor.isEmpty)
 		#expect(iterations == 10)
 	}
-
-	@Test
-	func splittingStillConsumesTheWholeLineWithAnOrdinaryBudget() {
-		let session = TestServerSession()
-		session.identity.hostmask = "nick!user@host"
-
-		var cursor = LineCursor(NSAttributedString(string: "hello world"))
-		let message = cursor.nextLine(forTarget: "#channel", on: session, with: .privateMessage)
-
-		#expect(message == "hello world")
-		#expect(cursor.isEmpty)
-	}
 }
 
 @MainActor

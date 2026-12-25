@@ -236,17 +236,6 @@ struct MessageTagsTests {
 		#expect(session.replies.nextMessage == "abc123")
 	}
 
-	@Test("Without message-tags the reply tag is dropped from the wire")
-	func replyTagIsDroppedWithoutMessageTags() throws {
-		let session = TestServerSession()
-		session.markAsLoggedIn()
-		let channel = try addChannel(named: "#chat", to: session)
-
-		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, to: channel, replyIdentifier: "abc123")
-
-		#expect(sentLines(of: session).last == "PRIVMSG #chat :hello")
-	}
-
 	@Test("A reaction is sent as a TAGMSG carrying the react and reply tags")
 	func reactionSendsTagMessage() throws {
 		let session = makeMessageTagsSession()

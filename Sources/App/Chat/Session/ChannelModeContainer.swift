@@ -63,10 +63,6 @@ struct ChannelModeContainer {
 		}
 	}
 
-	mutating func changeMode(_ modeSymbol: ChannelModeSymbol, modeIsSet: Bool) {
-		changeMode(modeSymbol, modeIsSet: modeIsSet, modeParameter: nil)
-	}
-
 	mutating func changeMode(_ modeSymbol: ChannelModeSymbol, modeIsSet: Bool, modeParameter: String?) {
 		guard modeIsPermitted(modeSymbol) else {
 			return

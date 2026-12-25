@@ -101,22 +101,13 @@ struct IRCSpecNumericsTests {
 		#expect(testCase.numeric.rawValue == testCase.value)
 	}
 
-	/// Two names for one number would let a reply reach a handler written for
-	/// something else.
-	@Test("No two numerics share a value")
-	func numericValuesAreUnique() {
-		let values = ServerNumeric.allCases.map(\.rawValue)
-
-		#expect(Set(values).count == values.count)
-	}
-
 	/// RFC 2812 §5.2: "Error replies are found in the range from 400 to 599."
 	/// The session narrows the top of that band to 596 because 597 upwards is
 	/// the WATCH range that several servers use for ordinary replies.
 	@Test(
 		"Numerics in the error band route to the error path",
 		arguments: [
-			(UInt(399), false), (UInt(400), true), (UInt(401), true), (UInt(433), true),
+			(UInt(399), false), (UInt(400), true), (UInt(401), true), (UInt(422), false), (UInt(433), true),
 			(UInt(596), true), (UInt(597), false), (UInt(600), false), (UInt(904), false),
 		]
 	)

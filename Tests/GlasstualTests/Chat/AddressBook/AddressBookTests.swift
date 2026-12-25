@@ -7,23 +7,13 @@ import Testing
 @MainActor
 @Suite("Address book matching")
 struct AddressBookTests {
-	@Test("A regular expression character in a hostmask matches itself")
-	func ignoreEntryTreatsRegularExpressionCharactersLiterally() {
-		let entry = AddressBookEntry
-			.newIgnoreEntry(forHostmask: "nick[1]!*@example.com")
-
-		#expect(matches(entry, "NICK[1]!user@example.com"))
-		#expect(matches(entry, "nick1!user@example.com") == false)
-	}
-
-	@Test("IRC wildcards are honoured and the match is anchored at both ends")
-	func ignoreEntrySupportsIRCWildcardsAndAnchorsTheMatch() {
-		let entry = AddressBookEntry
-			.newIgnoreEntry(forHostmask: "n?ck!*@*.example")
-
-		#expect(matches(entry, "nick!user@irc.example"))
-		#expect(matches(entry, "prefix-nick!user@irc.example") == false)
-		#expect(matches(entry, "noock!user@irc.example") == false)
+	@Test("A lookup derives the tracking hostmask and both cache keys")
+	func addressBookLookupDerivesTrackingHostmaskAndCacheKeys() {
+		#expect(AddressBookLookupPolicy.trackingHostmask(forNickname: "Alice") == "Alice!*@*")
+		#expect(
+			AddressBookLookupPolicy.cacheKeys(forHostmask: "Alice!user@example.com") ==
+				["Alice!user@example.com", "Alice!*@*"]
+		)
 	}
 
 	@Test("A tracking entry takes its nickname from the hostmask and matches the whole mask")

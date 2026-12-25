@@ -56,18 +56,6 @@ struct ISupportPrefixTests {
 		return supportInfo
 	}
 
-	/// `(ab)👍` has matching UTF-16 lengths but produces two mode symbols
-	/// against a single prefix character, which used to trap on lookup.
-	@Test
-	func prefixLookupsStayPairedForEveryMode() {
-		let supportInfo = supportInfo("PREFIX=(qaohv)~&@%+")
-
-		#expect(supportInfo.userPrefix(forModeSymbol: "v") == "+")
-		#expect(supportInfo.modeSymbol(forUserPrefix: "~") == "q")
-		#expect(supportInfo.userModePrefixPairs.map(\.modeSymbol) == ["q", "a", "o", "h", "v"])
-		#expect(supportInfo.userModePrefixPairs.map(\.character) == ["~", "&", "@", "%", "+"])
-	}
-
 	/// More prefix modes than the rank ceiling used to underflow `UInt`.
 	@Test
 	func rankDoesNotUnderflowWithMoreModesThanTheRankCeiling() {

@@ -8,29 +8,6 @@ import Testing
 @MainActor
 @Suite("Chat environment")
 struct ChatEnvironmentTests {
-	@Test("A session made by a chat session carries that chat session's environment")
-	func sessionsInheritTheChatSessionEnvironment() {
-		let fixture = ChatEnvironmentFixture()
-		let session = fixture.chatSession.createSession(with: ServerConfig())
-
-		#expect(session.chatSession === fixture.chatSession)
-		#expect(session.output === fixture.output)
-		#expect(session.menu === fixture.menu)
-	}
-
-	@Test("A preference the fixture was built with is what the session branches on")
-	func sessionsReadTheInjectedSnapshot() {
-		var settings = ChatSettings()
-		settings.showJoinLeave = true
-		settings.defaultKickMessage = "so long"
-		let fixture = ChatEnvironmentFixture(settings: settings)
-
-		let session = fixture.chatSession.createSession(with: ServerConfig())
-
-		#expect(session.environment.settings.showJoinLeave)
-		#expect(session.environment.settings.defaultKickMessage == "so long")
-	}
-
 	@Test("Refreshing the chat session's snapshot republishes it to every session")
 	func refreshReachesExistingSessions() {
 		let fixture = ChatEnvironmentFixture(settings: ChatSettings())
@@ -42,13 +19,6 @@ struct ChatEnvironmentTests {
 		fixture.chatSession.applySettings(updated)
 
 		#expect(session.environment.settings.showJoinLeave)
-	}
-
-	@Test("A sidebar item falls back to the declared defaults once its session has gone")
-	func itemsWithoutASessionUseTheDeclaredDefaults() {
-		let item = ChatItem()
-
-		#expect(item.chatSettings == ChatSettings())
 	}
 
 	/** Each key is given a value nothing else in the store holds before the

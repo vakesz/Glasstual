@@ -191,27 +191,17 @@ struct IRCSpecBatchTests {
 	/// A batch may not be nested without bound: a server that keeps opening
 	/// children would otherwise drive an unbounded walk on every message.
 	@Test("batch: nesting depth is bounded")
-	func nestingDepthIsBounded() {
-		#expect(BatchPolicy.maximumParentDepth == 16)
-	}
+	func nestingDepthIsBounded() throws {
+		let session = batchSession()
 
-	/// A batch may not grow without bound either — chathistory replies are
-	/// server-sized, and one batch must not be able to exhaust memory.
-	@Test("batch: a batch holds a bounded number of entries")
-	func batchSizeIsBounded() {
-		#expect(MessageBatch.maximumQueuedEntries == 5000)
-	}
+		try feed(":irc.example.net BATCH +b1 example.net/nest", on: session)
 
-	/// The types the session replays specially, spelled as the specifications
-	/// write them, including the `draft/` form chathistory shipped under.
-	@Test("batch: the types the session treats specially")
-	func specialBatchTypesAreRecognised() {
-		#expect(BatchKind(wireType: "chathistory") == .chatHistory)
-		#expect(BatchKind(wireType: "draft/chathistory") == .chatHistory)
-		#expect(BatchKind(wireType: "netsplit") != .chatHistory)
-		#expect(BatchKind(wireType: "netsplit") == .netsplit)
-		#expect(BatchKind(wireType: "netjoin") == .netjoin)
-		#expect(MessageBatch().kind == nil)
+		for depth in 2 ... 17 {
+			try feed("@batch=b\(depth - 1) :irc.example.net BATCH +b\(depth) example.net/nest", on: session)
+		}
+
+		#expect(session.batchMessages.queuedEntry(withBatchToken: "b16") != nil)
+		#expect(session.batchMessages.queuedEntry(withBatchToken: "b17") == nil)
 	}
 
 	// MARK: - labeled-response
@@ -256,7 +246,7 @@ struct IRCSpecBatchTests {
 	}
 
 	/// A `FAIL` carrying the label says the command did not happen.
-	@Test("labeled-response: a labelled FAIL resolves the label as a failure")
+	@Test("labeled-response: a labelled FAIL retires the label")
 	func labelledFailureResolvesTheLabel() throws {
 		let session = labelledSession()
 		let channel = try #require(session.findConversationOrCreate("#chan"))

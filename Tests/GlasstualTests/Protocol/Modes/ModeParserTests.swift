@@ -43,47 +43,16 @@ struct ModeParserTests {
 	}
 
 	nonisolated static let modeCases: [ModeCase] = [
-		/* Prefix modes consume one parameter in both directions. */
-		ModeCase("+o alice", [ParsedMode("o", true, "alice")]),
-		ModeCase("-o alice", [ParsedMode("o", false, "alice")]),
-		ModeCase("+ov alice bob", [ParsedMode("o", true, "alice"), ParsedMode("v", true, "bob")]),
-		/* A sign inside a token flips the direction of the modes after it. */
-		ModeCase("+o-v alice bob", [ParsedMode("o", true, "alice"), ParsedMode("v", false, "bob")]),
-		ModeCase("+o-o alice bob", [ParsedMode("o", true, "alice"), ParsedMode("o", false, "bob")]),
-		/* Class B modes always consume a parameter. */
-		ModeCase("+k secret", [ParsedMode("k", true, "secret")]),
-		ModeCase("-k secret", [ParsedMode("k", false, "secret")]),
-		/* Class C modes consume a parameter only when set. */
-		ModeCase("+l 50", [ParsedMode("l", true, "50")]),
-		ModeCase("-l", [ParsedMode("l", false, nil)]),
 		/* Class A modes always consume a parameter. */
-		ModeCase("+b *!*@spam.example", [ParsedMode("b", true, "*!*@spam.example")]),
-		ModeCase("-b *!*@spam.example", [ParsedMode("b", false, "*!*@spam.example")]),
 		ModeCase("+beI one two three", [
 			ParsedMode("b", true, "one"), ParsedMode("e", true, "two"), ParsedMode("I", true, "three"),
-		]),
-		/* Class D modes never consume a parameter. */
-		ModeCase("+nt", [ParsedMode("n", true, nil), ParsedMode("t", true, nil)]),
-		ModeCase("-imnpst", [
-			ParsedMode("i", false, nil), ParsedMode("m", false, nil), ParsedMode("n", false, nil),
-			ParsedMode("p", false, nil), ParsedMode("s", false, nil), ParsedMode("t", false, nil),
-		]),
-		/* Parameters are handed out in order, skipping modes that take none. */
-		ModeCase("+mo alice", [ParsedMode("m", true, nil), ParsedMode("o", true, "alice")]),
-		ModeCase("+klnt secret 50", [
-			ParsedMode("k", true, "secret"), ParsedMode("l", true, "50"),
-			ParsedMode("n", true, nil), ParsedMode("t", true, nil),
 		]),
 		/* Runs of whitespace between tokens collapse. */
 		ModeCase("+o    alice", [ParsedMode("o", true, "alice")]),
 		/* Unknown modes are reported without consuming a parameter. */
 		ModeCase("+Z leftover", [ParsedMode("Z", true, nil)]),
 		ModeCase("-Z", [ParsedMode("Z", false, nil)]),
-		/* A mode whose parameter is missing is still reported. */
-		ModeCase("+k", [ParsedMode("k", true, nil)]),
-		ModeCase("+o", [ParsedMode("o", true, nil)]),
 		/* Tokens that carry no sign are skipped, not treated as modes. */
-		ModeCase("", []),
 		ModeCase("   ", []),
 		ModeCase("alice", []),
 		ModeCase("+", []),
@@ -92,6 +61,8 @@ struct ModeParserTests {
 		ModeCase("+i leftover", [ParsedMode("i", true, nil)]),
 		/* Later sign tokens reset the direction. */
 		ModeCase("+n -t", [ParsedMode("n", true, nil), ParsedMode("t", false, nil)]),
+		/* Unsetting a class C mode leaves the next word unconsumed. */
+		ModeCase("-l leftover +t", [ParsedMode("l", false, nil), ParsedMode("t", true, nil)]),
 	]
 
 	@Test(arguments: Self.modeCases)
@@ -101,16 +72,6 @@ struct ModeParserTests {
 		}
 
 		#expect(parsed == testCase.expected)
-	}
-
-	@Test
-	func defaultChannelModesOnlyKnowOperatorAndVoice() {
-		let supportInfo = ISupport()
-		let parsed = supportInfo.parseModes("+ov alice bob")
-
-		#expect(parsed.count == 2)
-		#expect(parsed.first?.modeParameter == "alice")
-		#expect(parsed.last?.modeParameter == "bob")
 	}
 
 	// MARK: - Aggregate channel state

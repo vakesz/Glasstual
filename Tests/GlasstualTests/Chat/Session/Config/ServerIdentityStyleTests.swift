@@ -9,16 +9,6 @@ import Testing
 @MainActor
 @Suite("Server sidebar identity persistence")
 struct ServerIdentityStyleTests {
-	@Test("Existing configurations keep the default identity without adding archive fields")
-	func existingConfigurationsKeepDefaults() throws {
-		let config = ServerConfig(connectionName: "Libera.Chat")
-		let dictionary = config.dictionaryValue
-		#expect(dictionary[ServerConfig.CodingKeys.sidebarColor.rawValue] == nil)
-		#expect(dictionary[ServerConfig.CodingKeys.sidebarIcon.rawValue] == nil)
-		let restored = try #require(PropertyListModel.decode(ServerConfig.self, from: dictionary))
-		#expect(restored.sidebarIdentity == ServerIdentityStyle())
-	}
-
 	@Test("Server color and symbol survive persistence and settings transfer")
 	func identitySurvivesPersistenceAndTransfer() throws {
 		var config = ServerConfig(connectionName: "Swift")
@@ -49,18 +39,5 @@ struct ServerIdentityStyleTests {
 	@Test("Every offered symbol can be rendered by AppKit", arguments: ServerIdentityStyle.Icon.allCases)
 	func symbolExists(_ icon: ServerIdentityStyle.Icon) {
 		#expect(NSImage(systemSymbolName: icon.symbolName, accessibilityDescription: nil) != nil)
-	}
-
-	@Test("Server Properties submits its edited identity without mutating the original")
-	func sheetEditsDraft() throws {
-		var original = ServerConfig(connectionName: "Swift")
-		original.nickname = "tester"
-		original.username = "tester"
-		original.serverList = [ServerEndpoint(serverAddress: "irc.example.test")]
-		let model = ServerPropertiesModel(config: original)
-		model.config.sidebarIdentity = ServerIdentityStyle(color: .blue, icon: .terminal)
-		let submitted = try #require(model.submittedConfig())
-		#expect(submitted.sidebarIdentity == ServerIdentityStyle(color: .blue, icon: .terminal))
-		#expect(original.sidebarIdentity == ServerIdentityStyle())
 	}
 }

@@ -62,32 +62,29 @@ struct ConversationReadMarkerTests {
 		return session.lineArrivedAlreadySeen(message, in: channel)
 	}
 
-	@Test("With no marker nothing is known to have been read")
-	func nothingIsReadWithoutAMarker() throws {
-		try #expect(lineIsRead(receivedAt: marker, marker: nil) == false)
-	}
-
-	@Test("A line before the marker is read")
-	func linesBeforeTheMarkerAreRead() throws {
-		try #expect(lineIsRead(receivedAt: marker.addingTimeInterval(-1), marker: marker))
-	}
-
-	@Test("A line at the marker is read")
-	func linesAtTheMarkerAreRead() throws {
-		try #expect(lineIsRead(receivedAt: marker, marker: marker))
-	}
-
-	@Test("A line after the marker is unread")
-	func linesAfterTheMarkerAreUnread() throws {
-		try #expect(lineIsRead(receivedAt: marker.addingTimeInterval(0.001), marker: marker) == false)
-	}
-
 	/// A line without server time is stamped by the local clock, which cannot
 	/// be compared with a server timestamp: a clock running behind read every
 	/// live line as older than the marker.
-	@Test("A line without server time is never read by the marker")
-	func linesWithoutServerTimeAreUnread() throws {
-		try #expect(lineIsRead(receivedAt: marker.addingTimeInterval(-60), marker: marker, hasServerTime: false) == false)
+	@Test("A server-stamped line at or before the marker is read", arguments: [
+		(offset: 0.0, hasMarker: false, hasServerTime: true, isRead: false),
+		(offset: -1.0, hasMarker: true, hasServerTime: true, isRead: true),
+		(offset: 0.0, hasMarker: true, hasServerTime: true, isRead: true),
+		(offset: 0.001, hasMarker: true, hasServerTime: true, isRead: false),
+		(offset: -60.0, hasMarker: true, hasServerTime: false, isRead: false),
+	])
+	func linesAreReadUpToTheMarker(
+		offset: TimeInterval,
+		hasMarker: Bool,
+		hasServerTime: Bool,
+		isRead: Bool
+	) throws {
+		let actual = try lineIsRead(
+			receivedAt: marker.addingTimeInterval(offset),
+			marker: hasMarker ? marker : nil,
+			hasServerTime: hasServerTime
+		)
+
+		#expect(actual == isRead)
 	}
 
 	/// The marker is sent at a line's time, so only a line the server stamped

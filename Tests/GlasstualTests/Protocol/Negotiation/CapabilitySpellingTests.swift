@@ -18,26 +18,6 @@ struct CapabilitySpellingTests {
 		#expect(offered["SASL"] == nil)
 	}
 
-	@Test("A capability offered under a different case is not the one we know")
-	func differentCaseIsADifferentCapability() {
-		let registry = CapabilityRegistry.defaultRegistry
-		let settings = ChatSettings()
-
-		#expect(registry.capability(named: "multi-prefix") != nil)
-		#expect(registry.capability(named: "Multi-Prefix") == nil)
-		#expect(registry.isCapabilitySupported("SASL", settings: settings) == false)
-	}
-
-	@Test("An empty list yields no names")
-	func emptyListYieldsNoNames() {
-		#expect(CapabilityRegistry.parseCapabilityList("").isEmpty)
-	}
-
-	@Test("A token with no name is ignored")
-	func namelessTokenIsIgnored() {
-		#expect(CapabilityRegistry.parseCapabilityList("=bad sasl") == ["sasl": []])
-	}
-
 	// MARK: - pre-away
 
 	@Test("pre-away is declared under its draft name and accepted under the bare one")

@@ -12,7 +12,7 @@ struct ISupportChangeTests {
 		#expect(ISupportChange.reading(.network, value: "42") == [.networkName("42")])
 	}
 
-	@Test("A count token whose value is not a positive count changes nothing", arguments: ["abc", "0", "50abc", ""])
+	@Test("A count token whose value is not a positive count changes nothing", arguments: ["abc", "0", "-5", "50abc", ""])
 	func malformedCountIsIgnored(_ value: String) {
 		#expect(ISupportChange.reading(.nicklen, value: value).isEmpty)
 	}
@@ -29,6 +29,7 @@ struct ISupportChangeTests {
 			.count(.monitorEntries, 100), .enablesCapability(.monitorCommand),
 		])
 		#expect(ISupportChange.reading(.monitor, value: nil) == [.enablesCapability(.monitorCommand)])
+		#expect(ISupportChange.reading(.watch, value: nil) == [.enablesCapability(.watchCommand)])
 	}
 
 	@Test("An empty PREFIX clears the prefixes; an unreadable one changes nothing")

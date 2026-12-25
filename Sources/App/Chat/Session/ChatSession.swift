@@ -78,10 +78,6 @@ final class ChatSession {
 		observers.add(observer)
 	}
 
-	func removeObserver(_ observer: any ChatSessionPresenting) {
-		observers.remove(observer)
-	}
-
 	/// Delivers `event` to the observers registered when it was raised. One an
 	/// event handler registers hears the events after it.
 	private func notifyObservers(_ event: (any ChatSessionPresenting) -> Void) {

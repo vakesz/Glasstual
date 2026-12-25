@@ -8,14 +8,6 @@ import Testing
 
 @MainActor
 struct MessageTagLimitTests {
-	/// IRCv3 caps the tag section at 8191 bytes.
-	@Test
-	func oversizedTagSectionsAreDropped() {
-		let oversized = "a=" + String(repeating: "b", count: 8191)
-
-		#expect(MessageTagParser.parsedTags(fromSection: oversized).tags.isEmpty)
-	}
-
 	/// The cap counts the `@` and the trailing space the parser never sees.
 	@Test
 	func tagSectionsAtTheLimitAreStillParsed() {

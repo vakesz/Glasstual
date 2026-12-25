@@ -161,20 +161,6 @@ struct ChatSessionPresentingTests {
 		#expect(context.observer.events.contains(.selectionRequested(second.uniqueIdentifier)) == false)
 	}
 
-	@Test("Destroying a session deselects it, publishes the removal and refreshes the lists")
-	func removingASessionPublishesIt() {
-		let context = ChatSessionFixture()
-		let session = context.makeSession(named: "First")
-		let identifier = session.uniqueIdentifier
-
-		context.chatSession.destroySession(session)
-
-		let events = context.observer.events
-		#expect(events.contains(.groupDeselectionRequested(identifier)))
-		#expect(events.contains(.removedSession(identifier)))
-		#expect(context.chatSession.sessions.isEmpty)
-	}
-
 	@Test("A session is deselected before it is removed")
 	func deselectionPrecedesRemoval() throws {
 		let context = ChatSessionFixture()
@@ -305,15 +291,5 @@ struct ChatSessionPresentingTests {
 
 		let session = context.makeSession(named: "First")
 		#expect(context.observer.events.contains(.addedSession(session.uniqueIdentifier, 0)))
-	}
-
-	@Test("Removing an observer stops the events")
-	func removedObserversAreNotTold() {
-		let context = ChatSessionFixture()
-		context.chatSession.removeObserver(context.observer)
-
-		_ = context.makeSession(named: "First")
-
-		#expect(context.observer.events.isEmpty)
 	}
 }

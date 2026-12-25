@@ -17,14 +17,14 @@ struct TranscriptPathTests {
 		let sessionFolder = "\(session.name.safeFilename) (\(identifier))"
 
 		let expectedConsole = (root as NSString).appendingPathComponent(
-			"/\(sessionFolder)/\(TranscriptFolderName.console)/"
+			"/\(sessionFolder)/Console/"
 		)
 
 		#expect(TranscriptPath.write(for: session, relativeTo: root) == expectedConsole)
 
 		let channel = makeChannel(named: "#chat", type: .channel, session: session)
 		let expectedChannel = (root as NSString).appendingPathComponent(
-			"/\(sessionFolder)/\(TranscriptFolderName.channel)/\("#chat".safeFilename)/"
+			"/\(sessionFolder)/Channels/#chat/"
 		)
 
 		let channelSidebarItem: ChatItem = channel
@@ -32,7 +32,7 @@ struct TranscriptPathTests {
 
 		let query = makeChannel(named: "alice", type: .direct, session: session)
 		let expectedQuery = (root as NSString).appendingPathComponent(
-			"/\(sessionFolder)/\(TranscriptFolderName.direct)/\("alice".safeFilename)/"
+			"/\(sessionFolder)/Queries/alice/"
 		)
 
 		let querySidebarItem: ChatItem = query

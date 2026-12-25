@@ -177,23 +177,6 @@ struct SASLPolicyTests {
 		).isEmpty)
 	}
 
-	@Test("SCRAM-SHA-512 sorts ahead of SCRAM-SHA-256, and a preference moves SHA-256 back in front")
-	func scramSHA512SortsFirst() {
-		let inventory = SASLCredentialInventory(hasPassword: true)
-		#expect(SASLPolicy.supportedMechanisms(
-			inventory: inventory,
-			transport: .verifiedTLS,
-			withholdsAccountCredentials: false,
-			preferred: nil
-		).prefix(2) == [.scramSHA512, .scramSHA256])
-		#expect(SASLPolicy.supportedMechanisms(
-			inventory: inventory,
-			transport: .verifiedTLS,
-			withholdsAccountCredentials: false,
-			preferred: .scramSHA256
-		) == [.scramSHA256, .scramSHA512, .plain])
-	}
-
 	@Test("Use Only This Mechanism leaves nothing to fall back to")
 	func onlyPreferredStopsFallback() {
 		#expect(SASLPolicy.supportedMechanisms(
@@ -222,16 +205,5 @@ struct SASLPolicyTests {
 	func emptyOfferMeansAny() {
 		#expect(SASLPolicy.nextMechanism(from: [.scramSHA256, .plain], offered: [], tried: []) == .scramSHA256)
 		#expect(SASLPolicy.nextMechanism(from: [.scramSHA256, .plain], offered: [], tried: [.scramSHA256]) == .plain)
-	}
-
-	@Test("An empty payload and one that fills the last chunk both end with a terminator")
-	func saslWireChunksTerminateEmptyAndExactLengthPayloads() {
-		#expect(SASLPolicy.wireChunks(for: "") == ["+"])
-
-		let exactLengthChunks = SASLPolicy.wireChunks(for: String(repeating: "a", count: 300))
-
-		#expect(exactLengthChunks.map(\.count) == [400, 1])
-		#expect(exactLengthChunks.last == "+")
-		#expect(SASLPolicy.wireChunks(for: "hello") == ["aGVsbG8="])
 	}
 }

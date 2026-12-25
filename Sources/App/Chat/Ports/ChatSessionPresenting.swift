@@ -91,10 +91,6 @@ struct ChatSessionPresenterList {
 		entries.append(Entry(observer: observer))
 	}
 
-	mutating func remove(_ observer: any ChatSessionPresenting) {
-		entries.removeAll { $0.observer == nil || $0.observer === observer }
-	}
-
 	/// The observers still alive, in the order they registered.
 	var liveObservers: [any ChatSessionPresenting] {
 		entries.compactMap(\.observer)

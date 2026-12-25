@@ -77,12 +77,4 @@ struct BanAccountCommandTests {
 		#expect(sentLines(of: session).isEmpty)
 		#expect(debugLines(of: session).count == 1)
 	}
-
-	@Test("The command is a moderation command that takes a nickname")
-	func commandIsRegistered() {
-		#expect(LocalCommand.banaccount.group == .moderation)
-		#expect(LocalCommand.banaccount.descriptor.minimumArguments == 1)
-		#expect(SlashCommandHelp.byCommand[.banaccount] != nil)
-		#expect(MemberModerationCommand.banAccount("Alice") == "banaccount Alice")
-	}
 }

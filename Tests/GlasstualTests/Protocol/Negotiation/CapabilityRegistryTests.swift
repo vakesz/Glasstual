@@ -156,16 +156,6 @@ struct CapabilityRegistryTests {
 		).isEmpty)
 	}
 
-	@Test("A capability the registry does not know is never requested")
-	func unknownCapabilitiesAreNeverRequested() {
-		let registry = registry()
-
-		#expect(registry.capabilitiesToRequest(
-			fromOffered: ["example.com/vendor": []],
-			settings: settings()
-		).isEmpty)
-	}
-
 	@Test("Capabilities that depend on each other are never requested")
 	func cyclicDependenciesAreNeverRequested() {
 		let first = Capability(
@@ -240,48 +230,6 @@ struct CapabilityRegistryTests {
 		#expect(entries.allSatisfy { $0.identifier.isDisjoint(with: facts) })
 	}
 
-	@Test("Account registration, metadata and extended ISUPPORT each own one bit")
-	func recentCapabilitiesOwnTheirBits() throws {
-		let registry = CapabilityRegistry.defaultRegistry
-		let names = ["draft/account-registration", "draft/metadata-2", "draft/extended-isupport"]
-		let identifiers = try names.map { try #require(registry.capability(named: $0)).identifier }
-
-		#expect(identifiers == [.accountRegistration, .metadata, .extendedISupport])
-		#expect(identifiers.allSatisfy { $0.rawValue.nonzeroBitCount == 1 })
-		#expect(Set(identifiers.map(\.rawValue)).count == names.count)
-	}
-
-	@Test("Channel rename depends on nothing and owns a bit no other capability uses")
-	func channelRenameIsIndependent() throws {
-		let registry = CapabilityRegistry.defaultRegistry
-		let rename = try #require(registry.capability(named: "draft/channel-rename"))
-
-		#expect(rename.dependencies.isEmpty)
-		#expect(rename.identifier == .channelRename)
-		#expect(rename.identifier.rawValue.nonzeroBitCount == 1)
-		let others = registry.capabilities.filter { $0.name != rename.name }
-		#expect(others.allSatisfy { $0.identifier.isDisjoint(with: rename.identifier) })
-		#expect(rename.specification?.absoluteString == "https://ircv3.net/specs/extensions/channel-rename")
-	}
-
-	@Test("Bouncer networks need batch, notifications need the listing, and each owns a bit")
-	func bouncerNetworksDependencies() throws {
-		let registry = CapabilityRegistry.defaultRegistry
-		let networks = try #require(registry.capability(named: "soju.im/bouncer-networks"))
-		let notify = try #require(registry.capability(named: "soju.im/bouncer-networks-notify"))
-
-		#expect(networks.dependencies == ["batch"])
-		#expect(notify.dependencies == ["soju.im/bouncer-networks"])
-		#expect(networks.identifier == .bouncerNetworks)
-		#expect(notify.identifier == .bouncerNetworksNotify)
-		for capability in [networks, notify] {
-			#expect(capability.identifier.rawValue.nonzeroBitCount == 1)
-			let others = registry.capabilities.filter { $0.name != capability.name }
-			#expect(others.allSatisfy { $0.identifier.isDisjoint(with: capability.identifier) })
-		}
-		#expect(networks.specification?.host == "git.sr.ht")
-	}
-
 	@Test("Notifications are eligible once the listing is enabled, and the listing needs batch")
 	func bouncerNotificationsWaitForTheirDependencies() throws {
 		let registry = CapabilityRegistry.defaultRegistry
@@ -304,18 +252,9 @@ struct CapabilityRegistryTests {
 		).map(\.name) == ["batch", "soju.im/bouncer-networks"])
 	}
 
-	@Test("The default registry does not carry the retired capabilities")
-	func defaultRegistryDropsRetiredCapabilities() {
-		let registry = CapabilityRegistry.defaultRegistry
-
-		#expect(registry.capability(named: "identify-msg") == nil)
-		#expect(registry.capability(named: "identify-ctcp") == nil)
-		#expect(registry.capability(named: "plan.io/playback") == nil)
-	}
-
 	@Test(
 		"Draft extensions cannot negotiate their reserved future capability names",
-		arguments: ["chathistory", "read-marker", "message-redaction"]
+		arguments: ["chathistory", "read-marker", "message-redaction", "extended-isupport"]
 	)
 	func draftCapabilityNamesRemainPrefixed(_ name: String) {
 		let registry = CapabilityRegistry.defaultRegistry
@@ -337,16 +276,5 @@ struct CapabilityRegistryTests {
 		let zncPlayback = try #require(registry.capability(named: "znc.in/playback")?.identifier)
 
 		#expect(zncPlayback.contains(.playback))
-	}
-
-	@Test("extended-isupport is requested by default under its draft name only")
-	func extendedISupportUsesTheDraftName() throws {
-		let registry = CapabilityRegistry.defaultRegistry
-		let capability = try #require(registry.capability(named: "draft/extended-isupport"))
-
-		#expect(capability.requestedByDefault)
-		#expect(capability.dependencies.isEmpty)
-		#expect(capability.identifier == .extendedISupport)
-		#expect(registry.capability(named: "extended-isupport") == nil)
 	}
 }

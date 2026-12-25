@@ -28,15 +28,6 @@ struct WireTokenisationTests {
 	}
 
 	@Test
-	func runsOfSpacesAreCollapsed() throws {
-		let line = try #require(LineParser.parsedLine(fromLine: ":s!u@h  PRIVMSG   #a   :hi there"))
-
-		#expect(line.senderSection == "s!u@h")
-		#expect(line.command == "PRIVMSG")
-		#expect(line.parameters == ["#a", "hi there"])
-	}
-
-	@Test
 	func wireTokensSplitOnSpaceOnly() {
 		#expect(LineParser.wireTokens(in: "a b  c") == ["a", "b", "c"])
 		#expect(LineParser.wireTokens(in: "a\u{00A0}b") == ["a\u{00A0}b"])

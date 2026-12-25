@@ -79,16 +79,6 @@ struct ISupportNetworkIconTests {
 		#expect(support.networkIconURL == URL(string: "https://example.org/icon.svg"))
 	}
 
-	@Test("A negated draft name withdraws the icon")
-	func negatedDraftNameWithdrawsTheIcon() {
-		let support = ISupport()
-
-		support.processConfigurationData("draft/ICON=https://example.org/icon.png")
-		support.processConfigurationData("-draft/ICON")
-
-		#expect(support.networkIconURL == nil)
-	}
-
 	@Test("A negation reaches an icon set under the other name")
 	func negationCrossesSpellings() {
 		let support = ISupport()

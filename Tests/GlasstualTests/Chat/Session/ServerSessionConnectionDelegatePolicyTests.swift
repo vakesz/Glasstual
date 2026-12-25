@@ -9,19 +9,6 @@ import Testing
 @MainActor
 @Suite("Server session disconnect and registration policy")
 struct ServerSessionConnectionDelegatePolicyTests {
-	/// The socket layer reports failures as an `NSError` in this domain, and
-	/// `SessionDisconnectMode.effective(configured:errorDomain:errorCode:)`
-	/// branches on the code, so the pairing has to survive.
-	@Test("A connection failure keeps its legacy domain and codes")
-	func connectionErrorWireContractPreservesLegacyValues() {
-		#expect(connectionErrorDomain == "Glasstual.ConnectionError")
-		#expect(ConnectionErrorCode.socket.rawValue == 999)
-		#expect(ConnectionErrorCode.other.rawValue == 1000)
-		#expect(ConnectionErrorCode.badCertificate.rawValue == 1001)
-		#expect(ConnectionErrorCode.unableToSecure.rawValue == 1002)
-		#expect(ConnectionErrorCode.legacyCipherSuitesRequired.rawValue == 1003)
-	}
-
 	@Test("An untrusted certificate overrides the configured disconnect mode")
 	func badCertificateErrorOverridesConfiguredDisconnectMode() {
 		#expect(

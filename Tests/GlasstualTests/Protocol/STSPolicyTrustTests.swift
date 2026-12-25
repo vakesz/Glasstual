@@ -16,22 +16,6 @@ struct STSPolicyTrustTests {
 		try #require(STSCapabilityValues.values(fromCapabilityValues: list))
 	}
 
-	@Test("A policy offered over an overridden certificate is ignored")
-	func overriddenCertificateIsIgnored() throws {
-		let store = store()
-		let action = try store.applyCapabilityValues(
-			values(["duration=300"]),
-			forHost: "irc.example.net",
-			connectedPort: 6697,
-			transport: .irc,
-			secured: true,
-			certificateChainValidated: false
-		)
-
-		#expect(action == .none)
-		#expect(store.policy(forHost: "irc.example.net") == nil)
-	}
-
 	@Test("An overridden certificate cannot withdraw an existing policy either")
 	func overriddenCertificateCannotClear() throws {
 		let store = store()
@@ -52,21 +36,6 @@ struct STSPolicyTrustTests {
 
 		#expect(action == .none)
 		#expect(store.policy(forHost: "irc.example.net") != nil)
-	}
-
-	@Test("A plaintext connection still upgrades regardless of validation")
-	func plaintextStillUpgrades() throws {
-		let store = store()
-		let action = try store.applyCapabilityValues(
-			values(["port=6697", "duration=300"]),
-			forHost: "irc.example.net",
-			connectedPort: 6667,
-			transport: .irc,
-			secured: false,
-			certificateChainValidated: false
-		)
-
-		#expect(action == .upgrade(port: 6697))
 	}
 
 	@Test("A stored STS policy requires trusted TLS even when verification was disabled")

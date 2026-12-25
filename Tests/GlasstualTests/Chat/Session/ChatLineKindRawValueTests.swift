@@ -50,13 +50,4 @@ struct ChatLineKindRawValueTests {
 		#expect(ChatLineDeliveryState.delivered.rawValue == 2)
 		#expect(ChatLineDeliveryState.failed.rawValue == 3)
 	}
-
-	/// A gap or a duplicate would mean a case was renumbered rather than
-	/// appended.
-	@Test("Nothing was inserted in the middle")
-	func numbersAreContiguous() {
-		let highest = ChatLineKind.redacted.rawValue
-		let resolved = (0 ... highest).compactMap { ChatLineKind(rawValue: $0) }
-		#expect(resolved.count == Int(highest) + 1)
-	}
 }

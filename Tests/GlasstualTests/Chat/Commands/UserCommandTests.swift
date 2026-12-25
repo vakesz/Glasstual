@@ -123,11 +123,6 @@ struct UserCommandTests {
 	func reportsDeveloperOnlyCommands(name: String) throws {
 		#expect(try parsed("/\(name)").isDeveloperModeOnly)
 	}
-
-	@Test(arguments: ["join", "msg", "topic", "quit"])
-	func doesNotReportOrdinaryCommandsAsDeveloperOnly(name: String) throws {
-		#expect(try parsed("/\(name)").isDeveloperModeOnly == false)
-	}
 }
 
 @MainActor
@@ -174,20 +169,6 @@ struct CommandArgumentsTests {
 		#expect(arguments.tokenCount == 3)
 		_ = arguments.next()
 		#expect(arguments.tokenCount == 2)
-	}
-
-	@Test
-	func handsBackTheUnconsumedRemainderWithItsAttributes() {
-		let key = NSAttributedString.Key("CommandArgumentsTest")
-		let source = NSMutableAttributedString(string: "target hello")
-		source.addAttribute(key, value: true, range: NSRange(location: 7, length: 5))
-
-		var arguments = CommandArguments(source)
-		#expect(arguments.next() == "target")
-
-		let remainder = arguments.attributedRest
-		#expect(remainder.string == "hello")
-		#expect(remainder.attribute(key, at: 0, effectiveRange: nil) as? Bool == true)
 	}
 
 	@Test

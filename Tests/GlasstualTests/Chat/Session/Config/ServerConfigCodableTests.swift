@@ -142,6 +142,7 @@ struct ServerConfigCodableTests {
 		]))
 
 		#expect(config.highlightList.count == 1)
+		#expect(config.highlightList.first?.matchKeyword == "keep")
 	}
 
 	/// The encoder used to measure the outgoing burst against one default while
@@ -179,19 +180,6 @@ struct ServerConfigCodableTests {
 
 		#expect(decoded.autojoinWaitsForConnectCommands)
 		#expect(decoded.autojoinDelayAfterConnectCommands == 12)
-	}
-
-	/// A configuration that never asked for the wait reads back with it switched
-	/// off and the delay on its default.
-	@Test("A dictionary without the keys leaves the wait off and the delay standard")
-	func missingConnectCommandWaitKeyDefaultsToOff() throws {
-		let config = try #require(PropertyListModel.decode(ServerConfig.self, from: [
-			"dictionaryVersion": 1,
-			"connectionName": "Libera Chat",
-		]))
-
-		#expect(config.autojoinWaitsForConnectCommands == false)
-		#expect(config.autojoinDelayAfterConnectCommands == ServerConfigDefaults.autojoinConnectCommandDelay)
 	}
 
 	/** Encoding leaves out whatever a decoder would assume, so the two halves
@@ -239,31 +227,5 @@ struct ServerConfigCodableTests {
 		let decoded = try #require(PropertyListModel.decode(ServerConfig.self, from: ["connectionName": "Libera Chat"]))
 
 		#expect(decoded.awayNickname == ServerConfig().awayNickname)
-	}
-
-	/// A configuration left on the standard maximum keeps it: the key stays out
-	/// of the dictionary and the decoder reads it back from the same reference.
-	@Test("A configuration on the standard flood maximum keeps it")
-	func standardFloodMaximumSurvivesRoundTrip() throws {
-		let config = ServerConfig(connectionName: "Libera Chat")
-
-		let encoded = PropertyListModel.encode(config)
-		let decoded = try #require(PropertyListModel.decode(ServerConfig.self, from: encoded))
-
-		#expect(encoded["floodControlMaximumMessages"] == nil)
-		#expect(decoded.floodControlMaximumMessages == ServerConfigDefaults.floodMaximum)
-	}
-
-	/// A fresh session config reads its identity from the settings rather
-	/// than starting blank, and the away nickname is the one field that stays
-	/// empty until the person fills it in.
-	@Test("A fresh session config takes its identity from the settings")
-	func freshSessionConfigReadsIdentityFromSettings() {
-		let serverConfig = ServerConfig()
-
-		#expect(serverConfig.connectionName.isEmpty == false)
-		#expect(serverConfig.nickname.isEmpty == false)
-		#expect(serverConfig.conversationList.isEmpty)
-		#expect(serverConfig.awayNickname == "")
 	}
 }

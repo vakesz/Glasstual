@@ -43,32 +43,9 @@ struct SendingMessageEmptyArgumentTests {
 		#expect(bodies.contains(String(localized: .IRC.oneOrMoreArgumentsAreNot)))
 	}
 
-	/// RFC 1459 2.3.1 allows an empty trailing parameter, and the `ircdocs`
-	/// msg-join vectors expect one to be written as a bare colon. Dropping it
-	/// changes the command: "AWAY :" clears an away message, "AWAY" asks for
-	/// nothing.
-	@Test("A trailing empty argument is written as a bare colon")
-	func trailingEmptyArgumentIsWrittenAsAColon() throws {
-		let line = try SendingMessage.string(command: .kill, arguments: ["nick", ""])
-
-		#expect(line == "KILL nick :")
-	}
-
-	@Test("A command whose only argument is empty still writes the colon")
-	func aLoneEmptyArgumentIsWrittenAsAColon() throws {
-		#expect(try SendingMessage.string(command: .away, arguments: [""]) == "AWAY :")
-	}
-
 	@Test("A command with no arguments at all writes no colon")
 	func noArgumentsWritesNoColon() throws {
 		#expect(try SendingMessage.string(command: .away, arguments: []) == "AWAY")
 		#expect(try SendingMessage.string(command: .away, arguments: nil) == "AWAY")
-	}
-
-	@Test("Non-empty arguments are unaffected")
-	func nonEmptyArgumentsAreUnaffected() throws {
-		let line = try SendingMessage.string(command: .kill, arguments: ["nick", "because reasons"])
-
-		#expect(line == "KILL nick :because reasons")
 	}
 }

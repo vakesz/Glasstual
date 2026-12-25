@@ -25,13 +25,6 @@ struct ServerProfilePreferenceTests {
 		#expect(transferred.first?.serverProfile == config.serverProfile)
 	}
 
-	@Test("A connection that never chose a profile stores none")
-	func absentByDefault() {
-		let config = ServerConfig(connectionName: "Example")
-
-		#expect(config.dictionaryValue[ServerConfig.CodingKeys.serverProfile.rawValue] == nil)
-	}
-
 	@Test("An import with an unknown profile field is refused")
 	func unknownFieldRefused() {
 		var config = ServerConfig(connectionName: "Example")

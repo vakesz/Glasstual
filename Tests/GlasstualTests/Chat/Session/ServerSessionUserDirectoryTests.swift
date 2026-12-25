@@ -18,18 +18,6 @@ struct ServerSessionUserDirectoryTests {
 		#expect(session.userIndex.count == 1)
 	}
 
-	@Test("Adding a draft user stores that very instance")
-	func addingADraftUserStoresThatInstance() {
-		let session = TestServerSession()
-		let draftUser = session.draftUser(withNickname: "Alice")
-		let storedUser = session.addAndReturn(draftUser)
-
-		#expect(storedUser == draftUser)
-		#expect(storedUser.nickname == "Alice")
-		#expect(session.findUser("Alice") == storedUser)
-		#expect(session.findUser("Changed") == nil)
-	}
-
 	@Test("Renaming a user rekeys the directory")
 	func renamingRekeysTheDirectory() {
 		let session = TestServerSession()

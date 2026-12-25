@@ -57,7 +57,7 @@ struct IRCSpecISupportTests {
 	/// survive rather than being replaced by a half-parsed one.
 	@Test(
 		"PREFIX: a malformed token is ignored",
-		arguments: ["PREFIX=ov@+", "PREFIX=(ov@+", "PREFIX=(ovh)@+", "PREFIX=()"]
+		arguments: ["PREFIX=ov@+", "PREFIX=(ov@+", "PREFIX=(ovh)@+", "PREFIX=()", "PREFIX=(o)v)@+"]
 	)
 	func malformedPrefixIsIgnored(_ token: String) {
 		let info = supportInfo(token)
@@ -224,6 +224,7 @@ struct IRCSpecISupportTests {
 		#expect(info.extractStatusMessagePrefix(fromTargetNamed: "+#chan") == "+")
 		#expect(info.extractStatusMessagePrefix(fromTargetNamed: "#chan") == "")
 		#expect(info.extractStatusMessagePrefix(fromTargetNamed: "%#chan") == "")
+		#expect(info.extractStatusMessagePrefix(fromTargetNamed: "@") == "")
 		#expect(info.statusMessagePrefix(forModeSymbol: "o") == "@")
 		#expect(info.statusMessagePrefix(forModeSymbol: "v") == "+")
 	}
@@ -334,6 +335,9 @@ struct IRCSpecISupportTests {
 		// Each "é" is two bytes, so a four-byte budget holds exactly two.
 		#expect(ProtocolLimits.truncated("ééé", toByteCount: 4) == "éé")
 		#expect(ProtocolLimits.truncated("ééé", toByteCount: 5) == "éé")
+		// An emoji is two UTF-16 code units but four UTF-8 bytes.
+		#expect(ProtocolLimits.truncated("ab👍cd", toByteCount: 6) == "ab👍")
+		#expect(ProtocolLimits.truncated("ab👍cd", toByteCount: 5) == "ab")
 		// Zero means the server advertised no limit.
 		#expect(ProtocolLimits.truncated("abcdef", toByteCount: 0) == "abcdef")
 	}

@@ -34,18 +34,37 @@ struct NicknameFormatTests {
 		#expect(formatted.hasSuffix("nick"))
 	}
 
-	@Test("The parsed format matches the Scanner-based reading for odd formats", arguments: [
-		"%@%n:", "", "%", "%%", "%%%", "a%", "%x", "%5x", "%-x", "%+5n", "%-5n%@", "%05n", "%-0n",
-		"%3@|%n", "100%", "%n%n", "%12", "%-", "é%4nü", "%9223372036854775807n",
-		"%99999999999999999999999n", "%-99999999999999999999999n", "%300n", "%-300@", "%5%"
-	])
-	func parsedFormatMatchesScannerReading(format: String) {
-		for nickname in ["alice", "🦊", ""] {
-			#expect(
-				NicknameFormat.apply(nickname, modeSymbol: "@", format: format)
-					== Self.scannerReading(nickname, modeSymbol: "@", format: format)
-			)
-		}
+	/// The format is user input. A `%` that names nothing is dropped along with
+	/// its width, and a width is clamped to 256.
+	@Test("Odd formats read as written", arguments: [
+		("%@%n:", "@alice:"),
+		("", ""),
+		("%", ""),
+		("%%", "%"),
+		("%%%", "%"),
+		("a%", "a"),
+		("%x", "x"),
+		("%5x", "x"),
+		("%-x", "-x"),
+		("%+5n", "alice"),
+		("%-5n%@", "alice@"),
+		("%05n", "alice"),
+		("%-0n", "alice"),
+		("%3@|%n", "@  |alice"),
+		("100%", "100"),
+		("%n%n", "alicealice"),
+		("%12", ""),
+		("%-", "-"),
+		("é%4nü", "éaliceü"),
+		("%5%", "%    "),
+		("%300n", "alice" + String(repeating: " ", count: 251)),
+		("%-300@", String(repeating: " ", count: 255) + "@"),
+		("%9223372036854775807n", "alice" + String(repeating: " ", count: 251)),
+		("%99999999999999999999999n", "alice" + String(repeating: " ", count: 251)),
+		("%-99999999999999999999999n", String(repeating: " ", count: 251) + "alice"),
+	] as [(String, String)])
+	func oddFormatsReadAsWritten(_ format: String, _ expected: String) {
+		#expect(NicknameFormat.apply("alice", modeSymbol: "@", format: format) == expected)
 	}
 
 	@Test("A changed format is not served from the previous parse")
@@ -53,40 +72,5 @@ struct NicknameFormatTests {
 		#expect(NicknameFormat.apply("a", modeSymbol: "", format: "<%n>") == "<a>")
 		#expect(NicknameFormat.apply("a", modeSymbol: "", format: "[%n]") == "[a]")
 		#expect(NicknameFormat.apply("a", modeSymbol: "", format: "<%n>") == "<a>")
-	}
-
-	/// The previous implementation, kept as the reference for the parsed one.
-	private static func scannerReading(_ nickname: String, modeSymbol: String, format: String) -> String {
-		let scanner = Scanner(string: format)
-		scanner.charactersToBeSkipped = nil
-		var output = ""
-		while scanner.isAtEnd == false {
-			if let literal = scanner.scanUpToString("%") {
-				output += literal
-			}
-			guard scanner.scanString("%") != nil else { break }
-			let paddingWidth = scanner.scanInt() ?? 0
-			let substitution: String? = if scanner.scanString("@") != nil {
-				modeSymbol
-			} else if scanner.scanString("n") != nil {
-				nickname
-			} else if scanner.scanString("%") != nil {
-				"%"
-			} else {
-				nil
-			}
-			guard let substitution else { continue }
-			let length = (substitution as NSString).length
-			let requested = Int(min(paddingWidth.magnitude, 256))
-			let padding = String(repeating: " ", count: max(0, requested - length))
-			if paddingWidth < 0 {
-				output += padding
-			}
-			output += substitution
-			if paddingWidth > 0 {
-				output += padding
-			}
-		}
-		return output
 	}
 }

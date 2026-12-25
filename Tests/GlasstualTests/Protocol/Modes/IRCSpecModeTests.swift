@@ -197,15 +197,4 @@ struct IRCSpecModeTests {
 			IRCSpecParsedMode(symbol: "i", isSet: true, parameter: nil),
 		])
 	}
-
-	/// A member's rank comes from `PREFIX` order, not from the mode letter, so
-	/// a channel-mode change and a prefix change agree about who outranks whom.
-	@Test("Prefix modes rank members in PREFIX order")
-	func prefixModesRankMembers() {
-		let info = supportInfo()
-
-		#expect(info.rankForUserPrefix(withMode: "o") > info.rankForUserPrefix(withMode: "h"))
-		#expect(info.rankForUserPrefix(withMode: "h") > info.rankForUserPrefix(withMode: "v"))
-		#expect(info.userPrefix(forModeSymbol: "h") == "%")
-	}
 }

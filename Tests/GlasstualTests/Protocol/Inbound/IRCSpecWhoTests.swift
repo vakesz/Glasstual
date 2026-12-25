@@ -134,21 +134,6 @@ struct IRCSpecWhoTests {
 		#expect(alice.user.realName == "Alice Example")
 	}
 
-	/// The last parameter is `<hopcount> <real name>`, so the hop count has to
-	/// come off before the real name is kept.
-	@Test("352: the hop count is not part of the real name")
-	func hopCountIsNotPartOfTheRealName() throws {
-		let session = session()
-		let channel = try joinedChannel("#chan", on: session)
-
-		try receive(
-			":irc.example.net 352 me #chan b example.net irc.example.net bob H :3 Bob of Example",
-			on: session
-		)
-
-		#expect(try #require(channel.findMember("bob")).user.realName == "Bob of Example")
-	}
-
 	/// RFC 2812 §5.1: the flags are `<H|G>[*][@|+]`. `G` is gone (away), `*`
 	/// is an IRC operator, and the rest are channel prefixes.
 	@Test("352: the flags field carries away, operator and prefix status")

@@ -8,7 +8,11 @@ import Testing
 /// How a bouncer's or server's timestamp becomes a date, and when that date
 /// makes a line replay.
 struct MessageServerTimeTests {
-	nonisolated static let rejectedStamps = ["", "abc", "nan", "inf", "-inf", "1e400", String(repeating: "9", count: 40)]
+	/// A `@time` tag is server-controlled text; only what can be a Unix time in
+	/// seconds is read.
+	nonisolated static let rejectedStamps = [
+		"", ".", "abc", "nan", "inf", "-inf", "1e400", "100000000000.1", String(repeating: "9", count: 40),
+	]
 
 	@Test("A stamp that is not a usable time reads as no time", arguments: Self.rejectedStamps)
 	func unusableStampIsNil(_ value: String) {
@@ -29,11 +33,6 @@ struct MessageServerTimeTests {
 		#expect(ircWireTimestampDate(from: "100000000001") == nil)
 		#expect(ircWireTimestampDate(from: "-100000000000") != nil)
 		#expect(ircWireTimestampDate(from: "-100000000001") == nil)
-	}
-
-	@Test("The live tolerance is thirty seconds")
-	func toleranceValue() {
-		#expect(liveServerTimeTolerance == 30)
 	}
 
 	struct ReplayCase: Sendable {
@@ -68,32 +67,6 @@ struct MessageServerTimeTests {
 	}
 
 	private static let context = MessageParsingContext(serverTimeEnabled: true)
-
-	@Test("An ISO stamp, with or without fractional seconds, dates the line")
-	func isoStampDatesTheLine() throws {
-		for stamp in ["2024-01-02T03:04:05Z", "2024-01-02T03:04:05.000Z"] {
-			let message = try #require(Message(line: "@time=\(stamp) :n!u@h PRIVMSG #c :hi", context: Self.context))
-
-			#expect(message.hasServerTime)
-			#expect(message.receivedAt == Date(timeIntervalSince1970: 1_704_164_645))
-		}
-	}
-
-	@Test("The bouncer t tag carries Unix seconds")
-	func bouncerTagIsRead() throws {
-		let message = try #require(Message(line: "@t=1700000000 :n!u@h PRIVMSG #c :hi", context: Self.context))
-
-		#expect(message.hasServerTime)
-		#expect(message.receivedAt == Date(timeIntervalSince1970: 1_700_000_000))
-	}
-
-	@Test("Without the capability the tag does not date the line")
-	func tagIgnoredWithoutCapability() throws {
-		let message = try #require(Message(line: "@time=2024-01-02T03:04:05Z :n!u@h PRIVMSG #c :hi"))
-
-		#expect(message.hasServerTime == false)
-		#expect(message.receivedAt != Date(timeIntervalSince1970: 1_704_164_645))
-	}
 
 	@Test("A garbage stamp leaves the arrival time alone", arguments: ["@time=yesterday", "@time=", "@t=1e400"])
 	func garbageStampIsIgnored(_ tag: String) throws {

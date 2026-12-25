@@ -199,10 +199,6 @@ enum ServerNumeric: UInt, CaseIterable, Sendable {
 		}
 	}
 
-	var isErrorReply: Bool {
-		Self.isErrorReply(rawValue)
-	}
-
 	/// Numerics from 400 to 596 are errors by convention — 400 is
 	/// `ERR_UNKNOWNERROR` — and RPL_NOMOTD sits inside that range without being
 	/// one. The test takes a raw value because servers send error numerics this

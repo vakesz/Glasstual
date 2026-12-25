@@ -34,6 +34,7 @@ struct SojuTranscriptTests {
 				}
 			}
 		}
+		try #require(steps.isEmpty == false)
 		return steps
 	}
 
@@ -98,12 +99,6 @@ struct SojuTranscriptTests {
 				consumed += 1
 			}
 		}
-	}
-
-	@Test("The transcript file has its scenarios")
-	func transcriptIsNotEmpty() throws {
-		#expect(try Self.scenario(named: "parent").count > 5)
-		#expect(try Self.scenario(named: "network").count > 2)
 	}
 
 	@Test("An account connection lists its networks and follows the notifications")

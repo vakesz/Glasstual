@@ -164,27 +164,11 @@ struct TextEncodingCorpusTests {
 		#expect(policy.primary == .utf8)
 		#expect(policy.fallback == .utf8)
 	}
-
-	@Test
-	func utf8OnlyEncodesTextThatAsciiCouldNotHold() throws {
-		let policy = Self.policy(primary: .ascii, fallback: .ascii, requiresUTF8: true)
-		let encoded = try #require(policy.encode("\u{2713}"))
-
-		#expect(encoded == Data("\u{2713}".utf8))
-	}
 }
 
 /// The encodings a session derives from its configuration and from ISUPPORT.
 @MainActor
 struct ServerSessionTextEncodingTests {
-	@Test
-	func defaultsToUTF8WithALatin1Fallback() {
-		let session = TestServerSession()
-
-		#expect(session.effectivePrimaryEncoding == .utf8)
-		#expect(session.effectiveFallbackEncoding == .isoLatin1)
-	}
-
 	@Test
 	func configuredEncodingsAreUsed() {
 		let session = TestServerSession(configDictionary: [

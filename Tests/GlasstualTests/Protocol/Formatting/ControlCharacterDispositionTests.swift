@@ -67,17 +67,4 @@ struct FormattingParserAttributeTests {
 		#expect(result.attribute(IRCFormattingAttribute.bold, at: 1, effectiveRange: nil) != nil)
 		#expect(result.attribute(IRCFormattingAttribute.bold, at: 2, effectiveRange: nil) == nil)
 	}
-
-	@Test("A colour code sets the foreground and a reset clears it")
-	func colour() {
-		let result = FormattingParser.parse("\u{03}4red\u{0F}plain")
-		#expect(result.string == "redplain")
-		#expect(result.attribute(IRCFormattingAttribute.foregroundColor, at: 0, effectiveRange: nil) != nil)
-		#expect(result.attribute(IRCFormattingAttribute.foregroundColor, at: 5, effectiveRange: nil) == nil)
-	}
-
-	@Test("Other control characters are settled during the parse")
-	func controlCharacters() {
-		#expect(FormattingParser.parse("a\nb\u{07}c").string == "a bc")
-	}
 }

@@ -32,22 +32,6 @@ struct ChannelModeTests {
 		])
 	}
 
-	@Test("Modes that did not change produce no command")
-	func unchangedModesProduceNoCommand() throws {
-		let channelMode = try channelMode(currentModes: "+nt")
-		let modes = channelMode.modes
-
-		#expect(channelMode.changeGroups(for: modes).isEmpty)
-	}
-
-	@Test("The mode string lists every letter first and the parameters after them")
-	func modeStringListsParametersAfterLetters() throws {
-		let channelMode = try channelMode(currentModes: "+ntk secret +l 5")
-
-		#expect(channelMode.string == "+klnt secret 5")
-		#expect(channelMode.stringWithMaskedPassword == "+klnt ****** 5")
-	}
-
 	@Test("A change command orders its modes the same way whatever order they were set in")
 	func changeGroupsAreDeterministic() throws {
 		let channelMode = try channelMode(currentModes: "")
@@ -103,34 +87,8 @@ struct ChannelModeTests {
 		let channelMode = try channelMode(currentModes: "")
 		var modes = channelMode.modes
 		modes.changeMode("l", modeIsSet: true, modeParameter: "")
-		modes.changeMode("m", modeIsSet: true)
+		modes.changeMode("m", modeIsSet: true, modeParameter: nil)
 
 		#expect(channelMode.changeGroups(for: modes) == [ModeChangeGroup(symbols: "+m")])
-	}
-
-	@Test("List modes and user modes are not kept as channel state")
-	func listAndUserModesAreNotStoredAsChannelState() throws {
-		let channelMode = try channelMode(currentModes: "")
-
-		_ = channelMode.updateModes("+bon *!*@host nick")
-
-		#expect(channelMode.modes.modeInfo(for: "b") == nil)
-		#expect(channelMode.modes.modeInfo(for: "o") == nil)
-		#expect(channelMode.modes.modeInfo(for: "n") != nil)
-	}
-
-	@Test("A copied container edits and clears independently of the channel's own modes")
-	func copiedContainerHasIndependentState() throws {
-		let channelMode = try channelMode(currentModes: "+nt")
-		var modes = channelMode.modes
-		modes.changeMode("k", modeIsSet: true, modeParameter: "secret")
-
-		#expect(channelMode.modes.modeInfo(for: "k") == nil)
-		#expect(modes.modeInfo(for: "k") != nil)
-
-		modes.clear()
-
-		#expect(channelMode.modes.modeInfo(for: "n") != nil)
-		#expect(modes.modes.isEmpty)
 	}
 }

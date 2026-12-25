@@ -6,7 +6,7 @@ import Foundation
 @testable import Glasstual
 import Testing
 
-@Suite("Server configuration SASL mechanism preference")
+@Suite("Server configuration SASL settings")
 struct ServerConfigSASLPreferenceTests {
 	private func decode(_ dictionary: [String: Any]) -> ServerConfig? {
 		PropertyListModel.decode(
@@ -43,10 +43,17 @@ struct ServerConfigSASLPreferenceTests {
 		#expect(restored.saslUsesOnlyPreferredMechanism)
 	}
 
-	@Test("Automatic writes no preference and leaves the switch off")
-	func automaticWritesNothing() {
-		let encoded = ServerConfig().dictionaryValue
-		#expect(encoded["saslMechanismPreference"] == nil)
-		#expect(encoded["saslUsesOnlyPreferredMechanism"] == nil)
+	/// Without the option the session completes registration unauthenticated
+	/// when SASL is refused.
+	@Test("Disconnect on SASL failure survives a round trip through the dictionary representation")
+	func disconnectOnFailureRoundTrips() throws {
+		var config = ServerConfig()
+		config.disconnectOnSASLFailure = true
+
+		let dictionary = config.dictionaryValue
+		#expect(dictionary["disconnectOnSASLFailure"]?.boolean == true)
+
+		let restored = try #require(PropertyListModel.decode(ServerConfig.self, from: dictionary))
+		#expect(restored.disconnectOnSASLFailure)
 	}
 }

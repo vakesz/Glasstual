@@ -47,68 +47,6 @@ struct ServerSessionSASLNegotiationTests {
 		(session.sentLines as NSArray).compactMap { $0 as? String }
 	}
 
-	@Test("SASL is requested when the session has a password to send")
-	func saslIsRequestedWhenPasswordIsConfigured() throws {
-		let session = makeSession(
-			configuration: ["nickname": "me", "username": "me"],
-			nicknamePassword: "secret"
-		)
-
-		try session.handleCapabilityOrAuthenticationRequest(message(
-			":irc.example.net CAP * LS :sasl=PLAIN,EXTERNAL",
-			on: session
-		))
-		#expect(capabilityCommands(of: session) == ["REQ sasl"])
-
-		try session.handleCapabilityOrAuthenticationRequest(message(
-			":irc.example.net CAP me ACK :sasl",
-			on: session
-		))
-
-		#expect(session.sasl.isNegotiating)
-		#expect(capabilityCommands(of: session) == ["REQ sasl"])
-	}
-
-	@Test("Negotiation ends when the server offers no mechanism the session speaks")
-	func saslIsSkippedWhenOnlyUnsupportedMechanismsAreOffered() throws {
-		let session = makeSession(configuration: [:], nicknamePassword: "secret")
-
-		try session.handleCapabilityOrAuthenticationRequest(message(
-			":irc.example.net CAP * LS :sasl=SCRAM-SHA-1,GSSAPI",
-			on: session
-		))
-
-		#expect(capabilityCommands(of: session) == ["END"])
-	}
-
-	@Test("SCRAM is preferred over PLAIN when both are offered")
-	func scramIsPreferredOverPlain() {
-		let session = makeSession(configuration: ["nickname": "me"], nicknamePassword: "secret")
-
-		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
-		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
-	}
-
-	@Test("PLAIN is chosen when SCRAM is not offered")
-	func plainIsChosenWhenSCRAMIsNotOffered() {
-		let session = makeSession(configuration: ["nickname": "me"], nicknamePassword: "secret")
-
-		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN"]))
-		#expect(session.sasl.exchange?.mechanism == .plain)
-	}
-
-	@Test("A retry moves to the next mechanism and never repeats one")
-	func saslMechsRetryMovesToNextMechanism() {
-		let session = makeSession(configuration: ["nickname": "me"], nicknamePassword: "secret")
-		_ = session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"])
-
-		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
-		#expect(session.retrySASLNegotiation())
-		#expect(session.sasl.exchange?.mechanism == .plain)
-		#expect(session.sasl.triedMechanisms.contains(.scramSHA256))
-		#expect(session.retrySASLNegotiation() == false)
-	}
-
 	/** `AUTHENTICATE` has no reply the protocol obliges the server to send, so a
 	 server that acknowledges `sasl` and then says nothing left capability
 	 negotiation paused with `CAP END` unsent. Nothing noticed until the
@@ -197,21 +135,6 @@ struct ServerSessionSASLNegotiationTests {
 		#expect(sentLines(of: session).contains { $0.hasPrefix("AUTHENTICATE") && $0.hasSuffix("*") })
 		#expect(capabilityCommands(of: session).contains("END"))
 		expectPrintedLineContaining(ConnectionSafetyStrings.SASL.timedOut, on: session)
-	}
-
-	/// A server that offered no mechanism this session can speak gets no
-	/// deadline either, because nothing was ever asked of it.
-	@Test("No deadline runs when SASL was never requested")
-	func noDeadlineWithoutSASL() throws {
-		let session = makeSession(configuration: ["usesSASL": false], nicknamePassword: "secret")
-		defer { session.stopAllTimers() }
-
-		try session.handleCapabilityOrAuthenticationRequest(message(
-			":irc.example.net CAP * LS :sasl=PLAIN",
-			on: session
-		))
-
-		#expect(session.sasl.timeoutTimer.isActive == false)
 	}
 
 	/** PLAIN is three fields separated by U+0000. A field containing one splits

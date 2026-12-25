@@ -19,50 +19,24 @@ struct ZNCPlaybackTests {
 		#expect(session.nickname(nickname, isZNCUser: "playback") == false)
 	}
 
-	@Test("Playback starts from the beginning when no timestamp is eligible")
-	func playbackStartsFromBeginningWithoutAnEligibleTimestamp() {
+	/// A reconnect, or a first connect configured for it, resumes from the last
+	/// server timestamp to the millisecond; otherwise playback starts from the
+	/// beginning.
+	@Test("The playback request resumes from the last server timestamp when it may", arguments: [
+		(UInt(1), false, 1_700_000_000.0, "play * 0"),
+		(2, true, 0, "play * 0"),
+		(2, false, 1_700_000_000.6, "play * 1700000000.600"),
+		(2, false, 1_700_000_000.123, "play * 1700000000.123"),
+		(2, false, 1_700_000_000, "play * 1700000000.000"),
+		(1, true, 42, "play * 42.000"),
+	])
+	func playbackRequest(_ connects: UInt, _ onlyLatest: Bool, _ lastTime: TimeInterval, _ command: String) {
 		#expect(
 			zncPlaybackCommand(
-				successfulConnects: 1,
-				onlyLatestOnFirstConnect: false,
-				lastMessageServerTime: 1_700_000_000
-			) == "play * 0"
-		)
-		#expect(
-			zncPlaybackCommand(
-				successfulConnects: 2,
-				onlyLatestOnFirstConnect: true,
-				lastMessageServerTime: 0
-			) == "play * 0"
-		)
-	}
-
-	@Test(
-		"A reconnect resumes from the last server timestamp, to the millisecond",
-		arguments: [
-			(1_700_000_000.6, "play * 1700000000.600"),
-			(1_700_000_000.123, "play * 1700000000.123"),
-			(1_700_000_000, "play * 1700000000.000"),
-		]
-	)
-	func playbackKeepsTheMillisecondsAfterReconnect(_ timestamp: TimeInterval, _ command: String) {
-		#expect(
-			zncPlaybackCommand(
-				successfulConnects: 2,
-				onlyLatestOnFirstConnect: false,
-				lastMessageServerTime: timestamp
+				successfulConnects: connects,
+				onlyLatestOnFirstConnect: onlyLatest,
+				lastMessageServerTime: lastTime
 			) == command
-		)
-	}
-
-	@Test("A first connect may resume from the timestamp when the session is configured to")
-	func playbackCanUseTimestampOnConfiguredFirstConnect() {
-		#expect(
-			zncPlaybackCommand(
-				successfulConnects: 1,
-				onlyLatestOnFirstConnect: true,
-				lastMessageServerTime: 42
-			) == "play * 42.000"
 		)
 	}
 

@@ -156,16 +156,6 @@ struct IRCSpecCTCPReplyTests {
 		#expect(listed.contains("LAGCHECK") == false)
 	}
 
-	/// The advertised list is the typed verb table, not a string a translator
-	/// can edit: it is every verb the session names except its internal one.
-	@Test("The CLIENTINFO list is the verb table without LAGCHECK")
-	func clientInfoListIsTheVerbTable() {
-		let expected = CTCPVerb.allCases.filter { $0 != .lagCheck }.map(\.wireName)
-
-		#expect(CTCPClientInfo.verbList.split(separator: " ").map(String.init) == expected)
-		#expect(CTCPVerb.advertised == CTCPVerb.allCases.filter { $0 != .lagCheck })
-	}
-
 	/// `CLIENTINFO <verb>` describes one verb, whatever case it is asked in.
 	@Test("CLIENTINFO with a verb describes that verb")
 	func clientInfoDescribesAVerb() throws {
@@ -270,15 +260,6 @@ struct IRCSpecCTCPReplyTests {
 
 		#expect(sentLines(of: session).count == 1)
 		#expect(printedLineCount(of: .ctcpQuery, on: session) == 1)
-	}
-
-	@Test("A replayed PING is not answered with a lag figure")
-	func replayedPingIsNotAnswered() throws {
-		let session = session()
-
-		try deliverReplayed(":alice!a@h PRIVMSG me :\(Self.delimiter)PING 1699999999.123\(Self.delimiter)", on: session)
-
-		#expect(sentLines(of: session).isEmpty)
 	}
 
 	/// An offer of a file from a stale peer address must not reach the

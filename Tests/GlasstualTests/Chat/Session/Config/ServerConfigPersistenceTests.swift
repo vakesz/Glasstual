@@ -72,22 +72,6 @@ struct ServerConfigPersistenceTests {
 		#expect(restored.conversationList.first?.name == "#swift")
 	}
 
-	@Test("A nested channel survives decoding")
-	func nestedChannelSurvivesDecoding() throws {
-		let config = try decode([
-			"dictionaryVersion": 1,
-			"conversationList": [[
-				"name": "#runtime-dispatch",
-				"type": ConversationKind.channel.rawValue,
-			]],
-		])
-
-		let channel = try #require(config.conversationList.first)
-
-		#expect(channel.name == "#runtime-dispatch")
-		#expect(channel.type == .channel)
-	}
-
 	/// A duplicate mints new identifiers all the way down, and carries the
 	/// secrets across so the identifier change does not lose them.
 	@Test("A unique copy renames every identity and keeps the secrets")

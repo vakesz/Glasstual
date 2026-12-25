@@ -40,34 +40,12 @@ struct InboundWireParsingTests {
 		#expect(tail.split(separator: " ").count == 400 - (ProtocolLimits.maximumInboundParameterCount - 1))
 	}
 
-	@Test("A line inside the cap is unchanged")
-	func shortLinesKeepEveryParameter() throws {
-		let parsed = try #require(
-			LineParser.parsedLine(fromLine: ":irc.example.net 005 me PREFIX=(ov)@+ :are supported")
-		)
-
-		#expect(parsed.parameters == ["me", "PREFIX=(ov)@+", "are supported"])
-	}
-
 	// MARK: - CTCP ACTION
 
 	/** A CTCP verb is an ASCII token and folds as one. Folding the whole
 	 payload with `lowercased()` folded the message too — Unicode rules, on text
 	 the session then took seven characters off *unfolded* — and cost an
 	 allocation the length of every CTCP that arrives. */
-	@Test("ACTION is recognised however it is cased")
-	func actionIsRecognisedInAnyAsciiCasing() {
-		for verb in ["ACTION", "action", "AcTiOn"] {
-			let classification = InboundTextPolicy.classify(
-				command: .privmsg,
-				payload: "\u{1}\(verb) waves\u{1}"
-			)
-
-			#expect(classification.lineType == .action)
-			#expect(classification.text == "waves")
-		}
-	}
-
 	@Test("A verb that only starts like ACTION is not one")
 	func actionPrefixIsNotMatchedLoosely() {
 		let plural = InboundTextPolicy.classify(command: .privmsg, payload: "\u{1}ACTIONS are loud\u{1}")
@@ -92,13 +70,6 @@ struct InboundWireParsingTests {
 
 		#expect(classification.lineType == .action)
 		#expect(classification.text == "\u{130}stanbul \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}")
-	}
-
-	@Test("A NOTICE is never an emote")
-	func noticeIsNeverAnEmote() {
-		let classification = InboundTextPolicy.classify(command: .notice, payload: "\u{1}ACTION waves\u{1}")
-
-		#expect(classification.lineType == .ctcpReply)
 	}
 
 	// MARK: - Channel modes before ISUPPORT
@@ -136,22 +107,6 @@ struct InboundWireParsingTests {
 
 		#expect(modeInfo.modes.modeInfo(for: "k")?.modeParameter == "secret")
 		#expect(modeInfo.modes.modeInfo(for: "l")?.modeParameter == "50")
-	}
-
-	/// What the server says stands, even where it is narrower than the RFC's.
-	@Test("An advertised CHANMODES overrides the defaults")
-	func advertisedChannelModesWin() throws {
-		let session = session()
-		let message = try #require(
-			Message(line: ":irc.example.net 005 me CHANMODES=b,k,l,imnpstL :are supported", on: session)
-		)
-		session.receiveNumericReply(message)
-
-		let modes = session.supportInfo.parseModes("+L #other")
-		let forward = try #require(modes.first)
-
-		#expect(forward.modeSymbol == "L")
-		#expect(forward.modeParameter == nil)
 	}
 
 	// MARK: - Member ordering

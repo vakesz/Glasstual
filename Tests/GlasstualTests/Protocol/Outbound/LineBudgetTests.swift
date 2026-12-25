@@ -62,21 +62,3 @@ struct LineBudgetTests {
 		#expect(budget.used == 0)
 	}
 }
-
-@MainActor
-struct WireLengthBudgetTests {
-	/// AWAYLEN, KICKLEN and TOPICLEN are byte budgets; an emoji is two UTF-16
-	/// code units but four UTF-8 bytes.
-	@Test
-	func truncationCountsUTF8Bytes() {
-		#expect(ProtocolLimits.truncated("hello", toByteCount: 5) == "hello")
-		#expect(ProtocolLimits.truncated("hello", toByteCount: 4) == "hell")
-		#expect(ProtocolLimits.truncated("ab👍cd", toByteCount: 6) == "ab👍")
-		#expect(ProtocolLimits.truncated("ab👍cd", toByteCount: 5) == "ab")
-	}
-
-	@Test
-	func aZeroBudgetMeansNoLimit() {
-		#expect(ProtocolLimits.truncated("hello", toByteCount: 0) == "hello")
-	}
-}

@@ -78,14 +78,6 @@ struct SCRAMSHA512ClientTests {
 		#expect(many.hexString == "d197b1b33db0143e018b12f3d1d1479e6cdebdcc97c5c0f87f6902e072f457b5"
 			+ "143f30602641b3d55cd335988cb36b84376060ecd532e039b742a239434af2d5")
 	}
-
-	@Test("Each hash names its mechanism and back")
-	func hashMapsToMechanism() {
-		for hash in SCRAMHash.allCases {
-			#expect(SCRAMHash(mechanism: hash.mechanism) == hash)
-		}
-		#expect(SCRAMHash(mechanism: .plain) == nil)
-	}
 }
 
 private extension Data {

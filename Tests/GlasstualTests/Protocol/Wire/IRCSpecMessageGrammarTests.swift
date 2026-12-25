@@ -30,7 +30,10 @@ struct IRCSpecMessageGrammarTests {
 	/// produce a command is not a message.
 	@Test(
 		"RFC 1459 §2.3.1: a line without a command is rejected",
-		arguments: ["", " ", "   ", ":", "@", ":coolguy", "@tag=value", "@tag=value :coolguy", ":coolguy "]
+		arguments: [
+			"", " ", "   ", ":", "@", ":coolguy", "@tag=value", "@tag=value :coolguy", ":coolguy ",
+			"   PING :x", "@ PING", ": PING",
+		]
 	)
 	func linesWithoutACommandAreRejected(_ line: String) {
 		#expect(LineParser.parsedLine(fromLine: line) == nil)
@@ -197,6 +200,12 @@ struct IRCSpecMessageGrammarTests {
 	@Test("IRCv3 message-tags: decoding never re-reads its own output")
 	func decodingIsSinglePass() {
 		#expect(MessageTagParser.parsedTags(fromSection: "tag1=value\\\\ntest").tags["tag1"] == "value\\ntest")
+		#expect(MessageTagParser.parsedTags(fromSection: "tag1=x\\\\\\sy").tags["tag1"] == "x\\ y")
+	}
+
+	@Test("IRCv3 message-tags: an empty component names no tag")
+	func emptyComponentsAreSkipped() {
+		#expect(MessageTagParser.parsedTags(fromSection: "a=kept;;b=also").tags == ["a": "kept", "b": "also"])
 	}
 
 	/// IRCv3 message-tags: "Implementations receiving messages with more than

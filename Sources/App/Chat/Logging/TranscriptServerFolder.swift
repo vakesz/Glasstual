@@ -14,20 +14,14 @@ nonisolated enum TranscriptFolderName {
 	static let direct = "Queries"
 }
 
-/** What kind of conversation a transcript folder holds, read back from the
- folder's name.
+/** What kind of conversation a transcript folder holds.
 
- The inverse of the folders ``TranscriptPath`` writes, for the log viewer: the
- names are the ones on disk, shared with the writer so the two cannot drift. */
+ The log viewer looks for the folders ``TranscriptPath`` writes, under names
+ shared with the writer so the two cannot drift. */
 nonisolated enum TranscriptKind: CaseIterable, Sendable {
 	case console
 	case channel
 	case direct
-
-	init?(folderName: String) {
-		guard let kind = Self.allCases.first(where: { $0.folderName == folderName }) else { return nil }
-		self = kind
-	}
 
 	var folderName: String {
 		switch self {

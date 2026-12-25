@@ -13,84 +13,63 @@ import Testing
 @Suite("Channel configuration property-list round trip")
 @MainActor
 struct ConversationConfigCodableTests {
-	@Test("A stored channel re-encodes unchanged")
-	func roundTripsAStoredChannel() throws {
+	nonisolated struct StoredCase: Sendable, CustomTestStringConvertible {
+		let testDescription: String
+		let fixture: [String: PropertyListValue]
+		let isDecoded: @Sendable (ConversationConfig) -> Bool
+	}
+
+	nonisolated static let storedCases: [StoredCase] = [
 		// Captured from the class-based `ConversationConfig.dictionaryValue`.
-		let fixture: [String: PropertyListValue] = [
-			"name": "#swift",
-			"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000006",
-			"autoJoin": false,
-			"ignoreHighlights": true,
-			"defaultTopic": "Swift talk",
-		]
+		StoredCase(
+			testDescription: "channel",
+			fixture: [
+				"name": "#swift",
+				"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000006",
+				"autoJoin": false,
+				"ignoreHighlights": true,
+				"defaultTopic": "Swift talk",
+			],
+			isDecoded: {
+				$0.type == .channel && $0.autoJoin == false && $0.ignoreHighlights && $0.defaultTopic == "Swift talk"
+			}
+		),
+		StoredCase(
+			testDescription: "query",
+			fixture: [
+				"name": "alice",
+				"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000007",
+				"type": 1,
+			],
+			isDecoded: { $0.type == .direct }
+		),
+		// The default modes are stored under the name of the property they set.
+		StoredCase(
+			testDescription: "default modes",
+			fixture: [
+				"name": "#swift",
+				"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000008",
+				"defaultModes": "+nt",
+			],
+			isDecoded: { $0.defaultModes == "+nt" }
+		),
+		StoredCase(
+			testDescription: "hidden-event flag",
+			fixture: [
+				"name": "#swift",
+				"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000009",
+				"ignoreGeneralEventMessages": true,
+			],
+			isDecoded: { $0.generalEventMessageDisplay == .hide }
+		),
+	]
 
-		let config = try #require(PropertyListModel.decode(ConversationConfig.self, from: fixture))
+	@Test("A stored configuration re-encodes unchanged", arguments: storedCases)
+	func roundTripsAStoredConfiguration(_ testCase: StoredCase) throws {
+		let config = try #require(PropertyListModel.decode(ConversationConfig.self, from: testCase.fixture))
 
-		#expect(config.type == .channel)
-		#expect(config.autoJoin == false)
-		#expect(config.ignoreHighlights)
-		#expect(config.defaultTopic == "Swift talk")
-		#expect(PropertyListModel.encode(config) == fixture)
-	}
-
-	@Test("A stored query keeps only its name, identifier and type")
-	func roundTripsAStoredQuery() throws {
-		let fixture: [String: PropertyListValue] = [
-			"name": "alice",
-			"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000007",
-			"type": 1,
-		]
-
-		let config = try #require(PropertyListModel.decode(ConversationConfig.self, from: fixture))
-
-		#expect(config.type == .direct)
-		#expect(PropertyListModel.encode(config) == fixture)
-	}
-
-	/// A field nothing declares is not a setting: it decodes to nothing and is
-	/// not written back.
-	@Test("A key this build does not know leaves the channel on its defaults")
-	func unknownKeysAreIgnored() throws {
-		let config = try #require(PropertyListModel.decode(ConversationConfig.self, from: [
-			"name": "#swift",
-			"joinOnConnect": false,
-			"enableNotifications": false,
-		]))
-
-		#expect(config.autoJoin)
-		#expect(config.pushNotifications)
-
-		let encoded = PropertyListModel.encode(config)
-
-		#expect(encoded["joinOnConnect"] == nil)
-		#expect(encoded["enableNotifications"] == nil)
-	}
-
-	/// The channel's default modes are stored under the name of the property
-	/// they set.
-	@Test("The default modes round trip under their own name")
-	func defaultModesRoundTrip() throws {
-		let fixture: [String: PropertyListValue] = [
-			"name": "#swift",
-			"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000008",
-			"defaultModes": "+nt",
-		]
-
-		let config = try #require(PropertyListModel.decode(ConversationConfig.self, from: fixture))
-
-		#expect(config.defaultModes == "+nt")
-		#expect(PropertyListModel.encode(config) == fixture)
-	}
-
-	@Test("An absent optional stays nil rather than becoming an empty string")
-	func absentOptionalsStayNil() throws {
-		let config = try #require(PropertyListModel.decode(ConversationConfig.self, from: [
-			"name": "#swift",
-		]))
-
-		#expect(config.label == nil)
-		#expect(config.defaultModes == nil)
-		#expect(config.defaultTopic == nil)
+		#expect(testCase.isDecoded(config))
+		#expect(PropertyListModel.encode(config) == testCase.fixture)
 	}
 
 	@Test("Muting a conversation survives the round trip")
@@ -116,19 +95,6 @@ struct ConversationConfigCodableTests {
 
 		#expect(restored.generalEventMessageDisplay == display)
 		#expect(restored.ignoreGeneralEventMessages == (display == .hide))
-	}
-
-	@Test("The old hidden-event flag retains its stored shape")
-	func legacyHiddenEventsRoundTrip() throws {
-		let fixture: [String: PropertyListValue] = [
-			"name": "#swift",
-			"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000009",
-			"ignoreGeneralEventMessages": true,
-		]
-		let restored = try #require(PropertyListModel.decode(ConversationConfig.self, from: fixture))
-
-		#expect(restored.generalEventMessageDisplay == .hide)
-		#expect(PropertyListModel.encode(restored) == fixture)
 	}
 
 	@Test("An explicit event display overrides the old hidden-event flag")

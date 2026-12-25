@@ -122,14 +122,6 @@ struct FocusFilterStateTests {
 		#expect(admits(.fileTransferReceiveRequested, suppressed: true))
 	}
 
-	@Test("The state survives a property-list round trip")
-	func codableRoundTrip() throws {
-		var original = focusState(.muteAndSetAway, networks: ["a", "b"], kind: .directMessages, exempt: true)
-		original.awayMessage = "heads down"
-		let data = try PropertyListEncoder().encode(original)
-		#expect(try PropertyListDecoder().decode(FocusFilterState.self, from: data) == original)
-	}
-
 	private func suppresses(_ testCase: SuppressionCase) -> Bool {
 		testCase.state.suppresses(event: testCase.event, network: testCase.network, isDirect: testCase.isDirect)
 	}

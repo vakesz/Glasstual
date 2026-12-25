@@ -5,52 +5,10 @@ import Foundation
 @testable import Glasstual
 import Testing
 
-/// Behaviour corpus for numeric reply classification, the nickname retry
-/// ladder, and the WHOX request/response token.
+/// Behaviour corpus for numeric reply filtering and routing, the nickname retry
+/// ladder, and the WHOX request.
 @MainActor
 struct ServerNumericReplyCorpusTests {
-	nonisolated struct NumericCase: Sendable {
-		let numeric: UInt
-		let isError: Bool
-
-		init(_ numeric: UInt, isError: Bool) {
-			self.numeric = numeric
-			self.isError = isError
-		}
-	}
-
-	/// Errors are the 400-596 band, with RPL_NOMOTD carved out because servers
-	/// send it as an ordinary reply.
-	nonisolated static let classificationCases: [NumericCase] = [
-		NumericCase(1, isError: false),
-		NumericCase(5, isError: false),
-		NumericCase(315, isError: false),
-		NumericCase(353, isError: false),
-		NumericCase(400, isError: true),
-		NumericCase(401, isError: true),
-		NumericCase(403, isError: true),
-		NumericCase(421, isError: true),
-		/* RPL_NOMOTD sits inside the error band but is not an error. */
-		NumericCase(422, isError: false),
-		NumericCase(433, isError: true),
-		NumericCase(475, isError: true),
-		NumericCase(524, isError: true),
-		NumericCase(596, isError: true),
-		/* The watch/away notification band above 596 is not an error. */
-		NumericCase(597, isError: false),
-		NumericCase(600, isError: false),
-		NumericCase(734, isError: false),
-		/* SASL failures are reported as replies, not as errors. */
-		NumericCase(902, isError: false),
-		NumericCase(904, isError: false),
-		NumericCase(926, isError: false),
-	]
-
-	@Test(arguments: Self.classificationCases)
-	func classifiesErrorNumerics(testCase: NumericCase) {
-		#expect(ServerNumeric.isErrorReply(testCase.numeric) == testCase.isError)
-	}
-
 	/// Replies whose text the session rewrites are printed even when a rule
 	/// or filter would otherwise swallow them.
 	@Test(arguments: [ServerNumeric.umodeis, .channelmodeis, .topic, .topicwhotime])
@@ -78,32 +36,11 @@ struct ServerNumericReplyCorpusTests {
 		                .metadatasynclater]
 		{
 			#expect(numeric.group == .metadata)
-			#expect(numeric.isErrorReply == false)
+			#expect(ServerNumeric.isErrorReply(numeric.rawValue) == false)
 		}
 
 		/* A numeric no handler claims takes the generic reply path. */
 		#expect(ServerNumeric.tryagain.group == nil)
-	}
-
-	/// The cases are declared in numeric order, which is how a reader finds one.
-	@Test
-	func catalogIsInNumericOrder() {
-		let rawValues = ServerNumeric.allCases.map(\.rawValue)
-
-		#expect(rawValues == rawValues.sorted())
-		#expect(Set(rawValues).count == rawValues.count)
-	}
-
-	@Test
-	func catalogNumericsMatchTheWireProtocol() {
-		#expect(ServerNumeric.welcome.rawValue == 1)
-		#expect(ServerNumeric.isupport.rawValue == 5)
-		#expect(ServerNumeric.namereply.rawValue == 353)
-		#expect(ServerNumeric.whospcrpl.rawValue == 354)
-		#expect(ServerNumeric.nomotd.rawValue == 422)
-		#expect(ServerNumeric.nicknameinuse.rawValue == 433)
-		#expect(ServerNumeric.erroneusnickname.rawValue == 432)
-		#expect(ServerNumeric.unavailresource.rawValue == 437)
 	}
 
 	// MARK: - Nickname retry ladder
@@ -177,22 +114,9 @@ struct ServerNumericReplyCorpusTests {
 
 		#expect(session.registration.nicknameRetry.sentNickname == "abcdefgh_")
 	}
-
-	/// Before ISUPPORT lands there is nothing to read, so the RFC-era default
-	/// still stands in.
-	@Test
-	func aRetryBeforeISupportUsesTheDefaultLength() {
-		let session = TestServerSession(configDictionary: ["nickname": "nick", "username": "nick"])
-
-		session.setConnectionTransportForTesting(.connected)
-		session.registration.nicknameRetry.sentNickname = "nick"
-		session.tryAnotherNickname()
-
-		#expect(session.registration.nicknameRetry.sentNickname == "nick_")
-	}
 }
 
-/// The WHOX request token and the reply token that matches it.
+/// When a WHOX request is sent and what it asks for.
 @MainActor
 struct WHOXCorpusTests {
 	private static func loggedInSession(supporting configuration: String?) -> TestServerSession {
@@ -244,21 +168,5 @@ struct WHOXCorpusTests {
 		session.sendWho(toChannelNamed: "")
 
 		#expect(Self.sentLines(of: session).isEmpty)
-	}
-
-	/// The token in the request is the token the reply handler matches on.
-	@Test
-	func requestTokenMatchesTheResponseToken() throws {
-		let session = Self.loggedInSession(supporting: "WHOX")
-
-		session.sendWho(toChannelNamed: "#chat")
-
-		let request = try #require(Self.sentLines(of: session).first)
-		let reply = try #require(
-			Message(line: ":irc.example.org 354 me 152 ~user host alice H account :Real Name", on: session)
-		)
-
-		#expect(request.hasSuffix(",\(reply.param(at: 1))"))
-		#expect(reply.commandNumeric == ServerNumeric.whospcrpl.rawValue)
 	}
 }

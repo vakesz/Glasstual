@@ -43,22 +43,6 @@ struct AddressBookCodableTests {
 		#expect(PropertyListModel.encode(entry) == fixture)
 	}
 
-	/// A field nothing declares is not a setting: it decodes to nothing and is
-	/// not written back.
-	@Test("A key this build does not know leaves the entry on its defaults")
-	func unknownKeysAreIgnored() throws {
-		let entry = try #require(PropertyListModel.decode(AddressBookEntry.self, from: [
-			"hostmask": "spammer!*@example.test",
-			"ignoreCTCP": true,
-			"ignorePublicMsg": true,
-		]))
-
-		#expect(entry.ignoreClientToClientProtocol == false)
-		#expect(entry.ignorePublicMessages == false)
-		#expect(PropertyListModel.encode(entry) == ["hostmask": "spammer!*@example.test",
-		                                            "uniqueIdentifier": .string(entry.uniqueIdentifier)])
-	}
-
 	@Test("Each flag of an ignore rule is stored under its own key", arguments: AddressBookEntry.flags.map(\.key.rawValue))
 	func everyFlagRoundTrips(key: String) throws {
 		let flag = try #require(AddressBookEntry.flags.first { $0.key.rawValue == key })

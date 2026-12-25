@@ -41,12 +41,6 @@ struct BatchKindTests {
 		}
 	}
 
-	@Test("Netsplit and netjoin stay apart, as do bare and ZNC playback")
-	func similarKindsAreDistinct() {
-		#expect(BatchKind.netsplit != .netjoin)
-		#expect(BatchKind.playback != .zncPlayback)
-	}
-
 	@Test("Only chat history and playback batches replay earlier lines")
 	func replayKinds() {
 		#expect(BatchKind.chatHistory.isReplay)
@@ -55,13 +49,5 @@ struct BatchKindTests {
 		#expect(BatchKind.zncTLSInfo.isReplay == false)
 		#expect(BatchKind.netsplit.isReplay == false)
 		#expect(BatchKind.other("x").isReplay == false)
-	}
-
-	@Test("The wire spelling on a batch is left as the server wrote it")
-	func batchTypeIsNotRewritten() {
-		let batch = MessageBatch()
-		batch.batchType = "draft/chathistory"
-		#expect(batch.kind == .chatHistory)
-		#expect(batch.batchType == "draft/chathistory")
 	}
 }

@@ -49,15 +49,4 @@ struct ChatLineRedactionTests {
 		#expect(decoded.lineType.isConversation)
 		#expect(decoded.messageBody.isEmpty)
 	}
-
-	@Test("Redacting twice changes nothing")
-	func redactionIsIdempotent() {
-		var once = message()
-		once.redact()
-		var twice = once
-
-		twice.redact()
-
-		#expect(once == twice)
-	}
 }

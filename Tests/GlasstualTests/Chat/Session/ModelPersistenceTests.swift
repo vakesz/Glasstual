@@ -53,27 +53,6 @@ struct ModelPersistenceTests {
 		#expect(unique.uniqueIdentifier.isEmpty == false)
 	}
 
-	@Test("A highlight condition decodes its channel key and encodes it back")
-	func highlightMatchConditionRoundTripsDictionaryAndDefaults() throws {
-		let condition = try #require(PropertyListModel.decode(HighlightMatchCondition.self, from: [
-			"matchKeyword": "alert",
-			"matchChannelId": "chan-1",
-			"matchIsExcluded": true,
-		]))
-
-		#expect(condition.matchKeyword == "alert")
-		#expect(condition.matchChannelId == "chan-1")
-		#expect(condition.matchIsExcluded)
-		#expect(condition.uniqueIdentifier.isEmpty == false)
-
-		let dictionary = PropertyListModel.encode(condition)
-
-		#expect(dictionary["matchKeyword"]?.string == "alert")
-		#expect(dictionary["matchChannelId"]?.string == "chan-1")
-		#expect(dictionary["matchIsExcluded"]?.boolean == true)
-		#expect(dictionary["uniqueIdentifier"]?.string == condition.uniqueIdentifier)
-	}
-
 	@Test("A unique copy of a highlight condition takes a new identifier")
 	func highlightMatchConditionUniqueCopyTakesANewIdentifier() {
 		let original = HighlightMatchCondition(matchKeyword: "ping")
@@ -86,25 +65,6 @@ struct ModelPersistenceTests {
 		#expect(unique.uniqueIdentifier.isEmpty == false)
 	}
 
-	@Test("A server decodes the keys it was given and defaults the rest")
-	func serverDefaultsAndDictionaryRoundTrip() throws {
-		let server = try #require(PropertyListModel.decode(ServerEndpoint.self, from: [
-			"serverAddress": "irc.example.test",
-			"serverPort": 6697,
-			"prefersSecuredConnection": true,
-		]))
-
-		#expect(server.serverAddress == "irc.example.test")
-		#expect(server.serverPort == 6697)
-		#expect(server.prefersSecuredConnection)
-		#expect(server.uniqueIdentifier.isEmpty == false)
-
-		let empty = ServerEndpoint()
-
-		#expect(empty.serverPort == 6667)
-		#expect(empty.serverAddress == "")
-	}
-
 	@Test("A unique copy of a server carries the password over under a new identifier")
 	func serverPasswordAndUniqueCopy() {
 		var server = ServerEndpoint(serverAddress: "chat.example.test", serverPort: 6667)
@@ -115,21 +75,5 @@ struct ModelPersistenceTests {
 		#expect(unique.serverAddress == "chat.example.test")
 		#expect(unique.uniqueIdentifier != server.uniqueIdentifier)
 		#expect(unique.pendingServerPassword == .set("s3cret"))
-	}
-
-	@Test("A highlight log entry records the line it was made from and where it came from")
-	func highlightRecordStoresLineSessionAndChannel() {
-		var line = ChatLine()
-		line.messageBody = "hello world"
-		line.nickname = "alice"
-		line.lineType = .privateMessage
-		line.receivedAt = Date(timeIntervalSince1970: 1_700_000_000)
-
-		let entry = HighlightRecord(lineLogged: line, sessionId: "session-a", conversationId: "channel-b")
-
-		#expect(entry.sessionId == "session-a")
-		#expect(entry.conversationId == "channel-b")
-		#expect(entry.lineNumber == line.uniqueIdentifier)
-		#expect(entry.timeLogged == line.receivedAt)
 	}
 }

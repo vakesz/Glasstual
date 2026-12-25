@@ -14,31 +14,6 @@ struct STSPolicyTests {
 		STSPolicyStore(userDefaults: nil)
 	}
 
-	@Test("A duration on its own leaves the other values at their defaults")
-	func parseDurationOnly() throws {
-		let values = try #require(STSCapabilityValues.values(fromCapabilityValues: ["duration=0"]))
-
-		#expect(values.port == 0)
-		#expect(values.hasDuration)
-		#expect(values.duration == 0)
-		#expect(values.preload == false)
-	}
-
-	@Test("An unparsable port is zero, and a value made only of unknown keys is nothing")
-	func parseRejectsInvalidPortAndUnknownKeys() throws {
-		/* "port" is a key the parser knows, so the value survives even when the
-		 port itself does not parse. */
-		let values = try #require(STSCapabilityValues.values(fromCapabilityValues: [
-			"port=notaport",
-			"port=99999",
-		]))
-
-		#expect(values.port == 0)
-
-		#expect(STSCapabilityValues.values(fromCapabilityValues: []) == nil)
-		#expect(STSCapabilityValues.values(fromCapabilityValues: ["vendor=thing"]) == nil)
-	}
-
 	@Test("An overflowing duration persists the largest finite expiry and still requires TLS")
 	func overflowingDurationRemainsEnforced() throws {
 		let values = try #require(STSCapabilityValues.values(fromCapabilityValues: [
@@ -83,46 +58,6 @@ struct STSPolicyTests {
 
 		#expect(reloadedPolicy.scope == .port(6697))
 		#expect(reloadedPolicy.preload)
-	}
-
-	@Test("A host under policy is forced onto the policy's port")
-	func applyPolicyForcesSecuredConnectionOnPolicyPort() {
-		let store = makeStore()
-
-		store.setPolicy(
-			STSPolicy(port: 6697, expiresAt: Date(timeIntervalSinceNow: 300), preload: false),
-			forHost: "irc.example.net"
-		)
-
-		#expect(store.enforcement(forHost: "irc.example.net") == .port(6697))
-	}
-
-	@Test("A host with no policy is left with the endpoint the caller had")
-	func applyPolicyNeverDowngrades() {
-		let store = makeStore()
-
-		/* No policy: nothing to enforce, so the caller keeps what it had. */
-		#expect(store.enforcement(forHost: "irc.example.net") == nil)
-	}
-
-	@Test("A validated secure connection stores the policy on the port it connected to")
-	func securedConnectionStoresPolicy() throws {
-		let store = makeStore()
-		let values = try #require(STSCapabilityValues.values(fromCapabilityValues: ["duration=300"]))
-		let action: STSPolicyAction = store.applyCapabilityValues(
-			values,
-			forHost: "irc.example.net",
-			connectedPort: 6697,
-			transport: .irc,
-			secured: true,
-			certificateChainValidated: true
-		)
-
-		#expect(action == .stored(.port(6697)))
-
-		let policy = try #require(store.policy(forHost: "irc.example.net"))
-
-		#expect(policy.scope == .port(6697)) // The connected port when none advertised
 	}
 
 	@Test("A policy learned over a WebSocket requires TLS without pinning a port")

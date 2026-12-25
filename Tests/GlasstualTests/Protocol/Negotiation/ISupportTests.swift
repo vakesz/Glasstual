@@ -109,21 +109,18 @@ struct ISupportTests {
 		#expect(WireBatching.chunkTargets([], limit: info.maximumTargets(forCommand: "PRIVMSG")).isEmpty)
 	}
 
-	@Test("A server that says nothing about case mapping gets RFC 1459")
-	func defaultCaseMappingIsRFC1459() {
-		let supportInfo = supportInfoWithConfiguration("NETWORK=Example")
+	/// The PRECIS mapping folds all of Unicode and normalises to NFC, and
+	/// does not apply the rfc1459 bracket-to-brace pairs.
+	@Test("CASEMAPPING=rfc7613 folds Unicode case, normalises to NFC and keeps brackets")
+	func rfc7613FoldsUnicodeCaseAndNormalises() {
+		let supportInfo = supportInfoWithConfiguration("CASEMAPPING=rfc7613")
 
-		#expect(supportInfo.caseMapping == ISupportCaseMapping.rfc1459)
-		#expect(supportInfo.casefoldString("Nick[]\\~") == "nick{}|^")
-	}
-
-	/// RFC 8265 obsoletes RFC 7613 and keeps its case mapping, so either name
-	/// selects it; an unrecognised one fell back to RFC 1459.
-	@Test("CASEMAPPING names for the PRECIS mapping select it", arguments: ["rfc8265", "rfc7613", "RFC8265"])
-	func precisCaseMappingNamesAreRecognised(_ name: String) {
-		let supportInfo = supportInfoWithConfiguration("CASEMAPPING=\(name)")
-
-		#expect(supportInfo.caseMapping == ISupportCaseMapping.rfc7613)
+		#expect(supportInfo.casefoldString("Alice[]\\~") == "alice[]\\~")
+		#expect(supportInfo.casefoldString("[Alice]") != supportInfo.casefoldString("{alice}"))
+		/* `String` equality ignores normalisation, so compare the scalars. */
+		for name in ["\u{C0}\u{C9}", "A\u{300}E\u{301}"] {
+			#expect(Array(supportInfo.casefoldString(name).unicodeScalars) == ["\u{E0}", "\u{E9}"])
+		}
 	}
 
 	@Test(
@@ -140,58 +137,6 @@ struct ISupportTests {
 		let supportInfo = supportInfoWithConfiguration(configuration)
 
 		#expect(supportInfo.networkName == networkName)
-	}
-
-	@Test("Parsing a mode string consumes a parameter for each mode that takes one")
-	func parseModesUsesChannelModeClasses() {
-		let supportInfo = supportInfoWithConfiguration("CHANMODES=beI,k,l,imnpst PREFIX=(ov)@+")
-		let modes = supportInfo.parseModes("+nt-k+l secret 10")
-
-		#expect(modes.count == 4)
-
-		#expect(modes[0].modeSymbol == "n")
-
-		#expect(modes[0].modeIsSet)
-
-		#expect(modes[2].modeSymbol == "k")
-
-		#expect(modes[2].modeIsSet == false)
-
-		#expect(modes[2].modeParameter == "secret")
-		#expect(modes[3].modeSymbol == "l")
-		#expect(modes[3].modeParameter == "10")
-	}
-
-	@Test("Unsetting a mode that needs no parameter leaves the next word for the next mode")
-	func parseModesDoesNotConsumeParameterWhenUnsetModeDoesNotRequireOne() {
-		let supportInfo = supportInfoWithConfiguration("CHANMODES=beI,k,l,imnpst PREFIX=(ov)@+")
-		let modes = supportInfo.parseModes("-l leftover +t")
-
-		#expect(modes.count == 2)
-
-		#expect(modes[0].modeSymbol == "l")
-
-		#expect(modes[0].modeIsSet == false)
-
-		#expect(modes[0].modeParameter == nil)
-
-		#expect(modes[1].modeSymbol == "t")
-
-		#expect(modes[1].modeIsSet)
-	}
-
-	@Test("A mode whose parameter never arrived is still reported")
-	func parseModesAllowsMissingRequiredParameter() {
-		let supportInfo = supportInfoWithConfiguration("CHANMODES=beI,k,l,imnpst PREFIX=(ov)@+")
-		let modes = supportInfo.parseModes("+k")
-
-		#expect(modes.count == 1)
-
-		#expect(modes[0].modeSymbol == "k")
-
-		#expect(modes[0].modeIsSet)
-
-		#expect(modes[0].modeParameter == nil)
 	}
 
 	@Test("The limit tokens set the channel, target and list ceilings, and chunking respects them")
@@ -213,16 +158,6 @@ struct ISupportTests {
 		#expect(WireBatching.chunkTargets(targets, limit: 2) == [["a", "b"], ["c", "d"], ["e"]])
 
 		#expect(WireBatching.chunkTargets(targets, limit: 0) == [targets])
-	}
-
-	@Test("A wildcard client tag denial can still name its exceptions")
-	func clientTagDenyAllowsExceptionsToWildcard() {
-		let supportInfo = supportInfoWithConfiguration("CLIENTTAGDENY=*,-draft/typing,-example/allowed")
-
-		#expect(supportInfo.isClientTagDenied("example/other"))
-		#expect(supportInfo.isClientTagDenied("draft/typing") == false)
-		#expect(supportInfo.isClientTagDenied("DRAFT/TYPING"))
-		#expect(supportInfo.isClientTagDenied("example/allowed") == false)
 	}
 
 	@Test("MSGREFTYPES restricts timestamp requests and resets with its advertisement", arguments: [
@@ -346,14 +281,6 @@ struct ISupportTests {
 		#expect(supportInfo.maximumWatchEntries == 0)
 	}
 
-	@Test("A bare MONITOR token is support without a ceiling")
-	func presenceListCeilingIsZeroWithoutAValue() {
-		let supportInfo = supportInfoWithConfiguration("MONITOR WATCH")
-
-		#expect(supportInfo.maximumMonitorEntries == 0)
-		#expect(supportInfo.maximumWatchEntries == 0)
-	}
-
 	@Test("A re-sent MONITOR without a count forgets the earlier count")
 	func resentPresenceTokenReplacesItsCount() {
 		let supportInfo = supportInfoWithConfiguration("MONITOR=5")
@@ -414,6 +341,97 @@ struct ISupportTests {
 		let sentLines = (session.sentLines as NSArray).compactMap { $0 as? String }
 		#expect(sentLines == ["PROTOCTL NAMESX", "PROTOCTL UHNAMES"])
 		#expect(session.isCapabilityEnabled([.multiPrefix, .userhostInNames]))
+	}
+
+	/// The commas between the targets are bytes on the line too.
+	@Test("A byte budget splits a target list that has no count limit")
+	func aByteBudgetSplitsAnUnlimitedTargetList() {
+		let targets = ["#aa", "#bb", "#cc", "#dd"]
+
+		#expect(WireBatching.chunkTargets(targets, limit: 0, budget: 7) == [["#aa", "#bb"], ["#cc", "#dd"]])
+		#expect(WireBatching.chunkTargets(targets, limit: 0, budget: 6) == targets.map { [$0] })
+		#expect(WireBatching.chunkTargets(["#longer-than-the-budget"], limit: 0, budget: 4).count == 1)
+	}
+
+	@Test("Collection, flag and name tokens are read")
+	func readsCollectionTokens() {
+		let supportInfo = supportInfoWithConfiguration(
+			"CHANTYPES=#& STATUSMSG=@+ MAXLIST=beI:100 EXTBAN=~,qjm ELIST=CTU"
+				+ " CLIENTTAGDENY=*,-typing NETWORK=Example SILENCE=15 WHOX SAFELIST UTF8ONLY"
+		)
+
+		#expect(supportInfo.channelNamePrefixes == ["#", "&"])
+		#expect(supportInfo.statusMessagePrefixCharacters == ["@", "+"])
+		#expect(supportInfo.maximumListEntries(forModeSymbol: ChannelModeSymbol("b")) == 100)
+		#expect(supportInfo.maximumListEntries(forModeSymbol: ChannelModeSymbol("q")) == 0)
+		#expect(supportInfo.extendedBanPrefix == "~")
+		#expect(supportInfo.extendedBanTypes == ["q", "j", "m"])
+		#expect(supportInfo.extendedListSupportsToken("c"))
+		#expect(supportInfo.extendedListSupportsToken("z") == false)
+		#expect(supportInfo.isClientTagDenied("anything"))
+		#expect(supportInfo.isClientTagDenied("typing") == false)
+		#expect(supportInfo.networkName == "Example")
+		#expect(supportInfo.silenceSupported)
+		#expect(supportInfo.whoxSupported)
+		#expect(supportInfo.utf8Only)
+		#expect(supportInfo.configurationReceived)
+	}
+
+	@Test("A reset puts the defaults back")
+	func resetRestoresDefaults() {
+		let supportInfo = supportInfoWithConfiguration("AWAYLEN=200 PREFIX=(qaohv)~&@%+ CASEMAPPING=ascii")
+
+		supportInfo.reset()
+
+		#expect(supportInfo.maximumAwayLength == 0)
+		#expect(supportInfo.caseMapping == .rfc1459)
+		#expect(supportInfo.userPrefix(forModeSymbol: "o") == "@")
+		#expect(supportInfo.userPrefix(forModeSymbol: "q") == nil)
+		#expect(supportInfo.configurationReceived == false)
+	}
+
+	/** `NSString.integerValue` accepts trailing junk and saturates at `Int.max`
+	 on overflow, so a `LINELEN` read that way grows past anything the splitter
+	 would cut and the session stops splitting. */
+	@Test("A numeric token with trailing junk or an overflow is not believed")
+	func numericTokensRejectTrailingJunkAndOverflow() {
+		let junk = supportInfoWithConfiguration("NICKLEN=50abc")
+
+		#expect(junk.maximumNicknameLength == UInt(ProtocolLimits.defaultNicknameMaximumLength))
+
+		let overflow = supportInfoWithConfiguration("LINELEN=99999999999999999999")
+
+		#expect(overflow.maximumLineLength == 0)
+	}
+
+	/// Tokens that no server should send must not crash the parser.
+	@Test("Malformed tokens leave the table usable", arguments: [
+		"",
+		"   ",
+		"=",
+		"=value",
+		"-",
+		"--",
+		"-NOSUCHTOKEN",
+		"CHANMODES=",
+		"CHANMODES=,,,",
+		"CHANMODES=a,b,c,d,e,f",
+		"CHANLIMIT=:",
+		"CHANLIMIT=#",
+		"TARGMAX=PRIVMSG:",
+		"MAXLIST=b:0",
+		"EXTBAN=",
+		"EXTBAN=,",
+		"PREFIX=()x",
+		"STATUSMSG=",
+		"SILENCE=",
+		"NETWORK=",
+	])
+	func toleratesMalformedTokens(configuration: String) {
+		let supportInfo = supportInfoWithConfiguration(configuration)
+
+		/* The only contract is that parsing completed and the object is usable. */
+		#expect(supportInfo.casefoldString("A") == "a")
 	}
 
 	private func supportInfoWithConfiguration(_ configuration: String) -> SupportInfo {

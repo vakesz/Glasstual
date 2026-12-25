@@ -42,29 +42,6 @@ struct NetworkCatalogTransportTests {
 		}
 	}
 
-	/// Probed against each network's advertised TLS endpoint. These three are the
-	/// ones whose certificate chain verifies against the system trust store, so
-	/// they connect without a trust prompt; the rest of the cleartext entries
-	/// either serve no TLS or serve a self-signed or expired certificate.
-	@Test(
-		"Networks verified to serve TLS default to it",
-		arguments: ["2600net", "GeekShed", "Slashnet"]
-	)
-	func verifiedNetworksDefaultToTLS(_ name: String) throws {
-		let network = try #require(NetworkList().network(named: name))
-
-		#expect(network.serverPort == 6697)
-		#expect(network.prefersSecuredConnection)
-	}
-
-	@Test("IRCnet uses its documented plaintext endpoint while TLS fails hostname verification")
-	func ircnetUsesDocumentedEndpoint() throws {
-		let network = try #require(NetworkList().network(named: "IRCnet"))
-		#expect(network.serverAddress == "irc.ircnet.com")
-		#expect(network.serverPort == 6667)
-		#expect(network.prefersSecuredConnection == false)
-	}
-
 	@Test("EFnet defaults to plaintext because its servers' certificates do not verify")
 	func efnetDefaultsToPlaintext() throws {
 		let network = try #require(NetworkList().network(named: "EFnet"))

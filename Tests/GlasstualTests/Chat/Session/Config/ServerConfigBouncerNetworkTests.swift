@@ -172,22 +172,4 @@ struct ServerConfigBouncerNetworkTests {
 		#expect(decodedChild.bouncerNetwork == child.bouncerNetwork)
 		#expect(decodedChild.bouncerNetwork?.isRemoved == true)
 	}
-
-	@Test("A stored configuration from before bouncer networks reads as an ordinary connection")
-	func olderConfigurationDefaults() throws {
-		let config = try #require(PropertyListModel.decode(ServerConfig.self, from: ["uniqueIdentifier": .string("legacy")]))
-
-		#expect(config.bouncerDiscoversNetworks)
-		#expect(config.bouncerHidesParent == false)
-		#expect(config.bouncerNetwork == nil)
-	}
-
-	@Test("A parent that keeps the defaults writes none of the bouncer keys")
-	func defaultsAreNotWritten() {
-		let dictionary = account().dictionaryValue
-
-		#expect(dictionary["bouncerDiscoversNetworks"] == nil)
-		#expect(dictionary["bouncerHidesParent"] == nil)
-		#expect(dictionary["bouncerNetwork"] == nil)
-	}
 }

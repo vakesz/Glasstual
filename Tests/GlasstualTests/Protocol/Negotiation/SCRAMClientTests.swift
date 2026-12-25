@@ -56,25 +56,16 @@ struct SCRAMClientTests {
 		#expect(session.state == .failed)
 	}
 
-	@Test("The server nonce has to begin with the client nonce")
-	func serverNonceMustBeginWithClientNonce() async {
-		await expectFailure(
-			for: "r=differentNonce,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096",
-			code: .nonceMismatch
-		)
-	}
-
-	@Test("An iteration count below the minimum is rejected")
-	func iterationCountBelowMinimumIsRejected() async {
-		await expectFailure(
-			for: "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=1024",
-			code: .iterationCountTooLow
-		)
-	}
-
-	@Test("A server-first message that parses into nothing is rejected")
-	func malformedServerFirstMessageIsRejected() async {
-		await expectFailure(for: "nonsense", code: .malformedServerMessage)
+	@Test("A server-first message with a foreign nonce, too few iterations or no fields is rejected", arguments: [
+		("r=differentNonce,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096", SCRAMClientErrorCode.nonceMismatch),
+		(
+			"r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=1024",
+			.iterationCountTooLow
+		),
+		("nonsense", .malformedServerMessage),
+	])
+	func unusableServerFirstMessageIsRejected(_ serverFirst: String, _ code: SCRAMClientErrorCode) async {
+		await expectFailure(for: serverFirst, code: code)
 	}
 
 	@Test("The key is derived from the prepared password")

@@ -50,13 +50,8 @@ struct TranscriptLogNamesTests {
 		#expect(folder.identifier.isEmpty)
 	}
 
-	@Test("The folders the writer uses name the kinds the viewer reads", arguments: TranscriptKind.allCases)
-	func kindsRoundTripThroughFolderNames(kind: TranscriptKind) {
-		#expect(TranscriptKind(folderName: kind.folderName) == kind)
-	}
-
-	@Test("An unknown folder is no kind")
-	func unknownFolderIsNoKind() {
-		#expect(TranscriptKind(folderName: "Elsewhere") == nil)
+	@Test("The viewer looks for each kind under its folder name on disk")
+	func kindsKeepTheirFolderNames() {
+		#expect(TranscriptKind.allCases.map(\.folderName) == ["Console", "Channels", "Queries"])
 	}
 }

@@ -121,18 +121,6 @@ struct ChatSessionTests {
 		#expect(session.away.autoReason == .focus)
 	}
 
-	@Test("Removing a Focus filter counts as a delivery too")
-	func clearingTheFocusFilterBumpsTheGeneration() {
-		let chatSession = ChatSession(environment: ChatEnvironmentFixture(settings: ChatSettings()).environment)
-		let before = chatSession.focusFilterGeneration
-
-		chatSession.setFocusFilter(nil)
-		#expect(chatSession.focusFilterGeneration == before + 1)
-
-		chatSession.setFocusFilter(FocusFilterState())
-		#expect(chatSession.focusFilterGeneration == before + 2)
-	}
-
 	@Test("The higher-priority reason takes over and the away ends with the last one")
 	func overlappingReasonsShareOneAway() {
 		let fixture = ChatEnvironmentFixture(settings: ChatSettings())

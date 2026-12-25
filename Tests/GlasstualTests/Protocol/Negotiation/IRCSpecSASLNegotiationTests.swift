@@ -310,12 +310,4 @@ struct IRCSpecSASLNegotiationTests {
 		#expect(session.sasl.isNegotiating == false)
 		#expect(capabilityCommands(of: session).last == "END")
 	}
-
-	/// A reassembled payload cannot be allowed to grow without bound: a server
-	/// that keeps sending 400-byte chunks would otherwise be free to exhaust
-	/// memory during registration.
-	@Test("sasl-3.2: the reassembly buffer is bounded")
-	func reassemblyBufferIsBounded() {
-		#expect(SASLPolicy.maximumPayloadLength == 16384)
-	}
 }

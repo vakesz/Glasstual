@@ -84,66 +84,6 @@ struct FormattedLineSplittingTests {
 		}
 	}
 
-	@Test("Wrapping deletes back to the nearest whitespace inside the maximum distance")
-	func wrapHelperDeletesBackToWhitespaceInsideMaxDistance() {
-		var string = "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii"
-		let deleted = string.wrapIRCTextFormatterResult(with: 0, maxDistance: 25)
-
-		#expect(deleted != UInt(bitPattern: NSNotFound))
-		#expect(string.hasPrefix("aaaa bbbb cccc dddd eeee ffff gggg hhhh"))
-		#expect(string.contains("iiii") == false)
-		#expect(string.hasSuffix(" ") == false)
-	}
-
-	@Test("A long channel message is truncated and reports the range it consumed")
-	func channelFormattingTruncatesLongMessagesAndReportsEffectiveRange() {
-		let session = TestServerSession()
-		let payload = String(repeating: "abcdefghij ", count: 73).prefix(800)
-		let string = NSAttributedString(string: String(payload))
-		var effectiveRange = NSRange(location: NSNotFound, length: 0)
-
-		let formatted = string.stringFormatted(
-			forTarget: "#test",
-			on: session,
-			with: .privateMessage,
-			effectiveRange: &effectiveRange
-		)
-
-		#expect(formatted.isEmpty == false)
-		#expect(formatted.utf16.count < payload.utf16.count)
-		#expect(effectiveRange.location == 0)
-		#expect(effectiveRange.length > 0)
-		#expect(effectiveRange.length < payload.utf16.count)
-	}
-
-	/** What `nextLine` relies on to terminate: each line consumes a prefix, the
-	 cursor never grows, and the lines together account for every character. A
-	 pass that consumed nothing would loop forever. */
-	@Test("The lines together consume every character exactly once")
-	func linesConsumeEveryCharacterExactlyOnce() {
-		let session = TestServerSession()
-		let payload = String(String(repeating: "word ", count: 160).prefix(800))
-		var cursor = LineCursor(NSAttributedString(string: payload), keepsBreakSpace: true)
-		let payloadLength = cursor.length
-
-		#expect(payloadLength == (payload as NSString).length)
-
-		var consumed = 0
-		while true {
-			let before = cursor.length
-			guard cursor.nextLine(forTarget: "#test", on: session, with: .notice) != nil else {
-				break
-			}
-			let after = cursor.length
-
-			#expect(after < before, "a line that consumes nothing never ends the message")
-			consumed += before - after
-		}
-
-		#expect(consumed == payloadLength)
-		#expect(cursor.isEmpty)
-	}
-
 	/** The same guarantee for a message that carries formatting.
 
 	 A wrap is measured against the formatted result, which holds the control

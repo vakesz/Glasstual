@@ -232,16 +232,6 @@ struct ChatSessionBouncerNetworksTests {
 		#expect(children().map(\.label) == ["OFTC"])
 	}
 
-	@Test("A network whose account vanished another way stays reachable as a top-level connection")
-	func orphansSurviveWhenTheAccountVanishes() throws {
-		apply(.init(added: [network("1", "Libera")]))
-		let libera = try #require(children().first)
-
-		chatSession.sessions.removeAll { $0 === parent }
-
-		#expect(BouncerHierarchy(sessions: chatSession.sessions).roots.first === libera)
-	}
-
 	@Test("A listing that creates several networks connects them one second apart when the account does")
 	func connectsAreStaggered() {
 		var config = parent.config

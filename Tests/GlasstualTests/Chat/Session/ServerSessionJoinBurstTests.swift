@@ -232,20 +232,6 @@ struct ServerSessionJoinBurstTests {
 		}
 	}
 
-	@Test("Explicit playback remains excluded after a slow replay")
-	func delayedPlaybackDoesNotCount() throws {
-		try withNotificationsSilenced {
-			let session = makeSession()
-			let presentation = CompletingPresentation()
-			let channel = try joinedChannel(on: session, at: Date(), drawnInto: presentation)
-			channel.activate(at: Date().addingTimeInterval(-60))
-			var replay = try message(":bob!u@h PRIVMSG #chat :old message", on: session)
-			replay.isReplayed = true
-			session.receivePrivmsgAndNotice(replay)
-			#expect(channel.unreadCount == 0)
-		}
-	}
-
 	@Test("A line replayed within the grace period prints without counting as unread")
 	func replayedLineInsideTheWindowIsNotUnread() throws {
 		try withNotificationsSilenced {

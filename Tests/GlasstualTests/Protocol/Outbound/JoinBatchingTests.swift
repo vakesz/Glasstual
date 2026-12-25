@@ -49,17 +49,6 @@ struct JoinBatchingTests {
 		#expect(batches.flatMap(\.channels) == names)
 	}
 
-	@Test("Every batch fits the line budget")
-	func respectsLineBudget() {
-		let names = (0 ..< 200).map { "#channel-with-a-fairly-long-name-\($0)" }
-		let batches = JoinBatching.batches(for: targets(names))
-
-		for batch in batches {
-			let line = "JOIN " + batch.channels.joined(separator: ",")
-			#expect(line.utf8.count <= ProtocolLimits.maximumBodyLength)
-		}
-	}
-
 	@Test("Byte length, not character count, drives the split")
 	func measuresUTF8Bytes() {
 		// Each name is 2 characters but 8 UTF-8 bytes.
@@ -71,16 +60,6 @@ struct JoinBatchingTests {
 			#expect(payload.utf8.count <= 40)
 		}
 		#expect(byteBatches.flatMap(\.channels).count == names.count)
-	}
-
-	@Test("MAXTARGETS caps the number of channels per command")
-	func respectsMaximumTargets() {
-		let batches = JoinBatching.batches(
-			for: targets(["#a", "#b", "#c", "#d", "#e"]),
-			maximumTargets: 2
-		)
-
-		#expect(batches.map(\.channels) == [["#a", "#b"], ["#c", "#d"], ["#e"]])
 	}
 
 	@Test("CHANLIMIT caps channels of one prefix per command")

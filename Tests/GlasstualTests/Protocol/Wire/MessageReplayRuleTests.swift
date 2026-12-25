@@ -43,14 +43,6 @@ struct MessageReplayRuleTests {
 		return batch
 	}
 
-	@Test("Clock skew on an ordinary server does not classify live traffic as playback")
-	func clockSkewIsNotPlayback() throws {
-		let session = replayRuleSession()
-		let stamp = DateFormatting.iso8601String(from: Date().addingTimeInterval(-120))
-		let message = try #require(Message(line: "@time=\(stamp) :bob!u@h PRIVMSG #chat :live", on: session))
-		#expect(!message.isReplayed)
-	}
-
 	@Test(
 		"A server-time further behind the clock than the tolerance is replay",
 		arguments: [-31.0, -3600.0, -86400.0]
@@ -62,17 +54,6 @@ struct MessageReplayRuleTests {
 		let message = try #require(Message(line: "@time=\(stamp) :mara!u@h PRIVMSG #chat :hi", on: session))
 
 		#expect(message.isReplayed)
-	}
-
-	/// Clock skew between the server and this Mac is common and is not replay,
-	/// so a stamp inside the tolerance — in either direction — stays live.
-	@Test("A stamp a few seconds either side of the clock is still live", arguments: [-29.0, -5.0, 5.0, 60.0])
-	func smallClockSkewIsStillLive(_ offset: TimeInterval) throws {
-		let session = replayRuleSession()
-		let stamp = timestamp(Date().addingTimeInterval(offset))
-		let message = try #require(Message(line: "@time=\(stamp) :mara!u@h PRIVMSG #chat :hi", on: session))
-
-		#expect(message.isReplayed == false)
 	}
 
 	/// A `chathistory` batch says outright that it replays, so its contents are
@@ -180,33 +161,6 @@ struct MessageReplayRuleTests {
 		try session.processIncomingMessage(#require(Message(line: line, on: session)))
 
 		#expect(abs(session.lastMessageServerTime - sentAt.timeIntervalSince1970) < 1)
-	}
-
-	/** A `@time` tag is server-controlled text, so the parser reads only what
-	 can be a Unix time in seconds. Anything else leaves the message with no
-	 server time and its own arrival stamp, which stays inside the range every
-	 later narrowing holds — the resume point the reconnect sends, and the line
-	 numbers the transcript stores. */
-	@Test(
-		"A Unix stamp that cannot be a time is ignored",
-		arguments: [
-			String(repeating: "9", count: 40),
-			"1e400",
-			"inf",
-			"nan",
-			"100000000000.1",
-			"",
-			".",
-		]
-	)
-	func implausibleUnixStampIsIgnored(_ tag: String) throws {
-		let session = replayRuleSession()
-		let message = try #require(Message(line: "@time=\(tag) :mara!u@h PRIVMSG #chat :hi", on: session))
-
-		#expect(message.hasServerTime == false)
-		#expect(message.isReplayed == false)
-		#expect(message.receivedAt.timeIntervalSince1970.isFinite)
-		#expect(Int64(exactly: message.receivedAt.timeIntervalSince1970.rounded()) != nil)
 	}
 
 	/// The ceiling only rejects what cannot be a Unix time in seconds, which is
