@@ -2113,6 +2113,102 @@
         }
       }
     },
+    "controls-keeps-drafts": {
+      "comment": "Checkbox in the Controls pane. Text typed into the message field but not sent is there again after a relaunch.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep unsent messages after quitting"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "El nem küldött üzenetek megőrzése kilépés után"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nicht gesendete Nachrichten nach dem Beenden behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conservar los mensajes sin enviar al salir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conserver les messages non envoyés après avoir quitté l’app"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "終了後も未送信のメッセージを保持"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Manter mensagens não enviadas após encerrar"
+          }
+        }
+      }
+    },
+    "controls-keeps-drafts-note": {
+      "comment": "Subtitle of the toggle that keeps unsent messages. NickServ is the name of a network service.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stored on this Mac for up to 30 days. Commands, private replies and messages to services such as NickServ are never stored. Turning this off deletes what was stored."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ezen a Macen tárolódnak, legfeljebb 30 napig. A parancsok, a privát válaszok és a szolgáltatásoknak, például a NickServnek szánt üzenetek soha nem tárolódnak. Kikapcsoláskor a tárolt üzenetek törlődnek."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Werden bis zu 30 Tage auf diesem Mac gespeichert. Befehle, private Antworten und Nachrichten an Dienste wie NickServ werden nie gespeichert. Beim Ausschalten wird alles Gespeicherte gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Se guardan en este Mac durante un máximo de 30 días. Los comandos, las respuestas privadas y los mensajes a servicios como NickServ nunca se guardan. Al desactivar esta opción, se elimina lo guardado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ils sont stockés sur ce Mac pendant 30 jours au maximum. Les commandes, les réponses privées et les messages adressés à des services tels que NickServ ne sont jamais stockés. Désactiver cette option supprime ce qui a été stocké."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このMacに最長30日間保存されます。コマンド、非公開の返信、NickServなどのサービス宛てのメッセージは保存されません。オフにすると、保存した内容は削除されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ficam armazenadas neste Mac por até 30 dias. Comandos, respostas privadas e mensagens para serviços como o NickServ nunca são armazenados. Ao desativar esta opção, o que foi armazenado é apagado."
+          }
+        }
+      }
+    },
     "controls-join-on-double-click": {
       "comment": "Checkbox in the Controls pane.",
       "extractionState": "manual",

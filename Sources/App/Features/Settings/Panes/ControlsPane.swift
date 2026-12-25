@@ -38,6 +38,7 @@ struct ControlsPane: View {
 			SettingsToggle(SettingsKeys.Input.automaticGrammarCheck)
 			SettingsToggle(SettingsKeys.Input.automaticSpellCorrection)
 			SettingsToggle(SettingsKeys.Input.historyIsPerSelection)
+			SettingsToggle(SettingsKeys.Input.keepsDrafts, note: .Settings.controlsKeepsDraftsNote)
 			SettingsToggle(SettingsKeys.Input.commandReturnSendsAction)
 			SettingsToggle(SettingsKeys.Input.controlEnterSendsMessage)
 			textSizePicker

@@ -27,6 +27,7 @@ nonisolated struct SettingsReloadAction: OptionSet, Sendable {
 	static let textFieldFontSize = Self(rawValue: 1 << 16)
 	static let transcriptSettings = Self(rawValue: 1 << 17)
 	static let serverProfiles = Self(rawValue: 1 << 18)
+	static let inputDrafts = Self(rawValue: 1 << 19)
 
 	/** What one write does not ask for.
 

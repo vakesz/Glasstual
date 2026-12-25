@@ -36,7 +36,7 @@ struct AppServicesTests {
 
 		#expect(services.lazyObjectNames.isSuperset(of: [
 			"appearance", "theme", "transcriptSettings", "scrollback", "chatServices", "scripts", "notifications",
-			"messageRules", "mentions",
+			"messageRules", "mentions", "drafts",
 		]))
 		#expect(services.madeLazyObjects.isEmpty)
 	}

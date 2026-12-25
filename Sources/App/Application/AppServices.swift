@@ -77,6 +77,10 @@ final class AppServices {
 	private(set) lazy var fileTransfers = FileTransferStore(registry: fileTransferRegistry, scenes: scenes)
 	private(set) lazy var messageRules = MessageRules()
 	private(set) lazy var scripts = ScriptCatalogStore()
+	lazy var drafts = DraftStore(
+		fileURL: ApplicationPaths.groupContainerApplicationSupportURL?
+			.appendingPathComponent("Drafts.plist", isDirectory: false)
+	)
 	private(set) lazy var notifications = UserNotificationController(dependencies: UserNotificationDependencies(
 		chatSession: { [weak self] in self?.chatSession },
 		mainWindow: { [weak self] in self?.mainWindow },
@@ -355,6 +359,7 @@ extension AppServices {
 			promptRegistry: promptRegistry,
 			appearance: appearance,
 			scripts: scripts,
+			drafts: drafts,
 			settingsTransfer: settingsTransfer,
 			networkIcons: networkIcons,
 			transcript: transcriptDependencies,

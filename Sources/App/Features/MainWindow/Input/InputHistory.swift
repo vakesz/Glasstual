@@ -19,7 +19,6 @@ enum InputHistoryScope: Hashable, Sendable {
 private struct InputHistoryObject {
 	private var historyBuffer: [NSAttributedString] = []
 	private var historyBufferPosition = 0
-	var lastHistoryItem: NSAttributedString?
 
 	mutating func add(_ string: NSAttributedString) {
 		guard string.length > 0 else {
@@ -28,6 +27,8 @@ private struct InputHistoryObject {
 
 		if historyBuffer.last?.string != string.string {
 			addToBuffer(string)
+		} else {
+			keepMark(of: string, at: historyBuffer.count - 1)
 		}
 
 		historyBufferPosition = historyBuffer.count
@@ -36,6 +37,8 @@ private struct InputHistoryObject {
 	mutating func up(_ string: NSAttributedString) -> NSAttributedString? {
 		if string.length > 0, entryAtBufferPosition()?.string != string.string {
 			addToBuffer(string)
+		} else {
+			keepMark(of: string, at: historyBufferPosition)
 		}
 
 		historyBufferPosition -= 1
@@ -62,6 +65,7 @@ private struct InputHistoryObject {
 			return NSAttributedString(string: "")
 		}
 
+		keepMark(of: string, at: historyBufferPosition)
 		historyBufferPosition += 1
 
 		return entryAtBufferPosition() ?? NSAttributedString(string: "")
@@ -88,6 +92,16 @@ private struct InputHistoryObject {
 		historyBufferPosition = max(0, historyBufferPosition - 1)
 	}
 
+	/// The same text may be here from a place where it could be stored. Once it
+	/// must not be, the entry says so as well.
+	private mutating func keepMark(of string: NSAttributedString, at position: Int) {
+		guard string.isNeverStored, historyBuffer.indices.contains(position) else {
+			return
+		}
+
+		historyBuffer[position] = historyBuffer[position].markedNeverStored()
+	}
+
 	private func entryAtBufferPosition() -> NSAttributedString? {
 		guard historyBuffer.indices.contains(historyBufferPosition) else {
 			return nil
@@ -98,7 +112,10 @@ private struct InputHistoryObject {
 }
 
 /** The input history follows the focused view, so it lives where the text field
- does: on the main actor. That is what makes the plain stored state safe. */
+ does: on the main actor. That is what makes the plain stored state safe.
+
+ It holds what was sent. Text not sent yet is ``InputDrafts``'s, which this
+ asks to change over when history is kept per selection. */
 @MainActor
 final class InputHistory {
 	private weak var window: MainWindow?
@@ -129,22 +146,13 @@ final class InputHistory {
 	}
 
 	func moveFocus(to sidebarItem: ChatItem) {
-		guard SettingsKeys.Input.historyIsPerSelection.value,
-		      let textView = window?.inputTextField
-		else {
+		guard SettingsKeys.Input.historyIsPerSelection.value, let drafts = window?.inputDrafts else {
 			return
 		}
 
-		let draft = NSAttributedString(attributedString: textView.attributedStringValue)
-		withCurrentObject { $0.lastHistoryItem = draft }
-
+		drafts.putAway(in: currentSidebarItem)
 		currentSidebarItem = sidebarItem.uniqueIdentifier
-
-		if let scope = currentScope, let lastHistoryItem = historyObjects[scope]?.lastHistoryItem {
-			textView.attributedStringValue = lastHistoryItem
-		} else {
-			textView.stringValue = ""
-		}
+		drafts.bringBack(to: sidebarItem.uniqueIdentifier)
 	}
 
 	/// `selectedItemIdentifier` is the row focused when the setting changed: it
@@ -163,8 +171,7 @@ final class InputHistory {
 
 	/// Keeps the focused item's buffer as the global one and drops the rest.
 	func collapseToGlobalHistory(seededFrom itemIdentifier: String?) {
-		var seed = itemIdentifier.flatMap { historyObjects[.item($0)] }
-		seed?.lastHistoryItem = nil
+		let seed = itemIdentifier.flatMap { historyObjects[.item($0)] }
 		historyObjects.removeAll()
 		historyObjects[.global] = seed
 		currentSidebarItem = nil
@@ -182,6 +189,8 @@ final class InputHistory {
 
 		historyObjects.removeValue(forKey: .global)
 		currentSidebarItem = focusedIdentifier
+		// From here on the text in the field stays with the row it is under.
+		window?.inputDrafts.claimField(for: focusedIdentifier)
 	}
 
 	func add(_ string: NSAttributedString) {
@@ -201,9 +210,7 @@ final class InputHistory {
 			return
 		}
 
-		var forked = globalObject
-		forked.lastHistoryItem = nil
-		historyObjects[.item(itemIdentifier)] = forked
+		historyObjects[.item(itemIdentifier)] = globalObject
 	}
 
 	/// `nil` when history is kept per selection and nothing is focused.

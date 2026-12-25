@@ -51,10 +51,13 @@ final class ApplicationTermination {
 	private unowned let delegate: ApplicationDelegate
 
 	private(set) var stage: ApplicationTerminationStage = .running
-	/// The log drains still running. Step three waits for all of them, or for the
+	/// The writes that began before the window was taken down.
+	private var earlyWrites: [Task<Void, Never>] = []
+	/// The drains still running. Step three waits for all of them, or for the
 	/// deadline, whichever comes first.
 	private var pendingLogDrains = 0
-	/// Bounds both scrollback persistence and the independent transcript-file drain.
+	/// Bounds scrollback persistence, the early writes and the independent
+	/// transcript-file drain.
 	private var scrollbackSaveDeadline: SessionTimer?
 	private var skipConfirmation = false
 	/// Set once the person chose to discard unsaved Server Properties edits,
@@ -250,7 +253,7 @@ final class ApplicationTermination {
 
 		services.appearance.prepareForApplicationTermination()
 
-		delegate.mainWindow.prepareForApplicationTermination()
+		takeDown(delegate.mainWindow)
 
 		/* The application keeps its delegate here. Without one, AppKit answers
 		 a second quit request, such as another ⌘Q, the Dock's Quit or a
@@ -273,6 +276,24 @@ final class ApplicationTermination {
 		services.menuController?.prepareForApplicationTermination()
 
 		performStepTwo()
+	}
+
+	/** Starts writing what only the open window holds, then takes it down.
+
+	 In that order: a window that is down has no conversation open, and what was
+	 typed would belong to none. */
+	func takeDown(_ window: MainWindow) {
+		earlyWrites = [
+			window.inputDrafts.finishForTermination(),
+		].compactMap(\.self)
+		window.prepareForApplicationTermination()
+	}
+
+	/// Returns once everything ``takeDown(_:)`` started is on disk.
+	func finishEarlyWrites() async {
+		for write in earlyWrites {
+			await write.value
+		}
 	}
 
 	private func performStepTwo() {
@@ -299,7 +320,7 @@ final class ApplicationTermination {
 		}
 
 		stage = .savingLogs
-		// One per drain below: the mentions, the transcript files and the scrollback store.
+		// One per drain below: the mentions and early writes, the transcript files and the scrollback store.
 		pendingLogDrains = 3
 
 		Self.logger.debug("All sessions finished; saving history and draining transcript files")
@@ -314,6 +335,7 @@ final class ApplicationTermination {
 
 		Task { [weak self, mentions = services.mentions] in
 			await mentions.flush()
+			await self?.finishEarlyWrites()
 			self?.logDrainDidFinish()
 		}
 

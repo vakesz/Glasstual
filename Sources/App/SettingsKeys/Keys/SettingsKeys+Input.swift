@@ -127,6 +127,15 @@ nonisolated extension SettingsKeys {
 			reload: .inputHistoryScope
 		)
 
+		/// Whether text typed and not sent is stored for the next launch. Turning
+		/// it off deletes what was stored.
+		static let keepsDrafts = SettingsKey(
+			group + "Keep Drafts",
+			default: true,
+			shown: .in(.controls, as: .Settings.controlsKeepsDrafts),
+			reload: .inputDrafts
+		)
+
 		/// Whether a sideways trackpad swipe moves between conversations. The
 		/// stored name describes a length because the stored value may be one:
 		/// any number reads as on, and zero as off.
@@ -147,7 +156,7 @@ nonisolated extension SettingsKeys {
 			smartQuotes, smartDashes, smartLinks, dataDetectors, textReplacement, tabKeyAction,
 			commandWKeyAction, tabCompletionSuffix, tabCompletionNoWhitespace, tabCompletionCutForward,
 			focusTextViewOnSelectionChange, textViewFontSize, commandReturnSendsAction,
-			controlEnterSendsMessage, historyIsPerSelection, swipeBetweenConversations, userDoubleClickAction,
+			controlEnterSendsMessage, historyIsPerSelection, keepsDrafts, swipeBetweenConversations, userDoubleClickAction,
 		]
 	}
 }

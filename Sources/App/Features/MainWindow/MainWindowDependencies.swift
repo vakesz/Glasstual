@@ -19,6 +19,8 @@ struct MainWindowDependencies {
 	let appearance: Appearance
 	/// The installed scripts, whose names the message field completes.
 	let scripts: ScriptCatalogStore
+	/// The file that keeps unsent messages for the next launch.
+	let drafts: DraftStore
 	/// The settings import or export in progress, shared with Settings.
 	let settingsTransfer: SettingsTransferSession
 	/// The icons networks advertise, drawn on the sidebar's server rows.

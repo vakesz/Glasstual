@@ -22,6 +22,7 @@ enum Registry {
 		ChannelMessagingScenario(),
 		ChannelDeniedScenario(),
 		HistoryRelaunchScenario(),
+		DraftRelaunchScenario(),
 		SettingsSnapshotScenario(),
 		DCCSuccessScenario(),
 		DCCCancelScenario(),

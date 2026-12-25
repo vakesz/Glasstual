@@ -141,6 +141,6 @@ struct InputReplyDraftsTests {
 
 		#expect(fixture.field.stringValue.isEmpty)
 		#expect(fixture.field.reply == nil)
-		#expect(fixture.window.replyDrafts.take(forItem: fixture.channel.uniqueIdentifier) == nil)
+		#expect(fixture.window.inputDrafts.waitingDraft(in: fixture.channel.uniqueIdentifier) == nil)
 	}
 }

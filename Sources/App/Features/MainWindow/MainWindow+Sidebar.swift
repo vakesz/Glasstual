@@ -39,9 +39,11 @@ extension MainWindow {
 		}
 	}
 
-	/// Restores the selection after the application has loaded its sessions.
+	/// Restores the selection, and the unsent text, after the application has
+	/// loaded its sessions.
 	func restoreSessionSelection() {
 		restoreSelectionDuringSetup()
+		inputDrafts.restore()
 		menuController.populateNavigationConversationList()
 	}
 

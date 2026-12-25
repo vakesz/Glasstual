@@ -17,7 +17,7 @@ struct SettingsReloadActionMappingTests {
 			.highlightLogging, .inputHistoryScope, .logTranscripts,
 			.memberList, .memberListSortOrder, .memberListUserBadges, .settingsChanged,
 			.scrollbackSaveLimit, .scrollbackVisibleLimit, .sidebar, .sidebarUnreadBadges,
-			.style, .textDirection, .textFieldFontSize, .transcriptSettings, .serverProfiles,
+			.style, .textDirection, .textFieldFontSize, .transcriptSettings, .serverProfiles, .inputDrafts,
 		]
 
 		#expect(Set(actions.map(\.rawValue)).count == actions.count)
@@ -47,6 +47,7 @@ struct SettingsReloadActionMappingTests {
 			SettingsKeys.Logging.logToDisk.name: .logTranscripts,
 			SettingsKeys.Input.textViewFontSize.name: .textFieldFontSize,
 			SettingsKeys.Input.historyIsPerSelection.name: .inputHistoryScope,
+			SettingsKeys.Input.keepsDrafts.name: .inputDrafts,
 			SettingsKeys.Notifications.displayDockBadge.name: .dockIconBadges,
 			SettingsKeys.Notifications.publicMessageCountOnDockBadge.name: .dockIconBadges,
 			SettingsKeys.Appearance.preferredAppearance.name: .appearance,

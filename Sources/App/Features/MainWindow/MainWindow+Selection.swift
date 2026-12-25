@@ -104,7 +104,7 @@ extension MainWindow {
 		 refilled for the new one, in the same turn. A later notification found
 		 the new conversation already recorded as the one being typed in. */
 		inputTextField.typingNotice.finish(unlessIn: selectedConversation)
-		stashReply(leaving: changedFrom)
+		inputDrafts.putAwayReply(in: changedFrom?.uniqueIdentifier)
 		changedFrom?.resetState()
 
 		guard let changedTo else {
@@ -123,7 +123,7 @@ extension MainWindow {
 			inputTextField.focus()
 		}
 		inputHistory.moveFocus(to: changedTo)
-		restoreReply(entering: changedTo)
+		inputDrafts.bringBack(to: changedTo.uniqueIdentifier)
 		inputTextField.resetSpellingIgnores()
 		updateMemberListVisibilityForSelection()
 		selectedSession?.lastSelectedConversation = selectedConversation

@@ -44,9 +44,9 @@ extension ScenarioContext {
 
 	/// Launches again against what the previous launch kept, and waits for the
 	/// main window. ``quit(peerSeesQuit:)`` has already required that launch to
-	/// exit cleanly.
-	func relaunch() async throws {
-		try await launch(seed: nil)
+	/// exit cleanly. `keepsState` marks a launch that is itself relaunched.
+	func relaunch(keepsState: Bool = false) async throws {
+		try await launch(seed: nil, keepsState: keepsState)
 		try await until("main window after relaunch") { try mainWindow() != nil }
 	}
 
@@ -118,6 +118,11 @@ extension ScenarioContext {
 			return true
 		}
 		try await driver.fill(AccessibilityIdentifier.messageInput, with: text) { try self.mainWindow() }
+		try await confirmMessageInput()
+	}
+
+	/// Sends what the message editor holds and waits until it is empty.
+	func confirmMessageInput() async throws {
 		try await until("message editor confirms") {
 			guard let input = try messageInput() else { return false }
 			try driver.perform(kAXConfirmAction, on: input)
@@ -126,6 +131,14 @@ extension ScenarioContext {
 		try await until("message editor clears after sending") {
 			guard let input = try messageInput() else { return false }
 			return try driver.value(input)?.isEmpty ?? true
+		}
+	}
+
+	/// Waits until the message editor holds exactly `text`.
+	func messageInput(holds text: String) async throws {
+		try await until("the message editor holds \(text.isEmpty ? "nothing" : text)") {
+			guard let input = try messageInput() else { return false }
+			return try driver.value(input) ?? "" == text
 		}
 	}
 

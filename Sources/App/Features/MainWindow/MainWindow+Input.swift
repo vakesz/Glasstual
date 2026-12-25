@@ -134,7 +134,7 @@ extension MainWindow {
 				}
 			}
 		}
-		let value = inputTextField.attributedStringValue
+		let value = inputDrafts.fieldText
 		guard let newValue = movingUp ? inputHistory.up(value) : inputHistory.down(value) else { return }
 		inputTextField.attributedStringValue = newValue
 		inputTextField.focus()
@@ -207,7 +207,7 @@ extension MainWindow {
 	 if the reader had sent it, so nothing they typed is lost. `selection` is
 	 what typing replaces; without one the caret goes to the end. */
 	func prefillInput(_ command: String, selecting selection: NSRange?) {
-		let draft = NSAttributedString(attributedString: inputTextField.attributedStringValue)
+		let draft = inputDrafts.fieldText
 		if draft.length > 0, draft.string != command {
 			inputHistory.add(draft)
 		}
@@ -224,7 +224,7 @@ extension MainWindow {
 		inputCompletion.clear()
 		/* NSTextView returns its live mutable text storage. Snapshot it before
 		 clearing the editor, or the value handed to the session becomes empty too. */
-		let value = NSAttributedString(attributedString: inputTextField.attributedStringValue)
+		let value = inputDrafts.fieldText
 		guard value.length > 0 else { return }
 		inputTextField.attributedStringValue = NSAttributedString(string: "")
 		/* Questions are answered here, from the keyboard, and never by
@@ -271,27 +271,5 @@ extension MainWindow {
 	/// escapes the first.
 	private static func isMessage(_ line: String) -> Bool {
 		line.hasPrefix("/") == false || line.hasPrefix("//")
-	}
-
-	// MARK: - Replies left behind
-
-	/// Puts a reply away with the item it was started in, and empties the field:
-	/// what was meant for one person does not wait in another conversation.
-	func stashReply(leaving item: ChatItem?) {
-		guard let reply = inputTextField.reply else { return }
-		if let item {
-			replyDrafts.keep(reply, text: inputTextField.attributedStringValue, forItem: item.uniqueIdentifier)
-		}
-		inputTextField.cancelReply()
-		inputTextField.stringValue = ""
-	}
-
-	/// Brings back the reply left in `item`. Text the reader carried in from
-	/// another conversation gives way to it and stays reachable with Up.
-	func restoreReply(entering item: ChatItem) {
-		guard let draft = replyDrafts.take(forItem: item.uniqueIdentifier) else { return }
-		inputHistory.add(NSAttributedString(attributedString: inputTextField.attributedStringValue))
-		inputTextField.attributedStringValue = draft.text
-		inputTextField.reply = draft.reply
 	}
 }

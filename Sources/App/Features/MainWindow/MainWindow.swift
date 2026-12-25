@@ -56,8 +56,8 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 	private(set) var memberList: MemberList!
 	private(set) var sidebar: Sidebar!
 	var inputHistory: InputHistory!
-	/// The replies waiting in conversations the reader has left.
-	var replyDrafts = InputReplyDrafts()
+	/// The text typed into every conversation and not sent.
+	private(set) var inputDrafts: InputDrafts!
 	var inputCompletion: InputCompletion!
 	/// The views the sidebar items are drawn into. The window owns them; the items
 	/// hold only a weak back-reference the registry installs.
@@ -111,6 +111,8 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 		 connection-state change. */
 		setAccessibilityIdentifier(AccessibilityIdentifier.mainWindow)
 		installUIObjects()
+		inputDrafts = InputDrafts(window: self, store: dependencies.drafts)
+		inputTextField.draftDidChange = { [weak self] in self?.inputDrafts.fieldDidChange() }
 		inputHistory = InputHistory(window: self)
 		let scriptCommands = { [scripts = dependencies.scripts] in scripts.commandNames }
 		inputCompletion = InputCompletion(window: self, scriptCommands: scriptCommands)
@@ -355,6 +357,10 @@ extension MainWindow {
 			inputHistory?.noteInputHistoryObjectScopeDidChange(
 				selectedItemIdentifier: selectedItem?.uniqueIdentifier, sessions: chatSession.sessions
 			)
+		}
+
+		if action.contains(.inputDrafts) {
+			inputDrafts?.settingDidChange()
 		}
 
 		/* Both change how a line is laid out. The theme controller has already

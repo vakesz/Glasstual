@@ -37,6 +37,9 @@ final class InputField: FormattedTextView {
 
 	/// The names of the installed scripts, offered as commands.
 	var scriptCommands: () -> [String] = { [] }
+	/// Hears that the text or the reply changed, whoever changed it. The two
+	/// are one draft.
+	var draftDidChange: () -> Void = {}
 
 	private let placeholder = InputFieldPlaceholder()
 	/// The text-size setting the current ``preferredFont`` was built for,
@@ -105,6 +108,7 @@ final class InputField: FormattedTextView {
 			guard newValue != accessoryModel.reply else { return }
 			accessoryModel.reply = newValue
 			placeholder.update(in: self)
+			draftDidChange()
 		}
 	}
 
@@ -264,6 +268,7 @@ final class InputField: FormattedTextView {
 		if isReplacingEntireValue == false {
 			typingNotice.noteTextChanged(stringValue)
 		}
+		draftDidChange()
 		refreshSlashCommands()
 	}
 
@@ -361,6 +366,7 @@ final class InputField: FormattedTextView {
 		set {
 			super.string = newValue
 			placeholder.updateVisibility(in: self)
+			draftDidChange()
 			refreshSlashCommands()
 		}
 	}
