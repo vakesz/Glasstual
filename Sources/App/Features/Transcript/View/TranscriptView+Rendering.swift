@@ -36,45 +36,129 @@ extension TranscriptView {
 		}
 		let theme = controller.theme
 		let rowStart = result.length
-		let paragraph = TranscriptMetrics.transcriptParagraph(
-			lineSpacing: theme.lineSpacing,
-			messageSpacing: theme.messageSpacing,
-			horizontalPadding: theme.horizontalPadding
-		)
+		let bubble = bubbleStyle(for: line)
+		let (headerParagraph, paragraph) = rowParagraphs(isBubble: bubble != nil)
 
-		let metadata = metadataAttributes(for: line, paragraph: paragraph)
-		result.append(NSAttributedString(string: "\(header.timestamp)  ", attributes: metadata.merging([
-			.transcriptSelectionSegment: "timestamp",
-		]) { _, new in new }))
-		if !header.nickname.isEmpty || theme.layout == .bubbles {
-			let profile = line.nickname.flatMap { $0.isEmpty ? nil : senderProfile($0) }
-			let attributes = nicknameAttributes(for: line, paragraph: paragraph, profileColor: profile?.color).merging([
-				.transcriptSelectionSegment: "nickname",
-			]) { _, new in new }
-			/* The gap after the name, and the isolate the name is drawn in, carry
-			 none of the name's click action: they are not the name, and the
-			 popover is anchored to the name alone. */
-			var separatorAttributes = attributes
-			separatorAttributes.removeValue(forKey: .transcriptAction)
-			if let profile, header.nickname.isEmpty == false, profile.displayName != nil || profile.avatar != nil {
-				appendSender(
-					profile, nickname: header.nickname, spokenNickname: line.nickname ?? header.nickname, nameAttributes: attributes,
-					separatorAttributes: separatorAttributes, metadata: metadata, to: result
-				)
-			} else {
-				TranscriptIsolate.appendIsolated(
-					NSAttributedString(string: header.nickname, attributes: attributes),
-					to: result,
-					isolateAttributes: separatorAttributes
-				)
+		if bubble == nil {
+			appendTimestamp(header.timestamp, for: line, paragraph: headerParagraph, to: result)
+			if header.nickname.isEmpty == false {
+				appendNickname(header.nickname, followedBy: "  ", for: line, paragraph: headerParagraph, to: result)
 			}
-			result.append(NSAttributedString(
-				string: theme.layout == .bubbles ? "\n" : "  ",
-				attributes: separatorAttributes
-			))
+		} else if line.continuesGroup == false || line.markers.isEmpty == false {
+			/* The name leads, and the punctuation that sets it off from words on
+			 the same line has none to set it off from. */
+			let nickname = header.nickname.hasSuffix(":") ? String(header.nickname.dropLast()) : header.nickname
+			appendNickname(nickname, followedBy: "  ", for: line, paragraph: headerParagraph, to: result)
+			appendTimestamp(header.timestamp, endingWith: "\n", for: line, paragraph: headerParagraph, to: result)
 		}
 
+		let bodyMetadata = metadataAttributes(for: line, paragraph: paragraph)
 		let bodyStart = result.length
+		let body = renderBody(of: line, paragraph: paragraph)
+		TranscriptIsolate.appendIsolated(body, to: result, isolateAttributes: bodyMetadata)
+		result.addAttribute(.transcriptSelectionSegment, value: "body",
+		                    range: NSRange(location: bodyStart, length: result.length - bodyStart))
+		let detailsStart = result.length
+		appendDeliveryAndReactions(for: line, to: result, paragraph: paragraph)
+		if let bubble {
+			result.addAttribute(
+				.transcriptBubble, value: bubble, range: NSRange(location: bodyStart, length: result.length - bodyStart)
+			)
+		}
+		for media in document.inlineMedia[line.lineNumber] ?? [] {
+			switch media {
+			case let .image(image): append(image, to: result, paragraph: paragraph)
+			case let .placeholder(placeholder): append(placeholder, to: result, paragraph: paragraph)
+			}
+		}
+		result.append(NSAttributedString(string: "\n", attributes: bodyMetadata))
+		result.addAttribute(.transcriptSelectionSegment, value: "details",
+		                    range: NSRange(location: detailsStart, length: result.length - detailsStart))
+		/* A mention grounds the whole row in the theme's highlight, every
+		 paragraph of it, rather than the matched words alone. A bubble takes
+		 the highlight itself. */
+		if line.body.isHighlight, bubble == nil {
+			result.addAttribute(
+				.transcriptRowTint,
+				value: themeColor(theme.palette.highlightBackground),
+				range: NSRange(location: rowStart, length: result.length - rowStart)
+			)
+		}
+		return result
+	}
+
+	private func appendTimestamp(
+		_ timestamp: String,
+		endingWith ending: String = "  ",
+		for line: TranscriptRow,
+		paragraph: NSParagraphStyle,
+		to result: NSMutableAttributedString
+	) {
+		var attributes = metadataAttributes(for: line, paragraph: paragraph)
+		attributes[.transcriptSelectionSegment] = "timestamp"
+		result.append(NSAttributedString(string: timestamp + ending, attributes: attributes))
+	}
+
+	private func appendNickname(
+		_ nickname: String,
+		followedBy separator: String,
+		for line: TranscriptRow,
+		paragraph: NSParagraphStyle,
+		to result: NSMutableAttributedString
+	) {
+		let profile = line.nickname.flatMap { $0.isEmpty ? nil : senderProfile($0) }
+		let attributes = nicknameAttributes(for: line, paragraph: paragraph, profileColor: profile?.color).merging([
+			.transcriptSelectionSegment: "nickname",
+		]) { _, new in new }
+		/* The gap after the name, and the isolate the name is drawn in, carry
+		 none of the name's click action: they are not the name, and the
+		 popover is anchored to the name alone. */
+		var separatorAttributes = attributes
+		separatorAttributes.removeValue(forKey: .transcriptAction)
+		if let profile, profile.displayName != nil || profile.avatar != nil {
+			appendSender(
+				profile, nickname: nickname, spokenNickname: line.nickname ?? nickname, nameAttributes: attributes,
+				separatorAttributes: separatorAttributes, metadata: metadataAttributes(for: line, paragraph: paragraph),
+				to: result
+			)
+		} else {
+			TranscriptIsolate.appendIsolated(
+				NSAttributedString(string: nickname, attributes: attributes),
+				to: result,
+				isolateAttributes: separatorAttributes
+			)
+		}
+		result.append(NSAttributedString(string: separator, attributes: separatorAttributes))
+	}
+
+	/// The paragraph the time and name are in, and the one the message is in:
+	/// the same one, unless the message stands in a bubble under them.
+	private func rowParagraphs(isBubble: Bool) -> (header: NSParagraphStyle, body: NSParagraphStyle) {
+		let theme = themeStore.theme
+		guard isBubble else {
+			let shared = TranscriptMetrics.transcriptParagraph(
+				lineSpacing: theme.lineSpacing,
+				messageSpacing: theme.messageSpacing,
+				horizontalPadding: theme.horizontalPadding
+			)
+			return (shared, shared)
+		}
+		return (
+			TranscriptMetrics.bubbleHeaderParagraph(
+				lineSpacing: theme.lineSpacing,
+				messageSpacing: theme.messageSpacing,
+				horizontalPadding: theme.horizontalPadding
+			),
+			TranscriptMetrics.bubbleParagraph(
+				lineSpacing: theme.lineSpacing,
+				horizontalPadding: theme.horizontalPadding
+			)
+		)
+	}
+
+	/// What the row says, with the words a screen reader hears in place of a
+	/// highlight's colour or a deleted message's italics.
+	private func renderBody(of line: TranscriptRow, paragraph: NSParagraphStyle) -> NSAttributedString {
 		let body = NSMutableAttributedString()
 		for run in line.body.runs {
 			body.append(NSAttributedString(
@@ -104,31 +188,7 @@ extension TranscriptView {
 				range: (body.string as NSString).rangeOfComposedCharacterSequence(at: 0)
 			)
 		}
-		TranscriptIsolate.appendIsolated(body, to: result, isolateAttributes: metadata)
-		result.addAttribute(.transcriptSelectionSegment, value: "body",
-		                    range: NSRange(location: bodyStart, length: result.length - bodyStart))
-		let detailsStart = result.length
-		appendDeliveryAndReactions(for: line, to: result, paragraph: paragraph)
-		for media in document.inlineMedia[line.lineNumber] ?? [] {
-			switch media {
-			case let .image(image): append(image, to: result, paragraph: paragraph)
-			case let .placeholder(placeholder): append(placeholder, to: result, paragraph: paragraph)
-			}
-		}
-		result.append(NSAttributedString(string: "\n", attributes: metadata))
-		result.addAttribute(.transcriptSelectionSegment, value: "details",
-		                    range: NSRange(location: detailsStart, length: result.length - detailsStart))
-		/* A mention grounds the whole row in the theme's highlight, every
-		 paragraph of it, rather than the matched words alone. A bubble is
-		 already the row's ground, and takes the highlight itself. */
-		if line.body.isHighlight, theme.layout == .lines {
-			result.addAttribute(
-				.transcriptRowTint,
-				value: themeColor(theme.palette.highlightBackground),
-				range: NSRange(location: rowStart, length: result.length - rowStart)
-			)
-		}
-		return result
+		return body
 	}
 
 	/// How the parts of a row that are not anybody's words are drawn: the
@@ -141,7 +201,7 @@ extension TranscriptView {
 		let palette = controller.theme.palette
 		/* Digits of one width keep the column straight, and the theme's
 		 timestamp role keeps the clock from competing with the name beside it. */
-		var attributes = lineAttributes(for: line).merging([
+		return lineAttributes(for: line).merging([
 			.font: NSFont.monospacedDigitSystemFont(
 				ofSize: max(9, effectiveFont(controller).pointSize - 1),
 				weight: .regular
@@ -149,10 +209,6 @@ extension TranscriptView {
 			.foregroundColor: themeColor(palette.timestampText),
 			.paragraphStyle: paragraph,
 		]) { _, new in new }
-		if let background = bubbleBackground(for: line) {
-			attributes[.backgroundColor] = background
-		}
-		return attributes
 	}
 
 	func nicknameAttributes(
@@ -166,17 +222,13 @@ extension TranscriptView {
 		let color = SettingsKeys.Messages.disableNicknameColorHashing.value
 			? themeColor(fallback)
 			: nicknameColor(for: line.nickname ?? "", profileColor: profileColor)
-		var attributes = lineAttributes(for: line).merging([
+		return lineAttributes(for: line).merging([
 			.font: NSFontManager.shared.convert(effectiveFont(controller), toHaveTrait: .boldFontMask),
 			.foregroundColor: color,
 			.paragraphStyle: paragraph,
 			.transcriptNickname: line.nickname ?? "",
 			.transcriptAction: TranscriptAction.nickname(line.nickname ?? ""),
 		]) { _, new in new }
-		if let background = bubbleBackground(for: line) {
-			attributes[.backgroundColor] = background
-		}
-		return attributes
 	}
 
 	func runAttributes(
@@ -201,14 +253,13 @@ extension TranscriptView {
 		}
 		attributes[.font] = font
 		attributes[.paragraphStyle] = paragraph
-		let bubble = bubbleBackground(for: line)
 		let colors = TranscriptReverseColors.resolve(
 			foreground: resolved(run.foreground) ?? themeColor(
 				line.lineType == .privateMessage || line.lineType == .action ? palette.primaryText : palette.eventText
 			),
-			background: resolved(run.background) ?? bubble,
+			background: resolved(run.background),
 			isReversed: run.traits.contains(.reverse),
-			fallbackBackground: bubble ?? themeColor(palette.background)
+			fallbackBackground: bubbleStyle(for: line)?.fill ?? themeColor(palette.background)
 		)
 		attributes[.foregroundColor] = colors.foreground
 		if let background = colors.background {
@@ -292,15 +343,22 @@ extension TranscriptView {
 		return NSFont(descriptor: descriptor, size: font.pointSize) ?? font
 	}
 
-	func bubbleBackground(for line: TranscriptRow) -> NSColor? {
+	/// The bubble a row's words stand in. Only what somebody said gets one: a
+	/// join, a mode change or an action, which starts with the name of who does
+	/// it, stays a plain line between them. A mention is outlined as well as
+	/// tinted: the tint alone can pass for the reader's own.
+	func bubbleStyle(for line: TranscriptRow) -> TranscriptShapeStyle? {
 		let controller = themeStore
-		guard controller.theme.layout == .bubbles else { return nil }
+		guard controller.theme.layout == .bubbles, line.nickname?.isEmpty == false, line.lineType != .action else { return nil }
 		let palette = controller.theme.palette
 		if line.body.isHighlight {
-			return themeColor(palette.highlightBackground)
+			return TranscriptShapeStyle(
+				fill: themeColor(palette.highlightBackground),
+				stroke: themeColor(palette.link).withAlphaComponent(0.55)
+			)
 		}
 		let pair = line.memberType == .localUser ? palette.bubbleOutgoing : palette.bubbleIncoming
-		return themeColor(pair)
+		return TranscriptShapeStyle(fill: themeColor(pair), stroke: nil)
 	}
 
 	func lineAttributes(for line: TranscriptRow) -> [NSAttributedString.Key: Any] {

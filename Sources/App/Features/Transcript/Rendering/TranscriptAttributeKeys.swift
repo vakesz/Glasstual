@@ -57,7 +57,15 @@ nonisolated extension NSAttributedString.Key {
 	/// edge: the tint of a row that mentions the reader.
 	static let transcriptRowTint =
 		NSAttributedString.Key("GlasstualTranscriptRowTint")
-	/// A `TranscriptPillStyle`: the run is drawn on a capsule, as a reaction
+	/// A `TranscriptShapeStyle`: the run is what somebody said, drawn in a
+	/// rounded bubble of this style by the paragraph's layout fragment.
+	static let transcriptBubble =
+		NSAttributedString.Key("GlasstualTranscriptBubble")
+	/// The delivery symbol, an `NSImage`, the bubble draws in its bottom corner.
+	/// The run that carries it only keeps the room.
+	static let transcriptBubbleMark =
+		NSAttributedString.Key("GlasstualTranscriptBubbleMark")
+	/// A `TranscriptShapeStyle`: the run is drawn on a capsule, as a reaction
 	/// chip is. The paragraph's layout fragment draws it, for the reason a rule
 	/// is drawn there.
 	static let transcriptPill =

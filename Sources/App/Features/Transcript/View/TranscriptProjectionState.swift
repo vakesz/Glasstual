@@ -34,6 +34,7 @@ nonisolated struct TranscriptDeliveryUpdate: Equatable, Sendable {
 	func applying(to original: TranscriptRow) -> TranscriptRow {
 		var line = replacement ?? original
 		line.markers = original.markers
+		line.continuesGroup = original.continuesGroup
 		line.historyCursor = original.historyCursor
 		if MessageIdentifierKey.equal(messageIdentifier ?? line.messageIdentifier, original.messageIdentifier) {
 			line.mergeReactions(original.reactions)

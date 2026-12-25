@@ -78,6 +78,21 @@ enum TranscriptMetrics {
 		return max(min(inlineImageBox.width, available), min(available, 120))
 	}
 
+	/// How far a bubble reaches past the message it holds.
+	nonisolated static let bubblePadding = CGSize(width: 10, height: 4)
+	nonisolated static let bubbleCornerRadius: CGFloat = 12
+	/// Starts a line without starting a paragraph, so what follows stays in the
+	/// layout fragment that draws the bubble.
+	nonisolated static let lineSeparator = "\u{2028}"
+	/// How much taller than its text the line of reactions in a bubble is.
+	static let bubbleReactionLineScale: CGFloat = 1.5
+	/// Between the name and time and the bubble under them, and between two
+	/// bubbles of the same person.
+	static let bubbleGap: CGFloat = 3
+	/// How long after a message the next one from the same person still goes
+	/// under the same name and time.
+	nonisolated static let bubbleGroupInterval: TimeInterval = 5 * 60
+
 	/// One paragraph style for transcript lines, shared by the document and
 	/// the fold summaries so spacing cannot drift between them.
 	static func transcriptParagraph(lineSpacing: CGFloat, messageSpacing: CGFloat, horizontalPadding: CGFloat) -> NSMutableParagraphStyle {
@@ -88,5 +103,29 @@ enum TranscriptMetrics {
 		paragraph.headIndent = horizontalPadding
 		paragraph.tailIndent = -horizontalPadding
 		return paragraph
+	}
+
+	/// The name and time above a bubble: held close to it, and apart from what
+	/// somebody else said before.
+	static func bubbleHeaderParagraph(lineSpacing: CGFloat, messageSpacing: CGFloat,
+	                                  horizontalPadding: CGFloat) -> NSMutableParagraphStyle
+	{
+		let paragraph = transcriptParagraph(
+			lineSpacing: lineSpacing,
+			messageSpacing: bubbleGap + bubblePadding.height,
+			horizontalPadding: horizontalPadding
+		)
+		paragraph.paragraphSpacingBefore = messageSpacing
+		return paragraph
+	}
+
+	/// A message inside a bubble: set in far enough that the bubble's edge, not
+	/// its text, lines up with the rest of the transcript.
+	static func bubbleParagraph(lineSpacing: CGFloat, horizontalPadding: CGFloat) -> NSMutableParagraphStyle {
+		transcriptParagraph(
+			lineSpacing: lineSpacing,
+			messageSpacing: bubbleGap + bubblePadding.height * 2,
+			horizontalPadding: horizontalPadding + bubblePadding.width
+		)
 	}
 }

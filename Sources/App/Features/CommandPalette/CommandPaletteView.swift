@@ -88,9 +88,6 @@ enum CommandPaletteLayout {
 	static let width: CGFloat = 600
 	/// How many matches the panel grows to before it starts scrolling.
 	static let maximumVisibleRows = 6
-	/// The radius the panel's glass keeps once results open under the field,
-	/// when the window around it offers no corner to be concentric with.
-	static let minimumCornerRadius: CGFloat = 22
 
 	/// One line of the field's title text and a margin above and below it.
 	static let searchFieldHeight = (lineHeight(.title2) + 2 * UISpacing.spacious).rounded(.up)
@@ -167,11 +164,10 @@ struct CommandPaletteView: View {
 				}
 			}
 		}
-		/* Glass on the floating control layer: a capsule round the field
-		 alone, and a rectangle concentric with the panel once results open. */
-		.glassEffect(.regular, in: model.searchText.isEmpty
-			? AnyShape(.capsule)
-			: AnyShape(.rect(corners: .concentric(minimum: .fixed(CommandPaletteLayout.minimumCornerRadius)), isUniform: true)))
+		/* Glass on the floating control layer. The window keeps an edge of its
+		 own, so the glass follows its corners; any other shape shows as a second
+		 outline inside the first. */
+		.glassEffect(.regular, in: .rect(corners: .concentric, isUniform: true))
 		.frame(width: CommandPaletteLayout.width, height: contentHeight)
 		.defaultFocus($searchIsFocused, true)
 		.onChange(of: controlActiveState, initial: true) { _, state in

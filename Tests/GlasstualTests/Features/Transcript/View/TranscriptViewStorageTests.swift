@@ -536,9 +536,9 @@ struct TranscriptViewStorageTests {
 		#expect(abs(clip.bounds.maxY - scrollView.contentInsets.bottom - textView.frame.maxY) < 2)
 	}
 
-	/// A highlight no longer paints a ground of its own under the words: the
-	/// bubble carries it, so a run's explicit IRC colour still shows.
-	@Test("Bubble fills are fallback backgrounds, below IRC colors")
+	/// The bubble is drawn behind the whole message, so a run's explicit IRC
+	/// colour still shows on top of it.
+	@Test("A bubble stands behind the message, below IRC colors")
 	func bubbleBackgroundPreservesExplicitColors() throws {
 		let controller = TestAppServices.host.theme
 		let previousTheme = controller.theme
@@ -558,13 +558,15 @@ struct TranscriptViewStorageTests {
 		transcriptView.appendLines([line])
 		let storage = try #require(textView(of: transcriptView).textStorage)
 		for (text, expected) in [
-			("plain", controller.resolved(controller.theme.palette.bubbleIncoming)),
+			("plain", nil),
 			("colored", NSColor.formatterColors[4]),
 			("highlighted", NSColor.formatterColors[4]),
-		] {
+		] as [(String, NSColor?)] {
 			let range = (storage.string as NSString).range(of: text)
 			#expect(storage
 				.attribute(.backgroundColor, at: range.location, effectiveRange: nil) as? NSColor == expected)
+			#expect(storage.attribute(.transcriptBubble, at: range.location, effectiveRange: nil) as? TranscriptShapeStyle
+				== TranscriptShapeStyle(fill: controller.resolved(controller.theme.palette.bubbleIncoming), stroke: nil))
 		}
 	}
 

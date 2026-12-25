@@ -4,7 +4,7 @@
 import AppKit
 
 /** Hands a decorated paragraph the fragment that draws its decorations: a
- marker's hairlines, a mentioning row's tint, reaction capsules. The answer
+ marker's hairlines, a mentioning row's tint, a bubble, reaction capsules. The answer
  comes from the paragraph's own attributes alone, so the transcript on screen
  and the copy laid out for paper draw the same thing.
 
@@ -24,6 +24,7 @@ final nonisolated class TranscriptDecorationLayoutDelegate: NSObject, NSTextLayo
 		let string = paragraph.attributedString
 		let ruleColor = string.attribute(.transcriptRuleColor, at: 0, effectiveRange: nil) as? NSColor
 		let rowTint = string.attribute(.transcriptRowTint, at: 0, effectiveRange: nil) as? NSColor
+		let bubble = string.attribute(.transcriptBubble, at: 0, effectiveRange: nil) as? TranscriptShapeStyle
 		var hasPill = false
 		string.enumerateAttribute(.transcriptPill, in: NSRange(location: 0, length: string.length)) { value, _, stop in
 			if value != nil {
@@ -31,14 +32,15 @@ final nonisolated class TranscriptDecorationLayoutDelegate: NSObject, NSTextLayo
 				stop.pointee = true
 			}
 		}
-		guard ruleColor != nil || rowTint != nil || hasPill else {
+		guard ruleColor != nil || rowTint != nil || bubble != nil || hasPill else {
 			return NSTextLayoutFragment(textElement: textElement, range: textElement.elementRange)
 		}
 		return TranscriptDecorationLayoutFragment(
 			textElement: textElement,
 			range: textElement.elementRange,
 			ruleColor: ruleColor,
-			rowTint: rowTint
+			rowTint: rowTint,
+			bubble: bubble
 		)
 	}
 }

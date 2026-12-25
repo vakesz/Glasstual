@@ -244,7 +244,7 @@ struct EventPlaybackTests: ServerSessionHistoryFixture {
 				":irc.example.net BATCH +h chathistory #chat",
 				"@batch=h;msgid=e0;time=\(Self.time) :carol!u@h JOIN #chat",
 				"@batch=h;time=\(Self.time) :bob!u@h NICK bobby",
-				"@batch=h;time=\(Self.time) :bobby!u@h QUIT :gone",
+				"@batch=h;msgid=e9;time=\(Self.time) :bobby!u@h QUIT :gone",
 				"@batch=h;time=\(Self.time) :op!u@h KICK #chat alice :out",
 				"@batch=h;time=\(Self.time) :op!u@h KICK #chat dave :out",
 				"@batch=h;time=\(Self.time) :op!u@h MODE #chat +o carol",

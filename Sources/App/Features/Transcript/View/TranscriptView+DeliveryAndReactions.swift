@@ -12,8 +12,14 @@ extension TranscriptView {
 		to result: NSMutableAttributedString,
 		paragraph: NSParagraphStyle
 	) {
-		appendDeliveryState(for: line, to: result, paragraph: paragraph)
-		appendReactions(for: line, to: result, paragraph: paragraph)
+		if bubbleStyle(for: line) == nil {
+			appendDeliveryState(for: line, to: result, paragraph: paragraph)
+			appendReactions(for: line, to: result, paragraph: paragraph)
+		} else {
+			/* The mark goes in the bubble's bottom corner, so it comes last. */
+			appendReactions(for: line, to: result, paragraph: paragraph)
+			appendDeliveryState(for: line, to: result, paragraph: paragraph)
+		}
 	}
 
 	/// How one delivery state is drawn. The symbol is what carries the meaning;
@@ -45,6 +51,9 @@ extension TranscriptView {
 		}
 	}
 
+	/** The state's symbol after the message. In a bubble the run only keeps the
+	 room, and the bubble draws the symbol in its bottom corner: the last line
+	 may end well short of it. A reason for a failure is a line of its own there. */
 	private func appendDeliveryState(
 		for line: TranscriptRow,
 		to result: NSMutableAttributedString,
@@ -62,20 +71,31 @@ extension TranscriptView {
 		 have to be somewhere an assistive reader can still reach them. */
 		attributes[.accessibilityCustomText] = [presentation.label]
 
-		let piece = NSMutableAttributedString(string: "  ")
+		let isInBubble = bubbleStyle(for: line) != nil
+		let reason = line.deliveryState == .failed ? line.deliveryFailureReason ?? "" : ""
+		let piece = NSMutableAttributedString(
+			string: isInBubble && reason.isEmpty == false ? TranscriptMetrics.lineSeparator : "  "
+		)
 		let configuration = NSImage.SymbolConfiguration(pointSize: font.pointSize, weight: .regular)
 			.applying(NSImage.SymbolConfiguration(paletteColors: [presentation.color]))
 		if let symbol = NSImage(systemSymbolName: presentation.symbol, accessibilityDescription: presentation.label)?
 			.withSymbolConfiguration(configuration)
 		{
 			let attachment = NSTextAttachment()
-			attachment.image = symbol
+			if isInBubble, reason.isEmpty {
+				let room = NSImage(size: symbol.size, flipped: false) { _ in true }
+				room.accessibilityDescription = presentation.label
+				attachment.image = room
+				attributes[.transcriptBubbleMark] = symbol
+			} else {
+				attachment.image = symbol
+			}
 			piece.append(NSAttributedString(attachment: attachment))
 		} else {
 			piece.append(NSAttributedString(string: presentation.label))
 		}
 		piece.addAttributes(attributes, range: NSRange(location: 0, length: piece.length))
-		if line.deliveryState == .failed, let reason = line.deliveryFailureReason, reason.isEmpty == false {
+		if reason.isEmpty == false {
 			piece.append(NSAttributedString(string: " ", attributes: attributes))
 			TranscriptIsolate.appendIsolated(
 				NSAttributedString(string: ControlCharacterDisposition.singleLine(reason), attributes: attributes),
@@ -95,7 +115,10 @@ extension TranscriptView {
 	 A chip is a run rather than an attachment on purpose -- attachment cells
 	 are a TextKit 1 feature, and a storage that holds one moves the whole
 	 transcript back to TextKit 1, where its bottom alignment does not exist.
-	 The capsule is drawn by the paragraph's layout fragment. */
+	 The capsule is drawn by the paragraph's layout fragment.
+
+	 In a bubble the chips have a line of their own under the message, and the
+	 bubble grows around it. */
 	private func appendReactions(
 		for line: TranscriptRow,
 		to result: NSMutableAttributedString,
@@ -107,6 +130,13 @@ extension TranscriptView {
 		let font = NSFont.systemFont(ofSize: max(9, effectiveFont(controller).pointSize - 1))
 		let identifier = line.messageIdentifier ?? ""
 		let session = viewController?.associatedSession
+		let isInBubble = bubbleStyle(for: line) != nil
+		/* On a bubble's colour a chip is told apart by the ground around it. */
+		let othersFill = isInBubble
+			? themeColor(palette.background).withAlphaComponent(0.7)
+			: themeColor(palette.secondaryText).withAlphaComponent(0.12)
+		let readersFill = themeColor(isInBubble ? palette.background : palette.bubbleOutgoing)
+		var separator = isInBubble ? TranscriptMetrics.lineSeparator : "  "
 		for emoji in line.reactions.keys.sorted() {
 			let nicknames = line.reactions[emoji] ?? []
 			let count = nicknames.count
@@ -117,11 +147,11 @@ extension TranscriptView {
 			attributes[.paragraphStyle] = paragraph
 			attributes[.foregroundColor] = themeColor(palette.primaryText)
 			attributes[.transcriptPill] = includesReader
-				? TranscriptPillStyle(
-					fill: themeColor(palette.bubbleOutgoing),
+				? TranscriptShapeStyle(
+					fill: readersFill,
 					stroke: themeColor(palette.link).withAlphaComponent(0.55)
 				)
-				: TranscriptPillStyle(fill: themeColor(palette.secondaryText).withAlphaComponent(0.12), stroke: nil)
+				: TranscriptShapeStyle(fill: othersFill, stroke: nil)
 			attributes[.accessibilityCustomText] = includesReader
 				? [
 					String(localized: .Transcript.reactionAccessibilityIncludingYou(emoji, arg2: count)),
@@ -137,7 +167,18 @@ extension TranscriptView {
 					attributes[.toolTip] = String(localized: .Transcript.removeYourReaction)
 				}
 			}
-			result.append(NSAttributedString(string: "  ", attributes: [.paragraphStyle: paragraph, .font: font]))
+			result.append(NSAttributedString(string: separator, attributes: [
+				.paragraphStyle: paragraph, .font: font, .transcriptPadding: true,
+			]))
+			if separator == TranscriptMetrics.lineSeparator {
+				/* Nothing to see: its font makes the line taller, which keeps
+				 the chips off the words above and the bubble's edge below. */
+				result.append(NSAttributedString(string: "\u{2060}", attributes: [
+					.paragraphStyle: paragraph, .transcriptPadding: true,
+					.font: NSFont.systemFont(ofSize: font.pointSize * TranscriptMetrics.bubbleReactionLineScale),
+				]))
+			}
+			separator = "  "
 			/* Narrow no-break spaces stand in for the padding a run cannot have,
 			 and keep the chip on one line. They are marked as padding, and so is
 			 nothing the reaction itself spells. */

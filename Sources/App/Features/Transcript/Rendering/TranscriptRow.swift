@@ -76,6 +76,9 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 	var statusMessageTarget: String?
 	/// How a private message that belongs to a channel is labelled.
 	var privateContext: ChatLinePrivateContext?
+	/// Whether the row goes under the name and time of the message above it.
+	/// Settled where rows become neighbours, as the date markers are.
+	var continuesGroup = false
 	/// The XDCC pack the line offers, found when the line is rendered. The line
 	/// is never acted on, only offered to the reader to request.
 	var xdccPack: XDCCPackReference?
@@ -93,6 +96,18 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 	/// Both of them, for the set the transcript answers duplicate questions from.
 	var identifiers: [String] {
 		[lineNumber, historyCursor?.lineIdentifier].compactMap(\.self)
+	}
+
+	/// Whether a message drawn directly below `previous` goes under the same
+	/// name and time: the same person, saying the same kind of thing to the
+	/// same people, soon after.
+	func continues(_ previous: Self) -> Bool {
+		guard let nickname, nickname.isEmpty == false, nickname == previous.nickname,
+		      lineType == .privateMessage, previous.lineType == .privateMessage || previous.lineType == .redacted
+		else { return false }
+		return memberType == previous.memberType && modeSymbol == previous.modeSymbol
+			&& statusMessageTarget == previous.statusMessageTarget && privateContext == previous.privateContext
+			&& (0 ... TranscriptMetrics.bubbleGroupInterval).contains(receivedAt.timeIntervalSince(previous.receivedAt))
 	}
 
 	/** Replaces the message with the placeholder a deleted one is drawn as.

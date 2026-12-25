@@ -49,10 +49,11 @@ struct TranscriptViewHighlightContrastTests {
 				let location = (storage.string as NSString).range(of: run.text).location
 				try #require(location != NSNotFound)
 				let text = try #require(storage.attribute(.foregroundColor, at: location, effectiveRange: nil) as? NSColor)
-				/* A row in lines stands on the tint its layout fragment draws; a
-				 bubble is itself the ground. */
-				let groundKey: NSAttributedString.Key = theme.layout == .lines ? .transcriptRowTint : .backgroundColor
-				let background = try #require(storage.attribute(groundKey, at: location, effectiveRange: nil) as? NSColor)
+				/* The layout fragment draws both grounds: a tint across a row in
+				 lines, or the bubble. */
+				let groundKey: NSAttributedString.Key = theme.layout == .lines ? .transcriptRowTint : .transcriptBubble
+				let drawn = storage.attribute(groundKey, at: location, effectiveRange: nil)
+				let background = try #require(drawn as? NSColor ?? (drawn as? TranscriptShapeStyle)?.fill)
 				#expect(background == ground)
 				let font = try #require(storage.attribute(.font, at: location, effectiveRange: nil) as? NSFont)
 				let traits = font.fontDescriptor.object(forKey: .traits) as? [NSFontDescriptor.TraitKey: Any]

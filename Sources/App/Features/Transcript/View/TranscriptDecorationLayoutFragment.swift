@@ -5,19 +5,19 @@
 import AppKit
 import Foundation
 
-/** How a run marked `transcriptPill` is drawn: a capsule in `fill`, outlined
- in `stroke` when there is one.
+/** How the shape behind a run is drawn: a reaction's capsule or a message's
+ bubble in `fill`, outlined in `stroke` when there is one.
 
  `Hashable`, because the value is boxed into an `NSAttributedString`
  attribute; see ``TranscriptReactionTarget``. */
-nonisolated struct TranscriptPillStyle: Hashable {
+nonisolated struct TranscriptShapeStyle: Hashable {
 	let fill: NSColor
 	let stroke: NSColor?
 }
 
 /** The layout fragment for a paragraph that carries a decoration: the
  hairlines beside a marker's caption, the tint of a row that mentions the
- reader, or the capsules behind reaction chips. It draws the paragraph as
+ reader, a message's bubble, or the capsules behind reaction chips. It draws the paragraph as
  TextKit 2 would, with the decorations around the text.
 
  This is where TextKit 2 puts a paragraph's decoration. The alternatives --
@@ -30,6 +30,8 @@ final nonisolated class TranscriptDecorationLayoutFragment: NSTextLayoutFragment
 	let ruleColor: NSColor?
 	/// The ground the whole paragraph stands on.
 	let rowTint: NSColor?
+	/// The rounded shape behind the message body.
+	let bubble: TranscriptShapeStyle?
 
 	/// The space between a hairline and the caption it flanks.
 	static let ruleGap: CGFloat = 8
@@ -40,9 +42,10 @@ final nonisolated class TranscriptDecorationLayoutFragment: NSTextLayoutFragment
 	static let tintOutset: CGFloat = 2
 	static let pillVerticalPadding: CGFloat = 1.5
 
-	init(textElement: NSTextElement, range: NSTextRange?, ruleColor: NSColor?, rowTint: NSColor?) {
+	init(textElement: NSTextElement, range: NSTextRange?, ruleColor: NSColor?, rowTint: NSColor?, bubble: TranscriptShapeStyle? = nil) {
 		self.ruleColor = ruleColor
 		self.rowTint = rowTint
+		self.bubble = bubble
 		super.init(textElement: textElement, range: range)
 	}
 
@@ -67,6 +70,9 @@ final nonisolated class TranscriptDecorationLayoutFragment: NSTextLayoutFragment
 		textLineFragments.reduce(CGRect.null) { $0.union($1.typographicBounds) }
 	}
 
+	/// The furthest a decoration reaches above and below the lines.
+	private static let verticalOutset = max(tintOutset, TranscriptMetrics.bubblePadding.height)
+
 	/// The surface has to cover the decorations, which lie outside the text's
 	/// own bounds on both sides.
 	override var renderingSurfaceBounds: CGRect {
@@ -74,9 +80,9 @@ final nonisolated class TranscriptDecorationLayoutFragment: NSTextLayoutFragment
 		let container = containerBounds
 		let decorations = CGRect(
 			x: container.minX,
-			y: lines.minY - Self.tintOutset,
+			y: lines.minY - Self.verticalOutset,
 			width: container.width,
-			height: lines.height + Self.tintOutset * 2
+			height: lines.height + Self.verticalOutset * 2
 		)
 		return super.renderingSurfaceBounds.union(decorations)
 	}
@@ -85,6 +91,15 @@ final nonisolated class TranscriptDecorationLayoutFragment: NSTextLayoutFragment
 		context.saveGState()
 		if let rowTint {
 			drawRowTint(rowTint, at: point, in: context)
+		}
+		if let bubble, let rect = bubbleRect() {
+			draw(
+				bubble,
+				in: rect.offsetBy(dx: point.x, dy: point.y),
+				cornerRadius: min(TranscriptMetrics.bubbleCornerRadius, rect.height / 2),
+				context: context
+			)
+			drawBubbleMark(in: rect, at: point, context: context)
 		}
 		drawPills(at: point, in: context)
 		context.restoreGState()
@@ -120,40 +135,105 @@ final nonisolated class TranscriptDecorationLayoutFragment: NSTextLayoutFragment
 		context.fillPath()
 	}
 
-	private func drawPills(at point: CGPoint, in context: CGContext) {
-		for (rect, style) in pillRects() {
-			let capsule = rect.offsetBy(dx: point.x, dy: point.y)
-			let radius = capsule.height / 2
-			let path = CGPath(roundedRect: capsule, cornerWidth: radius, cornerHeight: radius, transform: nil)
-			context.setFillColor(style.fill.cgColor)
-			context.addPath(path)
-			context.fillPath()
-			if let stroke = style.stroke {
-				let inner = capsule.insetBy(dx: 0.5, dy: 0.5)
-				context.setStrokeColor(stroke.cgColor)
-				context.setLineWidth(1)
-				context.addPath(CGPath(
-					roundedRect: inner,
-					cornerWidth: inner.height / 2,
-					cornerHeight: inner.height / 2,
-					transform: nil
+	/** The bubble, relative to the fragment's origin: around the widest line of
+	 the message, its delivery mark and its reactions. */
+	func bubbleRect() -> CGRect? {
+		var bounds = CGRect.null
+		for line in textLineFragments {
+			let string = line.attributedString
+			var range = NSIntersectionRange(line.characterRange, NSRange(location: 0, length: string.length))
+			/* A line's own break has no width to draw behind. */
+			while range.length > 0, [0x0A, 0x2028].contains((string.string as NSString).character(at: NSMaxRange(range) - 1)) {
+				range.length -= 1
+			}
+			string.enumerateAttribute(.transcriptBubble, in: range) { value, run, _ in
+				guard value != nil else { return }
+				let start = line.locationForCharacter(at: run.location).x
+				let end = line.locationForCharacter(at: NSMaxRange(run)).x
+				let lineBounds = line.typographicBounds
+				bounds = bounds.union(CGRect(
+					x: lineBounds.minX + min(start, end),
+					y: lineBounds.minY,
+					width: abs(end - start),
+					height: lineBounds.height
 				))
-				context.strokePath()
 			}
 		}
+		guard bounds.isNull == false, bounds.width > 0 else { return nil }
+		return bounds.insetBy(dx: -TranscriptMetrics.bubblePadding.width, dy: -TranscriptMetrics.bubblePadding.height)
+	}
+
+	private func drawBubbleMark(in bubble: CGRect, at point: CGPoint, context: CGContext) {
+		guard let (image, rect) = bubbleMark(in: bubble) else { return }
+		let previous = NSGraphicsContext.current
+		NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
+		image.draw(
+			in: rect.offsetBy(dx: point.x, dy: point.y),
+			from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil
+		)
+		NSGraphicsContext.current = previous
+	}
+
+	/** The delivery mark and where it goes, relative to the fragment's origin:
+	 the corner of the bubble the last line ends toward, which is the bottom
+	 right one unless the message reads from right to left. */
+	func bubbleMark(in bubble: CGRect) -> (image: NSImage, rect: CGRect)? {
+		/* The document's last paragraph ends in an empty line, so the line is
+		 found by what it carries. */
+		for line in textLineFragments.reversed() {
+			let string = line.attributedString
+			let range = NSIntersectionRange(line.characterRange, NSRange(location: 0, length: string.length))
+			var mark: (NSImage, CGRect)?
+			string.enumerateAttribute(.transcriptBubbleMark, in: range) { value, run, stop in
+				guard let image = value as? NSImage else { return }
+				let endsLeftward = line.locationForCharacter(at: NSMaxRange(run)).x < line.locationForCharacter(at: run.location).x
+				let inset = TranscriptMetrics.bubblePadding.width
+				mark = (image, CGRect(
+					x: endsLeftward ? bubble.minX + inset : bubble.maxX - inset - image.size.width,
+					y: line.typographicBounds.midY - image.size.height / 2,
+					width: image.size.width,
+					height: image.size.height
+				))
+				stop.pointee = true
+			}
+			if let mark {
+				return mark
+			}
+		}
+		return nil
+	}
+
+	private func drawPills(at point: CGPoint, in context: CGContext) {
+		for (rect, style) in pillRects() {
+			draw(style, in: rect.offsetBy(dx: point.x, dy: point.y), cornerRadius: rect.height / 2, context: context)
+		}
+	}
+
+	private func draw(_ style: TranscriptShapeStyle, in rect: CGRect, cornerRadius: CGFloat, context: CGContext) {
+		context.setFillColor(style.fill.cgColor)
+		context.addPath(CGPath(roundedRect: rect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil))
+		context.fillPath()
+		guard let stroke = style.stroke else { return }
+		/* The line is centred on its path, so the path stands half a point in. */
+		let inner = rect.insetBy(dx: 0.5, dy: 0.5)
+		let innerRadius = max(0, cornerRadius - 0.5)
+		context.setStrokeColor(stroke.cgColor)
+		context.setLineWidth(1)
+		context.addPath(CGPath(roundedRect: inner, cornerWidth: innerRadius, cornerHeight: innerRadius, transform: nil))
+		context.strokePath()
 	}
 
 	/** Each marked run's capsule, relative to the fragment's origin: from the
 	 run's leading to its trailing edge on each line it lies on, as tall as
 	 its font around the baseline. */
-	func pillRects() -> [(CGRect, TranscriptPillStyle)] {
-		var rects: [(CGRect, TranscriptPillStyle)] = []
+	func pillRects() -> [(CGRect, TranscriptShapeStyle)] {
+		var rects: [(CGRect, TranscriptShapeStyle)] = []
 		for line in textLineFragments {
 			let string = line.attributedString
 			let lineRange = NSIntersectionRange(line.characterRange, NSRange(location: 0, length: string.length))
 			guard lineRange.length > 0 else { continue }
 			string.enumerateAttribute(.transcriptPill, in: lineRange) { value, range, _ in
-				guard let style = value as? TranscriptPillStyle else { return }
+				guard let style = value as? TranscriptShapeStyle else { return }
 				let start = line.locationForCharacter(at: range.location).x
 				let end = line.locationForCharacter(at: NSMaxRange(range)).x
 				let font = string.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont

@@ -82,6 +82,12 @@ extension TranscriptDocument {
 
 	/// Gives the line at `index` the date marker `caption`, or none. `true`
 	/// when that changed the line and the caller has to redraw it.
+	mutating func setContinuesGroup(_ continues: Bool, at index: Int) -> Bool {
+		guard lines[index].continuesGroup != continues else { return false }
+		editLine(at: index) { $0.continuesGroup = continues }
+		return true
+	}
+
 	mutating func setDateMarker(_ caption: String?, at index: Int) -> Bool {
 		var changed = false
 		editLine(at: index) { changed = $0.setDateMarker(caption) }

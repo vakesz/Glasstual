@@ -74,8 +74,8 @@ struct TranscriptDecorationLayoutFragmentTests {
 		let others = text.range(of: "❤️").location
 		let mine = text.range(of: "👍").location
 		try #require(others != NSNotFound && mine != NSNotFound)
-		let othersStyle = try #require(storage.attribute(.transcriptPill, at: others, effectiveRange: nil) as? TranscriptPillStyle)
-		let mineStyle = try #require(storage.attribute(.transcriptPill, at: mine, effectiveRange: nil) as? TranscriptPillStyle)
+		let othersStyle = try #require(storage.attribute(.transcriptPill, at: others, effectiveRange: nil) as? TranscriptShapeStyle)
+		let mineStyle = try #require(storage.attribute(.transcriptPill, at: mine, effectiveRange: nil) as? TranscriptShapeStyle)
 		#expect(othersStyle.stroke == nil)
 		#expect(mineStyle.stroke != nil)
 		#expect(mineStyle.fill != othersStyle.fill)
@@ -134,6 +134,123 @@ struct TranscriptDecorationLayoutFragmentTests {
 		let decorated = try #require(fragment(at: mention, in: view) as? TranscriptDecorationLayoutFragment)
 		#expect(decorated.rowTint != nil)
 		#expect(try (fragment(at: plain, in: view) is TranscriptDecorationLayoutFragment) == false)
+	}
+
+	@Test("A bubble holds the message with its reactions on a line below; an event has none")
+	func messagesStandInBubbles() throws {
+		let store = TestAppServices.host.theme
+		let previousTheme = store.theme
+		let previousData = SettingsKeys.Theme.transcriptTheme.value
+		defer {
+			store.apply(previousTheme)
+			SettingsKeys.Theme.transcriptTheme.value = previousData
+		}
+		#expect(store.apply(.bubbles))
+		let (view, owners) = makeTranscriptView()
+		defer { withExtendedLifetime(owners) {} }
+		var event = row("bob joined the channel")
+		event.nickname = nil
+		event.lineType = .join
+		let wrapping = String(repeating: "a long line wraps ", count: 20)
+		view.appendLines([row("short", reactions: ["👍": ["bob"]]), row(wrapping), event])
+		let storage = try #require(view.textView.textStorage)
+		let text = storage.string as NSString
+
+		let short = text.range(of: "short").location
+		let decorated = try #require(fragment(at: short, in: view) as? TranscriptDecorationLayoutFragment)
+		let bubble = try #require(decorated.bubbleRect())
+		let chip = try #require(decorated.pillRects().first?.0)
+		#expect(decorated.bubble == TranscriptShapeStyle(fill: store.resolved(store.theme.palette.bubbleIncoming), stroke: nil))
+		#expect(decorated.textLineFragments.count == 2)
+		#expect(bubble.contains(chip))
+		#expect(chip.minY >= decorated.textLineFragments[0].typographicBounds.maxY - TranscriptDecorationLayoutFragment
+			.pillVerticalPadding * 2)
+		#expect(bubble.width < 100)
+		#expect(decorated.renderingSurfaceBounds.contains(bubble))
+		/* The name above it is on the plain ground. */
+		let name = text.range(of: "marlow").location
+		#expect(storage.attribute(.transcriptBubble, at: name, effectiveRange: nil) == nil)
+
+		let long = try #require(fragment(at: text.range(of: "a long line").location, in: view)
+			as? TranscriptDecorationLayoutFragment)
+		let tall = try #require(long.bubbleRect())
+		#expect(long.textLineFragments.count > 1)
+		#expect(tall.height > bubble.height)
+		#expect(tall.maxX + long.layoutFragmentFrame.minX <= view.textView.bounds.width)
+
+		let joined = text.range(of: "bob joined").location
+		#expect(try (fragment(at: joined, in: view) is TranscriptDecorationLayoutFragment) == false)
+		#expect(text.substring(with: text.paragraphRange(for: NSRange(location: joined, length: 0))).contains(":"))
+	}
+
+	@Test("The delivery mark is in the bubble's bottom right corner, clear of the words", arguments: [
+		"short", String(repeating: "a long line wraps ", count: 20),
+	])
+	func deliveryMarkIsInTheCorner(message: String) throws {
+		let store = TestAppServices.host.theme
+		let previousTheme = store.theme
+		let previousData = SettingsKeys.Theme.transcriptTheme.value
+		defer {
+			store.apply(previousTheme)
+			SettingsKeys.Theme.transcriptTheme.value = previousData
+		}
+		#expect(store.apply(.bubbles))
+		let (view, owners) = makeTranscriptView()
+		defer { withExtendedLifetime(owners) {} }
+		var sent = row(message, reactions: ["👍": ["bob"]])
+		sent.deliveryState = .delivered
+		view.appendLines([sent])
+		let text = try #require(view.textView.textStorage).string as NSString
+		let decorated = try #require(fragment(at: text.range(of: message.prefix(5).description).location, in: view)
+			as? TranscriptDecorationLayoutFragment)
+		let bubble = try #require(decorated.bubbleRect())
+		let mark = try #require(decorated.bubbleMark(in: bubble)).rect
+		let chip = try #require(decorated.pillRects().first?.0)
+
+		#expect(bubble.contains(mark))
+		#expect(bubble.maxX - mark.maxX == TranscriptMetrics.bubblePadding.width)
+		#expect(mark.minY >= decorated.textLineFragments[0].typographicBounds.midY)
+		#expect(mark.intersects(chip) == false)
+	}
+
+	@Test("Messages one person sends in a row share one name and time, until something comes between them")
+	func bubblesAreGrouped() throws {
+		let store = TestAppServices.host.theme
+		let previousTheme = store.theme
+		let previousData = SettingsKeys.Theme.transcriptTheme.value
+		defer {
+			store.apply(previousTheme)
+			SettingsKeys.Theme.transcriptTheme.value = previousData
+		}
+		#expect(store.apply(.bubbles))
+		let (view, owners) = makeTranscriptView()
+		defer { withExtendedLifetime(owners) {} }
+		let start = Date()
+		func said(_ text: String, by nickname: String = "marlow", after seconds: TimeInterval) -> TranscriptRow {
+			var row = row(text)
+			row.nickname = nickname
+			row.receivedAt = start.addingTimeInterval(seconds)
+			return row
+		}
+		func headers() -> [Bool] {
+			view.document.lines.map { $0.continuesGroup == false }
+		}
+		view.appendLines([said("one", after: 0), said("two", after: 10)])
+		view.appendLines([said("three", after: 20), said("four", by: "bob", after: 30), said("five", after: 40)])
+		view.appendLines([said("much later", after: 40 + TranscriptMetrics.bubbleGroupInterval + 1)])
+		#expect(headers() == [true, false, false, true, true, true])
+		let text = try #require(view.textView.textStorage).string
+		#expect(text.components(separatedBy: "marlow").count - 1 == 3)
+		#expect(text.contains("marlow:") == false)
+
+		/* Recovered history that lands in the middle splits the group. */
+		view.insertRecoveredLines([said("between", by: "bob", after: 15)])
+		#expect(headers() == [true, false, true, true, true, true, true])
+
+		/* Lines name everybody on every line. */
+		#expect(store.apply(.lines))
+		view.performEditingBatch { view.rebuild() }
+		#expect(headers().contains(false) == false)
 	}
 
 	@Test("The printed copy draws the same decorations, and printing keeps them")

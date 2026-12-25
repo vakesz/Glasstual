@@ -122,30 +122,26 @@ private struct OnboardingStylePreview: View {
 	private func row(_ message: OnboardingAppearancePreviewMessage, outgoing: Bool) -> some View {
 		switch style {
 		case .bubbles:
-			HStack {
-				if outgoing {
-					Spacer(minLength: UISpacing.spacious)
+			VStack(alignment: .leading, spacing: 1) {
+				HStack(alignment: .firstTextBaseline, spacing: UISpacing.tight) {
+					Text(message.nickname)
+						.font(palette.smallFont.weight(.semibold))
+						.foregroundStyle(nicknameColor(message, outgoing: outgoing))
+					Text(.Onboarding.stepLookAndFeel)
+						.font(palette.smallFont.monospacedDigit())
+						.foregroundStyle(palette.timestamp)
 				}
-				VStack(alignment: .leading, spacing: 1) {
-					if outgoing == false {
-						Text(message.nickname)
-							.font(palette.smallFont.weight(.semibold))
-							.foregroundStyle(nicknameColor(message, outgoing: outgoing))
-					}
-					Text(message.message)
-						.font(palette.font)
-						.foregroundStyle(palette.text)
-				}
-				.padding(.horizontal, UISpacing.regular)
-				.padding(.vertical, UISpacing.tight)
-				.background(
-					outgoing ? palette.bubbleOutgoing : palette.bubbleIncoming,
-					in: .rect(cornerRadius: Self.bubbleCornerRadius)
-				)
-				if outgoing == false {
-					Spacer(minLength: UISpacing.spacious)
-				}
+				Text(message.message)
+					.font(palette.font)
+					.foregroundStyle(palette.text)
+					.padding(.horizontal, UISpacing.regular)
+					.padding(.vertical, UISpacing.tight)
+					.background(
+						outgoing ? palette.bubbleOutgoing : palette.bubbleIncoming,
+						in: .rect(cornerRadius: Self.bubbleCornerRadius)
+					)
 			}
+			.frame(maxWidth: .infinity, alignment: .leading)
 		case .lines:
 			HStack(alignment: .firstTextBaseline, spacing: UISpacing.tight) {
 				Text(.Onboarding.stepLookAndFeel)

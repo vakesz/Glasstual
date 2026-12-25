@@ -161,12 +161,16 @@ extension ServerSession {
 		}
 	}
 
-	/// Whether the event is stored already. One that carries no identifier is
-	/// known by its time, its kind and its subject.
+	/// Whether the event is stored already: under its identifier, or by its
+	/// time, its kind and its subject. The second is asked even of an event with
+	/// an identifier, because some servers leave it off the QUIT they send the
+	/// person who quits and add it when history repeats it.
 	private func historyHolds(_ event: EventLine, of message: Message, in conversation: Conversation) -> Bool {
 		let duplicates = environment.services.scrollback.duplicates
-		if let identifier = message.messageIdentifier, identifier.isEmpty == false {
-			return duplicates.containsMessageIdentifier(identifier, forView: conversation.uniqueIdentifier)
+		if let identifier = message.messageIdentifier, identifier.isEmpty == false,
+		   duplicates.containsMessageIdentifier(identifier, forView: conversation.uniqueIdentifier)
+		{
+			return true
 		}
 		return duplicates.containsEvent(
 			event.kind, about: event.subject, at: message.receivedAt, forView: conversation.uniqueIdentifier

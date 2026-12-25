@@ -193,7 +193,8 @@ extension TranscriptView {
 	 the date markers are settled here rather than taken from the rows: the
 	 new lines are marked against the line above the run, and the line below
 	 the run against the last of them. That line is the only old one whose
-	 marker can change, and it is redrawn when it does. */
+	 marker can change, and it is redrawn when it does. Whether a message
+	 continues the group above it is settled the same way. */
 	private func insert(_ rows: [TranscriptRow], at index: Int) {
 		guard let storage = textView.textStorage, rows.isEmpty == false else { return }
 		/* Lines appended under the name leave its characters where they are.
@@ -205,8 +206,11 @@ extension TranscriptView {
 		let interval = signposter.beginInterval("TranscriptInsert")
 		defer { signposter.endInterval("TranscriptInsert", interval) }
 		let dayMarkers = dayMarkers
-		let newLines = TranscriptDayMarkers.marking(
-			rows, after: index > 0 ? document[index - 1].receivedAt : nil, using: dayMarkers
+		let newLines = grouping(
+			TranscriptDayMarkers.marking(
+				rows, after: index > 0 ? document[index - 1].receivedAt : nil, using: dayMarkers
+			),
+			after: index > 0 ? document[index - 1] : nil
 		)
 		var followingLine: String?
 		if index < document.count, let last = newLines.last,
@@ -214,7 +218,13 @@ extension TranscriptView {
 		{
 			followingLine = document[index].lineNumber
 		}
-		var changed = foldInsertedLines(newLines, at: index, regroups: followingLine != nil)
+		let regroups = followingLine != nil
+		if index < document.count, let last = newLines.last,
+		   document.setContinuesGroup(drawsBubbles && document[index].continues(last), at: index)
+		{
+			followingLine = document[index].lineNumber
+		}
+		var changed = foldInsertedLines(newLines, at: index, regroups: regroups)
 		beginNicknameColorBatch()
 		let origin = document.location(ofLineAt: index)
 		var starts: [Int] = []
@@ -237,6 +247,23 @@ extension TranscriptView {
 			changed.insert(followingLine)
 		}
 		redrawFoldedLines(changed)
+	}
+
+	private var drawsBubbles: Bool {
+		themeStore.theme.layout == .bubbles
+	}
+
+	/// `rows` as they are drawn below `previous`, each knowing whether it goes
+	/// under the name and time above it. Only bubbles are grouped.
+	private func grouping(_ rows: [TranscriptRow], after previous: TranscriptRow?) -> [TranscriptRow] {
+		let drawsBubbles = drawsBubbles
+		var previous = previous
+		return rows.map { row in
+			var row = row
+			row.continuesGroup = drawsBubbles && previous.map(row.continues) == true
+			previous = row
+			return row
+		}
 	}
 
 	/// Removes the oldest `indices` lines and the characters they drew. Only the
@@ -265,7 +292,10 @@ extension TranscriptView {
 		for identifier in retirement.lineNumbers {
 			inlineImageLoader.cancelLoads(forView: viewIdentifier, lineNumber: identifier)
 		}
-		if retirement.carriedMarkers.isEmpty == false {
+		/* The name and time a retained message was drawn under left with the
+		 lines above it. */
+		let lostGroup = document.count > 0 && document.setContinuesGroup(false, at: 0)
+		if retirement.carriedMarkers.isEmpty == false || lostGroup {
 			refresh(at: 0)
 		}
 	}

@@ -119,9 +119,11 @@ nonisolated extension SettingsKeys {
 			shown: .in(.ircv3, as: .Settings.ircv3ShowChannelContextInChannel)
 		)
 
+		/// On, because the echo is where a sent message's identifier comes from,
+		/// and a reaction or a deletion names the message by it.
 		static let echoMessageCapability = SettingsKey(
 			group + "Echo Message Capability",
-			default: false,
+			default: true,
 			shown: .in(.ircv3, as: .Settings.ircv3EchoMessage)
 		)
 
