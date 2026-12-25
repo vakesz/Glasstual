@@ -220,38 +220,96 @@ nonisolated enum WireRedaction {
 	 legibility rather than a key. */
 	private static func maskChannelKeys(inModeParameters parameters: inout [String], startingAt start: Int) -> Bool {
 		var owedArgumentsAreKeys: [Bool] = []
-		var keyIndexes: [Int] = []
+		var isRedacted = false
 		var namesKey = false
-		var firstUnalignedIndex: Int?
+		var firstUnaligned: (parameter: Int, word: Int)?
 
 		for index in parameters.indices.dropFirst(start) {
-			let token = parameters[index]
-
-			if owedArgumentsAreKeys.isEmpty == false {
+			guard owedArgumentsAreKeys.isEmpty else {
 				if owedArgumentsAreKeys.removeFirst() {
-					keyIndexes.append(index)
+					parameters[index] = credentialMask
+					isRedacted = true
 				}
-			} else if index == start || token.hasPrefix("+") || token.hasPrefix("-") {
-				let change = keyArguments(ofModeString: token)
+				continue
+			}
 
-				owedArgumentsAreKeys = change.argumentsAreKeys
-				namesKey = namesKey || change.argumentsAreKeys.contains(true)
+			let walk = walkModeWords(of: parameters[index], isFirst: index == start)
 
-				if change.hasUnknownLetter, firstUnalignedIndex == nil {
-					firstUnalignedIndex = index + 1
-				}
+			parameters[index] = walk.redacted
+			owedArgumentsAreKeys = walk.owedArgumentsAreKeys
+			isRedacted = isRedacted || walk.isRedacted
+			namesKey = namesKey || walk.namesKey
+
+			if firstUnaligned == nil, let word = walk.firstUnalignedWord {
+				firstUnaligned = (index, word)
 			}
 		}
 
-		if namesKey, let firstUnalignedIndex {
-			keyIndexes += firstUnalignedIndex ..< max(firstUnalignedIndex, parameters.count)
+		guard namesKey, let firstUnaligned else {
+			return isRedacted
 		}
 
-		for index in keyIndexes {
-			parameters[index] = credentialMask
+		let words = pieces(of: parameters[firstUnaligned.parameter], separatedBy: " ")
+
+		parameters[firstUnaligned.parameter] = masking(words, after: firstUnaligned.word)
+		let masksLaterParameters = maskParameters(
+			&parameters, in: firstUnaligned.parameter + 1 ..< max(firstUnaligned.parameter + 1, parameters.count)
+		)
+
+		return isRedacted || masksLaterParameters || words.count > firstUnaligned.word
+	}
+
+	/// What reading one parameter as mode strings found.
+	private struct ModeWordWalk {
+		var redacted = ""
+		/// The arguments still owed when the parameter ends, and whether each is
+		/// a channel key.
+		var owedArgumentsAreKeys: [Bool] = []
+		var isRedacted = false
+		var namesKey = false
+		/// The first word behind a mode string with an unknown letter.
+		var firstUnalignedWord: Int?
+	}
+
+	/** Walks a parameter that starts where a mode string may.
+
+	 It is read by word, because a mode string and its arguments may share one
+	 trailing parameter: `:+k key`. A word behind a key that no letter is owed may
+	 be the rest of that key, and is masked with it. */
+	private static func walkModeWords(of parameter: String, isFirst: Bool) -> ModeWordWalk {
+		var walk = ModeWordWalk()
+		var words = pieces(of: parameter, separatedBy: " ")
+		var expectsModeString = isFirst
+
+		for index in words.indices where words[index].isEmpty == false {
+			let word = words[index]
+			var isSecret = false
+
+			if walk.owedArgumentsAreKeys.isEmpty == false {
+				isSecret = walk.owedArgumentsAreKeys.removeFirst()
+			} else if expectsModeString || word.hasPrefix("+") || word.hasPrefix("-") {
+				let change = keyArguments(ofModeString: word)
+
+				walk.owedArgumentsAreKeys = change.argumentsAreKeys
+				walk.namesKey = walk.namesKey || change.argumentsAreKeys.contains(true)
+
+				if change.hasUnknownLetter, walk.firstUnalignedWord == nil {
+					walk.firstUnalignedWord = index + 1
+				}
+			} else {
+				isSecret = walk.isRedacted
+			}
+
+			if isSecret {
+				words[index] = credentialMask
+				walk.isRedacted = true
+			}
+			expectsModeString = false
 		}
 
-		return keyIndexes.isEmpty == false
+		walk.redacted = words.joined(separator: " ")
+
+		return walk
 	}
 
 	/// The arguments one mode string takes, in order, and whether each is a

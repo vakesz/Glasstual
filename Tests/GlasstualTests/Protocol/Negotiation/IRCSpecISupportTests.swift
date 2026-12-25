@@ -72,7 +72,7 @@ struct IRCSpecISupportTests {
 	func prefixModesTakeAParameter() {
 		let info = supportInfo("PREFIX=(qaohv)~&@%+")
 
-		for mode in ["q", "a", "o", "h", "v"] {
+		for mode: ChannelModeSymbol in ["q", "a", "o", "h", "v"] {
 			#expect(info.modeHasParameter(mode, whenModeIsSet: true))
 			#expect(info.modeHasParameter(mode, whenModeIsSet: false))
 		}

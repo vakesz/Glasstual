@@ -8,13 +8,11 @@ import Foundation
  optional parameter that came with it. The symbol identifies the mode, so it is
  fixed for the lifetime of a value; the other two fields vary. */
 nonisolated struct ModeInfo: Hashable, Sendable {
-	let modeSymbol: String
+	let modeSymbol: ChannelModeSymbol
 	var modeIsSet: Bool
 	var modeParameter: String?
 
-	init(modeSymbol: String, modeIsSet: Bool = false, modeParameter: String? = nil) {
-		precondition(modeSymbol.count == 1, "A mode symbol must contain exactly one character")
-
+	init(modeSymbol: ChannelModeSymbol, modeIsSet: Bool = false, modeParameter: String? = nil) {
 		self.modeSymbol = modeSymbol
 		self.modeIsSet = modeIsSet
 		self.modeParameter = modeParameter

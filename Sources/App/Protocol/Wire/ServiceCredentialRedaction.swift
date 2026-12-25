@@ -41,32 +41,45 @@ nonisolated extension WireRedaction {
 		serviceNamesByAlias[command.uppercased()] ?? (targetLooksLikeService(command) ? command : nil)
 	}
 
+	/// The message with its credentials masked, when `target`, which may be a
+	/// comma-separated list, names a service. A message to anybody else comes
+	/// back as it is.
 	static func redactedServiceMessage(_ message: String, sentTo target: String?) -> String {
-		guard let target, targetLooksLikeService(target) else {
+		guard let target else {
 			return message
 		}
 
-		if serviceNickname(inTarget: target) == bouncerServiceName {
-			return redactedBouncerServiceMessage(message)
+		return pieces(of: target, separatedBy: ",").filter(targetLooksLikeService).reduce(message) { message, service in
+			serviceNickname(inTarget: service) == bouncerServiceName
+				? redactedBouncerServiceMessage(message)
+				: redactedMessageToNamedService(message)
 		}
+	}
 
+	/** Masks everything behind the verb that takes a credential.
+
+	 The verb is the first word, or the second where a service groups its
+	 commands by what they act on: `NICK REGISTER password email`. */
+	private static func redactedMessageToNamedService(_ message: String) -> String {
 		let tokens = pieces(of: message, separatedBy: " ")
+		let words = tokens.indices.filter { tokens[$0].isEmpty == false }
 
-		guard tokens.count >= 2, sensitiveServiceVerbs.contains(tokens[0].uppercased()) else {
+		guard var visibleWordCount = words.prefix(2).firstIndex(where: { index in
+			sensitiveServiceVerbs.contains(tokens[index].uppercased())
+		}).map({ $0 + 1 }) else {
 			return message
 		}
 
-		var visibleTokenCount = 1
-
-		if tokens[0].caseInsensitiveCompare("SET") == .orderedSame {
-			guard tokens.count >= 3, tokens[1].caseInsensitiveCompare("PASSWORD") == .orderedSame else {
+		// Of everything `SET` changes, only the password is a secret.
+		if tokens[words[visibleWordCount - 1]].uppercased() == "SET" {
+			guard words.count > visibleWordCount, tokens[words[visibleWordCount]].uppercased() == "PASSWORD" else {
 				return message
 			}
 
-			visibleTokenCount = 2
+			visibleWordCount += 1
 		}
 
-		return masking(tokens, after: visibleTokenCount)
+		return masking(tokens, after: words[visibleWordCount - 1] + 1)
 	}
 
 	/** Masks a password given to soju's BouncerServ, whose commands take flags:
@@ -94,7 +107,7 @@ nonisolated extension WireRedaction {
 
 	/// `tokens` as one message again, with every one past the first
 	/// `visibleCount` masked. Empty tokens stay, so the spacing does too.
-	private static func masking(_ tokens: [String], after visibleCount: Int) -> String {
+	static func masking(_ tokens: [String], after visibleCount: Int) -> String {
 		tokens.enumerated().map { index, token in
 			index < visibleCount || token.isEmpty ? token : credentialMask
 		}.joined(separator: " ")

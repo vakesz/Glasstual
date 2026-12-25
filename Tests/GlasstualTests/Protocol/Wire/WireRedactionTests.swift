@@ -189,6 +189,29 @@ struct WireRedactionTests {
 		("MODE #c +X 5 +k hunter2", "MODE #c +X •••••• •••••• ••••••"),
 		(":srv 324 me #c +kl hunter2 10", ":srv 324 me #c +kl •••••• 10"),
 		("PASS \u{301}hunter2", "PASS ••••••"),
+		// A target list with a service in it, wherever it stands.
+		("PRIVMSG NickServ,mara :IDENTIFY hunter2", "PRIVMSG NickServ,mara :IDENTIFY ••••••"),
+		("PRIVMSG mara,NickServ :IDENTIFY hunter2", "PRIVMSG mara,NickServ :IDENTIFY ••••••"),
+		("NOTICE #c,Q@CServe.quakenet.org :AUTH mara hunter2", "NOTICE #c,Q@CServe.quakenet.org :AUTH •••••• ••••••"),
+		(
+			"PRIVMSG mara,BouncerServ :network create -pass hunter2",
+			"PRIVMSG mara,BouncerServ :network create -pass ••••••"
+		),
+		// A mode string and its arguments in one trailing parameter.
+		("MODE #c :+k hunter2", "MODE #c :+k ••••••"),
+		("MODE #c :-k hunter2", "MODE #c :-k ••••••"),
+		("MODE #c :+k  hunter2", "MODE #c :+k  ••••••"),
+		("MODE #c :+kl hunter2 10", "MODE #c :+kl •••••• 10"),
+		("MODE #c :+lk 10 hunter2", "MODE #c :+lk 10 ••••••"),
+		("MODE #c :-o nick +k hunter2", "MODE #c :-o nick +k ••••••"),
+		("MODE #c +o nick :+k hunter2", "MODE #c +o nick :+k ••••••"),
+		("MODE #c :+k my hunter2", "MODE #c :+k •••••• ••••••"),
+		("MODE #c :+X 5 +k hunter2", "MODE #c :+X •••••• •••••• ••••••"),
+		(":srv 324 me #c :+k hunter2", ":srv 324 me #c :+k ••••••"),
+		(":srv 324 me #c :+ntkl hunter2 10", ":srv 324 me #c :+ntkl •••••• 10"),
+		// One trailing parameter that is owed to a letter is one argument.
+		("MODE #c +kl hunter2 10", "MODE #c +kl •••••• 10"),
+		("MODE #c +kl :my hunter2 10", "MODE #c +kl :••••••"),
 	])
 	func credentialsAreMasked(_ line: String, _ expected: String) {
 		let redacted = WireRedaction.redactedRawChatLine(line)
@@ -197,7 +220,43 @@ struct WireRedactionTests {
 		#expect(redacted.contains("hunter2") == false)
 	}
 
+	/// GeekNode's C groups its commands by what they act on, so the verb is the
+	/// second word there.
+	@Test("A verb in second place is masked for every service", arguments: [
+		"C", "C@services.example.net", "L", "N", "Q", "Themis", "X", "NickServ", "ChanServ", "AuthServ",
+	])
+	func secondWordVerbsAreMasked(_ service: String) {
+		#expect(
+			WireRedaction.redactedRawChatLine("PRIVMSG \(service) :NICK REGISTER hunter2 mara@example.org")
+				== "PRIVMSG \(service) :NICK REGISTER \(mask) \(mask)"
+		)
+		#expect(
+			WireRedaction.redactedRawChatLine("PRIVMSG \(service) :nick identify hunter2")
+				== "PRIVMSG \(service) :nick identify \(mask)"
+		)
+		#expect(
+			WireRedaction.redactedRawChatLine("PRIVMSG \(service) :NICK SET PASSWORD hunter2")
+				== "PRIVMSG \(service) :NICK SET PASSWORD \(mask)"
+		)
+	}
+
+	@Test("A verb in second place is masked in a service's own command", arguments: ["NS", "CS", "NICKSERV"])
+	func secondWordVerbsAreMaskedInServiceCommands(_ command: String) {
+		#expect(
+			WireRedaction.redactedRawChatLine("\(command) NICK REGISTER hunter2 mara@example.org")
+				== "\(command) NICK REGISTER \(mask) \(mask)"
+		)
+	}
+
 	@Test("Lines that only resemble a credential come back unchanged", arguments: [
+		"PRIVMSG bob :please register hunter2",
+		"PRIVMSG #c :please register hunter2",
+		"PRIVMSG bob,#c :nick register hunter2",
+		"PRIVMSG C :NICK INFO mara",
+		"PRIVMSG C :NICK SET EMAIL mara@example.org",
+		"PRIVMSG NickServ :HELP REGISTER",
+		"MODE #c :+o nick",
+		"MODE #c :+b bad!*@*",
 		"MODE #c +o nick",
 		"MODE #c +X nick",
 		"BOUNCER LISTNETWORKS",

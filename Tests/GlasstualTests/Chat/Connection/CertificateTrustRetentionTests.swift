@@ -80,19 +80,23 @@ struct CertificateTrustRetentionTests {
 	}
 
 	/// Asks about ``certificateBytes``.
-	private func ask(continuing: Bool, serverIsListed: Bool, remembered: Data? = nil) async throws -> Outcome {
+	/// The connection goes to port 6697. `listedPort` is the port the server
+	/// list names for the host, or nil when it does not name the host.
+	private func ask(continuing: Bool, listedPort: UInt16?, remembered: Data? = nil) async throws -> Outcome {
 		let approvals = ServerApprovalStore(userDefaults: nil)
 		if let remembered {
 			approvals.rememberCertificate(fingerprint: remembered, forHost: "irc.example.test", port: 6697)
 		}
 		let presenter = AnsweringPresenter(answer: continuing)
-		let session = ServerSession(config: ServerConfig(), environment: ChatEnvironment(
+		var sessionConfig = ServerConfig()
+		if let listedPort {
+			sessionConfig.serverList = [ServerEndpoint(serverAddress: "IRC.example.test.", serverPort: listedPort)]
+		}
+		let session = ServerSession(config: sessionConfig, environment: ChatEnvironment(
 			settings: .current(), services: ChatServices(certificates: presenter, serverApprovals: approvals)
 		))
 		session.setConnectionTransportForTesting(.connecting)
-		if serverIsListed {
-			session.endpoints.current = ServerEndpoint(serverAddress: "irc.example.test", serverPort: 6697)
-		}
+		session.endpoints.current = sessionConfig.serverList.first
 		let service = CertificateService()
 		let listener = NSXPCListener.anonymous()
 		listener.delegate = service
@@ -124,7 +128,7 @@ struct CertificateTrustRetentionTests {
 
 	@Test("Continuing remembers the certificate that was shown")
 	func continuingRemembers() async throws {
-		let result = try await ask(continuing: true, serverIsListed: true)
+		let result = try await ask(continuing: true, listedPort: 6697)
 
 		#expect(result.trusted)
 		#expect(result.retentions == [.remembered])
@@ -133,7 +137,7 @@ struct CertificateTrustRetentionTests {
 
 	@Test("Continuing with another certificate replaces the remembered one")
 	func continuingReplaces() async throws {
-		let result = try await ask(continuing: true, serverIsListed: true, remembered: Data(repeating: 7, count: 32))
+		let result = try await ask(continuing: true, listedPort: 6697, remembered: Data(repeating: 7, count: 32))
 
 		#expect(result.trusted)
 		#expect(result.retentions == [.replacesRemembered])
@@ -143,15 +147,18 @@ struct CertificateTrustRetentionTests {
 	@Test("Refusing leaves what was remembered, and the connection, as they were")
 	func refusingStoresNothing() async throws {
 		let earlier = Data(repeating: 7, count: 32)
-		let result = try await ask(continuing: false, serverIsListed: true, remembered: earlier)
+		let result = try await ask(continuing: false, listedPort: 6697, remembered: earlier)
 
 		#expect(result.trusted == false)
 		#expect(result.fingerprint == earlier)
 	}
 
-	@Test("A server outside the list is trusted for the connection only")
-	func unlistedServerIsNotRemembered() async throws {
-		let result = try await ask(continuing: true, serverIsListed: false)
+	@Test(
+		"A server the list does not name on that port is trusted for the connection only",
+		arguments: [nil, 6690] as [UInt16?]
+	)
+	func unlistedServerIsNotRemembered(listedPort: UInt16?) async throws {
+		let result = try await ask(continuing: true, listedPort: listedPort)
 
 		#expect(result.trusted)
 		#expect(result.retentions == [.connectionOnly])

@@ -6,7 +6,7 @@ import Foundation
 /// `PREFIX`: the membership mode symbols the server ranks, highest first, and
 /// the prefix character each one is written with.
 nonisolated struct ISupportPrefixConfig: Sendable, Equatable {
-	let modeSymbols: [String]
+	let modeSymbols: [ChannelModeSymbol]
 	let characters: [String]
 }
 
@@ -116,8 +116,8 @@ nonisolated enum ISupportTokenParser {
 
 	/// `MAXLIST`, keyed by the list mode each limit applies to. An entry with no
 	/// positive limit says nothing and is left out.
-	static func maximumListEntries(from token: String) -> [Character: UInt] {
-		var limits: [Character: UInt] = [:]
+	static func maximumListEntries(from token: String) -> [ChannelModeSymbol: UInt] {
+		var limits: [ChannelModeSymbol: UInt] = [:]
 
 		for (modeSymbols, value) in colonSeparatedEntries(in: token) {
 			let limit = nonNegativeInteger(value)
@@ -127,7 +127,7 @@ nonisolated enum ISupportTokenParser {
 			}
 
 			for modeSymbol in modeSymbols {
-				limits[modeSymbol] = limit
+				limits[ChannelModeSymbol(modeSymbol)] = limit
 			}
 		}
 
@@ -176,7 +176,7 @@ nonisolated enum ISupportTokenParser {
 		// lengths of the strings they came from: `characters(in:)` maps
 		// grapheme clusters, so "(ab)👍" has matching UTF-16 lengths but
 		// produces two mode symbols and one prefix.
-		let modeSymbolCharacters = characters(in: modeSymbols)
+		let modeSymbolCharacters = modeSymbols.map { ChannelModeSymbol($0) }
 		let prefixCharacters = characters(in: prefixes)
 
 		guard modeSymbolCharacters.count == prefixCharacters.count else {
@@ -194,8 +194,8 @@ nonisolated enum ISupportTokenParser {
 	/// left out and read back as "takes no parameter".
 	static func channelModeKinds(
 		from token: String,
-		merging existingModes: [Character: ChannelModeKind]
-	) -> [Character: ChannelModeKind] {
+		merging existingModes: [ChannelModeSymbol: ChannelModeKind]
+	) -> [ChannelModeSymbol: ChannelModeKind] {
 		var channelModes = existingModes
 
 		for (index, modeClass) in token.split(separator: ",", omittingEmptySubsequences: false).enumerated() {
@@ -204,7 +204,7 @@ nonisolated enum ISupportTokenParser {
 			}
 
 			for modeSymbol in modeClass {
-				channelModes[modeSymbol] = kind
+				channelModes[ChannelModeSymbol(modeSymbol)] = kind
 			}
 		}
 

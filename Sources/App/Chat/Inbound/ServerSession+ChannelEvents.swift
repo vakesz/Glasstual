@@ -28,8 +28,7 @@ extension ServerSession {
 		guard let channel = findConversation(channelName), channel.isChannel else { return }
 		if !message.isPrintOnlyMessage, let modeInfo = channel.modeInfo {
 			for mode in modeInfo.updateModes(modeString) where mode.isModeForChangingMemberMode(on: self) {
-				guard let symbol = ChannelModeSymbol(mode.modeSymbol) else { continue }
-				channel.changeMember(mode.modeParameter ?? "", mode: symbol, value: mode.modeIsSet)
+				channel.changeMember(mode.modeParameter ?? "", mode: mode.modeSymbol, value: mode.modeIsSet)
 			}
 		}
 

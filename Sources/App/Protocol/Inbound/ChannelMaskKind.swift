@@ -17,13 +17,15 @@ enum ChannelMaskKind: Sendable {
 
 	/// The list numeric and the one that ends it name the same list, so both
 	/// map to it: the mode letter a reply belongs to has to be answerable for
-	/// the end of a list as well as for its entries.
-	init(numeric: ServerNumeric) {
+	/// the end of a list as well as for its entries. Any other numeric names no
+	/// list.
+	init?(numeric: ServerNumeric) {
 		switch numeric {
 		case .banlist, .endofbanlist: self = .ban
 		case .invitelist, .endofinvitelist: self = .inviteException
 		case .exceptlist, .endofexceptlist: self = .banException
-		default: self = .quiet
+		case .quietlist, .endofquietlist: self = .quiet
+		default: return nil
 		}
 	}
 

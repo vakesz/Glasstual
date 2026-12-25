@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// IRC mode letters are a wire-format boundary. Keeping that mapping here
 /// prevents view and presentation code from passing unvalidated magic strings.
-enum ChannelMode: String, CaseIterable, Sendable {
+enum ChannelMode: ChannelModeSymbol, CaseIterable, Sendable {
 	case inviteOnly = "i"
 	case moderated = "m"
 	case noExternalMessages = "n"

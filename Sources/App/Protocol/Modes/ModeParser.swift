@@ -14,7 +14,7 @@ nonisolated enum ModeParser {
 	 because a server that supports them and advertises nothing at all still
 	 parameterises them; one that advertises `CHANMODES` overrides every letter
 	 it names. */
-	static let rfc1459ChannelModeKinds: [Character: ChannelModeKind] = [
+	static let rfc1459ChannelModeKinds: [ChannelModeSymbol: ChannelModeKind] = [
 		"b": .list, "e": .list, "I": .list,
 		"k": .setting,
 		"l": .settingWhenSet,
@@ -31,8 +31,8 @@ nonisolated enum ModeParser {
 	 here, `ISupport.modeHasParameter` — asks through this, because a
 	 second copy of the rule is a second answer. */
 	static func effectiveChannelModeKinds(
-		_ channelModeKinds: [Character: ChannelModeKind]
-	) -> [Character: ChannelModeKind] {
+		_ channelModeKinds: [ChannelModeSymbol: ChannelModeKind]
+	) -> [ChannelModeSymbol: ChannelModeKind] {
 		let hasAdvertisedChannelModes = channelModeKinds.values.contains { $0 != .userPrefix }
 
 		guard hasAdvertisedChannelModes == false else {
@@ -44,7 +44,7 @@ nonisolated enum ModeParser {
 
 	static func parse(
 		_ modeString: String,
-		channelModeKinds: [Character: ChannelModeKind]
+		channelModeKinds: [ChannelModeSymbol: ChannelModeKind]
 	) -> [ModeInfo] {
 		let modeKinds = effectiveChannelModeKinds(channelModeKinds)
 
@@ -72,7 +72,8 @@ nonisolated enum ModeParser {
 				case "-":
 					modeIsSet = false
 				default:
-					let policy = modeKinds[character]?.parameterPolicy ?? .never
+					let symbol = ChannelModeSymbol(character)
+					let policy = modeKinds[symbol]?.parameterPolicy ?? .never
 					var modeParameter: String?
 
 					if policy.requiresParameter(whenModeIsSet: modeIsSet), tokenIndex < tokens.count {
@@ -82,7 +83,7 @@ nonisolated enum ModeParser {
 
 					modes.append(
 						ModeInfo(
-							modeSymbol: String(character),
+							modeSymbol: symbol,
 							modeIsSet: modeIsSet,
 							modeParameter: modeParameter
 						)
@@ -94,53 +95,22 @@ nonisolated enum ModeParser {
 		return modes
 	}
 
-	/// The `MODE` commands that set or clear one mode over a list of parameters,
-	/// or none when there is no single mode letter to change. The symbol can be
-	/// one a server advertised and then withdrew, which is not a mode to send.
-	///
-	/// Structured rather than space-joined text: a mask or a key is a parameter
-	/// of its own on the wire, and the caller that sends these has no business
-	/// re-splitting a string this function had just assembled.
-	static func compileModeChanges(
-		symbol: String,
-		isSet: Bool,
-		parameters: [String],
-		maximumModes: UInt
-	) -> [ModeChangeGroup] {
-		guard (symbol as NSString).length == 1 else {
-			return []
+	/** The change that sets or clears one mode over a list of parameters, or
+	 `nil` when no parameter is left to change it for.
+
+	 Structured rather than space-joined text: a mask or a key is a parameter of
+	 its own on the wire. ``OutboundModeCommands`` cuts the change into the
+	 commands the server takes. */
+	static func modeChange(symbol: ChannelModeSymbol, isSet: Bool, parameters: [String]) -> ModeChangeGroup? {
+		let parameters = parameters.filter { $0.isEmpty == false }
+
+		guard parameters.isEmpty == false else {
+			return nil
 		}
 
-		var results: [ModeChangeGroup] = []
-		var modeSymbols = ""
-		var modeParameters: [String] = []
-
-		func flush() {
-			guard modeSymbols.isEmpty == false, modeParameters.isEmpty == false else {
-				return
-			}
-
-			results.append(ModeChangeGroup(symbols: modeSymbols, parameters: modeParameters))
-			modeSymbols = ""
-			modeParameters.removeAll(keepingCapacity: true)
-		}
-
-		for parameter in parameters where parameter.isEmpty == false {
-			if modeSymbols.isEmpty {
-				modeSymbols = isSet ? "+\(symbol)" : "-\(symbol)"
-			} else {
-				modeSymbols += symbol
-			}
-
-			modeParameters.append(parameter)
-
-			if maximumModes > 0, UInt(modeParameters.count) == maximumModes {
-				flush()
-			}
-		}
-
-		flush()
-
-		return results
+		return ModeChangeGroup(
+			symbols: (isSet ? "+" : "-") + String(repeating: symbol.character, count: parameters.count),
+			parameters: parameters
+		)
 	}
 }

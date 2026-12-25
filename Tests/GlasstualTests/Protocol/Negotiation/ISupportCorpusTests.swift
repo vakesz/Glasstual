@@ -86,11 +86,11 @@ struct ISupportCorpusTests {
 	// MARK: - CHANMODES
 
 	nonisolated struct ModeParameterCase: Sendable {
-		let modeSymbol: String
+		let modeSymbol: ChannelModeSymbol
 		let whenSet: Bool
 		let hasParameter: Bool
 
-		init(_ modeSymbol: String, whenSet: Bool, hasParameter: Bool) {
+		init(_ modeSymbol: ChannelModeSymbol, whenSet: Bool, hasParameter: Bool) {
 			self.modeSymbol = modeSymbol
 			self.whenSet = whenSet
 			self.hasParameter = hasParameter
@@ -135,11 +135,11 @@ struct ISupportCorpusTests {
 	// MARK: - PREFIX
 
 	nonisolated struct PrefixCase: Sendable {
-		let modeSymbol: String
+		let modeSymbol: ChannelModeSymbol
 		let character: String
 		let rank: UInt
 
-		init(_ modeSymbol: String, _ character: String, rank: UInt) {
+		init(_ modeSymbol: ChannelModeSymbol, _ character: String, rank: UInt) {
 			self.modeSymbol = modeSymbol
 			self.character = character
 			self.rank = rank

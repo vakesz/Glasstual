@@ -116,7 +116,7 @@ private actor TLSClientIdentityPeer {
 		}
 		defer {
 			listener.stop()
-			peer?.cancel()
+			peer.map(LoopbackNetwork.close)
 			peer = nil
 			continuation.finish()
 		}
@@ -133,7 +133,7 @@ private actor TLSClientIdentityPeer {
 		sec_protocol_options_set_verify_block(clientOptions.securityProtocolOptions, { _, _, complete in complete(true) }, .global())
 		let client = NWConnection(host: "127.0.0.1", port: port, using: NWParameters(tls: clientOptions))
 		client.start(queue: .global())
-		defer { client.cancel() }
+		defer { LoopbackNetwork.close(client) }
 		let deadline = Task {
 			do { try await Task.sleep(for: .seconds(8)) } catch { return }
 			continuation.finish()

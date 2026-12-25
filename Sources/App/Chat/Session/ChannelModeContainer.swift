@@ -13,7 +13,7 @@ import Foundation
  that can arrive after the channel does. */
 struct ChannelModeContainer {
 	private weak var session: ServerSession?
-	private var modeObjects: [String: ModeInfo] = [:]
+	private var modeObjects: [ChannelModeSymbol: ModeInfo] = [:]
 
 	init(session: ServerSession?) {
 		self.session = session
@@ -23,14 +23,14 @@ struct ChannelModeContainer {
 		modeObjects.removeAll()
 	}
 
-	var modes: [String: ModeInfo] {
+	var modes: [ChannelModeSymbol: ModeInfo] {
 		modeObjects
 	}
 
 	/// The list modes this container refuses to hold, because their contents
 	/// belong to the ban-list sheet rather than to the channel's mode string.
 	/// A list the server does not support contributes no symbol at all.
-	private var unwantedModes: [String] {
+	private var unwantedModes: [ChannelModeSymbol] {
 		guard let supportInfo = session?.supportInfo else {
 			return []
 		}
@@ -39,7 +39,7 @@ struct ChannelModeContainer {
 			.compactMap { supportInfo.modeSymbol(forList: $0) }
 	}
 
-	private func modeIsPermitted(_ modeSymbol: String) -> Bool {
+	private func modeIsPermitted(_ modeSymbol: ChannelModeSymbol) -> Bool {
 		if unwantedModes.contains(modeSymbol) {
 			return false
 		}
@@ -53,7 +53,7 @@ struct ChannelModeContainer {
 
 	/** A pure lookup. Materialising a placeholder here made the channel's change
 	 command emit `-mode` for modes the channel never had. */
-	func modeInfo(for modeSymbol: String) -> ModeInfo? {
+	func modeInfo(for modeSymbol: ChannelModeSymbol) -> ModeInfo? {
 		modeObjects[modeSymbol]
 	}
 
@@ -63,11 +63,11 @@ struct ChannelModeContainer {
 		}
 	}
 
-	mutating func changeMode(_ modeSymbol: String, modeIsSet: Bool) {
+	mutating func changeMode(_ modeSymbol: ChannelModeSymbol, modeIsSet: Bool) {
 		changeMode(modeSymbol, modeIsSet: modeIsSet, modeParameter: nil)
 	}
 
-	mutating func changeMode(_ modeSymbol: String, modeIsSet: Bool, modeParameter: String?) {
+	mutating func changeMode(_ modeSymbol: ChannelModeSymbol, modeIsSet: Bool, modeParameter: String?) {
 		guard modeIsPermitted(modeSymbol) else {
 			return
 		}

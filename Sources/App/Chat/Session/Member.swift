@@ -100,18 +100,18 @@ nonisolated struct Member: Identifiable, Hashable, Sendable {
 			return ""
 		}
 
-		return prefixes.userPrefix(forModeSymbol: String(highest.character)) ?? ""
+		return prefixes.userPrefix(forModeSymbol: highest) ?? ""
 	}
 
 	var rank: UserRank {
-		rank(forModeSymbol: modes.highest.map { String($0.character) })
+		rank(forModeSymbol: modes.highest)
 	}
 
 	var ranks: UserRank {
 		var result: UserRank = []
 
 		for mode in modes {
-			result.formUnion(rank(forModeSymbol: String(mode.character)))
+			result.formUnion(rank(forModeSymbol: mode))
 		}
 
 		return result
@@ -157,10 +157,10 @@ nonisolated struct Member: Identifiable, Hashable, Sendable {
 			return 0
 		}
 
-		return prefixes.rank(forModeSymbol: String(highest.character))
+		return prefixes.rank(forModeSymbol: highest)
 	}
 
-	private func hasRank(of modeSymbol: String, orHigher fallbackModeSymbol: String?) -> Bool {
+	private func hasRank(of modeSymbol: ChannelModeSymbol, orHigher fallbackModeSymbol: ChannelModeSymbol?) -> Bool {
 		var threshold = prefixes.rank(forModeSymbol: modeSymbol)
 
 		if threshold == 0, let fallbackModeSymbol {
@@ -170,7 +170,7 @@ nonisolated struct Member: Identifiable, Hashable, Sendable {
 		return threshold > 0 && channelRank >= threshold
 	}
 
-	private func rank(forModeSymbol modeSymbol: String?) -> UserRank {
+	private func rank(forModeSymbol modeSymbol: ChannelModeSymbol?) -> UserRank {
 		switch modeSymbol {
 		case "y", "Y":
 			.irCopByMode

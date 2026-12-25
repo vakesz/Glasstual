@@ -433,8 +433,7 @@ struct ChannelMaskListSessionTests {
 
 	/** A server can withdraw an ISUPPORT token mid-session with a `-` prefixed
 	 one, and a reconnect resets the set wholesale — either can happen while the
-	 window is open. The session names no mode then, and asking the session to
-	 change one compiles to nothing rather than ending the process. */
+	 window is open. The session names no mode then, so no change can be sent. */
 	@Test("A list mode the server stops advertising leaves the session with no symbol")
 	func withdrawnListModeLeavesNoSymbol() throws {
 		let session = TestServerSession()
@@ -443,19 +442,12 @@ struct ChannelMaskListSessionTests {
 		channel.activate()
 		let list = try #require(ChannelMaskListSession(maskKind: .banException, in: channel))
 
-		#expect(list.modeSymbol?.description == "e")
+		#expect(list.modeSymbol == "e")
 
 		session.supportInfo.processConfigurationData("-EXCEPTS")
 
 		#expect(list.modeSymbol == nil)
 
-		let changes = session.compileListOfModeChanges(
-			forModeSymbol: list.modeSymbol?.description ?? "",
-			modeIsSet: false,
-			modeParameters: ["*!*@example.test"]
-		)
-
-		#expect(changes.isEmpty)
 		#expect(list.matches(session: session, channelName: "#withdrawn", modeSymbol: "e") == false)
 	}
 

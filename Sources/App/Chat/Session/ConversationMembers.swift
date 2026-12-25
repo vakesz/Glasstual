@@ -307,7 +307,7 @@ final class ConversationMembers {
 			}
 
 			let supportInfo = session.supportInfo
-			modes.insert(mode) { supportInfo.rankForUserPrefix(withMode: String($0.character)) }
+			modes.insert(mode) { supportInfo.rankForUserPrefix(withMode: $0) }
 		} else {
 			guard modes.isEmpty == false else {
 				return
@@ -320,7 +320,7 @@ final class ConversationMembers {
 		editedMember.prefixes = currentPrefixes
 
 		var replaceInAllChannels = false
-		if value, mode == ChannelModeSymbol("Y"), member.user.isIRCop == false {
+		if value, mode == "Y", member.user.isIRCop == false {
 			session.modify(member.user) { user in
 				user.isIRCop = true
 			}

@@ -37,25 +37,25 @@ nonisolated enum ISupportChange: Sendable, Equatable {
 
 	case count(Count, UInt)
 	case names(Names, [String])
-	case modeSymbol(ModeLetter, String)
+	case modeSymbol(ModeLetter, ChannelModeSymbol)
 	case feature(Feature)
 
 	case caseMapping(ISupportCaseMapping)
 	/// `CHANMODES`, which replaces the advertised table rather than adding to it.
-	case channelModeKinds([Character: ChannelModeKind])
+	case channelModeKinds([ChannelModeSymbol: ChannelModeKind])
 	case channelNamePrefixes([String])
 	case networkName(String)
 	/// `ICON`, already reduced to a web address or to nothing.
 	case networkIcon(URL?)
 	/// `PREFIX`, as two lists of equal length. Both are empty when the server
 	/// has no membership prefixes at all.
-	case userModePrefixes(modeSymbols: [String], characters: [String])
+	case userModePrefixes(modeSymbols: [ChannelModeSymbol], characters: [String])
 	case statusMessagePrefixCharacters([String])
 	case channelLimits([Character: UInt])
 	case clientTagDenyList([String])
 	case chatHistoryReferences(ChatHistoryReferenceSupport)
 	case extendedBan(prefix: String?, types: [String])
-	case maximumListEntries([Character: UInt])
+	case maximumListEntries([ChannelModeSymbol: UInt])
 	case maximumTargetsByCommand([String: UInt])
 
 	/// A capability the token is the only evidence for.
@@ -250,46 +250,44 @@ private nonisolated extension ISupportChange {
 		switch token {
 		// Mode letters, which a server may name or leave at the usual one.
 		case .bot:
-			if let value, value.isModeSymbol {
-				return [.modeSymbol(.bot, value)]
-			}
-			return []
+			modeSymbol(named: value).map { [.modeSymbol(.bot, $0)] } ?? []
 		case .excepts:
-			return [.modeSymbol(.banException, validatedModeSymbol(value, fallback: "e"))]
+			[.modeSymbol(.banException, modeSymbol(named: value) ?? "e")]
 		case .invex:
-			return [.modeSymbol(.inviteException, validatedModeSymbol(value, fallback: "I"))]
+			[.modeSymbol(.inviteException, modeSymbol(named: value) ?? "I")]
 		// Capabilities the token is the only evidence for.
 		case .monitor:
-			return [.enablesCapability(.monitorCommand)]
+			[.enablesCapability(.monitorCommand)]
 		case .watch:
-			return [.enablesCapability(.watchCommand)]
+			[.enablesCapability(.watchCommand)]
 		case .namesx:
-			return [.legacyCapability(
+			[.legacyCapability(
 				ISupportEffects.LegacyCapability(capability: .multiPrefix, command: "PROTOCTL NAMESX")
 			)]
 		case .uhnames:
-			return [.legacyCapability(
+			[.legacyCapability(
 				ISupportEffects.LegacyCapability(capability: .userhostInNames, command: "PROTOCTL UHNAMES")
 			)]
 		// Plain announcements.
 		case .accountrequired:
-			return [.feature(.accountRequired)]
+			[.feature(.accountRequired)]
 		case .silence:
-			return [.feature(.silence)]
+			[.feature(.silence)]
 		case .utf8only:
-			return [.feature(.utf8Only)]
+			[.feature(.utf8Only)]
 		case .whox:
-			return [.feature(.whox)]
+			[.feature(.whox)]
 		default:
-			return []
+			[]
 		}
 	}
 
-	static func validatedModeSymbol(_ value: String?, fallback: String) -> String {
+	/// The mode letter a value names, or `nil` when it is not one ASCII letter.
+	static func modeSymbol(named value: String?) -> ChannelModeSymbol? {
 		guard let value, value.isModeSymbol else {
-			return fallback
+			return nil
 		}
 
-		return value
+		return ChannelModeSymbol(value)
 	}
 }

@@ -7,7 +7,7 @@ import Testing
 
 /// How a mode change is cut into commands a server will take.
 struct OutboundModeCommandsTests {
-	private static let takesParameter: (Character, Bool) -> Bool = { symbol, isSet in
+	private static let takesParameter: (ChannelModeSymbol, Bool) -> Bool = { symbol, isSet in
 		switch symbol {
 		case "o", "v", "b", "k": true
 		case "l": isSet
@@ -81,6 +81,14 @@ struct OutboundModeCommandsTests {
 
 		#expect(result.map(\.symbols) == ["+ooo", "+ooo", "+o"])
 		#expect(result.flatMap(\.parameters) == ["a", "b", "c", "d", "e", "f", "g"])
+	}
+
+	@Test("Four masks at a limit of three take two commands")
+	func changePastTheLimitTakesAnotherCommand() {
+		#expect(split("+bbbb", ["one", "two", "three", "four"], maximumModes: 3) == [
+			ModeChangeGroup(symbols: "+bbb", parameters: ["one", "two", "three"]),
+			ModeChangeGroup(symbols: "+b", parameters: ["four"]),
+		])
 	}
 
 	@Test("A server that names no limit gets the whole change")

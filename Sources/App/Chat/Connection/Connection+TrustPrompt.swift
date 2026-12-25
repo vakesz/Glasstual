@@ -7,8 +7,8 @@ import Foundation
 
 /// What continuing past the certificate panel does beyond this connection.
 enum CertificateTrustRetention {
-	/// The server is in no list the user could remove the certificate from, so
-	/// the answer covers this connection.
+	/// The server list has no entry for this host and port, where the user
+	/// could remove the certificate, so the answer covers this connection.
 	case connectionOnly
 	/// The certificate is remembered for the server.
 	case remembered
@@ -30,7 +30,9 @@ extension Connection {
 	}
 
 	private var certificateTrustRetention: CertificateTrustRetention {
-		guard session?.endpoints.current != nil else { return .connectionOnly }
+		guard session?.listsServer(host: config.serverAddress, port: config.serverPort) == true else {
+			return .connectionOnly
+		}
 		return config.acceptedCertificateFingerprint == nil ? .remembered : .replacesRemembered
 	}
 

@@ -7,7 +7,7 @@ import Foundation
 /// One entry of `PREFIX`: a membership mode and the character it is written
 /// with. Pairing them means the two halves can never disagree in length.
 nonisolated struct UserModePrefix: Sendable, Equatable {
-	let modeSymbol: String
+	let modeSymbol: ChannelModeSymbol
 	let character: String
 }
 
@@ -60,7 +60,7 @@ nonisolated struct ISupportTable: Sendable, Equatable {
 	/// `CHANLIMIT`, keyed by channel prefix.
 	private(set) var channelLimits: [Character: UInt] = [:]
 	/// `MAXLIST`, keyed by list mode.
-	private(set) var maximumListEntries: [Character: UInt] = [:]
+	private(set) var maximumListEntries: [ChannelModeSymbol: UInt] = [:]
 	/// `TARGMAX`, keyed by uppercased command name. Zero is an empty limit,
 	/// which the specification reads as "no limit"; a command the server did
 	/// not name has no entry.
@@ -73,11 +73,11 @@ nonisolated struct ISupportTable: Sendable, Equatable {
 		UserModePrefix(modeSymbol: "v", character: "+"),
 	]
 	/// `CHANMODES` as advertised, without the modes `PREFIX` names.
-	private var advertisedChannelModeKinds: [Character: ChannelModeKind] = [:]
+	private var advertisedChannelModeKinds: [ChannelModeSymbol: ChannelModeKind] = [:]
 
-	private(set) var banExceptionModeSymbol: String?
-	private(set) var inviteExceptionModeSymbol: String?
-	private(set) var botModeSymbol: String?
+	private(set) var banExceptionModeSymbol: ChannelModeSymbol?
+	private(set) var inviteExceptionModeSymbol: ChannelModeSymbol?
+	private(set) var botModeSymbol: ChannelModeSymbol?
 
 	private(set) var networkName: String?
 	/// `ICON=`: where the network publishes its icon. Only an `http` or `https`
@@ -90,10 +90,10 @@ nonisolated struct ISupportTable: Sendable, Equatable {
 
 	 `CHANMODES` never lists the `PREFIX` modes, so they are laid over it. A mode
 	 in both is a prefix mode for as long as `PREFIX` names it. */
-	var channelModeKinds: [Character: ChannelModeKind] {
+	var channelModeKinds: [ChannelModeSymbol: ChannelModeKind] {
 		var kinds = advertisedChannelModeKinds
 
-		for symbol in userModePrefixPairs.compactMap(\.modeSymbol.first) {
+		for symbol in userModePrefixPairs.map(\.modeSymbol) {
 			kinds[symbol] = .userPrefix
 		}
 
@@ -180,7 +180,7 @@ nonisolated extension ISupportTable {
 		}
 	}
 
-	private mutating func set(_ letter: ISupportChange.ModeLetter, to symbol: String) {
+	private mutating func set(_ letter: ISupportChange.ModeLetter, to symbol: ChannelModeSymbol) {
 		switch letter {
 		case .bot: botModeSymbol = symbol
 		case .banException: banExceptionModeSymbol = symbol

@@ -33,7 +33,7 @@ struct IRCSpecModeTests {
 
 	private func parse(_ modeString: String) -> [IRCSpecParsedMode] {
 		supportInfo().parseModes(modeString).map {
-			IRCSpecParsedMode(symbol: $0.modeSymbol, isSet: $0.modeIsSet, parameter: $0.modeParameter)
+			IRCSpecParsedMode(symbol: $0.modeSymbol.description, isSet: $0.modeIsSet, parameter: $0.modeParameter)
 		}
 	}
 
@@ -175,7 +175,7 @@ struct IRCSpecModeTests {
 		#expect(message.params.first == "#chan")
 
 		let changes = supportInfo().parseModes(message.sequence(1)).map {
-			IRCSpecParsedMode(symbol: $0.modeSymbol, isSet: $0.modeIsSet, parameter: $0.modeParameter)
+			IRCSpecParsedMode(symbol: $0.modeSymbol.description, isSet: $0.modeIsSet, parameter: $0.modeParameter)
 		}
 
 		#expect(changes == [

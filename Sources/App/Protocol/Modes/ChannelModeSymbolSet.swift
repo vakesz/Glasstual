@@ -22,7 +22,7 @@ nonisolated struct ChannelModeSymbolSet: Hashable, Sendable {
 	/// Reads a run of mode letters in the order they are written, which is the
 	/// order the server ranked them.
 	init(letters: String) {
-		self.init(letters.map(ChannelModeSymbol.init))
+		self.init(letters.map { ChannelModeSymbol($0) })
 	}
 
 	/// The modes as a run of letters, the form the wire and the stored

@@ -100,7 +100,7 @@ final class MenuContextResolver {
 	/// Whether the selected channel is known to carry `symbol`. The commands that
 	/// set a mode and the items that tick it ask the same question. Only a
 	/// `#channel` carries modes, so the callers guard on that first.
-	func channelModeIsSet(_ symbol: String) -> Bool {
+	func channelModeIsSet(_ symbol: ChannelModeSymbol) -> Bool {
 		selectedConversation?.modeInfo?.modes.modeInfo(for: symbol)?.modeIsSet == true
 	}
 

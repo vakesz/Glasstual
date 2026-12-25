@@ -70,7 +70,7 @@ actor LegacyCipherSuiteListener {
 	func stop() {
 		arrivalContinuation.finish()
 		counting?.cancel()
-		peers.forEach { $0.cancel() }
+		peers.forEach(LoopbackNetwork.close)
 		peers.removeAll()
 		listener?.stop()
 	}

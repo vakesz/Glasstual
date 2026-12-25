@@ -21,8 +21,8 @@ extension ServerSession {
 	 `MODES` and the line length. Nothing to change sends nothing — asking the
 	 server for a channel's modes is ``requestModes(inChannelNamed:)``.
 
-	 A group whose mode string is empty is dropped rather than sent: it is what
-	 the mode compiler answers with for a list the server stopped advertising. */
+	 A group whose mode string is empty is dropped rather than sent, because on
+	 the wire it would be that request. */
 	func sendModes(_ groups: [ModeChangeGroup], inChannelNamed channelName: String) {
 		guard isLoggedIn, channelName.isEmpty == false else { return }
 
@@ -58,34 +58,9 @@ extension ServerSession {
 		 parameter; a user mode string is split on its signs alone. */
 		let targetIsChannel = stringIsChannelName(channelName)
 		let groups = OutboundModeCommands.groups(inTokens: tokens) { symbol, modeIsSet in
-			targetIsChannel && supportInfo.modeHasParameter(String(symbol), whenModeIsSet: modeIsSet)
+			targetIsChannel && supportInfo.modeHasParameter(symbol, whenModeIsSet: modeIsSet)
 		}
 
 		sendModes(groups, inChannelNamed: channelName)
-	}
-
-	func compileListOfModeChanges(
-		forModeSymbol modeSymbol: String,
-		modeIsSet: Bool,
-		parameterString: String
-	) -> [ModeChangeGroup] {
-		compileListOfModeChanges(
-			forModeSymbol: modeSymbol,
-			modeIsSet: modeIsSet,
-			modeParameters: parameterString.components(separatedBy: .whitespaces)
-		)
-	}
-
-	func compileListOfModeChanges(
-		forModeSymbol modeSymbol: String,
-		modeIsSet: Bool,
-		modeParameters: [String]
-	) -> [ModeChangeGroup] {
-		ModeParser.compileModeChanges(
-			symbol: modeSymbol,
-			isSet: modeIsSet,
-			parameters: modeParameters,
-			maximumModes: supportInfo.maximumModeCount
-		)
 	}
 }

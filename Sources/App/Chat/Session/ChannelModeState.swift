@@ -62,21 +62,17 @@ final class ChannelModeState {
 		var addedParameters: [String] = []
 
 		for modeSymbol in Set(modesOld.keys).union(modesNew.keys).sorted() {
-			guard let symbol = modeSymbol.first else {
-				continue
-			}
-
 			let modeOld = modesOld[modeSymbol]
 			let modeNew = modesNew[modeSymbol]
 			let wasSet = modeOld?.modeIsSet == true
 			let isSet = modeNew?.modeIsSet == true
-			let policy = modeKinds[symbol]?.parameterPolicy ?? .never
+			let policy = modeKinds[modeSymbol]?.parameterPolicy ?? .never
 
 			switch (wasSet, isSet) {
 			case (false, false):
 				continue
 			case (true, false):
-				removedSymbols += modeSymbol
+				removedSymbols.append(modeSymbol.character)
 
 				if policy.requiresParameter(whenModeIsSet: false) {
 					removedParameters.append(
@@ -101,7 +97,7 @@ final class ChannelModeState {
 					addedParameters.append(parameter)
 				}
 
-				addedSymbols += modeSymbol
+				addedSymbols.append(modeSymbol.character)
 			}
 		}
 
@@ -151,7 +147,7 @@ final class ChannelModeState {
 		var modeSetString = ""
 		var modeParamString = ""
 
-		for modeSymbol in sortedSymbols(modes.modes) {
+		for modeSymbol in modes.modes.keys.sorted() {
 			guard let mode = modes.modes[modeSymbol], mode.modeIsSet else {
 				continue
 			}
@@ -159,7 +155,7 @@ final class ChannelModeState {
 			if modeSetString.isEmpty {
 				modeSetString = "+\(modeSymbol)"
 			} else {
-				modeSetString += modeSymbol
+				modeSetString.append(modeSymbol.character)
 			}
 
 			guard let modeParameter = mode.modeParameter, modeParameter.isEmpty == false else {
@@ -174,10 +170,6 @@ final class ChannelModeState {
 		}
 
 		return modeSetString + modeParamString
-	}
-
-	private func sortedSymbols(_ modes: [String: ModeInfo]) -> [String] {
-		modes.keys.sorted()
 	}
 }
 

@@ -58,9 +58,9 @@ extension ServerSession {
 
 	private func applyModerationModeIfNeeded(_ invocation: ChannelModerationInvocation) -> Bool {
 		guard ChannelModerationInvocation.modeCommands.contains(invocation.command) else { return true }
-		let modeSymbol: Character = ChannelModerationInvocation.quietCommands.contains(invocation.command) ? "q" : "b"
-		guard supportInfo.modeSymbolIsUserPrefix(String(modeSymbol)) == false else {
-			printDebugInformation(String(localized: .IRC.modeIsNotSupported(String(modeSymbol))))
+		let modeSymbol: ChannelModeSymbol = ChannelModerationInvocation.quietCommands.contains(invocation.command) ? "q" : "b"
+		guard supportInfo.modeSymbolIsUserPrefix(modeSymbol) == false else {
+			printDebugInformation(String(localized: .IRC.modeIsNotSupported(modeSymbol.description)))
 			return false
 		}
 		guard let banMask = moderationMask(for: invocation) else { return false }
@@ -107,7 +107,7 @@ extension ServerSession {
 	) {
 		guard isLoggedIn else { return }
 
-		let mode: (symbol: String, isSet: Bool)? = switch command {
+		let mode: (symbol: ChannelModeSymbol, isSet: Bool)? = switch command {
 		case .op: ("o", true)
 		case .deop: ("o", false)
 		case .halfop: ("h", true)
@@ -123,7 +123,7 @@ extension ServerSession {
 		}
 
 		guard supportInfo.modeSymbolIsUserPrefix(mode.symbol) else {
-			printDebugInformation(String(localized: .IRC.modeIsNotSupported(mode.symbol)))
+			printDebugInformation(String(localized: .IRC.modeIsNotSupported(mode.symbol.description)))
 			return
 		}
 		var arguments = parsed.arguments
@@ -138,14 +138,12 @@ extension ServerSession {
 		/* Each change carries its mode string and its nicknames separately, so
 		 nothing has to take a joined string back apart: sent whole,
 		 `+ooo alice bob carol` was one parameter and opped nobody. */
-		sendModes(
-			compileListOfModeChanges(
-				forModeSymbol: mode.symbol,
-				modeIsSet: mode.isSet,
-				parameterString: arguments.rest
-			),
-			inChannelNamed: channelName
-		)
+		guard let change = ModeParser.modeChange(
+			symbol: mode.symbol,
+			isSet: mode.isSet,
+			parameters: arguments.rest.components(separatedBy: .whitespaces)
+		) else { return }
+		sendModes([change], inChannelNamed: channelName)
 	}
 
 	private func sendModesFromCommandLine(_ parsed: ParsedUserCommand, targetConversation: Conversation?) {

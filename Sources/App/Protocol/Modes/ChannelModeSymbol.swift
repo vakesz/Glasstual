@@ -3,7 +3,7 @@
 
 import Foundation
 
-/// One channel-user mode letter, as advertised through ISUPPORT `PREFIX`.
+/// One mode letter, as `CHANMODES`, `PREFIX` and `MODE` name it.
 ///
 /// Which letters exist is the server's to decide, so this carries no cases of
 /// its own; it exists so that a mode is not passed around as a `String` that
@@ -26,5 +26,20 @@ nonisolated struct ChannelModeSymbol: Hashable, Sendable, CustomStringConvertibl
 
 	var description: String {
 		String(character)
+	}
+}
+
+/// A letter known when the code is written can be spelled as a literal, which
+/// the compiler holds to one character.
+nonisolated extension ChannelModeSymbol: ExpressibleByExtendedGraphemeClusterLiteral {
+	init(extendedGraphemeClusterLiteral character: Character) {
+		self.init(character)
+	}
+}
+
+/// Letters sort by character, which is the order a mode string is written in.
+nonisolated extension ChannelModeSymbol: Comparable {
+	static func < (lhs: Self, rhs: Self) -> Bool {
+		lhs.character < rhs.character
 	}
 }

@@ -153,7 +153,7 @@ struct IRCSpecWhoTests {
 	/// is an IRC operator, and the rest are channel prefixes.
 	@Test("352: the flags field carries away, operator and prefix status")
 	func whoFlagsAreParsed() {
-		let modeForPrefix: (String) -> String? = { prefix in
+		let modeForPrefix: (String) -> ChannelModeSymbol? = { prefix in
 			switch prefix {
 			case "@": "o"
 			case "+": "v"

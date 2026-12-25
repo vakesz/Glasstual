@@ -79,17 +79,30 @@
         "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Esquecer aprovações de %@" } }
       }
     },
+    "legacy-cipher-applies-once": {
+      "comment": "Last sentence of the question about older cipher suites, when the server is not in the network's server list, so nothing is stored.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This server is not in your server list. If you connect, your answer applies to this connection only." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Ez a szerver nem szerepel a szerverlistájában. Ha kapcsolódik, a válasza csak erre a kapcsolatra vonatkozik." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Dieser Server steht nicht in Ihrer Serverliste. Wenn Sie verbinden, gilt Ihre Antwort nur für diese Verbindung." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Este servidor no está en tu lista de servidores. Si te conectas, tu respuesta se aplicará solo a esta conexión." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Ce serveur ne figure pas dans votre liste de serveurs. Si vous vous connectez, votre réponse ne vaudra que pour cette connexion." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "このサーバはサーバリストにありません。接続すると、回答はこの接続にのみ適用されます。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Este servidor não está na sua lista de servidores. Se você conectar, sua resposta valerá apenas para esta conexão." } }
+      }
+    },
     "legacy-cipher-body": {
       "comment": "Body of the question about connecting with older cipher suites. It must not claim what the server supports, because someone on the network can cause the same failure.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Glasstual and this server could not agree on modern encryption. The server may be out of date, or someone may be interfering with your connection.\n\nOlder encryption is not forward secret: anyone who records this connection and later obtains the server’s private key can read it. If you connect, Glasstual remembers your answer for this server." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "A Glasstual és ez a szerver nem tudott megegyezni korszerű titkosításban. Lehet, hogy a szerver elavult, vagy valaki beavatkozik a kapcsolatba.\n\nA régebbi titkosítás nem biztosít előre titkosságot: aki rögzíti ezt a kapcsolatot, és később megszerzi a szerver privát kulcsát, elolvashatja. Ha kapcsolódik, a Glasstual megjegyzi a válaszát ehhez a szerverhez." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Glasstual und dieser Server konnten sich nicht auf eine moderne Verschlüsselung einigen. Der Server ist möglicherweise veraltet, oder jemand greift in Ihre Verbindung ein.\n\nÄltere Verschlüsselung bietet keine Forward Secrecy: Wer diese Verbindung aufzeichnet und später den privaten Schlüssel des Servers erlangt, kann sie lesen. Wenn Sie verbinden, merkt sich Glasstual Ihre Antwort für diesen Server." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Glasstual y este servidor no pudieron acordar un cifrado moderno. Puede que el servidor esté desactualizado o que alguien esté interfiriendo en tu conexión.\n\nEl cifrado antiguo no ofrece confidencialidad directa: quien grabe esta conexión y obtenga después la clave privada del servidor podrá leerla. Si te conectas, Glasstual recordará tu respuesta para este servidor." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Glasstual et ce serveur n’ont pas pu s’accorder sur un chiffrement moderne. Le serveur est peut-être obsolète, ou quelqu’un interfère avec votre connexion.\n\nLe chiffrement ancien n’offre pas la confidentialité persistante : quiconque enregistre cette connexion et obtient plus tard la clé privée du serveur peut la lire. Si vous vous connectez, Glasstual mémorisera votre réponse pour ce serveur." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "Glasstualとこのサーバは、新しい暗号化方式で合意できませんでした。サーバが古いか、第三者が接続を妨害している可能性があります。\n\n古い暗号化には前方秘匿性がありません。この接続を記録し、後からサーバの秘密鍵を入手した人は、内容を読むことができます。接続すると、Glasstualはこのサーバに対する回答を記憶します。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "O Glasstual e este servidor não conseguiram chegar a um acordo sobre uma criptografia moderna. O servidor pode estar desatualizado ou alguém pode estar interferindo na sua conexão.\n\nA criptografia antiga não oferece sigilo de encaminhamento: quem gravar esta conexão e obtiver depois a chave privada do servidor poderá lê-la. Se você conectar, o Glasstual lembrará sua resposta para este servidor." } }
+        "en": { "stringUnit": { "state": "translated", "value": "Glasstual and this server could not agree on modern encryption. The server may be out of date, or someone may be interfering with your connection.\n\nOlder encryption is not forward secret: anyone who records this connection and later obtains the server’s private key can read it." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "A Glasstual és ez a szerver nem tudott megegyezni korszerű titkosításban. Lehet, hogy a szerver elavult, vagy valaki beavatkozik a kapcsolatba.\n\nA régebbi titkosítás nem biztosít előre titkosságot: aki rögzíti ezt a kapcsolatot, és később megszerzi a szerver privát kulcsát, elolvashatja." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Glasstual und dieser Server konnten sich nicht auf eine moderne Verschlüsselung einigen. Der Server ist möglicherweise veraltet, oder jemand greift in Ihre Verbindung ein.\n\nÄltere Verschlüsselung bietet keine Forward Secrecy: Wer diese Verbindung aufzeichnet und später den privaten Schlüssel des Servers erlangt, kann sie lesen." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Glasstual y este servidor no pudieron acordar un cifrado moderno. Puede que el servidor esté desactualizado o que alguien esté interfiriendo en tu conexión.\n\nEl cifrado antiguo no ofrece confidencialidad directa: quien grabe esta conexión y obtenga después la clave privada del servidor podrá leerla." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Glasstual et ce serveur n’ont pas pu s’accorder sur un chiffrement moderne. Le serveur est peut-être obsolète, ou quelqu’un interfère avec votre connexion.\n\nLe chiffrement ancien n’offre pas la confidentialité persistante : quiconque enregistre cette connexion et obtient plus tard la clé privée du serveur peut la lire." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "Glasstualとこのサーバは、新しい暗号化方式で合意できませんでした。サーバが古いか、第三者が接続を妨害している可能性があります。\n\n古い暗号化には前方秘匿性がありません。この接続を記録し、後からサーバの秘密鍵を入手した人は、内容を読むことができます。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "O Glasstual e este servidor não conseguiram chegar a um acordo sobre uma criptografia moderna. O servidor pode estar desatualizado ou alguém pode estar interferindo na sua conexão.\n\nA criptografia antiga não oferece sigilo de encaminhamento: quem gravar esta conexão e obtiver depois a chave privada do servidor poderá lê-la." } }
       }
     },
     "legacy-cipher-connect": {
@@ -116,6 +129,19 @@
         "fr": { "stringUnit": { "state": "needs_review", "value": "Ne pas se connecter" } },
         "ja": { "stringUnit": { "state": "needs_review", "value": "接続しない" } },
         "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Não conectar" } }
+      }
+    },
+    "legacy-cipher-is-remembered": {
+      "comment": "Last sentence of the question about older cipher suites, when the server is in the network's server list and the answer is stored.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "If you connect, Glasstual remembers your answer for this server." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Ha kapcsolódik, a Glasstual megjegyzi a válaszát ehhez a szerverhez." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Wenn Sie verbinden, merkt sich Glasstual Ihre Antwort für diesen Server." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Si te conectas, Glasstual recordará tu respuesta para este servidor." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Si vous vous connectez, Glasstual mémorisera votre réponse pour ce serveur." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "接続すると、Glasstualはこのサーバに対する回答を記憶します。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Se você conectar, o Glasstual lembrará sua resposta para este servidor." } }
       }
     },
     "legacy-cipher-title": {

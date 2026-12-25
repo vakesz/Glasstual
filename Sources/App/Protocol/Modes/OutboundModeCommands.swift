@@ -27,7 +27,7 @@ nonisolated enum OutboundModeCommands {
 	///   with a parameter on this target.
 	static func groups(
 		inTokens tokens: [String],
-		modeTakesParameter: (_ symbol: Character, _ modeIsSet: Bool) -> Bool
+		modeTakesParameter: (_ symbol: ChannelModeSymbol, _ modeIsSet: Bool) -> Bool
 	) -> [ModeChangeGroup] {
 		var result: [ModeChangeGroup] = []
 		var parametersOwed = 0
@@ -84,7 +84,7 @@ nonisolated enum OutboundModeCommands {
 				let signCost = batch.last?.change.sign == pair.change.sign
 					? 0 : String(pair.change.sign).utf8.count
 
-				return signCost + String(pair.change.symbol).utf8.count + 1 + pair.parameter.utf8.count
+				return signCost + pair.change.symbol.description.utf8.count + 1 + pair.parameter.utf8.count
 			}
 		)
 
@@ -97,15 +97,15 @@ nonisolated enum OutboundModeCommands {
 	}
 
 	/// The `(sign, symbol)` pairs a mode string names, in order.
-	private static func modeChanges(in modeString: String) -> [(sign: Character, symbol: Character)] {
+	private static func modeChanges(in modeString: String) -> [(sign: Character, symbol: ChannelModeSymbol)] {
 		var sign: Character = "+"
-		var result: [(sign: Character, symbol: Character)] = []
+		var result: [(sign: Character, symbol: ChannelModeSymbol)] = []
 
 		for character in modeString {
 			if character == "+" || character == "-" {
 				sign = character
 			} else {
-				result.append((sign: sign, symbol: character))
+				result.append((sign: sign, symbol: ChannelModeSymbol(character)))
 			}
 		}
 
@@ -114,7 +114,7 @@ nonisolated enum OutboundModeCommands {
 
 	/// The pairs written back as a mode string, repeating a sign only where it
 	/// changes.
-	private static func modeString(for changes: [(sign: Character, symbol: Character)]) -> String {
+	private static func modeString(for changes: [(sign: Character, symbol: ChannelModeSymbol)]) -> String {
 		var result = ""
 		var sign: Character?
 
@@ -124,7 +124,7 @@ nonisolated enum OutboundModeCommands {
 				sign = change.sign
 			}
 
-			result.append(change.symbol)
+			result.append(change.symbol.character)
 		}
 
 		return result

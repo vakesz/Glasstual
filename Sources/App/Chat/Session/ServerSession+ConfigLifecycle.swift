@@ -199,6 +199,7 @@ extension ServerSession {
 		if !preservingLocalData {
 			sessionCredentials.delete(config.ownedKeychainItems)
 			config.forgetDCCPeerCertificates()
+			forgetApprovals(of: config.serverList, keeping: [])
 			output?.destroyInputHistory(for: self)
 		}
 		conversationList.forEach { $0.prepareForRemoval(preservingLocalData: preservingLocalData) }
@@ -309,9 +310,32 @@ extension ServerSession {
 				sessionCredentials.delete([oldServer.keychainItem])
 			}
 		}
+		if !preservingLocalData {
+			forgetApprovals(of: oldServers, keeping: newServers)
+		}
 
 		if newServers.isEmpty {
 			endpoints.lastIndex = nil
+		}
+	}
+
+	/** Drops what the user approved for the addresses among `servers` that no
+	 list names any more, so that adding one again asks again.
+
+	 `kept` is this network's own list from now on. An approval belongs to the
+	 address, so another network with the same server keeps it. The connections
+	 of a bouncer's networks follow their parent's list and do not count. */
+	private func forgetApprovals(of servers: [ServerEndpoint], keeping kept: [ServerEndpoint]) {
+		let others = (chatSession?.sessions ?? []).filter {
+			$0 !== self && $0.config.bouncerNetwork?.parentIdentifier != config.uniqueIdentifier
+		}
+		let listed = Set((kept + others.flatMap(\.config.serverList)).map {
+			ServerApprovalStore.key(forHost: $0.serverAddress, port: $0.serverPort)
+		})
+		for server in servers
+			where !listed.contains(ServerApprovalStore.key(forHost: server.serverAddress, port: server.serverPort))
+		{
+			environment.services.serverApprovals.forget(host: server.serverAddress, port: server.serverPort)
 		}
 	}
 }

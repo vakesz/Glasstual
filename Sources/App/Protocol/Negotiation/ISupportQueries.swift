@@ -58,7 +58,7 @@ extension ISupport {
 	}
 
 	func maximumListEntries(forModeSymbol modeSymbol: ChannelModeSymbol) -> UInt {
-		table.maximumListEntries[modeSymbol.character] ?? 0
+		table.maximumListEntries[modeSymbol] ?? 0
 	}
 
 	func extendedListSupportsToken(_ token: String) -> Bool {
@@ -208,30 +208,26 @@ extension ISupport {
 	/// Through the same RFC 1459 fallback ``ModeParser/parse(_:channelModeKinds:)``
 	/// applies, so that a `MODE` arriving before 005 is answered the same way
 	/// whether it is being parsed or being asked about.
-	func modeHasParameter(_ modeSymbol: String, whenModeIsSet: Bool) -> Bool {
-		guard let symbol = modeSymbol.first, modeSymbol.count == 1 else {
-			return false
-		}
-
+	func modeHasParameter(_ modeSymbol: ChannelModeSymbol, whenModeIsSet: Bool) -> Bool {
 		let modeKinds = ModeParser.effectiveChannelModeKinds(table.channelModeKinds)
-		let policy = modeKinds[symbol]?.parameterPolicy ?? .never
+		let policy = modeKinds[modeSymbol]?.parameterPolicy ?? .never
 
 		return policy.requiresParameter(whenModeIsSet: whenModeIsSet)
 	}
 
-	func userPrefix(forModeSymbol modeSymbol: String) -> String? {
+	func userPrefix(forModeSymbol modeSymbol: ChannelModeSymbol) -> String? {
 		userPrefixes.userPrefix(forModeSymbol: modeSymbol)
 	}
 
-	func modeSymbolIsUserPrefix(_ modeSymbol: String) -> Bool {
+	func modeSymbolIsUserPrefix(_ modeSymbol: ChannelModeSymbol) -> Bool {
 		userPrefix(forModeSymbol: modeSymbol) != nil
 	}
 
-	func modeSymbol(forUserPrefix character: String) -> String? {
+	func modeSymbol(forUserPrefix character: String) -> ChannelModeSymbol? {
 		table.userModePrefixPairs.first { $0.character == character }?.modeSymbol
 	}
 
-	func rankForUserPrefix(withMode modeSymbol: String) -> UInt {
+	func rankForUserPrefix(withMode modeSymbol: ChannelModeSymbol) -> UInt {
 		userPrefixes.rank(forModeSymbol: modeSymbol)
 	}
 
@@ -243,7 +239,7 @@ extension ISupport {
 	/// list. No token announces quiets, and `q` is a member prefix on some
 	/// servers and a flag on others, so it counts only where `CHANMODES` puts it
 	/// among the list modes.
-	func modeSymbol(forList listKind: ISupportListKind) -> String? {
+	func modeSymbol(forList listKind: ISupportListKind) -> ChannelModeSymbol? {
 		switch listKind {
 		case .ban: "b"
 		case .banException: table.banExceptionModeSymbol
@@ -252,7 +248,7 @@ extension ISupport {
 		}
 	}
 
-	func statusMessagePrefix(forModeSymbol modeSymbol: String) -> String? {
+	func statusMessagePrefix(forModeSymbol modeSymbol: ChannelModeSymbol) -> String? {
 		guard let character = userPrefix(forModeSymbol: modeSymbol) else {
 			return nil
 		}

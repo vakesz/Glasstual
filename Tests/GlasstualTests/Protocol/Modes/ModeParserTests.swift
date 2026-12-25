@@ -97,7 +97,7 @@ struct ModeParserTests {
 	@Test(arguments: Self.modeCases)
 	func parsesModeStrings(testCase: ModeCase) {
 		let parsed = Self.supportInfo().parseModes(testCase.modeString).map {
-			ParsedMode($0.modeSymbol, $0.modeIsSet, $0.modeParameter)
+			ParsedMode($0.modeSymbol.description, $0.modeIsSet, $0.modeParameter)
 		}
 
 		#expect(parsed == testCase.expected)
@@ -142,8 +142,8 @@ struct ModeParserTests {
 
 	/// List modes and prefix modes belong to their own lists, not to the
 	/// aggregate channel mode state.
-	@Test(arguments: ["b", "q", "o", "v"])
-	func aggregateStateRejectsListAndPrefixModes(modeSymbol: String) throws {
+	@Test(arguments: ["b", "q", "o", "v"] as [ChannelModeSymbol])
+	func aggregateStateRejectsListAndPrefixModes(modeSymbol: ChannelModeSymbol) throws {
 		let state = try channelState(applying: "+bqov mask nick alice bob")
 
 		#expect(state.modes.modeInfo(for: modeSymbol) == nil)
@@ -160,65 +160,31 @@ struct ModeParserTests {
 
 	// MARK: - Compiling outgoing mode changes
 
-	@Test("Mode changes are split into batches no larger than the server's limit")
-	func modeChangesAreBatchedAtServerLimit() {
+	@Test("One change repeats its letter for each parameter and skips empty ones")
+	func modeChangePairsItsLetterWithEachParameter() {
 		#expect(
-			ModeParser.compileModeChanges(
-				symbol: "b",
-				isSet: true,
-				parameters: ["one", "", "two", "three", "four"],
-				maximumModes: 3
-			) == [
-				ModeChangeGroup(symbols: "+bbb", parameters: ["one", "two", "three"]),
-				ModeChangeGroup(symbols: "+b", parameters: ["four"]),
-			]
+			ModeParser.modeChange(symbol: "b", isSet: true, parameters: ["one", "", "two", "three", "four"])
+				== ModeChangeGroup(symbols: "+bbbb", parameters: ["one", "two", "three", "four"])
 		)
-
 		#expect(
-			ModeParser.compileModeChanges(
-				symbol: "o",
-				isSet: false,
-				parameters: ["alice", "bob"],
-				maximumModes: 4
-			) == [ModeChangeGroup(symbols: "-oo", parameters: ["alice", "bob"])]
+			ModeParser.modeChange(symbol: "o", isSet: false, parameters: ["alice", "bob"])
+				== ModeChangeGroup(symbols: "-oo", parameters: ["alice", "bob"])
 		)
 	}
 
-	/** The compiler used to hand back `"+bbb one two three"` and `sendModes`
-	 split it again with the wire tokeniser — a round trip through text whose
-	 only purpose was to be undone, and one a mask containing a space would not
-	 have survived. The mode string and its parameters stay apart. */
+	@Test("A change with no parameters is no change", arguments: [[], [""]])
+	func modeChangeNeedsAParameter(_ parameters: [String]) {
+		#expect(ModeParser.modeChange(symbol: "o", isSet: true, parameters: parameters) == nil)
+	}
+
+	/// The mode string and its parameters stay apart, so a mask containing a
+	/// space is never cut in two.
 	@Test("A parameter containing a space stays one parameter")
 	func parametersWithSpacesSurviveCompilation() throws {
-		let groups = ModeParser.compileModeChanges(
-			symbol: "b",
-			isSet: true,
-			parameters: ["$r:real name", "*!*@example.org"],
-			maximumModes: 0
+		let change = try #require(
+			ModeParser.modeChange(symbol: "b", isSet: true, parameters: ["$r:real name", "*!*@example.org"])
 		)
-		let group = try #require(groups.first)
 
-		#expect(groups.count == 1)
-		#expect(group.parameters == ["$r:real name", "*!*@example.org"])
-		#expect(group.wireArguments == ["+bb", "$r:real name", "*!*@example.org"])
-	}
-
-	/** A list sheet names its mode from ISUPPORT, and a server can withdraw the
-	 token — with a `-` prefixed token, or by resetting the whole set on
-	 reconnect — while the sheet is still open. There is no mode to change then,
-	 which used to be a `precondition` rather than an answer. */
-	@Test(
-		"A symbol that is not one mode letter compiles to no changes",
-		arguments: ["", "be", "  "]
-	)
-	func aSymbolThatIsNotOneModeLetterCompilesToNothing(_ symbol: String) {
-		#expect(
-			ModeParser.compileModeChanges(
-				symbol: symbol,
-				isSet: false,
-				parameters: ["one", "two"],
-				maximumModes: 3
-			).isEmpty
-		)
+		#expect(change.wireArguments == ["+bb", "$r:real name", "*!*@example.org"])
 	}
 }

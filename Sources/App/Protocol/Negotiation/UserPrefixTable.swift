@@ -13,12 +13,12 @@ nonisolated struct UserPrefixTable: Sendable {
 	static let highestRank: UInt = 100
 
 	/// Mode symbols in the order the server ranked them, highest first.
-	var modeSymbols = ["o", "v"]
+	var modeSymbols: [ChannelModeSymbol] = ["o", "v"]
 	/// The prefix character for the mode symbol at the same index.
 	var prefixCharacters = ["@", "+"]
 	var caseMapping = ISupportCaseMapping.rfc1459
 
-	func userPrefix(forModeSymbol modeSymbol: String) -> String? {
+	func userPrefix(forModeSymbol modeSymbol: ChannelModeSymbol) -> String? {
 		guard let index = modeSymbols.firstIndex(of: modeSymbol),
 		      index < prefixCharacters.count
 		else {
@@ -28,7 +28,7 @@ nonisolated struct UserPrefixTable: Sendable {
 		return prefixCharacters[index]
 	}
 
-	func rank(forModeSymbol modeSymbol: String) -> UInt {
+	func rank(forModeSymbol modeSymbol: ChannelModeSymbol) -> UInt {
 		guard let index = modeSymbols.firstIndex(of: modeSymbol) else {
 			return 0
 		}

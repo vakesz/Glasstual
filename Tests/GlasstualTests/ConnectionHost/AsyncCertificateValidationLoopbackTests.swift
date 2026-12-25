@@ -42,7 +42,7 @@ private actor LoopbackTLSServer {
 	}
 
 	func stop() {
-		peer?.cancel()
+		peer.map(LoopbackNetwork.close)
 		peer = nil
 		listener?.stop()
 	}

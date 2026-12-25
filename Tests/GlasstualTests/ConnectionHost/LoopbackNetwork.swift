@@ -115,6 +115,17 @@ nonisolated enum LoopbackNetwork {
 		return port.rawValue
 	}
 
+	/** Cancels `connection` unless it has already failed, when it is over.
+
+	 Cancelling one whose TLS handshake failed makes Network.framework ask the
+	 dead connection for its endpoints and metadata, and log that as an error. */
+	static func close(_ connection: NWConnection) {
+		if case .failed = connection.state {
+			return
+		}
+		connection.cancel()
+	}
+
 	/// Starts `connection` and waits for it to become ready.
 	static func start(_ connection: NWConnection) async throws {
 		let (states, continuation) = AsyncStream<NWConnection.State>.makeStream()

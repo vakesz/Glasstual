@@ -213,14 +213,19 @@ final class Connection {
 		proxy.open(with: envelope)
 	}
 
-	/// What the user agreed to for this server before. Strict transport
-	/// security leaves nothing for them to agree to.
+	/// What the user agreed to for this server before, added to what they agreed
+	/// to for this attempt. Strict transport security leaves nothing for them to
+	/// agree to.
 	private func applySavedApproval(from store: ServerApprovalStore) {
-		guard config.connectionRequiresTrustedCertificate == false,
-		      let approval = store.approval(forHost: config.serverAddress, port: config.serverPort)
-		else { return }
+		guard config.connectionRequiresTrustedCertificate == false else {
+			config.allowsLegacyCipherSuites = false
+			return
+		}
+		guard let approval = store.approval(forHost: config.serverAddress, port: config.serverPort) else { return }
 		config.acceptedCertificateFingerprint = approval.certificateFingerprint
-		config.allowsLegacyCipherSuites = approval.allowsLegacyCipherSuites
+		if approval.allowsLegacyCipherSuites {
+			config.allowsLegacyCipherSuites = true
+		}
 	}
 
 	func close() {

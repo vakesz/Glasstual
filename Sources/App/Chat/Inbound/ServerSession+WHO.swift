@@ -68,7 +68,7 @@ extension ServerSession {
 			)
 		} else {
 			var member = Member(user: finalUser, prefixes: currentUserPrefixes)
-			member.modes = ChannelModeSymbolSet(letters: parsedFlags.userModes)
+			member.modes = parsedFlags.userModes
 			channel.memberInfo?.addMember(member)
 		}
 
@@ -91,15 +91,16 @@ extension ServerSession {
 	 the person holds nothing above `@`, though, so a higher mode the member was
 	 still marked with — one lost while the session missed the MODE — is dropped;
 	 a reply with no prefix at all says the person holds none. */
-	private func membershipModes(reportedBy reported: String, heldBy member: Member) -> ChannelModeSymbolSet {
-		let reportedModes = ChannelModeSymbolSet(letters: reported)
-
+	private func membershipModes(
+		reportedBy reportedModes: ChannelModeSymbolSet,
+		heldBy member: Member
+	) -> ChannelModeSymbolSet {
 		guard isCapabilityEnabled(.multiPrefix) == false else {
 			return reportedModes
 		}
 
 		let prefixRanks = supportInfo
-		let rank = { (mode: ChannelModeSymbol) in prefixRanks.rankForUserPrefix(withMode: String(mode.character)) }
+		let rank = { (mode: ChannelModeSymbol) in prefixRanks.rankForUserPrefix(withMode: mode) }
 		let highestReportedRank = reportedModes.map(rank).max() ?? 0
 		var modes = ChannelModeSymbolSet(member.modes.filter { rank($0) <= highestReportedRank })
 

@@ -72,7 +72,7 @@ struct ChannelModeKindTests {
 		info.processConfigurationData("CHANMODES=beI,k,l,imnpst")
 
 		for symbol in "qaohv" {
-			#expect(info.channelModeKinds[symbol] == .userPrefix)
+			#expect(info.channelModeKinds[ChannelModeSymbol(symbol)] == .userPrefix)
 		}
 
 		#expect(info.channelModeKinds["b"] == .list)

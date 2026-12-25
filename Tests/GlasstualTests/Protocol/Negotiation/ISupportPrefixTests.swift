@@ -80,9 +80,9 @@ struct ISupportPrefixTests {
 		let token = "(" + String(symbols) + ")" + String(symbols)
 		let supportInfo = supportInfo("PREFIX=" + token)
 
-		#expect(supportInfo.rankForUserPrefix(withMode: String(symbols[0])) == 100)
-		#expect(supportInfo.rankForUserPrefix(withMode: String(symbols[99])) == 1)
-		#expect(supportInfo.rankForUserPrefix(withMode: String(symbols[104])) == 1)
+		#expect(supportInfo.rankForUserPrefix(withMode: ChannelModeSymbol(symbols[0])) == 100)
+		#expect(supportInfo.rankForUserPrefix(withMode: ChannelModeSymbol(symbols[99])) == 1)
+		#expect(supportInfo.rankForUserPrefix(withMode: ChannelModeSymbol(symbols[104])) == 1)
 		#expect(supportInfo.rankForUserPrefix(withMode: "\u{FFFD}") == 0)
 	}
 }

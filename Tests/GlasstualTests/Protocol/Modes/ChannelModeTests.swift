@@ -90,7 +90,7 @@ struct ChannelModeTests {
 		let channelMode = try channelMode(currentModes: "+ntl 50")
 		var modes = channelMode.modes
 
-		for symbol in ["i", "k", "m", "p", "s"] {
+		for symbol: ChannelModeSymbol in ["i", "k", "m", "p", "s"] {
 			modes.changeMode(symbol, modeIsSet: false, modeParameter: symbol == "k" ? "typed" : nil)
 		}
 		modes.changeMode("l", modeIsSet: true, modeParameter: "50")

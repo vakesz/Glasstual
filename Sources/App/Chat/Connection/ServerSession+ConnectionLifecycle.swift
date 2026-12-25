@@ -20,15 +20,31 @@ extension ServerSession {
 			&& config.bouncerNetwork?.isRemoved != true
 	}
 
-	func connect(_ mode: SessionConnectMode = .normal, bypassProxy: Bool = false) {
+	/** `allowsLegacyCipherSuites` offers the suites without forward secrecy for
+	 this one attempt, and only to the endpoint set in `endpoints.pending`. */
+	func connect(
+		_ mode: SessionConnectMode = .normal,
+		bypassProxy: Bool = false,
+		allowsLegacyCipherSuites: Bool = false
+	) {
 		guard config.bouncerNetwork?.isRemoved != true else {
 			printDebugInformation(toConsole: String(localized: .Bouncer.networkRemovedNotice))
 			return
 		}
-		connect(mode, bypassProxy: bypassProxy, retryingServerIdentifier: nil)
+		connect(
+			mode,
+			bypassProxy: bypassProxy,
+			allowsLegacyCipherSuites: allowsLegacyCipherSuites,
+			retryingServerIdentifier: nil
+		)
 	}
 
-	private func connect(_ mode: SessionConnectMode, bypassProxy: Bool, retryingServerIdentifier: String?) {
+	private func connect(
+		_ mode: SessionConnectMode,
+		bypassProxy: Bool,
+		allowsLegacyCipherSuites: Bool,
+		retryingServerIdentifier: String?
+	) {
 		guard canContinueConnecting, connectionState.canConnect else {
 			return
 		}
@@ -57,6 +73,11 @@ extension ServerSession {
 		ServerSessionWillConnect(subject: self).post()
 
 		socketConfig.apply(configurationSnapshot, bypassProxy: bypassProxy)
+		/* The user agreed for one host and port. An endpoint that could not be
+		 used, or a policy that moved the port, leads somewhere else. */
+		socketConfig.allowsLegacyCipherSuites = allowsLegacyCipherSuites
+			&& socketConfig.serverAddress == requestedEndpoint?.host
+			&& socketConfig.serverPort == requestedEndpoint?.port
 		let startupIdentifier = startup.identifier
 		let loadCredentials = sessionCredentials.load
 		let selectedServer = endpoints.current
@@ -155,6 +176,7 @@ extension ServerSession {
 		connect(
 			attempt.mode,
 			bypassProxy: attempt.bypassProxy,
+			allowsLegacyCipherSuites: attempt.socketConfig.allowsLegacyCipherSuites,
 			retryingServerIdentifier: attempt.selectedServer?.uniqueIdentifier
 		)
 	}

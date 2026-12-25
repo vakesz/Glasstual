@@ -8,32 +8,32 @@ struct WHOFlags: Equatable {
 	let isAway: Bool
 	let isIRCop: Bool
 	let isBot: Bool
-	let userModes: String
+	let userModes: ChannelModeSymbolSet
 
 	/// - Parameter botFlag: The character ISUPPORT `BOT=` names, which is the
 	///   one a bot is flagged with; `nil` where the server advertised none.
 	static func parse(
 		_ flags: String,
 		monitorAwayStatus: Bool,
-		botFlag: String?,
-		modeForPrefix: (String) -> String?
+		botFlag: ChannelModeSymbol?,
+		modeForPrefix: (String) -> ChannelModeSymbol?
 	) -> WHOFlags {
 		var isAway = false
 		var isIRCop = false
 		var isBot = false
-		var modes = ""
-		for character in flags.map(String.init) {
+		var modes: [ChannelModeSymbol] = []
+		for character in flags {
 			switch character {
 			case "G": isAway = monitorAwayStatus
 			case "*": isIRCop = true
-			case botFlag: isBot = true
+			case botFlag?.character: isBot = true
 			default:
-				if let mode = modeForPrefix(character) {
-					modes += mode
+				if let mode = modeForPrefix(String(character)) {
+					modes.append(mode)
 				}
 			}
 		}
-		return WHOFlags(isAway: isAway, isIRCop: isIRCop, isBot: isBot, userModes: modes)
+		return WHOFlags(isAway: isAway, isIRCop: isIRCop, isBot: isBot, userModes: ChannelModeSymbolSet(modes))
 	}
 }
 

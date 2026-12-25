@@ -187,12 +187,12 @@ extension ServerSession {
 	}
 
 	private func addName(_ rawName: String, to channel: Conversation) {
-		var modes = ""
+		var modes: [ChannelModeSymbol] = []
 		var nameStart = rawName.startIndex
 		while nameStart < rawName.endIndex,
 		      let mode = supportInfo.modeSymbol(forUserPrefix: String(rawName[nameStart]))
 		{
-			modes += mode
+			modes.append(mode)
 			nameStart = rawName.index(after: nameStart)
 		}
 		/* The prefixes arrive in the server's rank order, so the set built from
@@ -222,7 +222,7 @@ extension ServerSession {
 		var editedMember = userAssociated(user, with: channel)
 			?? Member(user: user, prefixes: currentUserPrefixes)
 		editedMember.prefixes = currentUserPrefixes
-		editedMember.modes = ChannelModeSymbolSet(letters: modes)
+		editedMember.modes = ChannelModeSymbolSet(modes)
 		channel.memberInfo?.addMember(editedMember)
 	}
 
@@ -256,7 +256,7 @@ extension ServerSession {
 	}
 
 	private func handleModeListNumeric(_ numeric: ServerNumeric, message: Message, shouldPrint: Bool) {
-		guard message.params.count > 2 else { return }
+		guard message.params.count > 2, let maskKind = ChannelMaskKind(numeric: numeric) else { return }
 		/* RPL_QUIETLIST (728) writes the mode letter between the channel and the
 		 mask, and nothing else does. The letter itself is what says the field is
 		 there: counting parameters misreads a 728 that omits the setter and
@@ -274,7 +274,7 @@ extension ServerSession {
 		let took = sessionWindows?.maskListEntryReceived(
 			for: self,
 			inChannelNamed: channelName,
-			modeSymbol: hasModeLetterField ? message.params[2] : maskListModeSymbol(forNumeric: numeric),
+			modeSymbol: hasModeLetterField ? message.params[2] : maskListModeSymbol(for: maskKind),
 			mask: mask,
 			setBy: author,
 			creationDate: date
@@ -283,7 +283,7 @@ extension ServerSession {
 			return
 		}
 		guard shouldPrint else { return }
-		let text = ChannelMaskKind(numeric: numeric).entryText(
+		let text = maskKind.entryText(
 			channelName: channelName,
 			mask: mask,
 			setBy: author,
@@ -293,6 +293,7 @@ extension ServerSession {
 	}
 
 	private func handleEndOfModeListNumeric(_ numeric: ServerNumeric, message: Message, shouldPrint: Bool) {
+		guard let maskKind = ChannelMaskKind(numeric: numeric) else { return }
 		/* RPL_ENDOFQUIETLIST writes the mode letter between the channel and the
 		 explanatory text, the way its RPL_QUIETLIST siblings do. */
 		let hasModeLetterField = numeric == .endofquietlist &&
@@ -301,7 +302,7 @@ extension ServerSession {
 			? sessionWindows?.maskListFinished(
 				for: self,
 				inChannelNamed: message.params[1],
-				modeSymbol: hasModeLetterField ? message.params[2] : maskListModeSymbol(forNumeric: numeric)
+				modeSymbol: hasModeLetterField ? message.params[2] : maskListModeSymbol(for: maskKind)
 			)
 			: nil
 		if took != true, shouldPrint {
@@ -309,7 +310,7 @@ extension ServerSession {
 		}
 	}
 
-	/** The mode letter the list a numeric belongs to is kept under.
+	/** The mode letter a list is kept under.
 
 	 Only the quiet numerics write the letter on the wire; for the rest it is
 	 what ISUPPORT says, which is also what the window showing the list asked
@@ -317,7 +318,7 @@ extension ServerSession {
 	 letter is read from the same place the window read it rather than assumed.
 	 An unadvertised list has no letter, and an entry for one belongs to no
 	 window. */
-	private func maskListModeSymbol(forNumeric numeric: ServerNumeric) -> String {
-		supportInfo.modeSymbol(forList: ChannelMaskKind(numeric: numeric).supportListKind) ?? ""
+	private func maskListModeSymbol(for maskKind: ChannelMaskKind) -> String {
+		supportInfo.modeSymbol(forList: maskKind.supportListKind)?.description ?? ""
 	}
 }

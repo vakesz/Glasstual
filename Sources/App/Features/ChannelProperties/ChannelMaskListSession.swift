@@ -303,14 +303,11 @@ final class ChannelMaskListSession: ChannelScoped {
 	}
 
 	private func sendChange(_ masks: [String], isSet: Bool) {
-		guard let modeSymbol else { return }
+		guard let modeSymbol,
+		      let change = ModeParser.modeChange(symbol: modeSymbol, isSet: isSet, parameters: masks)
+		else { return }
 		changeAwaitsReply = true
-		session.sendModes(
-			session.compileListOfModeChanges(
-				forModeSymbol: modeSymbol.description, modeIsSet: isSet, modeParameters: masks
-			),
-			inChannelNamed: channel.name
-		)
+		session.sendModes([change], inChannelNamed: channel.name)
 		scheduleRefresh()
 	}
 
@@ -445,6 +442,5 @@ final class ChannelMaskListSession: ChannelScoped {
 	 asks the session to change one. */
 	var modeSymbol: ChannelModeSymbol? {
 		session.supportInfo.modeSymbol(forList: maskKind.supportListKind)
-			.flatMap(ChannelModeSymbol.init)
 	}
 }

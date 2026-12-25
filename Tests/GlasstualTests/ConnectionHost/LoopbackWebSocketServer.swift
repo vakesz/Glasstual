@@ -69,7 +69,7 @@ actor LoopbackWebSocketServer {
 	func stop() {
 		arrivalContinuation.finish()
 		accepting?.cancel()
-		connections.forEach { $0.cancel() }
+		connections.forEach(LoopbackNetwork.close)
 		connections.removeAll()
 		listener?.stop()
 	}

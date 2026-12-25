@@ -33,7 +33,7 @@ struct ChannelModeQueryPurityTests {
 		let modes = channelMode.modes
 
 		/* This is what the channel-properties sheet does: read each mode it displays. */
-		for symbol in ["k", "l", "n", "t", "i", "m", "p", "s"] {
+		for symbol: ChannelModeSymbol in ["k", "l", "n", "t", "i", "m", "p", "s"] {
 			_ = modes.modeInfo(for: symbol)
 		}
 
