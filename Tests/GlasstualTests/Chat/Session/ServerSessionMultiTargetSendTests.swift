@@ -246,6 +246,65 @@ struct ServerSessionMultiTargetSendTests {
 		)
 	}
 
+	private func labelledSession() -> TestServerSession {
+		let session = session()
+		session.setConnectionTransportForTesting(.connected)
+		session.userNickname = "me"
+		session.markAsLoggedIn()
+		session.enableCapability([.messageTags, .echoMessage, .batch, .labeledResponse])
+		session.supportInfo.processConfigurationData("TARGMAX=PRIVMSG:4")
+		return session
+	}
+
+	@Test("While messages are labelled every channel gets its own line and its own echo")
+	func labelledChannelsAreTrackedSeparately() throws {
+		let session = labelledSession()
+		defer { session.failPendingDeliveriesForDisconnect() }
+		let names = ["#one", "#two", "#three"]
+		let targets = try channels(names, on: session)
+
+		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: targets)
+
+		let labels = session.sentLines.compactMap { ($0 as? String).flatMap(LabeledResponsePolicy.label(inOutgoingLine:)) }
+		#expect(Set(labels).count == 3)
+		#expect(session.sentLines.compactMap { $0 as? String } == zip(labels, names).map { "@label=\($0) PRIVMSG \($1) :hello" })
+		#expect(session.printedLines.count == 3)
+
+		/* One refusal fails the line of that channel only. */
+		let failure = try #require(Message(line: "@label=\(labels[1]) :irc 404 me #two :Cannot send to channel", on: session))
+		_ = session.resolveLabeledResponse(for: failure)
+		#expect(labels.map(session.deliveryState(forLabel:)) == [.pending, .none, .pending])
+
+		let echo = try #require(Message(line: "@label=\(labels[2]);msgid=m3 :me!u@h PRIVMSG #three :hello", on: session))
+		#expect(session.resolveLabeledResponse(for: echo))
+		#expect(labels.map(session.deliveryState(forLabel:)) == [.pending, .none, .none])
+	}
+
+	@Test("A labelled /msg reaches each channel once, however it is spelled")
+	func labelledMsgReachesEachChannelOnce() throws {
+		let session = labelledSession()
+		defer { session.failPendingDeliveriesForDisconnect() }
+		_ = try channels(["#one", "#two"], on: session)
+
+		session.sendCommand("msg #ONE,#two,#One hello", completeTarget: false, target: nil)
+
+		let lines = session.sentLines.compactMap { $0 as? String }
+		#expect(lines.map { $0.drop { $0 != " " } } == [" PRIVMSG #ONE :hello", " PRIVMSG #two :hello"])
+	}
+
+	@Test("With echo-message and no labels the channels share a line and wait for its echoes")
+	func groupedLineWaitsForItsEchoes() throws {
+		let session = session()
+		session.enableCapability(.echoMessage)
+		session.supportInfo.processConfigurationData("TARGMAX=PRIVMSG:4")
+		let targets = try channels(["#one", "#two"], on: session)
+
+		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: targets)
+
+		#expect(session.sentLines.compactMap { $0 as? String } == ["PRIVMSG #one,#two :hello"])
+		#expect(session.printedLines.count == 0)
+	}
+
 	/// A destination is matched to its channel under the server's casemapping,
 	/// so a spelling that differs from the channel's own is still the channel
 	/// the grouped line already reached.

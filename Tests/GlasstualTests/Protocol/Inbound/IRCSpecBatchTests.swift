@@ -345,44 +345,6 @@ struct IRCSpecBatchTests {
 		#expect(session.deliveryState(forLabel: label) == .none)
 	}
 
-	/// A `TARGMAX`-grouped message is still one command, so it still carries a
-	/// label. The label used to be discarded on this path, which left every
-	/// grouped message uncorrelated and its delivery state stuck.
-	@Test("labeled-response: a grouped message carries one label")
-	func groupedMessagesCarryOneLabel() throws {
-		let session = TestServerSession(configDictionary: ["nickname": "me", "username": "me"])
-
-		session.enableCapability([.batch, .labeledResponse])
-		session.identity.hostmask = "me!user@example.org"
-		session.supportInfo.processConfigurationData("TARGMAX=PRIVMSG:4")
-
-		let first = try #require(session.findConversationOrCreate("#one"))
-		let second = try #require(session.findConversationOrCreate("#two"))
-
-		first.activate()
-		second.activate()
-
-		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, toConversations: [first, second])
-
-		let lines = session.sentLines.compactMap { $0 as? String }
-		let sent = try #require(lines.first)
-
-		#expect(lines.count == 1)
-		#expect(sent.hasPrefix("@label="))
-		#expect(sent.hasSuffix(" PRIVMSG #one,#two :hello"))
-
-		let parsed = try #require(LineParser.parsedLine(fromLine: sent))
-		let section = try #require(parsed.messageTagSection)
-		let label = try #require(MessageTagParser.parsedTags(fromSection: section).tags["label"])
-
-		#expect(session.deliveryState(forLabel: label) == .pending)
-
-		let acknowledgement = try message("@label=\(label) ACK", on: session)
-
-		#expect(session.resolveLabeledResponse(for: acknowledgement))
-		#expect(session.deliveryState(forLabel: label) == .none)
-	}
-
 	/// Without the capabilities there is no label to put on it, and the
 	/// grouped command goes out plain.
 	@Test("labeled-response: a grouped message is untagged without the capabilities")

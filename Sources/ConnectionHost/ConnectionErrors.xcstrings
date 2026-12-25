@@ -1,56 +1,8 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "certificate-not-trusted": {
-      "comment": "Error shown when the user declines a server certificate the system would not trust on its own.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The certificate for this server is not trusted"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A kiszolgáló tanúsítványa nem megbízható"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Zertifikat dieses Servers ist nicht vertrauenswürdig"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El certificado de este servidor no es de confianza"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le certificat de ce serveur n’est pas approuvé"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このサーバの証明書は信頼されていません"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O certificado deste servidor não é confiável"
-          }
-        }
-      }
-    },
     "connection-already-open": {
-      "comment": "Error reported to the application when it asks the connection host to open a connection that is already open.",
+      "comment": "Error reported to the application when it asks the connection host to open a second connection. A host makes one connection and no other.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -1681,6 +1633,54 @@
         }
       }
     },
+    "legacy-cipher-suites-required": {
+      "comment": "Error shown when the server accepted none of the cipher suites offered and the user has not agreed to use older ones. It must not claim what the server supports: someone on the network can force the same failure.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual and this server could not agree on modern encryption"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A Glasstual és ez a kiszolgáló nem tudott megegyezni korszerű titkosításban"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Glasstual und dieser Server konnten sich nicht auf eine moderne Verschlüsselung einigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Glasstual y este servidor no pudieron acordar un cifrado moderno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Glasstual et ce serveur n’ont pas pu s’accorder sur un chiffrement moderne"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Glasstualとこのサーバは、最新の暗号化方式で合意できませんでした"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O Glasstual e este servidor não chegaram a um acordo sobre uma criptografia moderna"
+          }
+        }
+      }
+    },
     "peer-line-too-long": {
       "comment": "Error shown when an IRC peer sends a line exceeding the supported buffer limit. Migrated from legacy key Peer sent a line that is too long.",
       "extractionState": "manual",
@@ -1825,6 +1825,54 @@
         }
       }
     },
+    "tor-not-running": {
+      "comment": "Error shown when a server is set to connect through Tor and neither port Tor listens on answers on this Mac. Tor and Tor Browser are product names.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tor is not running. Start Tor or Tor Browser and connect again."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A Tor nem fut. Indítsa el a Tort vagy a Tor Browsert, majd csatlakozzon újra."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tor läuft nicht. Starten Sie Tor oder den Tor Browser und verbinden Sie sich erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tor no se está ejecutando. Inicia Tor o Tor Browser y vuelve a conectarte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tor n’est pas en cours d’exécution. Lancez Tor ou Tor Browser, puis reconnectez-vous."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Torが実行されていません。TorまたはTor Browserを起動してから、もう一度接続してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O Tor não está em execução. Inicie o Tor ou o Tor Browser e conecte-se novamente."
+          }
+        }
+      }
+    },
     "unknown-error": {
       "comment": "Shown in place of the certificate failure reason when the system evaluates a chain as untrusted without saying why.",
       "extractionState": "manual",
@@ -1869,54 +1917,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erro desconhecido"
-          }
-        }
-      }
-    },
-    "unsupported-proxy-type": {
-      "comment": "Error shown for an IRC proxy type unsupported by the connection service. Migrated from legacy key Unsupported proxy type.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsupported proxy type"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nem támogatott proxytípus"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht unterstützter Proxytyp"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tipo de proxy no compatible"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type de proxy non pris en charge"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サポートされていないプロキシの種類"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tipo de proxy sem suporte"
           }
         }
       }

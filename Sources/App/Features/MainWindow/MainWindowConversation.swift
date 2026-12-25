@@ -77,6 +77,7 @@ struct MainWindowConversation: View {
 			.padding(.horizontal, UISpacing.regular)
 
 			InputAccessoryView(model: inputContentView.textView.accessoryModel) {
+				inputContentView.textView.cancelReply()
 				inputContentView.textView.focus()
 			}
 			// Align the reply text with the field's text inset.

@@ -14,6 +14,11 @@ struct EndpointSelection {
 	/// `nil` when none has been dialled yet. It survives teardown, so the next
 	/// attempt moves on to the next server.
 	var lastIndex: UInt?
+	/// Whether the current connection attempt already followed a server
+	/// redirect. A second one is not followed, so two servers that name each
+	/// other cannot pass the session back and forth. An STS upgrade belongs to
+	/// the same attempt and keeps the answer.
+	private(set) var followedRedirect = false
 
 	/// What one connect dials.
 	struct Target: Equatable {
@@ -34,6 +39,11 @@ struct EndpointSelection {
 		precondition(servers.isEmpty == false)
 		let endpoint = pending
 		pending = nil
+		switch endpoint?.reason {
+		case .serverRedirect: followedRedirect = true
+		case .stsUpgrade: break
+		case .userCommand, nil: followedRedirect = false
+		}
 		current = endpoint?.credentialEndpoint(among: servers)
 		if let endpoint, endpoint.host.isValidInternetAddress {
 			return Target(
@@ -60,5 +70,13 @@ struct EndpointSelection {
 			transport: selected.transport,
 			webSocketPath: selected.webSocketPath
 		)
+	}
+
+	/// Forgets a redirect that is still waiting for its reconnect delay, so
+	/// that a cancelled one is not what the next Connect dials.
+	mutating func dropPendingRedirect() {
+		if pending?.reason == .serverRedirect {
+			pending = nil
+		}
 	}
 }

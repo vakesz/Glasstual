@@ -194,18 +194,38 @@ struct MemberListTableTests {
 		#expect(activations == 0)
 	}
 
-	@Test("A printable key still redirects typing to the input field")
-	func printableKeysStillRedirect() throws {
+	/// Handed over as an event, the key reaches the field's input method: a
+	/// dead key or a composed word would lose its first stroke as plain text.
+	@Test("A printable key reaches the message field as a key event")
+	func printableKeysReachTheMessageField() throws {
 		let fixture = Fixture(count: 3)
 		defer { fixture.window.close() }
-		var typed: String?
+		let window = MainWindow(
+			contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
+			styleMask: [.titled], backing: .buffered, defer: false
+		)
+		window.isReleasedWhenClosed = false
+		defer { window.close() }
+		let content = try #require(window.contentView)
+		let inputBar = try #require(window.inputContentView)
+		inputBar.frame = NSRect(x: 0, y: 0, width: 400, height: 40)
+		content.addSubview(inputBar)
+		content.addSubview(fixture.controller.scrollView)
 		var activations = 0
-		fixture.controller.redirectTyping = { typed = $0 }
 		fixture.controller.performDoubleClick = { activations += 1 }
 		let table = fixture.controller.tableView
 		table.selectRowIndexes(IndexSet(integer: 2), byExtendingSelection: false)
-		try table.keyDown(with: returnKey(characters: "h"))
-		#expect(typed == "h")
+		#expect(window.makeFirstResponder(table))
+
+		let key = try #require(NSEvent.keyEvent(
+			with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+			context: nil, characters: "h", charactersIgnoringModifiers: "h",
+			isARepeat: false, keyCode: 4
+		))
+		table.keyDown(with: key)
+
+		#expect(window.firstResponder === window.inputTextField)
+		#expect(window.inputTextField.string == "h")
 		#expect(activations == 0)
 	}
 
@@ -272,11 +292,9 @@ struct MemberListTableTests {
 		#expect(availableRows < 100)
 		fixture.model.showProfile(for: fixture.members[0].id)
 		let revision = fixture.model.presentationRevision
-		let updates = fixture.controller.updateCount
 		for _ in 0 ..< 100 {
 			fixture.controller.followProfile(at: fixture.point(on: 3))
 		}
-		#expect(fixture.controller.updateCount == updates)
 		#expect(fixture.model.presentationRevision == revision)
 		#expect(fixture.model.memberShowingProfile == fixture.members[2].id)
 	}
@@ -307,7 +325,6 @@ struct MemberListTableTests {
 		#expect(fixture.controller.row(for: firstMember.id) == nil)
 		#expect(fixture.controller.scrollView.contentView.bounds.minY == 0)
 
-		let replacements = fixture.controller.replacementCount
 		let clock = ContinuousClock()
 		var samples: [Double] = []
 		for index in 0 ..< 10 {
@@ -319,7 +336,7 @@ struct MemberListTableTests {
 			samples.append(Double(elapsed.seconds) * 1000 + Double(elapsed.attoseconds) / 1e15)
 			#expect(fixture.model.sourceIdentifier == conversation.uniqueIdentifier)
 			#expect(fixture.controller.tableView.numberOfRows == 1368)
-			#expect(fixture.controller.replacementCount == replacements + index + 1)
+			#expect((fixture.controller.row(for: firstMember.id) != nil) == (conversation === first))
 		}
 		samples.sort()
 		let report = "Member table: 1367 disjoint members, 10 warm channel switches including layout and display; "
@@ -342,14 +359,12 @@ struct MemberListTableTests {
 		fixture.model.showProfile(for: member.id)
 		clip.scroll(to: NSPoint(x: 0, y: table.rect(ofRow: 20).minY + 7))
 		fixture.controller.scrollView.reflectScrolledClipView(clip)
-		let replacements = fixture.controller.replacementCount
 		let joined = Member(user: User(nickname: "joined"))
 
 		for members in [[joined] + fixture.members, fixture.members] {
 			fixture.model.membersDidChange(members)
 			fixture.controller.update(revision: fixture.model.presentationRevision, selection: [member.id])
 			let row = try #require(fixture.controller.row(for: member.id))
-			#expect(fixture.controller.replacementCount == replacements)
 			#expect(table.selectedRowIndexes == IndexSet(integer: row))
 			#expect(abs(clip.bounds.minY - table.rect(ofRow: row).minY - 7) < 0.5)
 			#expect(fixture.model.memberShowingProfile == member.id)

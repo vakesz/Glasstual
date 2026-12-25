@@ -3,29 +3,6 @@
 
 import Foundation
 
-/// A `CHATHISTORY TARGETS` request waiting for its batch.
-final class PendingTargetsSweep {
-	enum Reason: Equatable {
-		/// After registration: opens up to the automatic cap and lists the rest.
-		case automatic
-		/// `/chathistory targets`: lists every target and opens up to `limit`.
-		case command(limit: Int)
-	}
-
-	let reason: Reason
-	let label: String?
-	let connectionIdentifier: String?
-	var timeoutTimer: SessionTimer?
-
-	init(reason: Reason, label: String?, connectionIdentifier: String?) {
-		self.reason = reason
-		self.label = label
-		self.connectionIdentifier = connectionIdentifier
-	}
-
-	isolated deinit { timeoutTimer?.stop() }
-}
-
 /** Direct conversations that had messages while the session was away.
 
  A message from someone with no open conversation is in the server's history
@@ -64,42 +41,22 @@ extension ServerSession {
 	 the list at the limit keeps the most recently active. Both are moved
 	 outwards a little for clock skew. */
 	@discardableResult
-	func requestChatHistoryTargets(since: Date, reason: PendingTargetsSweep.Reason, limit requested: UInt? = nil) -> Bool {
-		guard isLoggedIn, isCapabilityEnabled(.chatHistory), chatHistory.targetsSweep == nil else { return false }
+	func requestChatHistoryTargets(since: Date, reason: PendingChatHistoryRequest.TargetsReason, limit requested: UInt? = nil) -> Bool {
+		guard isLoggedIn, isCapabilityEnabled(.chatHistory) else { return false }
 		let limit = ChatHistoryLimit.clamp(
 			requested ?? ChatHistoryTargetsPolicy.requestLimit,
 			serverMaximum: supportInfo.chatHistoryMaximumLines
 		)
-		let command = ChatHistoryCommand.targets(
-			from: Date().addingTimeInterval(ChatHistoryTargetsPolicy.timestampFuzz),
-			to: since.addingTimeInterval(-ChatHistoryTargetsPolicy.timestampFuzz),
-			limit: limit
-		)
-		guard let arguments = try? command.arguments(support: ChatHistoryReferenceSupport()) else { return false }
-		let label = labeledResponseTrackingEnabled() ? ChatHistoryPolicy.targetsLabelPrefix + UUID().uuidString : nil
-		let sweep = PendingTargetsSweep(reason: reason, label: label, connectionIdentifier: socket?.uniqueIdentifier)
-		sweep.timeoutTimer = SessionTimer.once(after: ChatHistoryPolicy.requestTimeout) { [weak self, weak sweep] in
-			guard let self, let sweep, chatHistory.targetsSweep === sweep else { return }
-			chatHistory.targetsSweep = nil
-		}
-		chatHistory.targetsSweep = sweep
-		sendCommand(.chathistory, arguments: arguments, tags: label.map { ["label": $0] })
-		return true
-	}
-
-	/// Whether a FAIL answers the sweep; it ends it, and an automatic sweep
-	/// is not tried again on this connection.
-	func noteChatHistoryTargetsFailure(_ message: Message, label: String?) -> Bool {
-		guard let sweep = chatHistory.targetsSweep,
-		      message.param(at: 2).uppercased() == "TARGETS" || (label != nil && label == sweep.label)
-		else { return false }
-		sweep.timeoutTimer?.stop()
-		chatHistory.targetsSweep = nil
-		chatHistory.refusesTargets = true
-		if case .command = sweep.reason {
-			printDebugInformation(toConsole: String(localized: .ChatHistory.chatHistoryTargetsRefused(message.params.last ?? "")))
-		}
-		return true
+		return startChatHistoryRequest(PendingChatHistoryRequest(
+			kind: .targets(
+				reason,
+				from: Date().addingTimeInterval(ChatHistoryTargetsPolicy.timestampFuzz),
+				to: since.addingTimeInterval(-ChatHistoryTargetsPolicy.timestampFuzz),
+				limit: limit
+			),
+			conversation: nil,
+			connectionIdentifier: socket?.uniqueIdentifier
+		))
 	}
 
 	/** A `draft/chathistory-targets` batch: the conversations it lists, opened
@@ -107,17 +64,15 @@ extension ServerSession {
 	 for is dropped. */
 	func receiveChatHistoryTargetsBatch(_ batch: MessageBatch, contents: MessageBatch) {
 		defer { batchMessages.dequeueEntry(contents) }
-		guard let sweep = chatHistory.targetsSweep,
-		      sweep.connectionIdentifier == socket?.uniqueIdentifier,
-		      sweep.label == nil || sweep.label == batch.labeledResponseBatch?.labeledDelivery.label
+		guard let pending = chatHistory.requests.takeRequest(answeredByBatch: batch.batchToken),
+		      case let .targets(reason, _, _, _) = pending.kind, chatHistory.requests.remove(pending)
 		else { return }
-		sweep.timeoutTimer?.stop()
-		chatHistory.targetsSweep = nil
+		pending.stopTimeout()
 
 		let targets = contents.queuedMessages
 			.filter { $0.remoteCommand == .chathistory && batchMessage(ofKind: .chatHistoryTargets, containing: $0) === batch }
 			.compactMap { ChatHistoryTarget(parameters: $0.params) }
-		let cap = switch sweep.reason {
+		let cap = switch reason {
 		case .automatic: ChatHistoryTargetsPolicy.maximumDiscoveredConversations
 		case let .command(limit): limit
 		}
@@ -132,12 +87,10 @@ extension ServerSession {
 			cap: cap
 		)
 		for name in found.open {
-			let command = ChatHistoryCommand.latest(target: name, after: .unbounded, limit: chatHistoryRequestLimit())
-			guard let arguments = chatHistoryArguments(command) else { continue }
-			send(.chathistory, arguments: arguments)
+			sendLatestChatHistory(to: name)
 		}
 
-		switch sweep.reason {
+		switch reason {
 		case .automatic:
 			if found.overflow.isEmpty == false {
 				printDebugInformation(toConsole: String(localized: .ChatHistory.chatHistoryTargetsOverflow(
@@ -164,16 +117,4 @@ extension ServerSession {
 			printDebugInformation(toConsole: String(localized: .ChatHistory.chatHistoryTargetsOpened(opened)))
 		}
 	}
-
-	func resetChatHistoryTargets() {
-		chatHistory.targetsSweepTimer?.stop()
-		chatHistory.targetsSweepTimer = nil
-		chatHistory.targetsSweep?.timeoutTimer?.stop()
-		chatHistory.targetsSweep = nil
-		chatHistory.refusesTargets = false
-	}
-}
-
-extension ChatHistoryPolicy {
-	static let targetsLabelPrefix = "targets-"
 }

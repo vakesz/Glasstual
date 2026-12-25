@@ -70,6 +70,20 @@ struct ServerSessionRedactionTests {
 		#expect(presentation.redactedIdentifiers == ["msg-1"])
 	}
 
+	@Test("A REDACT sent to @#chan removes the line from #chan")
+	func statusRedactionReachesTheChannel() throws {
+		let session = session()
+		session.enableCapability([.messageTags, .messageRedaction])
+		session.supportInfo.processConfigurationData("STATUSMSG=@+ PREFIX=(ov)@+")
+		let channel = try #require(session.findConversationOrCreate("#chan"))
+		let presentation = RedactionRecordingPresentation()
+		channel.presentation = presentation
+
+		try redact(":alice!u@h REDACT @#chan msg-1", on: session)
+
+		#expect(presentation.redactedIdentifiers == ["msg-1"])
+	}
+
 	@Test("A direct-message REDACT addressed to us belongs to the sender's conversation")
 	func directRedactionResolvesTheSender() throws {
 		let session = session()
@@ -200,7 +214,7 @@ struct ServerSessionRedactionTests {
 	@Test("The /redact command takes the identifier first and the rest as the reason")
 	func redactCommandSplitsItsArguments() throws {
 		#expect(LocalCommand(typedName: "REDACT") == .redact)
-		#expect(LocalCommand.redact.arity == CommandArity(required: 0, optional: 1))
+		#expect(LocalCommand.redact.descriptor.minimumArguments == 0)
 		#expect(LocalCommand.redact.group == .request)
 		#expect(RemoteCommand.redact.wireName == "REDACT")
 		#expect(

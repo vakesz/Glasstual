@@ -53,50 +53,29 @@ struct AddressBookUserTrackingTests {
 		#expect(tracker.status(ofUser: "absent") == .unknown)
 	}
 
-	@Test("Removal announces the nickname as tracked, not the spelling configured")
-	func removalUsesCanonicalNicknameInNotification() async {
+	@Test("Respelling a tracked nickname keeps it, and removing the rule forgets it")
+	func removalFollowsTheRules() {
 		let session = loggedInSession(tracking: ["Alice"])
-		let tracker = session.trackedUsers
 		session.populateISONTrackedUsersList()
 		session.config.ignoreList = [trackingEntry(forNickname: "ALICE")]
 		session.populateISONTrackedUsersList()
+		#expect(session.trackedUsers.status(ofUser: "Alice") == .notAvailable)
+
 		session.config.ignoreList = []
-		let center = NotificationCenter.default
+		session.populateISONTrackedUsersList()
 
-		await confirmation("The removal notification is posted") { removed in
-			let token = center.addObserver(
-				of: tracker,
-				for: AddressBookTrackedUserRemoved.self
-			) { message in
-				#expect(message.nickname == "Alice")
-				removed()
-			}
-			defer { center.removeObserver(token) }
-
-			session.populateISONTrackedUsersList()
-		}
-
-		#expect(tracker.trackedUsers.isEmpty)
+		#expect(session.trackedUsers.trackedUsers.isEmpty)
+		#expect(session.trackedUsers.status(ofUser: "Alice") == .unknown)
 	}
 
-	@Test("Clearing announces itself and leaves nobody tracked")
-	func clearPostsNotificationAndRemovesAllUsers() async {
+	@Test("Clearing leaves nobody tracked")
+	func clearRemovesAllUsers() {
 		tracker.addTrackedUser(canonical: "Alice")
 		tracker.addTrackedUser(canonical: "Bob")
-		let center = NotificationCenter.default
 
-		await confirmation("The cleared notification is posted") { cleared in
-			let token = center.addObserver(
-				of: tracker,
-				for: AddressBookTrackedUsersCleared.self
-			) { _ in
-				cleared()
-			}
-			defer { center.removeObserver(token) }
+		tracker.clearTrackedUsers()
 
-			tracker.clearTrackedUsers()
-		}
-
+		#expect(tracker.status(ofUser: "Alice") == .unknown)
 		#expect(tracker.trackedUsers.isEmpty)
 	}
 
@@ -133,38 +112,5 @@ struct AddressBookUserTrackingTests {
 	@Test("A WHO batch spans five channels from the start index")
 	func whoBatchPolicyPreservesLegacyFiveChannelWindow() {
 		#expect(UserTrackingWhoBatchPolicy.indexRange(startingAt: 2, conversationCount: 10) == 2 ... 6)
-	}
-}
-
-@MainActor
-@Suite("Address book tracking messages")
-struct AddressBookTrackingMessageTests {
-	@Test("A status change carries the nickname and a typed status")
-	func statusChangeRoundTrips() throws {
-		let tracker = AddressBookUserTrackingContainer()
-		let notification = AddressBookTrackingStatusChanged.makeNotification(
-			AddressBookTrackingStatusChanged(subject: tracker, nickname: "Alice", status: .away)
-		)
-
-		let message = try #require(AddressBookTrackingStatusChanged.makeMessage(notification))
-		#expect(message.subject === tracker)
-		#expect(message.nickname == "Alice")
-		#expect(message.status == .away)
-		#expect(notification.userInfo?["status"] as? UInt == AddressBookUserTrackingStatus.away.rawValue)
-	}
-
-	@Test("Adding a tracked user announces the nickname")
-	func additionCarriesNickname() {
-		let tracker = AddressBookUserTrackingContainer()
-		var nicknames: [String] = []
-		let token = NotificationCenter.default.addObserver(
-			of: tracker,
-			for: AddressBookTrackedUserAdded.self
-		) { nicknames.append($0.nickname) }
-		defer { NotificationCenter.default.removeObserver(token) }
-
-		tracker.addTrackedUser(canonical: "Bob")
-
-		#expect(nicknames == ["Bob"])
 	}
 }

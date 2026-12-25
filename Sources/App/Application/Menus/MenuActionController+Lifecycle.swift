@@ -33,7 +33,7 @@ extension MenuActionController {
 	}
 
 	func settingsChanged() {
-		AppServices.fileTransfers.clearIPAddress()
+		ChatServices.shared.dccAddresses.invalidate()
 	}
 
 	/** Which menu the sidebar pops up over a row, and what that row means while

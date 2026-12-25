@@ -45,7 +45,7 @@ struct MainWindowConnectionPresentationTests {
 		}
 		let presentation = try #require(MainWindowConnectionPresentation(session: first))
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-		window.selectedItem = second
+		window.selection.adopt(second)
 		presentation.perform(.cancelReconnect, in: window, commands: MenuActionController())
 		#expect(first.isReconnecting)
 		#expect(second.isReconnecting)

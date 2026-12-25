@@ -103,9 +103,9 @@ nonisolated enum NicknameColors {
 
 	/** The key a nickname's pinned colour is stored under.
 
-	 Case is folded the ASCII way rather than under the server's casemapping:
-	 the store is shared by every connection and its keys were written this way
-	 before there was one to ask. */
+	 Case is folded the way Unicode lowercases rather than under the server's
+	 casemapping: every connection shares the store, and the stored keys are
+	 matched exactly. */
 	static func colorKey(for nickname: String) -> String {
 		nickname.lowercased()
 	}

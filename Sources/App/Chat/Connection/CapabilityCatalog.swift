@@ -170,6 +170,12 @@ extension CapabilityRegistry {
 				identifier: .noImplicitNames,
 				specification: ircv3Specification("no-implicit-names")
 			),
+			Capability.capability(
+				named: "no-implicit-names",
+				identifier: .noImplicitNames,
+				aliasOf: "draft/no-implicit-names",
+				specification: ircv3Specification("no-implicit-names")
+			),
 			/* The specification is still a draft, so servers advertise
 				`draft/pre-away`. The unprefixed name is the ratified one and is
 				accepted too; only one of the two is ever requested. */

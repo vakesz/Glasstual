@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
 @testable import Glasstual
 import Security
@@ -22,7 +22,8 @@ struct ConnectionTerminationTests {
 		                            recordTermination: recorder.record)
 		session.socket = connection
 		let receiver = connection.callbackReceiver
-		receiver.didSecureConnection(withProtocolType: .TLSv12, cipherSuite: tlsCipherSuiteUnknown, leafCertificate: nil)
+		receiver.didSecureConnection(withProtocolType: .TLSv12, cipherSuite: tlsCipherSuiteUnknown,
+		                             leafCertificate: nil, assurance: .validated)
 		receiver.didCloseReadStream()
 		let error = NSError(domain: NSPOSIXErrorDomain, code: Int(ECONNRESET),
 		                    userInfo: [NSLocalizedDescriptionKey: "private message text"])
@@ -44,7 +45,6 @@ struct ConnectionTerminationTests {
 		#expect(report.errorDomain == NSPOSIXErrorDomain)
 		#expect(report.errorCode == Int(ECONNRESET))
 		#expect(connection.isSecured == false)
-		#expect(connection.EOFReceived == false)
 	}
 
 	@Test("A local close is distinguished from a peer failure")
@@ -123,7 +123,8 @@ struct ConnectionTerminationTests {
 		let receiver = connection.callbackReceiver
 
 		if secured {
-			receiver.didSecureConnection(withProtocolType: .TLSv13, cipherSuite: tlsCipherSuiteUnknown, leafCertificate: nil)
+			receiver.didSecureConnection(withProtocolType: .TLSv13, cipherSuite: tlsCipherSuiteUnknown,
+			                             leafCertificate: nil, assurance: .validated)
 		} else {
 			receiver.didConnect(toHost: "127.0.0.1")
 		}

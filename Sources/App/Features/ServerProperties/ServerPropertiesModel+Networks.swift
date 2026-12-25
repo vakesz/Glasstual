@@ -7,10 +7,6 @@ import Foundation
 extension ServerPropertiesModel {
 	// MARK: - Templates
 
-	var isChoosingTemplate: Bool {
-		templatePicker != nil
-	}
-
 	/// Continue is offered once a row is chosen; the custom server row counts.
 	var canApplyTemplate: Bool {
 		templatePicker?.hasSelection ?? false
@@ -114,12 +110,6 @@ extension ServerPropertiesModel {
 		applyPrimaryServerValues(
 			PrimaryServerValues(port: String(network.serverPort), secured: network.prefersSecuredConnection)
 		)
-	}
-
-	/// The network name a stored address is listed under, or the address itself
-	/// when the catalog does not list it.
-	static func displayedServerAddress(_ serverAddress: String, in networkList: NetworkList) -> String {
-		networkList.network(withServerAddress: serverAddress)?.networkName ?? serverAddress
 	}
 
 	func restorePreviousValuesForPrimaryServer() {

@@ -2,9 +2,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
-import os
 import Security
 
 /** Everything the connection host reports. NSXPC delivers these on its own
@@ -13,7 +11,12 @@ import Security
 enum ConnectionEvent: Sendable {
 	case willConnectToProxy(host: String, port: UInt16)
 	case didConnect(host: String?)
-	case didSecure(protocolType: tls_protocol_version_t, cipherSuite: tls_ciphersuite_t, leafCertificate: Data?)
+	case didSecure(
+		protocolType: tls_protocol_version_t,
+		cipherSuite: tls_ciphersuite_t,
+		leafCertificate: Data?,
+		assurance: PeerCertificateAssurance
+	)
 	case didCloseReadStream
 	case didDisconnect(error: Error?)
 	/// One read's lines, and the reply that lets the host read the next.

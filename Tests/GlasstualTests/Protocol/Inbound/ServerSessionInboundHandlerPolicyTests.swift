@@ -56,11 +56,11 @@ struct ServerSessionInboundHandlerPolicyTests {
 		#expect(MembershipEventPolicy.shouldPrint(
 			isLocalUser: false, showJoinLeave: true, channelDisplay: .show, addressBookIgnoresEvents: true
 		) == false)
-		#expect(InboundEventPolicy.cancelsReconnect(
+		#expect(ServerErrorPolicy.cancelsReconnect(
 			forError: "Closing Link: user (Max SendQ exceeded)"
 		))
-		#expect(InboundEventPolicy.acceptsCertificateChunk(String(repeating: "a", count: 65)))
-		#expect(InboundEventPolicy.acceptsCertificateChunk(String(repeating: "a", count: 66)) == false)
+		#expect(CertificateInfoPolicy.acceptsChunk(String(repeating: "a", count: 65)))
+		#expect(CertificateInfoPolicy.acceptsChunk(String(repeating: "a", count: 66)) == false)
 	}
 
 	@Test("Collapse admits channel events when the global event preference is off")

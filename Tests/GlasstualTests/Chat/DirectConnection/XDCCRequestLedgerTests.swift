@@ -17,12 +17,12 @@ struct XDCCRequestLedgerTests {
 		bot: String = "Bot",
 		userHost: String? = "bot@host.example",
 		kind: XDCCRequest.Kind = .pack(5),
-		filename: String? = nil,
+		description: String? = nil,
 		startup: UUID? = nil,
 		at date: Date? = nil
 	) -> XDCCRequest {
 		XDCCRequest(
-			id: UUID(), bot: bot, botUserHost: userHost, kind: kind, filename: filename, size: nil,
+			id: UUID(), bot: bot, botUserHost: userHost, kind: kind, packDescription: description, size: nil,
 			status: .sent, startupIdentifier: startup ?? self.startup,
 			requestedAt: date ?? start, refreshedAt: date ?? start
 		)
@@ -75,15 +75,46 @@ struct XDCCRequestLedgerTests {
 		#expect(result6 != nil)
 	}
 
-	@Test("A known file name has to agree, compared in its sanitised form")
-	func filenameMustMatch() {
+	@Test("A file named otherwise than the pack's description still answers the request")
+	func descriptionIsNotAFilename() {
 		var ledger = XDCCRequestLedger()
-		_ = ledger.record(request(filename: "file.mkv"))
+		_ = ledger.record(request(description: "Some Title"))
 
-		let result7 = ledger.match(offer(filename: "other.mkv"), now: start, casefold: casefold)
-		#expect(result7 == nil)
-		let result8 = ledger.match(offer(filename: "file.mkv"), now: start, casefold: casefold)
-		#expect(result8 != nil)
+		let matched = ledger.match(offer(filename: "file.mkv"), now: start, casefold: casefold)
+		#expect(matched != nil)
+	}
+
+	@Test("Of several requests the named one is taken, then the one being sent, then the oldest")
+	func severalCandidates() {
+		var ledger = XDCCRequestLedger()
+		_ = ledger.record(request(kind: .pack(1)))
+		_ = ledger.record(request(kind: .pack(2)))
+		_ = ledger.record(request(kind: .pack(3)))
+		_ = ledger.record(request(kind: .pack(4), description: "file.mkv"))
+		_ = ledger.note(
+			.sending(pack: 3, description: "Some Title", sizeText: nil),
+			from: "Bot", hostmask: "Bot!bot@host.example", now: start, casefold: casefold
+		)
+
+		var answered: [Int?] = []
+		for _ in 0 ..< 4 {
+			answered.append(ledger.match(offer(filename: "file.mkv"), now: start, casefold: casefold)?.pack)
+		}
+		#expect(answered == [4, 3, 1, 2])
+	}
+
+	@Test("A text file answers a list request unless it is what a requested pack is called")
+	func textFileWithListAndPack() {
+		var ledger = XDCCRequestLedger()
+		_ = ledger.record(request(kind: .pack(1), description: "readme.txt"))
+		_ = ledger.record(request(kind: .list))
+
+		let list = ledger.match(offer(filename: "Bot.txt"), now: start, casefold: casefold)
+		#expect(list?.kind == .list)
+
+		_ = ledger.record(request(kind: .list))
+		let pack = ledger.match(offer(filename: "readme.txt"), now: start, casefold: casefold)
+		#expect(pack?.kind == .pack(1))
 	}
 
 	@Test("An offer on a later connection does not answer a request from an earlier one")
@@ -103,7 +134,7 @@ struct XDCCRequestLedgerTests {
 		let past = start.addingTimeInterval(XDCCRequestLedger.lifetime + 60)
 
 		let note = ledger.note(
-			.queued(pack: 5, filename: "file.mkv", position: 3),
+			.queued(pack: 5, description: "file.mkv", position: 3),
 			from: "BOT",
 			hostmask: "Bot!bot@host.example",
 			now: later,
@@ -124,21 +155,19 @@ struct XDCCRequestLedgerTests {
 		#expect(result13.count == 1)
 	}
 
-	@Test("A sending notice names the file the offer must then carry")
-	func sendingNamesTheFile() {
+	@Test("An exact size in a sending notice is the size the offer must have")
+	func exactSizeMustMatch() {
 		var ledger = XDCCRequestLedger()
 		_ = ledger.record(request())
 
 		_ = ledger.note(
-			.sending(pack: 5, filename: "real.mkv", sizeText: "1000"),
+			.sending(pack: 5, description: "real.mkv", sizeText: "1000"),
 			from: "Bot",
 			hostmask: "Bot!bot@host.example",
 			now: start,
 			casefold: casefold
 		)
 
-		let result14 = ledger.match(offer(filename: "file.mkv"), now: start, casefold: casefold)
-		#expect(result14 == nil)
 		let result15 = ledger.match(offer(filename: "real.mkv", filesize: 999), now: start, casefold: casefold)
 		#expect(result15 == nil)
 		let result16 = ledger.match(offer(filename: "real.mkv", filesize: 1000), now: start, casefold: casefold)

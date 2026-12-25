@@ -39,6 +39,16 @@ enum AppServices {
 		restore: { AppServices.chatSession?.findSession(withId: $0) },
 		save: MenuSheetPresenter.saveServerProperties
 	)
+	/// What the connection code addresses when one of the windows above, or a
+	/// sheet of the main window, is about the connection it is reporting on.
+	static let sessionWindows = SessionWindowPresenter(
+		mainWindowSheets: { AppServices.delegate?.mainWindow?.sheetModel },
+		maskList: channelMaskList,
+		highlightLogs: highlightLogs,
+		addressBooks: addressBooks,
+		serverProperties: serverProperties,
+		applicationIsTerminating: { AppServices.delegate?.applicationIsTerminating == true }
+	)
 
 	/// Every question waiting for an answer, and the one place questions are
 	/// asked, as alerts or in the conversation.
@@ -82,12 +92,12 @@ enum AppServices {
 
 extension FileLogCommands {
 	/** The one queue every transcript file log writes through, composed here
-	 with the alert the disk filling up raises.
+	 with the alerts a failing write raises.
 
-	 Telling the user there is no room left is presentation, and the sink only
-	 reports that a write ran out of it, so the alert is installed by
+	 Telling the user is presentation, and the sink only reports why a write
+	 failed, so the alerts are installed by
 	 `Application/` like every other live object the lower layers read. */
-	static let shared = FileLogCommands(reportNoSpace: { FileLogAlerts.reportNoSpace() })
+	static let shared = FileLogCommands(reportFailure: { FileLogAlerts.report($0) })
 }
 
 extension KeychainPersistence {
@@ -122,6 +132,10 @@ extension DCCLocalIdentityStore {
 
 extension STSPolicyStore {
 	static let applicationStore = STSPolicyStore(userDefaults: GlasstualUserDefaults.container)
+}
+
+extension ServerApprovalStore {
+	static let applicationStore = ServerApprovalStore(userDefaults: GlasstualUserDefaults.container)
 }
 
 extension Scrollback {

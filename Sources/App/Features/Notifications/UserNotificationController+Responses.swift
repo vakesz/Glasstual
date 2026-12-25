@@ -112,6 +112,7 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 		}
 
 		conversation.resetState()
+		conversation.associatedSession?.markConversation(asRead: conversation)
 		DockIcon.updateDockIcon()
 	}
 

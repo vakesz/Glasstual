@@ -163,14 +163,24 @@ struct PrivateReplySendingTests {
 		session.sendCommand("whisper bot !help", completeTarget: true, target: "#chan")
 
 		try await Eventually.until("the line to go out") { sent(by: session).isEmpty == false }
-		#expect(sent(by: session) == ["@+draft/channel-context=#chan PRIVMSG bot :!help"])
+		#expect(sent(by: session) == ["@+channel-context=#chan;+draft/channel-context=#chan PRIVMSG bot :!help"])
 		let line = try #require(printed(by: session).last)
 		#expect((line["channel"] as? Conversation) === channel)
 		#expect(line["privatePeer"] as? String == "bot")
 		#expect(line["channelContext"] as? String == "#chan")
 	}
 
-	@Test("A reply identifier adds +draft/reply")
+	@Test("One spelling the server denies leaves the other to carry the channel")
+	func oneDeniedSpellingIsLeftOut() async throws {
+		let (session, channel) = try session(isupport: "CLIENTTAGDENY=channel-context")
+
+		#expect(session.sendPrivateReply(NSAttributedString(string: "hi"), as: .privmsg, to: "bot", in: channel))
+
+		try await Eventually.until("the line to go out") { sent(by: session).isEmpty == false }
+		#expect(sent(by: session) == ["@+draft/channel-context=#chan PRIVMSG bot :hi"])
+	}
+
+	@Test("A reply identifier adds the reply tag")
 	func replyIdentifierIsTagged() async throws {
 		let (session, channel) = try session()
 

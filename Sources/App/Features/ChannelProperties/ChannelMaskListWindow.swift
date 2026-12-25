@@ -5,10 +5,9 @@ import Observation
 
 /** The access-list window, and the list it is showing.
 
- One window, so opening a second channel's list replaces what it shows rather
- than adding a window whose replies it could not tell apart. That is why this is
- observable: the scene root reads the session through it, so a replacement
- redraws the window that is already up. */
+ There is one window, and opening another list replaces what it shows. The scene
+ root reads the session through this observable value, so a replacement redraws
+ the window that is already up. */
 @MainActor
 @Observable
 final class ChannelMaskListWindow {
@@ -20,21 +19,21 @@ final class ChannelMaskListWindow {
 		self.scenes = scenes
 	}
 
-	/** Opens one channel's access list, replacing whatever the window was
-	 showing.
+	/** Opens one channel's access list and asks the server for it, replacing
+	 whatever the window was showing.
 
 	 A window rather than a sheet, so the channel the list is about can be read
-	 and typed into while its entries are being looked over. The mode query that
-	 fills it is sent by the caller, so the session is in place before the first
-	 reply can arrive. */
+	 and typed into while its entries are being looked over. */
 	func open(maskKind: ChannelMaskKind, in channel: Conversation) {
 		guard let session = ChannelMaskListSession(maskKind: maskKind, in: channel) else { return }
+		current?.close()
 		current = session
+		session.updateList()
 		scenes.open(ApplicationSceneID.channelMaskList)
 	}
 
 	func didClose() {
-		current?.cancelPendingRefresh()
+		current?.close()
 		current = nil
 	}
 
@@ -43,11 +42,10 @@ final class ChannelMaskListWindow {
 		current?.receiveRefusal(session: session, channelName: channelName, numeric: numeric, text: text) ?? false
 	}
 
-	/// Closes the list when the channel or connection it is about goes away,
-	/// which is what the sheet it replaced got from the main window.
+	/// Closes the list when the channel or connection it is about goes away.
 	func close(matching isStale: (ChannelMaskListSession) -> Bool) {
 		guard let session = current, isStale(session) else { return }
-		session.cancelPendingRefresh()
+		session.close()
 		current = nil
 		scenes.dismiss(ApplicationSceneID.channelMaskList)
 	}

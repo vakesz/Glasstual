@@ -27,12 +27,12 @@ enum AutojoinPolicy {
 	 is actually sending.
 
 	 `noteNickServIdentificationWritten()` starts a thirty second deadline when
-	 the session itself wrote the IDENTIFY line. Turning on "wait for NickServ"
-	 without any login command that identifies — a bouncer that authenticates
-	 for you, a server that recognises the certificate — armed nothing, so the
-	 join list sat unsent for the rest of the session. This deadline covers that
-	 wait, and is measured in warning intervals so that the user has been told
-	 what is being waited for before the session gives up and joins anyway. */
+	 the session itself wrote the IDENTIFY line. "Wait for NickServ" can also be
+	 on without any login command that identifies, for a bouncer that
+	 authenticates for you or a server that recognises the certificate. This
+	 deadline covers that wait, and is measured in warning intervals so that the
+	 user has been told what is being waited for before the session gives up and
+	 joins anyway. */
 	static let unattendedAuthenticationDeadline: TimeInterval =
 		delayedWarningInterval * TimeInterval(maximumDelayedWarningCount)
 
@@ -69,9 +69,7 @@ extension ServerSession {
 	/** Joins every pending channel at once.
 
 	 One JOIN per line that fits the server's budget, and the connection host's
-	 flood control paces the lines; the two-channels-every-few-seconds throttle
-	 this used to run on top of that only made a long channel list take tens of
-	 seconds to arrive. */
+	 flood control paces the lines. */
 	func onAutojoinTimer() {
 		guard isLoggedIn, !isTerminating, !isQuitting, !isDisconnecting,
 		      isAutojoining, let channels = autojoin.pendingChannels else { return }

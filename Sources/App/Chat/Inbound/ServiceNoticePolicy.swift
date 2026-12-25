@@ -149,8 +149,7 @@ enum ServiceNoticePolicy {
 /** The NickServ phrase lists, read from the bundled property list once.
 
  Both lists are consulted for every notice a service sends, and the file they
- come from cannot change while the process runs, so reading them per notice
- parsed the same property list over and over. */
+ come from cannot change while the process runs. */
 nonisolated enum NickServTokens {
 	static let needsIdentification = tokens(forKey: StaticStoreResource.nickServNeedsIdentificationTokensKey)
 	static let identified = tokens(forKey: StaticStoreResource.nickServIdentifiedTokensKey)

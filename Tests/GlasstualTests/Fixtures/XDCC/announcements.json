@@ -6,12 +6,9 @@
       "sender": "ListBot",
       "text": "#1   12x [1.2G] Some.Show.S01E01.mkv",
       "expect": {
-        "kind": "pack",
         "bot": "ListBot",
         "pack": 1,
-        "filename": "Some.Show.S01E01.mkv",
-        "size": "1.2G",
-        "gets": 12
+        "filename": "Some.Show.S01E01.mkv"
       }
     },
     {
@@ -19,12 +16,9 @@
       "sender": "ListBot",
       "text": "#12  0x [ 700M] file name with spaces.avi",
       "expect": {
-        "kind": "pack",
         "bot": "ListBot",
         "pack": 12,
-        "filename": "file name with spaces.avi",
-        "size": "700M",
-        "gets": 0
+        "filename": "file name with spaces.avi"
       }
     },
     {
@@ -32,12 +26,9 @@
       "sender": "ListBot",
       "text": "#3 1x [<1K] readme.txt",
       "expect": {
-        "kind": "pack",
         "bot": "ListBot",
         "pack": 3,
-        "filename": "readme.txt",
-        "size": "<1K",
-        "gets": 1
+        "filename": "readme.txt"
       }
     },
     {
@@ -45,12 +36,9 @@
       "sender": "ListBot",
       "text": "#5 3x [1,024 KiB] archive.zip",
       "expect": {
-        "kind": "pack",
         "bot": "ListBot",
         "pack": 5,
-        "filename": "archive.zip",
-        "size": "1,024KiB",
-        "gets": 3
+        "filename": "archive.zip"
       }
     },
     {
@@ -58,12 +46,9 @@
       "sender": "ListBot",
       "text": "#999999 1x [1K] last.bin",
       "expect": {
-        "kind": "pack",
         "bot": "ListBot",
         "pack": 999999,
-        "filename": "last.bin",
-        "size": "1K",
-        "gets": 1
+        "filename": "last.bin"
       }
     },
     {
@@ -71,12 +56,9 @@
       "sender": "ListBot",
       "text": "\u0002#7\u0002 \u000304 2x\u0003 [\u000312650M\u0003] colored.mkv",
       "expect": {
-        "kind": "pack",
         "bot": "ListBot",
         "pack": 7,
-        "filename": "colored.mkv",
-        "size": "650M",
-        "gets": 2
+        "filename": "colored.mkv"
       }
     },
     {
@@ -84,12 +66,9 @@
       "sender": "Announcer",
       "text": "[NEW] \"Cool.Movie.2026.mkv\" - /msg CoolBot xdcc send #42",
       "expect": {
-        "kind": "pack",
         "bot": "CoolBot",
         "pack": 42,
-        "filename": "Cool.Movie.2026.mkv",
-        "size": null,
-        "gets": null
+        "filename": "Cool.Movie.2026.mkv"
       }
     },
     {
@@ -97,12 +76,9 @@
       "sender": "Announcer",
       "text": "Added “Album - Track.flac” /msg Music|Bot XDCC SEND 8",
       "expect": {
-        "kind": "pack",
         "bot": "Music|Bot",
         "pack": 8,
-        "filename": "Album - Track.flac",
-        "size": null,
-        "gets": null
+        "filename": "Album - Track.flac"
       }
     },
     {
@@ -110,55 +86,34 @@
       "sender": "Announcer",
       "text": "Added: /MSG Bot XDCC GET 7",
       "expect": {
-        "kind": "pack",
         "bot": "Bot",
         "pack": 7,
-        "filename": null,
-        "size": null,
-        "gets": null
+        "filename": null
       }
     },
     {
       "name": "instruction with a placeholder",
       "sender": "Announcer",
       "text": "To request a file, type /msg Bot xdcc send #n",
-      "expect": {
-        "kind": "instruction",
-        "bot": "Bot"
-      }
+      "expect": null
     },
     {
       "name": "listing header with slots",
       "sender": "ListBot",
       "text": "** 3 packs **  1 of 2 slots open, Record: 1.2MB/s",
-      "expect": {
-        "kind": "header",
-        "packs": 3,
-        "open": 1,
-        "total": 2
-      }
+      "expect": null
     },
     {
       "name": "singular header",
       "sender": "ListBot",
       "text": "**  1 pack  ** 0 of 1 slot open",
-      "expect": {
-        "kind": "header",
-        "packs": 1,
-        "open": 0,
-        "total": 1
-      }
+      "expect": null
     },
     {
       "name": "slots line alone",
       "sender": "ListBot",
       "text": "Bandwidth Usage ** Current: 0.0KB/s, 2 of 4 slots open",
-      "expect": {
-        "kind": "header",
-        "packs": null,
-        "open": 2,
-        "total": 4
-      }
+      "expect": null
     },
     {
       "name": "channel mention",

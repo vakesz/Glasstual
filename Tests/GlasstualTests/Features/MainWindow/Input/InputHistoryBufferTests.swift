@@ -56,6 +56,17 @@ struct InputHistoryBufferTests {
 		}
 	}
 
+	@Test("Up never brings back a line that held a secret, sent or half typed")
+	func secretsAreNotKept() {
+		withGlobalHistory { history in
+			history.add(NSAttributedString(string: "/msg NickServ help"))
+			history.add(NSAttributedString(string: "/msg NickServ identify hunter2"))
+
+			#expect(history.up(NSAttributedString(string: "/oper ada hunter2"))?.string == "/msg NickServ help")
+			#expect(history.down(NSAttributedString(string: "/msg NickServ help"))?.string == "")
+		}
+	}
+
 	/// A buffer that never overflowed was always correct; the fix must not
 	/// change it.
 	@Test("A buffer below the cap is unchanged")

@@ -56,7 +56,7 @@ private struct HighlightLogSceneRoot: View {
 
 struct HighlightLogView: View {
 	@Bindable var model: HighlightLogModel
-	let activate: (String) -> Void
+	let activate: (String) async -> Void
 	let clear: () -> Void
 
 	@State private var clearConfirmationIsPresented = false
@@ -133,6 +133,7 @@ struct HighlightLogView: View {
 		} message: {
 			Text(.HighlightLog.clearListConfirmationMessage)
 		}
+		.alert(String(localized: .HighlightLog.messageNotFound), isPresented: $model.revealFailed) {}
 		.frame(
 			minWidth: 620,
 			idealWidth: 760,
@@ -145,6 +146,6 @@ struct HighlightLogView: View {
 
 	private func open(_ selection: Set<HighlightLogRow.ID>) {
 		guard let id = selection.first, selection.count == 1 else { return }
-		activate(id)
+		Task { await activate(id) }
 	}
 }

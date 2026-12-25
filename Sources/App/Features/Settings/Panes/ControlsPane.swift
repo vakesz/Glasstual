@@ -33,6 +33,10 @@ struct ControlsPane: View {
 				title: .Settings.controlsOpenLinksInBackground,
 				isOn: model.settings.binding(for: SettingsKeys.Messages.openBrowserInBackground)
 			)
+			SettingsToggle(
+				title: .Settings.controlsSwipeBetweenConversations,
+				isOn: model.settings.binding(for: SettingsKeys.Input.swipeBetweenConversations)
+			)
 		} header: {
 			Text(.Settings.controlsHeadingMouse)
 		}

@@ -38,6 +38,8 @@ struct PromptCommandHandler {
 	let sessionID: String?
 	/// What a chat item is called, for `/prompts`.
 	var itemName: (String) -> String? = { _ in nil }
+	/// Brings the chat item a question waits in on screen.
+	var showItem: (String) -> Void = { _ in }
 
 	func perform(_ command: PromptCommand) -> PromptCommandOutcome {
 		switch command {
@@ -55,9 +57,6 @@ struct PromptCommandHandler {
 		case let .dcc(reference, word):
 			guard let sessionID, let prompt = registry.prompt(reference: reference, inSession: sessionID) else {
 				return .feedback(String(localized: .IRC.dccQuestionUnknown(reference)))
-			}
-			guard let word else {
-				return .feedback(String(localized: .InlinePrompts.usage))
 			}
 			switch PromptAnswerParser.resolve(.dccWord(word), for: prompt.request) {
 			case let .success(.button(response)):
@@ -103,8 +102,9 @@ struct PromptCommandHandler {
 			if typed == .yes, prompt.text.trimmingCharacters(in: .whitespaces).isEmpty == false, request.field?.isSecure == false {
 				return settle(registry.answer(prompt, with: .default, text: prompt.text, remember: remember), prompt)
 			}
-			registry.fieldFocusRequest = prompt.number
-			return .focusedField
+			return focusField(of: prompt)
+				? .focusedField
+				: .feedback(String(localized: .InlinePrompts.questionOpenAsDialog(prompt.number)))
 		case let .failure(.spellOut(keyword)):
 			return .feedback(String(localized: .InlinePrompts.spellOut(prompt.number, keyword.rawValue)))
 		case .failure(.needsChoice):
@@ -112,9 +112,21 @@ struct PromptCommandHandler {
 		case let .failure(.unknownChoice(typed)):
 			return .feedback(String(localized: .InlinePrompts.unknownChoice(prompt.number, typed, choices(of: request))))
 		case .failure(.secretAsArgument):
-			registry.fieldFocusRequest = prompt.number
+			_ = focusField(of: prompt)
 			return .refusedSecret(String(localized: .InlinePrompts.secretAsArgument(prompt.number)))
 		}
+	}
+
+	/// Puts the keyboard in the question's field, on its card in whichever
+	/// conversation it waits in. `false` for a question open as a dialog, which
+	/// has no card.
+	private func focusField(of prompt: PendingPrompt) -> Bool {
+		guard let anchor = prompt.route.itemID else { return false }
+		registry.revealField(of: prompt)
+		if anchor != itemID {
+			showItem(anchor)
+		}
+		return true
 	}
 
 	private func settle(_ result: PromptAnswerResult, _ prompt: PendingPrompt) -> PromptCommandOutcome {

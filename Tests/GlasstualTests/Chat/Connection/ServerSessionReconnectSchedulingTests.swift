@@ -235,6 +235,76 @@ struct ServerSessionReconnectSchedulingTests {
 		#expect(!session.isConnecting)
 	}
 
+	// MARK: - Server redirects
+
+	/// A session on `origin.invalid:6667` that has not registered yet.
+	private func registeringSession(autoReconnect: Bool) -> TestServerSession {
+		let session = session(autoReconnect: autoReconnect)
+		session.forwardsProcessedMessages = true
+		session.config.serverList = [ServerEndpoint(serverAddress: "origin.invalid", serverPort: 6667)]
+		attachSocket(to: session, host: "origin.invalid", port: 6667)
+		return session
+	}
+
+	private func attachSocket(to session: TestServerSession, host: String, port: UInt16) {
+		var config = ConnectionConfig()
+		config.serverAddress = host
+		config.serverPort = port
+		session.socket = Connection(config: config, onSession: session)
+		session.setConnectionTransportForTesting(.connected)
+	}
+
+	@Test("A redirect waits for the reconnect delay, whatever the reconnect setting", arguments: [true, false])
+	func redirectArmsTheTimer(_ autoReconnect: Bool) {
+		let session = registeringSession(autoReconnect: autoReconnect)
+		defer { session.cancelReconnect() }
+
+		session.connectionDidReceive(":server 010 me other.invalid 6668 :Try another server")
+		#expect(session.isConnected == false)
+
+		#expect(session.isConnecting == false)
+		#expect(session.reconnect.timer.isActive)
+		#expect(session.reconnect.isEnabled)
+		#expect(session.endpoints.pending?.host == "other.invalid")
+	}
+
+	@Test("A redirect to the server it came from is not followed")
+	func redirectToTheSameServerIsRefused() {
+		let session = registeringSession(autoReconnect: false)
+
+		session.connectionDidReceive(":server 010 me ORIGIN.invalid 6667 :Try another server")
+		#expect(session.isConnected == false)
+
+		#expect(session.endpoints.pending == nil)
+		#expect(session.reconnect.timer.isActive == false)
+	}
+
+	@Test("A second redirect in one connection attempt is not followed")
+	func secondRedirectIsRefused() throws {
+		let session = registeringSession(autoReconnect: false)
+		session.connectionDidReceive(":server 010 me other.invalid 6668 :Try another server")
+		session.stopReconnectTimer()
+		let endpoint = try #require(session.takeConnectionEndpoint())
+		attachSocket(to: session, host: endpoint.serverAddress, port: endpoint.serverPort)
+
+		session.connectionDidReceive(":server 010 me origin.invalid 6667 :Try another server")
+		#expect(session.isConnected == false)
+
+		#expect(session.endpoints.pending == nil)
+		#expect(session.reconnect.timer.isActive == false)
+	}
+
+	@Test("Cancelling a waiting redirect forgets where it pointed")
+	func cancellingForgetsTheRedirect() {
+		let session = registeringSession(autoReconnect: true)
+		session.connectionDidReceive(":server 010 me other.invalid 6668 :Try another server")
+
+		session.cancelReconnect()
+
+		#expect(session.endpoints.pending == nil)
+		#expect(session.reconnect.timer.isActive == false)
+	}
+
 	@Test("A disconnect with automatic reconnection disabled ends the reconnect intent")
 	func disabledPolicyEndsReconnectIntent() {
 		let session = session(autoReconnect: false)

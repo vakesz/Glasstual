@@ -58,7 +58,7 @@ nonisolated enum DCCConnectionEndpoint {
 		let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(host), port: networkPort)
 
 		guard let handshake else {
-			let parameters = DCCTransport.parameters(interfaceName: interfaceName, connectTimeout: timeout)
+			let parameters = try DCCTransport.parameters(interfaceName: interfaceName, connectTimeout: timeout)
 			let connection = NetworkConnection<TCP>(
 				to: endpoint,
 				using: .parameters(initialParameters: parameters) { TCP() }
@@ -73,10 +73,11 @@ nonisolated enum DCCConnectionEndpoint {
 			return .plain(connection)
 		}
 
+		let localEndpoint = try DCCTransport.localEndpoint(interfaceName: interfaceName)
 		let tls = try handshake.options(connectTimeout: timeout)
 		let connection = NetworkConnection<TLS>(
 			to: endpoint,
-			using: .parameters { tls }.localEndpoint(DCCTransport.localEndpoint(interfaceName: interfaceName))
+			using: .parameters { tls }.localEndpoint(localEndpoint)
 		)
 		let establishment = (timeout ?? handshake.configuration.handshakeTimeout) + handshake.configuration.decisionTimeout
 
@@ -175,41 +176,35 @@ nonisolated enum DCCConnectionEndpoint {
 		establish: @escaping @Sendable (NetworkConnection<ApplicationProtocol>) async throws -> Void,
 		reject: @escaping @Sendable (NetworkConnection<ApplicationProtocol>) async -> Void
 	) async throws -> NetworkConnection<ApplicationProtocol> {
-		/* Cancelling the listener's task is what finishes the stream of arrivals,
-		 and therefore what ends the wait below. It is done on every way out,
-		 including the caller giving up while the peer is still absent: nothing
-		 else can reach the listener from here. */
+		/* Cancelling the listener's task is what closes the port, and nothing
+		 else can reach the listener. It is done on every way out: the wait below
+		 ends by itself when the peer is taken, when the deadline passes and when
+		 the caller gives up. */
 		defer { session.task.cancel() }
 
-		return try await withTaskCancellationHandler {
-			try await DCCTransport.withDeadline(deadline, failingWith: .connectTimeout) {
-				var rejectedAPeer = false
+		return try await DCCTransport.withDeadline(deadline, failingWith: .connectTimeout) {
+			var rejectedAPeer = false
 
-				for await candidate in session.connections {
-					try Task.checkCancellation()
+			for await candidate in session.connections {
+				try Task.checkCancellation()
 
-					guard DCCTransport.connection(candidate, isFrom: expectedPeerAddress) else {
-						log.error("Rejected a DCC connection from an address other than the one the offer named")
-						rejectedAPeer = true
-						await reject(candidate)
+				guard DCCTransport.connection(candidate, isFrom: expectedPeerAddress) else {
+					log.error("Rejected a DCC connection from an address other than the one the offer named")
+					rejectedAPeer = true
+					await reject(candidate)
 
-						continue
-					}
-
-					session.task.cancel()
-					try await establish(candidate)
-
-					return candidate
+					continue
 				}
 
-				if rejectedAPeer {
-					throw DCCTransferError.rejectedPeerAddress
-				}
+				// The port closes now rather than after the peer has answered.
+				session.task.cancel()
+				try await establish(candidate)
 
-				throw DCCTransferError.closedByPeer
+				return candidate
 			}
-		} onCancel: {
-			session.task.cancel()
+
+			try Task.checkCancellation()
+			throw rejectedAPeer ? DCCTransferError.rejectedPeerAddress : .closedByPeer
 		}
 	}
 

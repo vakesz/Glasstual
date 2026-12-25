@@ -37,7 +37,7 @@ enum UserNotificationCategory: String, CaseIterable {
 		switch event {
 		case .fileTransferReceiveRequested: self = .fileTransfer
 		case .newPrivateMessage, .privateMessage: self = .privateMessage
-		case .highlight, .channelMessage, .channelNotice, .privateNotice: self = .activity
+		case .highlight, .privateNotice: self = .activity
 		default: self = .event
 		}
 	}

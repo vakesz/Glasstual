@@ -35,6 +35,10 @@ extension ServerSession {
 		environment.services.output
 	}
 
+	var sessionWindows: (any SessionWindowPresenting)? {
+		environment.services.sessionWindows
+	}
+
 	var menu: (any MenuPresenting)? {
 		environment.services.menu
 	}

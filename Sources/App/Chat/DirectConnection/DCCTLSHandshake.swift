@@ -3,6 +3,7 @@
 
 import Foundation
 import Network
+import os
 import Security
 
 /// What the certificate validator saw and decided, read back once the
@@ -47,8 +48,16 @@ nonisolated struct DCCTLSHandshake: Sendable {
 
 	/// The TLS protocol options, with the identity built here, in the caller's
 	/// isolation, because it is not `Sendable`.
-	func options(connectTimeout: Duration? = nil) throws -> TLS {
-		let identity = try configuration.identity.makeSecIdentity()
+	func options(connectTimeout: Duration? = nil) throws(DCCTransferError) -> TLS {
+		let identity: sec_identity_t
+		do {
+			identity = try configuration.identity.makeSecIdentity()
+		} catch {
+			DirectConnectionLog.transport.error(
+				"Could not use the identity for a secure connection: \(String(describing: error), privacy: .public)"
+			)
+			throw .identityUnavailable
+		}
 		var tcp = TCP()
 		if let connectTimeout {
 			tcp = tcp.connectionTimeout(UInt32(clamping: connectTimeout.components.seconds))

@@ -96,7 +96,7 @@ struct MainWindowTitleContentTests {
 		session.userNickname = "Alice"
 		let channel = Conversation(config: ConversationConfig(name: "#swift"))
 		channel.associatedSession = session
-		window.selectedItem = channel
+		window.selection.adopt(channel)
 		window.updateTitle()
 
 		let phases: [MainWindowConnectionStatus?] = [
@@ -136,7 +136,7 @@ struct MainWindowTitleContentTests {
 		selected.associatedSession = session
 		let sibling = Conversation(config: ConversationConfig(name: "#other"))
 		sibling.associatedSession = session
-		window.selectedItem = selected
+		window.selection.adopt(selected)
 		window.updateTitle()
 		let subtitle = window.subtitle
 		let accessibleTitle = window.accessibilityTitle()
@@ -157,7 +157,7 @@ struct MainWindowTitleContentTests {
 		let session = TestServerSession()
 		let channel = Conversation(config: ConversationConfig(name: "#swift"))
 		channel.associatedSession = session
-		window.selectedItem = channel
+		window.selection.adopt(channel)
 		session.reconnect.timer.start(3600, repeats: false)
 		defer { session.reconnect.timer.stop() }
 		window.updateTitle(for: session)
@@ -181,7 +181,7 @@ struct MainWindowTitleContentTests {
 		let window = MainWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: false)
 		let session = TestServerSession()
 		session.config.connectionName = "Test Network"
-		window.selectedItem = session
+		window.selection.adopt(session)
 		window.updateTitle(for: session)
 		#expect(window.title == "Test Network")
 		#expect(window.accessibilityTitle() == window.title + ", " + window.subtitle)
@@ -191,7 +191,7 @@ struct MainWindowTitleContentTests {
 		#expect(window.subtitle.hasPrefix(MainWindowConnectionStatus.disconnecting.title))
 		#expect(window.accessibilityTitle() == window.title + ", " + window.subtitle)
 
-		window.selectedItem = nil
+		window.selection.adopt(nil)
 		window.updateTitle()
 		#expect(window.title == ApplicationInfo.applicationName())
 		#expect(window.subtitle.isEmpty)

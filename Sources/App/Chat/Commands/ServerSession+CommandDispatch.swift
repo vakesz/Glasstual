@@ -18,27 +18,23 @@ extension ServerSession {
 			targetName: targetName
 		)
 
-		/* A name the session has no handler for is not an error: it belongs to a
-		 user script or to the server. */
-		guard let command = parsed.localCommand, let group = command.group else {
+		/* A name that is not a command is not an error: it belongs to a user
+		 script or to the server. */
+		guard let command = parsed.localCommand else {
 			dispatchScriptOrRawCommand(parsed, targetConversation: targetConversation)
-
 			return
 		}
 
-		dispatch(group, command: command, parsed: parsed, targetConversation: targetConversation)
+		dispatch(command, parsed: parsed, targetConversation: targetConversation)
 	}
 
-	/** Calls the handler `group` names.
+	/** Calls the handler the command's group names.
 
-	 One switch, one call: the command is resolved once above and handed over with
-	 the line, so no handler re-derives it from the name it was dispatched on. */
-	private func dispatch(
-		_ group: LocalCommand.Group,
-		command: LocalCommand,
-		parsed: ParsedUserCommand,
-		targetConversation: Conversation?
-	) {
+	 The command is resolved once above and handed over with the line, so no
+	 handler re-derives it from the name it was dispatched on. */
+	private func dispatch(_ command: LocalCommand, parsed: ParsedUserCommand, targetConversation: Conversation?) {
+		let group = command.group
+
 		switch group {
 		case .directChat, .xdcc:
 			dispatchDirectConnectionCommand(group, parsed: parsed, targetConversation: targetConversation)
@@ -47,7 +43,7 @@ extension ServerSession {
 		case .broadcast:
 			dispatchBroadcastCommand(command, parsed: parsed)
 		case .ctcp:
-			dispatchCTCPCommand(command, parsed: parsed, targetConversation: targetConversation)
+			dispatchCTCPCommand(command, parsed: parsed)
 		case .configuration:
 			dispatchConfigurationCommand(command, parsed: parsed, targetConversation: targetConversation)
 		case .timer:
@@ -66,25 +62,12 @@ extension ServerSession {
 			dispatchZNCCommand(command, parsed: parsed, targetConversation: targetConversation)
 		case .raw:
 			dispatchRawCommand(command, parsed: parsed)
-		default:
-			dispatchServerRequest(group, command: command, parsed: parsed, targetConversation: targetConversation)
-		}
-	}
-
-	/// The second half of ``dispatch(_:command:parsed:targetConversation:)``:
-	/// requests to the server, the session's own state, and the questions
-	/// only the message field may answer.
-	private func dispatchServerRequest(
-		_ group: LocalCommand.Group,
-		command: LocalCommand,
-		parsed: ParsedUserCommand,
-		targetConversation: Conversation?
-	) {
-		switch group {
 		case .request:
 			dispatchNativeRequestCommand(command, parsed: parsed)
 		case .operatorControl:
 			dispatchNativeOperatorCommand(command, parsed: parsed)
+		case .operatorMessage:
+			dispatchOperatorMessage(command, parsed: parsed)
 		case .session:
 			dispatchSessionCommand(command, parsed: parsed)
 		case .notification:
@@ -97,10 +80,15 @@ extension ServerSession {
 			dispatchAccountCommand(command, parsed: parsed)
 		case .prompt:
 			refuseUntypedPromptAnswer()
-		case .directChat, .xdcc, .message, .broadcast, .ctcp, .configuration, .timer, .moderation, .lifecycle,
-		     .window, .mode, .conversation, .znc, .raw:
-			assertionFailure("Dispatched by the first half")
+		case .forwarded:
+			dispatchScriptOrRawCommand(parsed, targetConversation: targetConversation)
 		}
+	}
+
+	/// For the `default` of a handler's switch: the descriptor put a command in
+	/// a group whose handler does not know it.
+	func assertHandled(_ command: LocalCommand) {
+		assertionFailure("/\(command.rawValue) reached a handler that does not know it")
 	}
 
 	/// Refuses a developer-mode command unless the setting is on. Keeping
@@ -135,10 +123,10 @@ extension ServerSession {
 		return false
 	}
 
-	/// Rejects a command line that carries fewer arguments than the command
-	/// index declares required, printing the index's own syntax line.
+	/// Rejects a command line that carries fewer arguments than its descriptor
+	/// asks for, printing how the command is used.
 	func requireArguments(_ arguments: CommandArguments, for command: String) -> Bool {
-		guard arguments.satisfiesDeclaredArity == false else { return true }
+		guard arguments.satisfiesMinimum == false else { return true }
 		printInvalidSyntaxMessage(for: command)
 		return false
 	}
@@ -187,7 +175,7 @@ extension ServerSession {
 
 	func printInvalidSyntaxMessage(for command: String) {
 		guard let localCommand = LocalCommand(typedName: command) else { return }
-		printDebugInformation(String(localized: .IRC.invalidSyntax(localCommand.syntax)))
+		printDebugInformation(String(localized: .IRC.invalidSyntax(localCommand.usage)))
 	}
 }
 

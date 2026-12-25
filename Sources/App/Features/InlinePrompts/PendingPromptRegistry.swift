@@ -84,6 +84,10 @@ final class PendingPromptRegistry {
 	private(set) var pending: [PendingPrompt] = []
 	/// The question whose field a typed `/answer` asked to type into.
 	var fieldFocusRequest: Int?
+	/// The question whose card is shown even when older ones fill the tray. It
+	/// outlives `fieldFocusRequest`, which the card clears once it has the
+	/// keyboard: the card has to stay while its field is typed into.
+	private(set) var revealedPrompt: Int?
 	/// What the last typed answering command had to say, shown above the
 	/// message field instead of being printed, so nothing about a question
 	/// reaches the transcript, the scrollback or a log.
@@ -185,6 +189,23 @@ final class PendingPromptRegistry {
 		pending.filter { $0.route.itemID == itemID }
 	}
 
+	/// The questions that get a card in one chat item, at most `limit`: the
+	/// oldest, with the last place kept for a revealed one that is newer.
+	func visiblePrompts(inItem itemID: String, limit: Int) -> [PendingPrompt] {
+		let here = inlinePrompts(inItem: itemID)
+		let oldest = here.prefix(limit)
+		guard let revealed = here.dropFirst(limit).first(where: { $0.number == revealedPrompt }) else {
+			return Array(oldest)
+		}
+		return oldest.dropLast() + [revealed]
+	}
+
+	/// Shows the card of `prompt` and asks for the keyboard in its field.
+	func revealField(of prompt: PendingPrompt) {
+		revealedPrompt = prompt.number
+		fieldFocusRequest = prompt.number
+	}
+
 	/// The question an asker's own command names, such as `d1` for a DCC question.
 	func prompt(reference: String, inSession sessionID: String) -> PendingPrompt? {
 		pending.first {
@@ -198,6 +219,9 @@ final class PendingPromptRegistry {
 		pending.removeAll { $0 === prompt }
 		if fieldFocusRequest == prompt.number {
 			fieldFocusRequest = nil
+		}
+		if revealedPrompt == prompt.number {
+			revealedPrompt = nil
 		}
 		let waiters = prompt.waiters.values
 		prompt.waiters.removeAll()

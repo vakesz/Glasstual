@@ -49,7 +49,7 @@ struct IRCSpecSASLNegotiationTests {
 		let result = try #require(Message(line: ":irc.example.net \(numeric) me :Authenticated", on: session))
 		try handleAuthentication(result, on: session)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL))
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 		#expect(session.isQuitting == false)
 		#expect(capabilityCommands(of: session).last == "END")
 	}
@@ -66,12 +66,12 @@ struct IRCSpecSASLNegotiationTests {
 		try receive("CAP me ACK :sasl", on: session)
 		let result = try #require(Message(line: ":irc.example.net \(numeric) me PLAIN :Failed", on: session))
 		try handleAuthentication(result, on: session)
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL) == false)
 		#expect(session.isQuitting == disconnect)
 		#expect(capabilityCommands(of: session).contains("END") == !disconnect)
-		#expect(session.sasl.incomingPayload == nil)
-		#expect(session.sasl.scramSession == nil)
+		#expect(session.sasl.exchange?.incomingPayload == nil)
+		#expect(session.sasl.exchange?.scramClient == nil)
 	}
 
 	@Test("SCRAM integrity failures use the same terminal policy", arguments: [900, 903, 907, 0], [true, false])
@@ -94,7 +94,7 @@ struct IRCSpecSASLNegotiationTests {
 			))
 			try handleAuthentication(result, on: session)
 		}
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL) == false)
 		#expect(session.isQuitting == disconnect)
 		#expect(capabilityCommands(of: session).contains("END") == !disconnect)
@@ -119,14 +119,14 @@ struct IRCSpecSASLNegotiationTests {
 
 		try receive(":irc.example.net CAP me ACK :sasl", on: session)
 
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation))
+		#expect(session.sasl.isNegotiating)
 		#expect(capabilityCommands(of: session) == ["REQ sasl"])
 
 		let result = try #require(Message(line: ":irc.example.net 903 me :SASL authentication successful", on: session))
 		try handleAuthentication(result, on: session)
 
 		#expect(capabilityCommands(of: session) == ["REQ sasl", "END"])
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 	}
 
 	/// sasl-3.2: a session with no way to authenticate must not ask for `sasl`
@@ -291,23 +291,23 @@ struct IRCSpecSASLNegotiationTests {
 		try receive("CAP * LS :sasl=SCRAM-SHA-256,PLAIN", on: session)
 		try receive("CAP me ACK :sasl", on: session)
 
-		#expect(session.sasl.mechanism == .scramSHA256)
+		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
 
 		let mechanisms = try #require(Message(line: ":irc.example.net 908 me PLAIN :Available mechanisms", on: session))
 		let failure = try #require(Message(line: ":irc.example.net 904 me :SASL authentication failed", on: session))
 		try handleAuthentication(mechanisms, on: session)
-		#expect(session.sasl.mechanism == .scramSHA256)
+		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
 		#expect(session.sentLines.contains("AUTHENTICATE PLAIN") == false)
 
 		try handleAuthentication(failure, on: session)
-		#expect(session.sasl.mechanism == .plain)
+		#expect(session.sasl.exchange?.mechanism == .plain)
 		#expect(session.sentLines.contains("AUTHENTICATE PLAIN"))
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation))
+		#expect(session.sasl.isNegotiating)
 		#expect(capabilityCommands(of: session).contains("END") == false)
 
 		try handleAuthentication(mechanisms, on: session)
 		try handleAuthentication(failure, on: session)
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 		#expect(capabilityCommands(of: session).last == "END")
 	}
 

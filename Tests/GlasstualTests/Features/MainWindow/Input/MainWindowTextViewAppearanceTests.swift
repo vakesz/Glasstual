@@ -102,6 +102,23 @@ struct MainWindowTextViewAppearanceTests {
 		#expect(textView.drawnPlaceholderText == nil)
 	}
 
+	@Test("The input bar has its height before it joins a window")
+	func heightIsMeasuredBeforeTheFieldIsShown() throws {
+		let contentView = InputFieldContentView(frame: NSRect(x: 0, y: 0, width: 400, height: 40))
+		let field = contentView.textView
+		let height = try #require(field.heightConstraint)
+		let initial = height.constant
+		let host = NSWindow(
+			contentRect: NSRect(x: 0, y: 0, width: 400, height: 100),
+			styleMask: .borderless, backing: .buffered, defer: false
+		)
+		host.contentView?.addSubview(contentView)
+		field.recalculateTextViewSize()
+
+		#expect(height.constant == initial)
+		#expect(initial == field.defaultLineHeight + InputBarLayout.fieldBorderPadding)
+	}
+
 	@Test("The content view stays transparent and refuses vibrancy")
 	func contentViewRemainsTransparentAndNonVibrant() {
 		let contentView = InputFieldContentView(frame: .zero)

@@ -6,79 +6,17 @@ import CocoaExtensions
 import Foundation
 import os
 
-struct SessionCapabilitiesDidChange: SubjectMessage {
-	typealias Subject = ServerSession
-
-	nonisolated static let name = Notification.Name("Glasstual.sessionCapabilitiesDidChange")
-
-	let subject: ServerSession
-}
-
 private let negotiationLogger = Logger(
 	subsystem: LogSubsystem.current,
 	category: "CapabilityNegotiation"
 )
 
 extension ServerSession {
-	func enableCapability(_ capability: CapabilitySet) {
-		let couldTrackPresence = supportsAdvancedTracking
-		capabilityNegotiation.enable(capability)
-		/* ISUPPORT usually lands after login has already marked every direct
-		 conversation active. The moment the server offers MONITOR or WATCH, ask
-		 about the peers; it answers at once with who is really there, well
-		 before the tracked-user list is built ten seconds in. An ISUPPORT before
-		 registration leaves that to 001, which asks once it is registered. */
-		if couldTrackPresence == false, supportsAdvancedTracking, isLoggedIn {
-			modifyWatchList(byAdding: true, nicknames: directPeerNicknames)
-		}
-	}
-
-	func disableCapability(_ capability: CapabilitySet) {
-		capabilityNegotiation.disable(capability)
-	}
-
-	/** Capability bits that did not come from `CAP`.
-
-	 ISUPPORT stands in for a handful of capabilities on servers that never
-	 offered them, and SASL records its result the same way. They are kept
-	 apart from the acknowledged names so that withdrawing one never withdraws
-	 the other. */
-	var capabilityFacts: CapabilitySet {
-		capabilityNegotiation.facts
-	}
-
-	func addCapabilityFacts(_ capability: CapabilitySet) {
-		capabilityNegotiation.addFacts(capability)
-	}
-
-	func removeCapabilityFacts(_ capability: CapabilitySet) {
-		capabilityNegotiation.removeFacts(capability)
-	}
-
-	/** Applies what an ISUPPORT line asked for.
-
-	 ``ISupport`` only reads tokens, so this is the one place a token reaches
-	 the capability state or the wire. A legacy `PROTOCTL` line goes out once:
-	 the fact the session records is what stops the next 005 repeating it. */
-	func apply(_ effects: ISupportEffects) {
-		if effects.withdrawnCapabilities.isEmpty == false {
-			removeCapabilityFacts(effects.withdrawnCapabilities)
-		}
-
-		for legacy in effects.legacyCapabilities where capabilityFacts.contains(legacy.capability) == false {
-			guard isLoggedIn else {
-				if capabilityNegotiation.deferredLegacyCapabilities.contains(legacy) == false {
-					capabilityNegotiation.deferredLegacyCapabilities.append(legacy)
-				}
-				continue
-			}
-			sendLine(legacy.command)
-			addCapabilityFacts(legacy.capability)
-		}
-
-		if effects.enabledCapabilities.isEmpty == false {
-			enableCapability(effects.enabledCapabilities)
-		}
+	func resetCapabilityNegotiation() {
+		capabilityNegotiation.reset()
+		sasl.resetForTeardown()
+		failPendingDeliveriesForDisconnect()
+		SessionCapabilitiesDidChange(subject: self).post()
 	}
 
 	/// What the server has offered that can be asked for right now: the session
@@ -106,8 +44,8 @@ extension ServerSession {
 
 			/* Asking whether SASL can be requested is a question, not a place to
 			 pick the mechanism: this runs again on every `CAP NEW` and `CAP DEL`,
-			 and choosing here overwrote the mechanism of an exchange already in
-			 flight. The choice is made once, on the ACK. */
+			 and choosing here would replace the mechanism of an exchange already
+			 in flight. The choice is made once, on the ACK. */
 			/* Registering an account and signing in to an older one on the same
 			 connection contradict each other. */
 			if capability.negotiation == .sasl, accountRegistration.phase.isIdle == false {
@@ -134,87 +72,6 @@ extension ServerSession {
 			 case-sensitive — so it is already the spelling to echo back. */
 			return name
 		}
-	}
-
-	/** Applies an `sts` advertisement, reporting whether it abandoned the connection.
-
-	 An upgrade closes the unencrypted socket and reconnects over TLS. Whatever
-	 negotiation that socket still had to do is abandoned with it: a `CAP REQ`
-	 or `CAP END` written after the upgrade was decided goes to a server the
-	 session has just resolved not to talk to in clear. */
-	private func handleSTSCapability(from offered: [String: [String]]) -> Bool {
-		guard let values = offered["sts"],
-		      let parsed = STSCapabilityValues.values(fromCapabilityValues: values)
-		else {
-			return false
-		}
-
-		let host = socket?.config.serverAddress.nonEmpty ?? serverAddress?.nonEmpty
-
-		guard let host else {
-			return false
-		}
-
-		let connectedPort = socket?.config.serverPort ?? 0
-		let connectedTransport = socket.map { ServerTransport($0.config.transport) } ?? .irc
-		let action = environment.services.stsPolicies.applyCapabilityValues(
-			parsed,
-			forHost: host,
-			connectedPort: connectedPort,
-			transport: connectedTransport,
-			secured: isSecured,
-			certificateChainValidated: socket?.isSecuredWithValidatedCertificate ?? false
-		)
-
-		switch action {
-		case let .upgrade(upgradePort):
-			// Snapshot the pending secret too: teardown may retire its keychain item.
-			var origin = endpoints.current
-			origin?.pendingServerPassword = PendingKeychainSecret(sessionServerPassword)
-			let endpoint = PendingIRCEndpoint(
-				host: host,
-				port: upgradePort,
-				secured: true,
-				origin: origin,
-				reason: .stsUpgrade
-			)
-			guard upgradePort > 0, sts.beginUpgrade(to: endpoint) else {
-				return false
-			}
-
-			if case .webSocket = socket?.config.transport {
-				printDebugInformation(toConsole: String(localized: .IRC.stsUpgradeChangesTransport(String(upgradePort))))
-			} else {
-				printDebugInformation(toConsole: String(localized: .IRC
-						.serverOffersStrictTransportSecurityReconnecting(String(upgradePort))))
-			}
-			addDisconnectCallback { [weak self] in
-				guard let self else { return }
-				endpoints.pending = endpoint
-				connect()
-			}
-
-			disconnect()
-
-			return true
-		case let .stored(scope):
-			sts.activePolicy = STSConnectionPolicy(
-				host: host, port: connectedPort, transport: connectedTransport, values: parsed
-			)
-			switch scope {
-			case let .port(policyPort):
-				printDebugInformation(toConsole: String(localized: .IRC.storedAStrictTransportSecurityPolicy(String(policyPort))))
-			case .host:
-				printDebugInformation(toConsole: String(localized: .IRC.storedAStrictTransportSecurityHostPolicy))
-			}
-		case .cleared:
-			sts.activePolicy = nil
-			printDebugInformation(toConsole: String(localized: .IRC.serverWithdrewItsStrictTransportSecurity))
-		case .none:
-			break
-		}
-
-		return false
 	}
 
 	/** Sends every request the negotiation is ready for, then closes it.
@@ -300,7 +157,7 @@ extension ServerSession {
 			requestISupportBeforeRegistration(acknowledging: name)
 		} else {
 			capabilityNegotiation.revoke(name)
-			if isSASL, isCapabilityEnabled(.isInSASLNegotiation) {
+			if isSASL, sasl.isNegotiating {
 				finishSASLNegotiation(failed: true)
 			}
 		}
@@ -308,9 +165,9 @@ extension ServerSession {
 		/* The ACK is where the mechanism is chosen, and only while nothing is
 		 mid-exchange: a `CAP NEW sasl` arriving during an in-flight SCRAM would
 		 otherwise replace the mechanism the exchange is already speaking. */
-		if enabled, isSASL, isLoggedIn, isCapabilityEnabled(.isInSASLNegotiation) == false {
+		if enabled, isSASL, isLoggedIn, sasl.isNegotiating == false {
 			receivedSASLAcknowledgementAfterRegistration()
-		} else if enabled, isSASL, isCapabilityEnabled(.isInSASLNegotiation) == false,
+		} else if enabled, isSASL, sasl.isNegotiating == false,
 		          selectSASLMechanism(fromOffered: capabilityNegotiation.offeredCapabilities[name] ?? []),
 		          sendSASLIdentificationRequest()
 		{
@@ -336,17 +193,6 @@ extension ServerSession {
 		else { return }
 		capabilityNegotiation.sentISupportRequest = true
 		send(.isupport, arguments: [])
-	}
-
-	/// Sends what an ISUPPORT before registration had to hold back: the legacy
-	/// `PROTOCTL` lines and the presence watch list.
-	func flushPreRegistrationISupportEffects() {
-		let deferred = capabilityNegotiation.deferredLegacyCapabilities
-		capabilityNegotiation.deferredLegacyCapabilities.removeAll()
-		apply(ISupportEffects(legacyCapabilities: deferred))
-		if supportsAdvancedTracking {
-			modifyWatchList(byAdding: true, nicknames: directPeerNicknames)
-		}
 	}
 
 	/** Matches an `ACK` or `NAK` back to the outstanding requests it names.
@@ -389,7 +235,7 @@ extension ServerSession {
 			break
 		}
 
-		_ = shouldPrintReceivedMessage(message)
+		applyMessageRules(to: message)
 	}
 
 	private func handleCapabilitySubcommand(_ message: Message) {
@@ -398,6 +244,8 @@ extension ServerSession {
 		switch message.param(at: 1).uppercased() {
 		case "LS":
 			guard receiveCapabilityListing(message) else { return }
+			// The connection stays as it is, so the password goes out ahead of any request.
+			releaseHeldRegistration()
 		case "ACK":
 			receiveCapabilityAnswer(actions, accepted: true)
 		case "NAK":
@@ -467,34 +315,5 @@ extension ServerSession {
 		}
 
 		return handleSTSCapability(from: offered) == false
-	}
-}
-
-/// What the negotiated capabilities let the session do, read by everything past
-/// registration. The negotiation that produces these answers lives in
-/// ``CapabilityNegotiationState``.
-extension ServerSession {
-	func isCapabilityEnabled(_ capability: CapabilitySet) -> Bool {
-		capabilities.contains(capability)
-	}
-
-	func isCapabilitySupported(_ capability: String) -> Bool {
-		CapabilityRegistry.defaultRegistry.isCapabilitySupported(capability, settings: environment.settings)
-	}
-
-	var enabledCapabilitiesStringValue: String {
-		capabilityNegotiation.enabledCapabilitiesStringValue
-	}
-
-	/// Whether the server tracks presence for the session, through `MONITOR`
-	/// or `WATCH`.
-	var supportsAdvancedTracking: Bool {
-		isCapabilityEnabled(.monitorCommand) || isCapabilityEnabled(.watchCommand)
-	}
-
-	/// Whether member away state is kept current, by `away-notify` or by the
-	/// user's own polling setting.
-	var monitorAwayStatus: Bool {
-		isCapabilityEnabled(.awayNotify) || environment.settings.trackUserAwayStatusMaximumChannelSize > 0
 	}
 }

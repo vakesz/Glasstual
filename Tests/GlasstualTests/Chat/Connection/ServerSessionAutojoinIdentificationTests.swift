@@ -59,7 +59,7 @@ struct ServerSessionAutojoinIdentificationTests {
 		let session = makeSession(waitsForNickServ: waitsForNickServ)
 		_ = try #require(session.findConversationOrCreate("#swift"))
 		try receive(Self.registeredNotice, on: session)
-		#expect(session.nickServ.isWaiting == false)
+		#expect(session.startup.authentication.identificationIsOutstanding == false)
 		if waitsForNickServ {
 			session.performAutoJoin()
 			#expect(joinLines(of: session).isEmpty)
@@ -124,7 +124,7 @@ struct ServerSessionAutojoinIdentificationTests {
 		defer { session.stopAllTimers(); session.cancelPendingSessionTasks() }
 		let identifier = session.startup.identifier
 		let unattendedDeadline = try #require(session.startup.authenticationTimer)
-		#expect(session.startup.authentication == .waiting)
+		#expect(session.startup.authentication == .waiting(identificationSent: true))
 		session.noteNickServIdentificationWritten()
 		let writeDeadline = try #require(session.startup.authenticationTimer)
 		#expect(unattendedDeadline.isActive == false)
@@ -218,7 +218,7 @@ struct ServerSessionAutojoinIdentificationTests {
 
 		try receive(Self.identifiedNotice, on: session)
 
-		#expect(session.nickServ.isConfirmed)
+		#expect(session.startup.authentication == .confirmed)
 		#expect(joinLines(of: session).contains { $0.contains("#swift") })
 	}
 

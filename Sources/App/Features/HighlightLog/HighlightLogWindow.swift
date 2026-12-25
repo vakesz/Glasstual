@@ -85,6 +85,8 @@ struct HighlightLogComparator: SortComparator {
 final class HighlightLogModel {
 	var rows: [HighlightLogRow] = []
 	var selection: Set<String> = []
+	/// Whether the last message the reader opened could not be shown.
+	var revealFailed = false
 	var sortOrder: [HighlightLogComparator] = [
 		HighlightLogComparator(field: .time, order: .reverse),
 	]
@@ -186,8 +188,12 @@ final class HighlightLogWindow: SessionScoped {
 
 	let model = HighlightLogModel()
 
-	init(session: ServerSession) {
+	/// Shows a highlight's message, answering whether it could be found.
+	@ObservationIgnored private let reveal: (HighlightRecord) async -> Bool
+
+	init(session: ServerSession, reveal: @escaping (HighlightRecord) async -> Bool = HighlightLogReveal.show) {
 		self.session = session
+		self.reveal = reveal
 		sessionId = session.uniqueIdentifier
 		model.replace(with: session.cachedHighlights)
 	}
@@ -205,29 +211,13 @@ final class HighlightLogWindow: SessionScoped {
 		session.clearCachedHighlights()
 	}
 
-	/** Selects the conversation the highlight was logged in and scrolls to the line.
+	/** Shows the message a highlight was logged for, in its conversation.
 
 	 The window stays open: the log exists to move around the transcript with,
-	 and closing it on every jump made a second one a second trip through the
-	 menu. The conversation is looked up again once the jump lands because the
-	 wait gives the directory time to have destroyed it. */
-	func activateHighlight(withID id: String) {
+	 and closing it on every jump would make a second one a second trip through
+	 the menu. */
+	func activateHighlight(withID id: String) async {
 		guard let entry = model.entry(withID: id) else { return }
-		let conversation = AppServices.chatSession?.findConversation(
-			withId: entry.conversationId,
-			onSessionWithId: entry.sessionId
-		)
-		guard let conversation, let transcriptController = conversation.transcriptController, let sessionId
-		else { return }
-
-		let conversationId = conversation.uniqueIdentifier
-		transcriptController.jump(toLine: entry.lineNumber) { success in
-			guard success, let conversation = AppServices.chatSession?.findConversation(
-				withId: conversationId,
-				onSessionWithId: sessionId
-			) else { return }
-
-			AppServices.delegate.mainWindow.select(conversation)
-		}
+		model.revealFailed = await reveal(entry) == false
 	}
 }

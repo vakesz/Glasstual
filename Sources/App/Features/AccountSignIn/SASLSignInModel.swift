@@ -48,11 +48,12 @@ final class SASLSignInModel {
 		}
 	}
 
-	/// Whether the exchange the sheet started has ended, one way or the other.
+	/// Whether the exchange the sheet started has signed in. A failed one can
+	/// be tried again.
 	var isFinished: Bool {
 		switch state {
-		case .succeeded, .failed: true
-		case .ready, .inProgress: false
+		case .succeeded: true
+		case .ready, .inProgress, .failed: false
 		}
 	}
 
@@ -70,7 +71,11 @@ final class SASLSignInModel {
 		guard hasStarted else { return }
 		switch session.sasl.status {
 		case .idle:
-			break
+			// Until the server grants the capability the exchange is only
+			// pending. With neither, the connection took the exchange with it.
+			if state == .inProgress, session.sasl.pendingReauthentication == nil {
+				state = .failed(String(localized: .AccountSignIn.connectionClosed))
+			}
 		case .inProgress:
 			state = .inProgress
 		case let .succeeded(account, mechanism):
@@ -86,6 +91,10 @@ final class SASLSignInModel {
 			mechanism
 		} else {
 			nil
+		}
+		if session.canBeginSASLReauthentication {
+			// The last attempt's outcome is not this one's.
+			session.setSASLExchangeStatus(.idle)
 		}
 		hasStarted = true
 		if let refusal = session.beginSASLReauthentication(using: explicit) {

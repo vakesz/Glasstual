@@ -42,34 +42,12 @@ struct ServerPropertiesView: View {
 	private var form: some View {
 		NavigationSplitView {
 			List(selection: $model.selection) {
-				if model.isBouncerNetwork {
-					/* A network of a bouncer account takes its identity, endpoint and
-					 socket settings from the account. */
-					Section(.ServerProperties.navigationSectionConnection) {
-						navigationRows([.channelList, .highlights, .connectCommands])
-						if model.profile != nil {
-							navigationRows([.profile])
+				ForEach(ServerPropertiesSelection.sections(for: model)) { group in
+					Section(group.title) {
+						ForEach(group.panes, id: \.self) { pane in
+							Label(pane.title, systemImage: pane.symbol).tag(pane)
+								.accessibilityIdentifier(AccessibilityIdentifier.serverPropertiesPane(pane.storedName))
 						}
-					}
-					Section(.ServerProperties.bouncer) {
-						navigationRows([.bouncerNetworks])
-					}
-				} else {
-					Section(.ServerProperties.navigationSectionConnection) {
-						navigationRows([.general, .identity])
-						if model.profile != nil {
-							navigationRows([.profile])
-						}
-						navigationRows([
-							.channelList, .highlights,
-							.connectCommands, .disconnectMessages, .encoding,
-						])
-					}
-					Section(.ServerProperties.bouncer) {
-						navigationRows([.zncBouncer, .bouncerNetworks])
-					}
-					Section(.ServerProperties.serverPropertiesNavigationMenuAdvanced) {
-						navigationRows([.clientCertificate, .networkSocket, .proxyServer, .floodControl])
 					}
 				}
 			}
@@ -139,15 +117,6 @@ struct ServerPropertiesView: View {
 		case .networkSocket: ServerPropertiesNetworkSocketPane(model: model)
 		case .proxyServer: ServerPropertiesProxyServerPane(model: model)
 		case .floodControl: ServerPropertiesFloodControlPane(model: model)
-		}
-	}
-
-	/// The sidebar lists the panes in its own order, which is the order they are
-	/// written here; each row's title and symbol belong to the pane itself.
-	private func navigationRows(_ panes: [ServerPropertiesSelection]) -> some View {
-		ForEach(panes, id: \.self) { pane in
-			Label(pane.title, systemImage: pane.symbol).tag(pane)
-				.accessibilityIdentifier(AccessibilityIdentifier.serverPropertiesPane(String(describing: pane)))
 		}
 	}
 }

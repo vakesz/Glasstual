@@ -47,6 +47,10 @@ enum AccessibilityIdentifier {
 	/// Its default button is Don't Send and its alternate is Send Password.
 	static let credentialConsent = "credential-consent"
 
+	/// The question asked when a server takes none of the modern cipher suites.
+	/// Its default button is Don't Connect and its alternate is Connect.
+	static let legacyCipherApproval = "legacy-cipher-approval"
+
 	/// The confirmation a kick, ban or account ban asks for. Its default button
 	/// applies the action.
 	static let moderationConfirmation = "moderation-confirmation"
@@ -172,6 +176,8 @@ enum AccessibilityIdentifier {
 	static let serverPropertiesConnectionName = "server-properties-connection-name"
 	static let serverPropertiesServerPassword = "server-password"
 	static let serverPropertiesNicknamePassword = "server-nickserv-password"
+	static let serverPropertiesProxyPassword = "server-proxy-password"
+	static let serverPropertiesBearerToken = "server-sasl-bearer-token"
 
 	/// One row of the Server Properties sidebar, named after its pane.
 	static func serverPropertiesPane(_ name: String) -> String {
@@ -234,6 +240,8 @@ enum AccessibilityIdentifier {
 	/// The banner over a window of stored history, and its Return to Live button.
 	static let historyWindowBanner = "history-window-banner"
 	static let historyReturnToLive = "history-return-to-live"
+	/// The button that sets an unreadable history file aside and starts a new one.
+	static let historyStartNew = "history-start-new"
 
 	// MARK: - History search
 

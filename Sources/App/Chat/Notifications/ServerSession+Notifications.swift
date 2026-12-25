@@ -19,11 +19,11 @@ extension ServerSession {
 		text: String? = nil,
 		userInfo suppliedUserInfo: UserNotificationPayload? = nil
 	) {
-		guard nickname.map({ isUserMuted(nickname: $0) }) != true, UserNotificationPolicy.admits(UserNotificationAdmissionContext(
+		guard UserNotificationPolicy.admits(UserNotificationAdmissionContext(
 			event: event,
 			isTerminating: isTerminating,
-			isCollapsingNetsplit: netsplitCollapse.isCollapsing,
 			nicknameIsLocalUser: nickname.map(nicknameIsMyself) ?? false,
+			senderIsMuted: nickname.map(isUserMuted(nickname:)) ?? false,
 			conversationIsMuted: target.map { conversationIsMuted($0, for: event) } ?? false,
 			focusSuppresses: environment.services.chatSession?.focusFilter?.suppresses(
 				event: event,
@@ -134,11 +134,6 @@ extension ServerSession {
 
 		case .invite:
 			inviteUserNotificationContent(nickname: nickname, channelName: text)
-
-		/* Everything else is a room event or a connection change. The transcript
-		 and the unread badge carry those; nothing interrupts for them. */
-		default:
-			nil
 		}
 	}
 

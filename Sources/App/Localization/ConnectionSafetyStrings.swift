@@ -66,6 +66,19 @@ nonisolated enum ConnectionSafetyStrings {
 		static func refusedBecauseCrowded(sender: String) -> String {
 			String(localized: .ConnectionSafety.fileTransferOfferRefusedCrowded(sender))
 		}
+
+		/// For a transfer or a direct chat: the setting covers both.
+		static func refusedPrivateAddress(sender: String, address: String) -> String {
+			String(localized: .ConnectionSafety.dccOfferRefusedPrivateAddress(sender, address))
+		}
+
+		static func refusedAddress(sender: String, address: String) -> String {
+			String(localized: .ConnectionSafety.fileTransferOfferRefusedAddress(sender, address))
+		}
+
+		static func notStartedWithoutSpace(filename: String, sender: String) -> String {
+			String(localized: .ConnectionSafety.fileTransferNotStartedNoSpace(filename, sender))
+		}
 	}
 
 	enum Wire {

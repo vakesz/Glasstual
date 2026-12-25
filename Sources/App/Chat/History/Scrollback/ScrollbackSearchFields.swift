@@ -53,20 +53,6 @@ nonisolated struct ScrollbackSearchFields: Sendable, Equatable {
 		text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
 	}
 
-	/// The columns a stored row holds, or the empty fields for a row of a
-	/// schema that predates them.
-	init(managedObject: NSManagedObject) {
-		let properties = managedObject.entity.propertiesByName
-		guard properties[ScrollbackAttribute.plainText.rawValue] != nil else {
-			self = .empty
-			return
-		}
-		self.init(
-			plainText: managedObject.value(forKey: ScrollbackAttribute.plainText.rawValue) as? String ?? "",
-			sender: managedObject.value(forKey: ScrollbackAttribute.sender.rawValue) as? String ?? ""
-		)
-	}
-
 	func write(to object: NSManagedObject) {
 		object.setValue(plainText, forKey: ScrollbackAttribute.plainText.rawValue)
 		object.setValue(sender, forKey: ScrollbackAttribute.sender.rawValue)

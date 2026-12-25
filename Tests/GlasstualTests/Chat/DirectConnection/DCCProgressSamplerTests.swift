@@ -20,25 +20,6 @@ struct DCCProgressSamplerTests {
 		#expect(sampler.flush() == nil)
 	}
 
-	@Test("A sender at its byte rate cap publishes at most eleven updates per second")
-	func capsDisplayUpdatesAtSenderRateLimit() {
-		var sampler = DCCProgressSampler(minimumInterval: DCCTransfer.progressInterval)
-		let start = ContinuousClock.now
-		var emitted: [UInt64] = []
-		for block in 1 ... 160 {
-			let time = start.advanced(by: .microseconds((block - 1) * 6250))
-			if let bytes = sampler.record(UInt64(block * 65536), at: time) {
-				emitted.append(bytes)
-			}
-		}
-		if let bytes = sampler.flush() {
-			emitted.append(bytes)
-		}
-
-		#expect(emitted.count <= 11)
-		#expect(emitted.last == DCCTransfer.rateLimitBytesPerSecond)
-	}
-
 	@Test("Repeated byte counts do not make progress go backward or emit twice")
 	func ignoresRepeatedCounts() {
 		var sampler = DCCProgressSampler(minimumInterval: .milliseconds(100))

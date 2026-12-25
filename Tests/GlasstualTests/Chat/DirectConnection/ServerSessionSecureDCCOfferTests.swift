@@ -11,9 +11,12 @@ import Testing
 @MainActor
 @Suite("Secure DCC offer routing")
 struct ServerSessionSecureDCCOfferTests {
-	private func makeSession(acceptsSecureOffers: Bool = true) -> TestServerSession {
+	private func makeSession(
+		acceptsSecureOffers: Bool = true, allowsPrivateNetworks: Bool = false
+	) -> TestServerSession {
 		var settings = ChatSettings.current()
 		settings.fileTransferRequestReplyAction = .openDialog
+		settings.fileTransferAllowsPrivateNetworkPeers = allowsPrivateNetworks
 		settings.fileTransferAcceptsSecureOffers = acceptsSecureOffers
 		let session = TestServerSession(
 			configDictionary: ["nickname": "me"],
@@ -53,13 +56,43 @@ struct ServerSessionSecureDCCOfferTests {
 		])
 	}
 
-	@Test("A secure file offer for a private address is refused like a plain one")
-	func secureOfferForPrivateAddress() throws {
+	@Test("An offer for a private address is refused by name, plain or secure, file or chat", arguments: [
+		"SEND file.txt 3232235777 5000 42",
+		"SSEND file.txt 3232235777 5000 42",
+		"CHAT chat 3232235777 5000",
+	])
+	func privateAddressIsRefused(text: String) throws {
 		let session = makeSession()
 
-		try offer("SSEND file.txt 3232235777 5000 42", on: session)
+		try offer(text, on: session)
 
-		#expect(printedBodies(of: session) == [String(localized: .IRC.glasstualHasReceivedADccRequest("alice"))])
+		#expect(printedBodies(of: session) == [
+			ConnectionSafetyStrings.FileTransfer.refusedPrivateAddress(sender: "alice", address: "192.168.1.1"),
+		])
+	}
+
+	@Test("With private networks allowed, an offer for a private address is listed", arguments: [
+		"SSEND file.txt 3232235777 5000 42", "SSEND file.txt 1684300801 5000 42",
+	])
+	func privateAddressIsListedWhenAllowed(text: String) throws {
+		let session = makeSession(allowsPrivateNetworks: true)
+
+		try offer(text, on: session)
+
+		#expect(printedBodies(of: session) == [
+			String(localized: .IRC.receivedSecureFileTransferRequest("alice", "file.txt", LocalizedByteCount.formatted(42))),
+		])
+	}
+
+	@Test("An offer for loopback is refused whatever the setting", arguments: [false, true])
+	func loopbackIsRefused(allowsPrivateNetworks: Bool) throws {
+		let session = makeSession(allowsPrivateNetworks: allowsPrivateNetworks)
+
+		try offer("SEND file.txt 2130706433 5000 42", on: session)
+
+		#expect(printedBodies(of: session) == [
+			ConnectionSafetyStrings.FileTransfer.refusedAddress(sender: "alice", address: "127.0.0.1"),
+		])
 	}
 
 	@Test("With secure offers turned off, a secure file offer is declined by name")
@@ -143,25 +176,6 @@ struct ServerSessionSecureDCCOfferTests {
 		try offer("SCHAT chat 1568397154 5000", on: session)
 
 		#expect(printedBodies(of: session) == [String(localized: .IRC.secureChatOfferDeclinedBySetting("alice"))])
-		#expect(session.recordedOutput.presentedAlerts.isEmpty)
-	}
-
-	@Test("A passive chat reply only answers a listening chat of the same kind", arguments: [
-		(true, true, true), (false, false, true), (true, false, false), (false, true, false),
-	])
-	func passiveReplyMatchesKind(replyIsSecure: Bool, listeningIsSecure: Bool, matches: Bool) {
-		let reply = DirectChatOffer(address: "203.0.113.5", port: 5000, token: "9", isSecure: replyIsSecure)
-
-		#expect(DirectChatPolicy.reply(reply, answersListeningChatThatIsSecure: listeningIsSecure) == matches)
-	}
-
-	@Test("A passive secure chat reply with no listening chat opens nothing")
-	func unmatchedSecureReply() throws {
-		let session = makeSession()
-
-		try offer("SCHAT chat 1568397154 5000 T9", on: session)
-
-		#expect(session.printedLines.count == 0)
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)
 	}
 

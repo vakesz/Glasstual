@@ -5,13 +5,21 @@ import Foundation
 
 /// Remembers which address book entry a hostmask matched.
 ///
-/// The entries are passed in at every lookup rather than held: the cache
-/// answers for whatever list the session holds now, and the session clears it
-/// when that list changes.
+/// The entries and the casemapping are passed in at every lookup. The hostmasks
+/// are compiled for that pair once, and everything remembered is dropped when a
+/// lookup brings another list or another mapping, so an answer always belongs to
+/// the list and the mapping it was asked with.
 final class AddressBookMatchCache {
-	/** Hostmask to the rule that matched it, or to `nil` when nothing did.
-	 The entry is a value type now, so this is a plain dictionary trimmed at a
-	 fixed size rather than an `NSCache`. */
+	private struct CompiledEntry {
+		let entry: AddressBookEntry
+		let matcher: AddressBookEntryMatcher
+	}
+
+	private var entries: [AddressBookEntry] = []
+	private var caseMapping: ISupportCaseMapping?
+	private var compiled: [CompiledEntry] = []
+	/// Hostmask to the rule that matched it, or to `nil` when nothing did. The
+	/// oldest answer is dropped past the limit.
 	private var matches: [String: AddressBookEntry?] = [:]
 	private var matchOrder: [String] = []
 	private static let matchLimit = 100
@@ -26,8 +34,12 @@ final class AddressBookMatchCache {
 		matchOrder.removeAll { $0 == hostmask }
 	}
 
-	func findIgnores(forHostmask hostmask: String, in entries: [AddressBookEntry]) -> [AddressBookEntry] {
-		guard let match = findAddressBookEntry(forHostmask: hostmask, in: entries) else {
+	func findIgnores(
+		forHostmask hostmask: String,
+		in entries: [AddressBookEntry],
+		caseMapping: ISupportCaseMapping
+	) -> [AddressBookEntry] {
+		guard let match = findAddressBookEntry(forHostmask: hostmask, in: entries, caseMapping: caseMapping) else {
 			return []
 		}
 
@@ -44,14 +56,20 @@ final class AddressBookMatchCache {
 		} ?? []
 	}
 
-	func findAddressBookEntry(forHostmask hostmask: String, in entries: [AddressBookEntry]) -> AddressBookEntry? {
+	func findAddressBookEntry(
+		forHostmask hostmask: String,
+		in entries: [AddressBookEntry],
+		caseMapping: ISupportCaseMapping
+	) -> AddressBookEntry? {
+		compileIfNeeded(entries, caseMapping: caseMapping)
+
 		if let cached = matches[hostmask] {
 			return cached
 		}
 
-		let match = uncachedMatch(forHostmask: hostmask, in: entries)
+		let match = Self.merged(compiled.filter { $0.matcher.matches(hostmask: hostmask) }.map(\.entry))
 
-		matches[hostmask] = match
+		matches[hostmask] = .some(match)
 		matchOrder.append(hostmask)
 
 		if matchOrder.count > Self.matchLimit {
@@ -61,53 +79,30 @@ final class AddressBookMatchCache {
 		return match
 	}
 
-	private func uncachedMatch(forHostmask hostmask: String, in entries: [AddressBookEntry]) -> AddressBookEntry? {
-		var singleMatch: AddressBookEntry?
-		var multipleMatches: [AddressBookEntry]?
+	/// An unchanged list shares its storage with the copy kept here, so the
+	/// comparison is a pointer check in the ordinary case.
+	private func compileIfNeeded(_ entries: [AddressBookEntry], caseMapping: ISupportCaseMapping) {
+		guard self.caseMapping != caseMapping || self.entries != entries else { return }
 
-		for entry in entries where entry.checkMatch(hostmask) {
-			if multipleMatches != nil {
-				multipleMatches?.append(entry)
-			} else if let existingMatch = singleMatch {
-				multipleMatches = [existingMatch, entry]
-				singleMatch = nil
-			} else {
-				singleMatch = entry
-			}
+		clearCachedMatches()
+		self.entries = entries
+		self.caseMapping = caseMapping
+		compiled = entries.map {
+			CompiledEntry(entry: $0, matcher: AddressBookEntryMatcher(
+				entryType: $0.entryType, hostmask: $0.hostmask, caseMapping: caseMapping
+			))
 		}
-
-		if let multipleMatches {
-			return mergedEntry(from: multipleMatches)
-		}
-
-		return singleMatch
 	}
 
-	/** Every flag a merged entry takes from the rules it was merged from.
+	/// The one rule that matched, or a mixed rule with every flag any of them sets.
+	private static func merged(_ entries: [AddressBookEntry]) -> AddressBookEntry? {
+		guard entries.count > 1 else { return entries.first }
 
-	 The merge is "any parent sets it" for all of them, so the list is what has
-	 to stay current rather than ten hand-written lines of the same shape. */
-	private static let mergedFlags: [WritableKeyPath<AddressBookEntry, Bool>] = [
-		\.ignoreClientToClientProtocol,
-		\.ignoreFileTransferRequests,
-		\.ignoreGeneralEventMessages,
-		\.ignoreInlineMedia,
-		\.ignoreNoticeMessages,
-		\.ignorePrivateMessageHighlights,
-		\.ignorePrivateMessages,
-		\.ignorePublicMessageHighlights,
-		\.ignorePublicMessages,
-		\.muteMessages,
-		\.trackUserActivity,
-	]
-
-	private func mergedEntry(from entries: [AddressBookEntry]) -> AddressBookEntry {
 		var mixedEntry = AddressBookEntry(entryType: .mixed)
-
 		mixedEntry.parentEntries = entries
 
-		for flag in Self.mergedFlags {
-			mixedEntry[keyPath: flag] = entries.contains { $0[keyPath: flag] }
+		for flag in AddressBookEntry.flags {
+			mixedEntry[keyPath: flag.path] = entries.contains { $0[keyPath: flag.path] }
 		}
 
 		return mixedEntry

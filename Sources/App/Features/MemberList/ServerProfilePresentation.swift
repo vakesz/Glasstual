@@ -12,9 +12,11 @@ import AppKit
  initial on the profile colour stands in otherwise. */
 @MainActor
 struct ServerProfilePresentation {
-	/// Pixel sizes a picture is asked for, for the 32 and 16 point avatars at 2×.
+	/// Pixel sizes a picture is asked for, for the 32, 16 and 64 point avatars
+	/// at 2×.
 	static let memberListPixelSize = 64
 	static let transcriptPixelSize = 32
+	static let profilePixelSize = 128
 
 	let showsProfiles: Bool
 	let fetchesAvatars: Bool
@@ -93,11 +95,6 @@ struct ServerProfilePresentation {
 		)
 	}
 
-	/// Whether the collision set has been folded. For tests.
-	var hasFoldedCollisions: Bool {
-		collisions.isFolded
-	}
-
 	/// The colour the person chose, when profiles are shown.
 	func color(for user: User) -> ProfileColor? {
 		showsProfiles ? user.profile.color : nil
@@ -131,10 +128,6 @@ private final class CollisionForms {
 		self.nicknames = nicknames
 		self.localNickname = localNickname
 		self.casefold = casefold
-	}
-
-	var isFolded: Bool {
-		folded != nil
 	}
 
 	var forms: Set<String> {

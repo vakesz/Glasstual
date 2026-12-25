@@ -25,6 +25,7 @@ extension MainWindow: ChatSessionPresenting {
 
 	func chatSession(_: ChatSession, didRemoveSession session: ServerSession) {
 		sidebar?.itemWasRemoved(session)
+		replyDrafts.discard(forItems: [session.uniqueIdentifier] + session.conversationList.map(\.uniqueIdentifier))
 		transcriptControllers.forgetSidebar(of: session)
 	}
 
@@ -38,7 +39,9 @@ extension MainWindow: ChatSessionPresenting {
 	}
 
 	func chatSession(_: ChatSession, didRemoveConversation conversation: Conversation, on _: ServerSession) {
+		// Leaving the conversation may have put a reply away just now.
 		sidebar?.itemWasRemoved(conversation)
+		replyDrafts.discard(forItems: [conversation.uniqueIdentifier])
 		transcriptControllers.forget(conversation)
 	}
 

@@ -146,7 +146,7 @@
       }
     },
     "list-truncated-notice": {
-      "comment": "Notice shown under the channel list when the server sent more channels than the window keeps. The argument is the number of channels the window kept, which the search field does not change.",
+      "comment": "Notice shown under the channel list when the server sent more channels than the window keeps, in which case it keeps the ones with the most members. The argument is the number of channels the window kept, which the search field does not change.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -155,13 +155,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "The server sent more channels than this window keeps; the first one is here. Narrow the search on the server to see the rest."
+                  "value": "The server sent more channels than this window keeps; the largest one is here. Narrow the search on the server to see the rest."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "The server sent more channels than this window keeps; the first %ld are here. Narrow the search on the server to see the rest."
+                  "value": "The server sent more channels than this window keeps; the %ld largest are here. Narrow the search on the server to see the rest."
                 }
               }
             }
@@ -173,13 +173,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "A kiszolgáló több csatornát küldött, mint amennyit ez az ablak megőriz. Itt az első látható. A többi megtekintéséhez szűkítsd a kiszolgálón végzett keresést."
+                  "value": "A kiszolgáló több csatornát küldött, mint amennyit ez az ablak megőriz. Itt a legnagyobb látható. A többi megtekintéséhez szűkítsd a kiszolgálón végzett keresést."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "A kiszolgáló több csatornát küldött, mint amennyit ez az ablak megőriz. Itt az első %ld látható. A többi megtekintéséhez szűkítsd a kiszolgálón végzett keresést."
+                  "value": "A kiszolgáló több csatornát küldött, mint amennyit ez az ablak megőriz. Itt a %ld legnagyobb látható. A többi megtekintéséhez szűkítsd a kiszolgálón végzett keresést."
                 }
               }
             }
@@ -191,13 +191,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Der Server hat mehr Kanäle gesendet, als dieses Fenster speichert. Hier wird der erste angezeigt. Grenze die Suche auf dem Server ein, um die übrigen zu sehen."
+                  "value": "Der Server hat mehr Kanäle gesendet, als dieses Fenster speichert. Hier wird der größte angezeigt. Grenze die Suche auf dem Server ein, um die übrigen zu sehen."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Der Server hat mehr Kanäle gesendet, als dieses Fenster speichert. Hier werden die ersten %ld angezeigt. Grenze die Suche auf dem Server ein, um die übrigen zu sehen."
+                  "value": "Der Server hat mehr Kanäle gesendet, als dieses Fenster speichert. Hier werden die %ld größten angezeigt. Grenze die Suche auf dem Server ein, um die übrigen zu sehen."
                 }
               }
             }
@@ -209,19 +209,19 @@
               "many": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "El servidor envió más canales de los que conserva esta ventana; aquí están los primeros %ld. Acota la búsqueda en el servidor para ver el resto."
+                  "value": "El servidor envió más canales de los que conserva esta ventana; aquí están los %ld más grandes. Acota la búsqueda en el servidor para ver el resto."
                 }
               },
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "El servidor envió más canales de los que conserva esta ventana; aquí está el primero. Acota la búsqueda en el servidor para ver el resto."
+                  "value": "El servidor envió más canales de los que conserva esta ventana; aquí está el más grande. Acota la búsqueda en el servidor para ver el resto."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "El servidor envió más canales de los que conserva esta ventana; aquí están los primeros %ld. Acota la búsqueda en el servidor para ver el resto."
+                  "value": "El servidor envió más canales de los que conserva esta ventana; aquí están los %ld más grandes. Acota la búsqueda en el servidor para ver el resto."
                 }
               }
             }
@@ -233,19 +233,19 @@
               "many": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Le serveur a envoyé plus de canaux que cette fenêtre n’en conserve ; les %ld premiers sont ici. Affinez la recherche sur le serveur pour voir le reste."
+                  "value": "Le serveur a envoyé plus de canaux que cette fenêtre n’en conserve ; les %ld plus grands sont ici. Affinez la recherche sur le serveur pour voir le reste."
                 }
               },
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Le serveur a envoyé plus de canaux que cette fenêtre n’en conserve ; le premier est ici. Affinez la recherche sur le serveur pour voir le reste."
+                  "value": "Le serveur a envoyé plus de canaux que cette fenêtre n’en conserve ; le plus grand est ici. Affinez la recherche sur le serveur pour voir le reste."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Le serveur a envoyé plus de canaux que cette fenêtre n’en conserve ; les %ld premiers sont ici. Affinez la recherche sur le serveur pour voir le reste."
+                  "value": "Le serveur a envoyé plus de canaux que cette fenêtre n’en conserve ; les %ld plus grands sont ici. Affinez la recherche sur le serveur pour voir le reste."
                 }
               }
             }
@@ -257,7 +257,7 @@
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "サーバがこのウインドウの保持上限を超える数のチャンネルを送信しました。先頭の%ld件を表示しています。残りを表示するには、サーバでの検索を絞り込んでください。"
+                  "value": "サーバがこのウインドウの保持上限を超える数のチャンネルを送信しました。参加者の多い%ld件を表示しています。残りを表示するには、サーバでの検索を絞り込んでください。"
                 }
               }
             }
@@ -269,19 +269,19 @@
               "many": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "O servidor enviou mais canais do que esta janela mantém; os primeiros %ld estão aqui. Restrinja a pesquisa no servidor para ver o resto."
+                  "value": "O servidor enviou mais canais do que esta janela mantém; os %ld maiores estão aqui. Restrinja a pesquisa no servidor para ver o resto."
                 }
               },
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "O servidor enviou mais canais do que esta janela mantém; o primeiro está aqui. Restrinja a pesquisa no servidor para ver o resto."
+                  "value": "O servidor enviou mais canais do que esta janela mantém; o maior está aqui. Restrinja a pesquisa no servidor para ver o resto."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "O servidor enviou mais canais do que esta janela mantém; os primeiros %ld estão aqui. Restrinja a pesquisa no servidor para ver o resto."
+                  "value": "O servidor enviou mais canais do que esta janela mantém; os %ld maiores estão aqui. Restrinja a pesquisa no servidor para ver o resto."
                 }
               }
             }

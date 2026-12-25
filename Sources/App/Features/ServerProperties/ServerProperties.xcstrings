@@ -1,6 +1,150 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "do-not-sign-in-with-client-certificate" : {
+      "comment" : "Server Properties ▸ Identity ▸ Authentication: toggle that keeps SASL from using EXTERNAL when a client certificate is selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mit dem Clientzertifikat anmelden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do not sign in with the client certificate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No iniciar sesión con el certificado de cliente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas se connecter avec le certificat client"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne jelentkezzen be az ügyféltanúsítvánnyal"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クライアント証明書でサインインしない"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não iniciar sessão com o certificado de cliente"
+          }
+        }
+      }
+    },
+    "ignore-notifications-from-znc-users" : {
+      "comment" : "Server Properties ▸ ZNC: toggle that suppresses notifications for messages from ZNC’s own users, such as *status.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Benachrichtigungen von ZNC-eigenen Benutzern wie *status anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do not show notifications from ZNC’s own users, such as *status"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No mostrar notificaciones de los usuarios propios de ZNC, como *status"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas afficher les notifications des utilisateurs propres à ZNC, comme *status"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne jelenjenek meg értesítések a ZNC saját felhasználóitól, például a *status-tól"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "*statusなどZNC自身のユーザーからの通知を表示しない"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não mostrar notificações dos usuários do próprio ZNC, como *status"
+          }
+        }
+      }
+    },
+    "request-user-details-in-channels" : {
+      "comment" : "Server Properties ▸ Connect Commands: toggle for sending WHO to joined channels, which fills in the members’ hostmasks and away state.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details zu den Benutzern in betretenen Kanälen anfordern (WHO)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request details about the users in joined channels (WHO)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitar datos de los usuarios de los canales a los que se ha entrado (WHO)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander des informations sur les utilisateurs des canaux rejoints (WHO)"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adatok lekérése a csatornák felhasználóiról csatlakozás után (WHO)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参加したチャンネルのユーザーの詳細を要求する（WHO）"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitar detalhes sobre os usuários dos canais em que você entrou (WHO)"
+          }
+        }
+      }
+    },
     "sasl-reauthenticates-automatically" : {
       "comment" : "Server Properties ▸ Identity: switch that signs in again by itself when the server re-offers SASL while the connection is not signed in.",
       "extractionState" : "manual",
@@ -5761,6 +5905,54 @@
         }
       }
     },
+    "send-login-to-userserv" : {
+      "comment" : "Server Properties ▸ Identity ▸ Authentication: toggle for networks whose account service is UserServ rather than NickServ.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung an UserServ statt an NickServ senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send the login to UserServ instead of NickServ"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar el inicio de sesión a UserServ en lugar de a NickServ"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer l’identification à UserServ au lieu de NickServ"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bejelentkezés küldése a UserServnek a NickServ helyett"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログイン情報をNickServの代わりにUserServに送信する"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar o login ao UserServ em vez do NickServ"
+          }
+        }
+      }
+    },
     "server-address" : {
       "comment" : "Field label for the primary server's host name on the server properties General pane, and the column heading and placeholder for an address in the alternate-server list.",
       "extractionState" : "manual",
@@ -7058,49 +7250,49 @@
       }
     },
     "tor-browser-note" : {
-      "comment" : "Note explaining that Tor Browser provides the local proxy.",
+      "comment" : "Note explaining that a running Tor, on its own or in Tor Browser, provides the local proxy.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tor Browser must be running before connecting."
+            "value" : "Tor or Tor Browser must be running before connecting."
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kapcsolódás előtt el kell indítani a Tor Browsert."
+            "state" : "needs_review",
+            "value" : "Kapcsolódás előtt el kell indítani a Tort vagy a Tor Browsert."
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tor Browser muss vor dem Verbinden gestartet sein."
+            "state" : "needs_review",
+            "value" : "Tor oder Tor Browser muss vor dem Verbinden gestartet sein."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tor Browser debe estar en ejecución antes de conectar."
+            "state" : "needs_review",
+            "value" : "Tor o Tor Browser debe estar en ejecución antes de conectar."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tor Browser doit être ouvert avant la connexion."
+            "state" : "needs_review",
+            "value" : "Tor ou Tor Browser doit être ouvert avant la connexion."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "接続する前に、Tor Browserを実行しておく必要があります。"
+            "state" : "needs_review",
+            "value" : "接続する前に、TorまたはTor Browserを実行しておく必要があります。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Tor Browser precisa estar em execução antes de conectar."
+            "state" : "needs_review",
+            "value" : "O Tor ou o Tor Browser precisa estar em execução antes de conectar."
           }
         }
       }

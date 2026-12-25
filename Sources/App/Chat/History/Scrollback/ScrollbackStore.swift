@@ -34,6 +34,8 @@ actor ScrollbackStore {
 	private var closingCount = 0
 	private var context: NSManagedObjectContext?
 	private var databaseURL: URL?
+	/// The database the last open found to be unreadable, until one opens.
+	private var unreadableURL: URL?
 	private var views = ScrollbackViewCounts()
 	private var saveTask: Task<Void, Never>?
 	private var saves: ScrollbackSaveSchedule
@@ -41,6 +43,7 @@ actor ScrollbackStore {
 	private let deletionHandler: DeletionHandler
 	private let saveFailureHandler: SaveFailureHandler
 	private let makeStack: MakeStack
+	private let migrationProgress: @Sendable (Double) -> Void
 	private let resizeDelay: ResizeDelay
 	/** The most rows one step of a removal or a retention pass deletes and
 	 saves before queued work gets its turn. A thousand rows is about 1.4 MB of
@@ -66,6 +69,7 @@ actor ScrollbackStore {
 	) {
 		self.filenameSetting = filenameSetting
 		self.makeStack = makeStack ?? { try ScrollbackQueries.makeStack(at: $0, migrationProgress: migrationProgress) }
+		self.migrationProgress = migrationProgress
 		self.resizeDelay = resizeDelay
 		saves = ScrollbackSaveSchedule(saveInterval: saveInterval, saveRowThreshold: saveRowThreshold, saveDelay: saveDelay)
 		self.deletionChunkSize = max(1, deletionChunkSize)
@@ -92,6 +96,12 @@ actor ScrollbackStore {
 	static let databaseFilenamePrefix = "Scrollback_"
 
 	func openDatabase(inDirectory directory: String) async -> ScrollbackOpenOutcome {
+		await openDatabase(at: ScrollbackLocation(directory: directory))
+	}
+
+	/// Opens the database in `location`, first moving it there from the folder
+	/// an earlier build kept it in.
+	func openDatabase(at location: ScrollbackLocation) async -> ScrollbackOpenOutcome {
 		await enter()
 		defer { leave() }
 		let filename: String
@@ -101,22 +111,44 @@ actor ScrollbackStore {
 			filename = "\(Self.databaseFilenamePrefix)\(UUID().uuidString).sqlite"
 			filenameSetting.save(filename)
 		}
-		let url = URL(fileURLWithPath: directory, isDirectory: true).appendingPathComponent(filename)
-		if let databaseURL, context != nil, databaseURL != url {
+		if let databaseURL, context != nil, location.candidates(named: filename).contains(databaseURL) == false {
 			return .failed(reason: CocoaError(.persistentStoreOperation).localizedDescription)
 		}
-		do {
-			if context == nil {
+		if context == nil {
+			let url = location.databaseURL(named: filename, progress: migrationProgress)
+			do {
 				context = try makeStack(url)
+			} catch {
+				let outcome = ScrollbackOpenOutcome.failed(error)
+				unreadableURL = outcome.isUnreadable ? url : nil
+				return outcome
 			}
-			guard let context else { return .failed(reason: nil) }
 			databaseURL = url
-			await context.perform { context.retainsRegisteredObjects = false }
-			await willPerform?(.open)
-			lifecycle = closingCount == 0 ? .open : .closing
-			scheduleSave()
-			return .opened
-		} catch { return .failed(reason: error.localizedDescription) }
+			unreadableURL = nil
+		}
+		guard let context else { return .failed(reason: nil) }
+		await context.perform { context.retainsRegisteredObjects = false }
+		await willPerform?(.open)
+		lifecycle = closingCount == 0 ? .open : .closing
+		scheduleSave()
+		return .opened
+	}
+
+	/** Moves a database that cannot be read into a dated folder in `directory`,
+	 and forgets its name, so that the next open starts a new one.
+
+	 Nothing is deleted: the person, or a later build, may still get the lines
+	 out of the file. When it cannot be moved everything stays as it was. */
+	func setAsideDatabase(inDirectory directory: String) async -> ScrollbackSetAsideOutcome {
+		await enter()
+		defer { leave() }
+		guard context == nil, let unreadableURL else { return .unavailable }
+		do {
+			try ScrollbackDatabaseFiles(url: unreadableURL).setAside(inDirectory: directory)
+		} catch { return .failed(error.localizedDescription) }
+		filenameSetting.save(nil)
+		self.unreadableURL = nil
+		return .moved
 	}
 
 	@discardableResult
@@ -136,6 +168,7 @@ actor ScrollbackStore {
 		switch outcome {
 		case .saved:
 			views.removeAll()
+			await context.perform { ScrollbackQueries.detachStores(of: context) }
 			self.context = nil
 			lifecycle = .closed
 		case .failed:

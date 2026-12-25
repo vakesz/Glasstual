@@ -3,22 +3,29 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 
 nonisolated enum ServerConfigDefaults {
 	/// Which spelling of the stored dictionary this build writes. Version 1 is
 	/// the only one it reads: an import carrying anything higher is refused.
 	static let dictionaryVersion: UInt = 1
-	static let floodDelay: UInt = 2
-	static let floodMaximum: UInt = 6
-	static let minimumFloodDelay: UInt = 1
-	static let maximumFloodDelay: UInt = 60
-	static let minimumFloodMessages: UInt = 1
-	static let maximumFloodMessages: UInt = 60
+	static let floodDelay = ConnectionDefaults.floodControlDelayInterval
+	static let floodMaximum = ConnectionDefaults.floodControlMaximumMessages
+	static let minimumFloodDelay = ConnectionDefaults.floodControlRange.lowerBound
+	static let maximumFloodDelay = ConnectionDefaults.floodControlRange.upperBound
+	static let minimumFloodMessages = ConnectionDefaults.floodControlRange.lowerBound
+	static let maximumFloodMessages = ConnectionDefaults.floodControlRange.upperBound
 	/// How long an autojoin waits after the connect commands were sent, for a
 	/// connection that asks it to. Long enough for a services reply to land.
 	static let autojoinConnectCommandDelay: TimeInterval = 3
 	static let maximumAutojoinConnectCommandDelay: TimeInterval = 60
+
+	/// What the flood-control sliders offer, `/serverconfig` accepts and an
+	/// imported configuration may hold.
+	static let floodDelayRange = Int(minimumFloodDelay) ... Int(maximumFloodDelay)
+	static let floodMessagesRange = Int(minimumFloodMessages) ... Int(maximumFloodMessages)
+	static let autojoinConnectCommandDelayRange = 0 ... Int(maximumAutojoinConnectCommandDelay)
 
 	/** The autojoin pause as a number of seconds the rest of the app can use.
 
@@ -76,7 +83,6 @@ nonisolated struct ServerConfig: Codable, Equatable, Sendable {
 
 	var serverList: [ServerEndpoint] = []
 	var addressType = ConnectionAddressKind.default
-	var connectionPrefersIPv4 = false
 	var proxyType = ConnectionProxyKind.automatic
 	var proxyAddress: String?
 	var proxyPort = ConnectionDefaults.proxyPort
@@ -117,7 +123,6 @@ nonisolated struct ServerConfig: Codable, Equatable, Sendable {
 	 for. */
 	var autojoinDelayAfterConnectCommands = ServerConfigDefaults.autojoinConnectCommandDelay
 	var hideAutojoinDelayedWarnings = false
-	var hideNetworkUnavailabilityNotices = false
 	var sendWhoCommandRequestsToChannels = true
 	var setInvisibleModeOnConnect = false
 	var runConnectCommandsSilently = true
@@ -192,12 +197,6 @@ nonisolated extension ServerConfig {
 
 	var serverTransport: ServerTransport {
 		serverList.first?.transport ?? .irc
-	}
-
-	/// `true` when the connection is pinned to IPv4 twice over, which the
-	/// server-properties sheet warns about.
-	var showConnectionPrefersIPv4Warning: Bool {
-		addressType == .v4 && connectionPrefersIPv4
 	}
 
 	/// The dictionary shape the stored session list uses.

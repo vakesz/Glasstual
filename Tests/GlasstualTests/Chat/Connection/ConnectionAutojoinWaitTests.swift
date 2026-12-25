@@ -8,10 +8,9 @@ import Testing
 /** "Wait for NickServ before joining" has to end somewhere.
 
  When the session writes the IDENTIFY line itself, the write starts a thirty
- second deadline. When the user only turns the setting on — a bouncer that
- authenticates for them, a server that recognises their certificate — nothing
- writes it, so nothing armed a deadline and nothing armed the warnings either:
- the join list sat unsent, in silence, for the rest of the session. */
+ second deadline. When the user only turns the setting on, for a bouncer that
+ authenticates for them or a server that recognises their certificate, nothing
+ writes it, and the wait has a longer deadline and warnings of its own. */
 @MainActor
 @Suite("Autojoin wait for identification")
 struct ConnectionAutojoinWaitTests {
@@ -31,7 +30,7 @@ struct ConnectionAutojoinWaitTests {
 
 		session.performAutoJoin()
 
-		#expect(session.startup.authentication == .waiting)
+		#expect(session.startup.authentication == .waiting(identificationSent: false))
 		#expect(session.startup.authenticationTimer != nil)
 		#expect(session.autojoin.delayedWarningTimer.isActive)
 	}
@@ -47,7 +46,7 @@ struct ConnectionAutojoinWaitTests {
 		session.performAutoJoin()
 
 		#expect(session.autojoin.delayedWarningTimer.isActive)
-		#expect(session.startup.authentication == .waiting)
+		#expect(session.startup.authentication == .waiting(identificationSent: false))
 	}
 
 	@Test("The warning says what is being waited for, and stops after three")
@@ -98,10 +97,57 @@ struct ConnectionAutojoinWaitTests {
 
 		session.authenticationDeadlineExpired(for: session.startup.identifier)
 
-		#expect(session.startup.authentication == .timedOut)
-		#expect(session.nickServ.isWaiting == false)
+		#expect(session.startup.authentication == .timedOut(identificationSent: false))
+		#expect(session.startup.authentication.identificationIsOutstanding == false)
 		#expect(session.startup.canJoin)
 		#expect(session.isAutojoining || session.isAutojoined)
+	}
+
+	/// A connect command that identifies has the session waiting before the
+	/// line is written, so the wait cannot tell from its own state that nothing
+	/// will end it.
+	@Test("An identification that is never reported as written still times out")
+	func anUnwrittenIdentificationHasADeadline() {
+		let session = waitingSession()
+		defer { session.stopAllTimers() }
+		session.noteIdentificationSent()
+
+		session.performAutoJoin()
+
+		#expect(session.startup.authentication == .waiting(identificationSent: true))
+		#expect(session.startup.authenticationTimer?.isActive == true)
+
+		session.authenticationDeadlineExpired(for: session.startup.identifier)
+
+		#expect(session.startup.canJoin)
+	}
+
+	@Test("Services that ask during the wait are answered once", arguments: [false, true])
+	func aRequestDuringTheWaitIsAnsweredOnce(_ timedOut: Bool) throws {
+		let session = TestServerSession(
+			configDictionary: ["nickname": "mara", "autojoinWaitsForNickServ": true],
+			nicknamePassword: "secret"
+		)
+		defer { session.stopAllTimers() }
+		session.userNickname = "mara"
+		session.markAsLoggedIn()
+		session.forwardsProcessedMessages = true
+		session.startup.commands = .ready
+		session.startup.requiresAuthentication = true
+		session.performAutoJoin()
+		if timedOut {
+			session.authenticationDeadlineExpired(for: session.startup.identifier)
+		}
+		let request = ":NickServ!NickServ@services. NOTICE mara :This nickname is registered. "
+			+ "Please choose a different nickname, or identify via /msg NickServ IDENTIFY mara <password>"
+
+		for _ in 0 ..< 2 {
+			try session.processIncomingMessage(#require(Message(line: request, on: session)))
+		}
+
+		let identifications = session.sentLines.compactMap { $0 as? String }.filter { $0.contains("IDENTIFY secret") }
+		#expect(identifications.count == 1)
+		#expect(session.startup.canJoin == timedOut)
 	}
 
 	/// The deadline belongs to one connection attempt. A reconnect replaces the
@@ -130,11 +176,11 @@ struct ConnectionAutojoinWaitTests {
 
 		session.noteNickServIdentificationWritten()
 
-		#expect(session.startup.authentication == .waiting)
+		#expect(session.startup.authentication == .waiting(identificationSent: true))
 
 		session.performAutoJoin()
 
-		#expect(session.startup.authentication == .waiting)
+		#expect(session.startup.authentication == .waiting(identificationSent: true))
 		#expect(session.autojoin.delayedWarningTimer.isActive)
 	}
 }

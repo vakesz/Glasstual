@@ -366,7 +366,7 @@ struct LabeledResponseRetirementTests {
 		}
 		let policy = try #require(OutboundMessageOptions(remoteCommand: .privmsg))
 
-		#expect(session.printLocallyIfNeeded("hello", in: channel, policy: policy) == nil)
+		#expect(session.printOutgoing(OutgoingLine(text: "hello", conversation: channel, policy: policy)).isEmpty)
 		#expect(session.printedLines.count == (echoMessage ? 0 : 1))
 	}
 

@@ -152,6 +152,25 @@ struct MetadataSetTests {
 		#expect(session.wireLines.contains { $0.contains("SET avatar") } == false)
 	}
 
+	@Test("A query pushed out of a full table fails once")
+	func evictedQueryCompletes() throws {
+		let session = try makeMetadataSession(joined: false)
+		session.metadata.queries.removeAll()
+		var failures: [MetadataFailure?] = []
+
+		session.sendMetadataQuery(.list, target: "first", arguments: [], printsOutput: false) { failures.append($0) }
+		for index in 1 ..< MetadataSession.maximumQueries {
+			session.sendMetadataQuery(.list, target: "peer\(index)", arguments: [], printsOutput: false)
+		}
+		#expect(failures.isEmpty)
+
+		session.sendMetadataQuery(.list, target: "last", arguments: [], printsOutput: false)
+		session.completeMetadataQuery(for: session.metadataTargetKey("first"), failure: nil)
+
+		#expect(failures == [.rateLimitExhausted])
+		#expect(session.metadata.queries.count == MetadataSession.maximumQueries)
+	}
+
 	@Test("Setting a key remembers it in the server's configuration")
 	func setRemembers() throws {
 		let session = try makeMetadataSession(joined: false)

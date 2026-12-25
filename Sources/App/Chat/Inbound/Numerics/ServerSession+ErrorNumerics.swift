@@ -5,12 +5,15 @@
 import Foundation
 
 extension ServerSession {
-	func receiveErrorNumericReply(_ message: Message) {
+	func receiveErrorNumericReply(_ message: Message, shouldPrint: Bool) {
 		let label = message.messageTags?["label"] ?? message.parentBatchMessage?.labeledResponseBatch?.labeledDelivery.label
 		if label?.hasPrefix(ChatHistoryPolicy.requestLabelPrefix) == true {
 			_ = noteChatHistoryFailure(message)
 		}
-		let shouldPrint = shouldPrintReceivedMessage(message)
+
+		if CapabilityListingRefusal.isRefusal(message.commandNumeric, naming: message.param(at: 1)) {
+			releaseHeldRegistration()
+		}
 
 		if routeMaskListRefusal(message) {
 			return
@@ -76,7 +79,7 @@ extension ServerSession {
 		      stringIsChannelName(message.params[1])
 		else { return false }
 
-		return output?.maskListChangeRefused(
+		return sessionWindows?.maskListChangeRefused(
 			for: self,
 			inChannelNamed: message.params[1],
 			numeric: message.commandNumeric,
@@ -144,7 +147,7 @@ private extension ServerSession {
 				printErrorReply(message)
 			}
 		} else {
-			receiveNicknameCollisionError(message)
+			receiveNicknameCollisionError()
 		}
 		return true
 	}
@@ -182,6 +185,20 @@ private extension ServerSession {
 		} else {
 			printErrorReply(message)
 		}
+	}
+}
+
+/// The numerics a server without `CAP` answers `CAP LS` with.
+enum CapabilityListingRefusal {
+	/// `ERR_NOTREGISTERED`: `:You have not registered`. The protocol catalogue
+	/// has no case for it, so it is compared as a number.
+	static let notRegistered: UInt = 451
+
+	/// Whether `numeric` says no listing will follow. `command` is the command
+	/// `ERR_UNKNOWNCOMMAND` names.
+	static func isRefusal(_ numeric: UInt, naming command: String) -> Bool {
+		numeric == notRegistered
+			|| (numeric == ServerNumeric.unknowncommand.rawValue && command.uppercased() == "CAP")
 	}
 }
 

@@ -56,6 +56,10 @@ final class InputField: FormattedTextView {
 		backgroundColor = .clear
 		enclosingScrollView?.drawsBackground = false
 		updateTextDirection()
+		/* The bar's height follows the font, so it is settled before the first
+		 layout places the capsule around the field. */
+		updateTextBoxCachedPreferredFontSize()
+		recalculateTextViewSize()
 	}
 
 	/** The field is an AppKit view inside a SwiftUI capsule, so first-responder
@@ -90,8 +94,15 @@ final class InputField: FormattedTextView {
 
 	// MARK: - Replies
 
-	var replyMessageIdentifier: String? {
-		accessoryModel.replyMessageIdentifier
+	/// What the draft answers. The banner above the field and the prompt in it
+	/// both name the recipient, so both change here.
+	var reply: InputReply? {
+		get { accessoryModel.reply }
+		set {
+			guard newValue != accessoryModel.reply else { return }
+			accessoryModel.reply = newValue
+			placeholder.update(in: self)
+		}
 	}
 
 	func beginReply(
@@ -100,40 +111,20 @@ final class InputField: FormattedTextView {
 		excerpt: String?
 	) {
 		precondition(messageIdentifier.isEmpty == false)
-		accessoryModel.showReply(toMessageIdentifier: messageIdentifier, nickname: nickname, excerpt: excerpt)
+		reply = .message(identifier: messageIdentifier, nickname: nickname, excerpt: excerpt)
 		focus()
 	}
 
 	/// Starts a private reply to `nickname` from the channel being typed in.
 	func beginPrivateReply(to nickname: String, messageIdentifier: String?, excerpt: String?) {
 		precondition(nickname.isEmpty == false)
-		accessoryModel.showPrivateReply(to: nickname, messageIdentifier: messageIdentifier, excerpt: excerpt)
-		placeholder.update(in: self)
+		reply = .privately(to: nickname, messageIdentifier: messageIdentifier, excerpt: excerpt)
 		focus()
 	}
 
-	var privateReplyRecipient: String? {
-		accessoryModel.privateRecipient
-	}
-
+	/// Drops the reply and keeps the text, which is then an ordinary message.
 	func cancelReply() {
-		let wasPrivate = accessoryModel.privateRecipient != nil
-		accessoryModel.hideReply()
-		if wasPrivate {
-			placeholder.update(in: self)
-		}
-	}
-
-	func consumeReply(into session: ServerSession?) {
-		guard let replyMessageIdentifier else {
-			if privateReplyRecipient != nil {
-				cancelReply()
-			}
-			return
-		}
-
-		session?.replies.nextMessage = replyMessageIdentifier
-		cancelReply()
+		reply = nil
 	}
 
 	// MARK: - Joining a window
@@ -273,11 +264,6 @@ final class InputField: FormattedTextView {
 		refreshSlashCommands()
 	}
 
-	override func paste(_ sender: Any?) {
-		super.paste(sender)
-		recalculateTextViewSize()
-	}
-
 	override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
 		super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
 		refreshSlashCommands()
@@ -323,7 +309,7 @@ final class InputField: FormattedTextView {
 			if dismissSlashCommands() {
 				return true
 			}
-			if replyMessageIdentifier != nil {
+			if reply != nil {
 				cancelReply()
 				return true
 			}
@@ -423,7 +409,7 @@ final class InputField: FormattedTextView {
 	}
 
 	private func recalculateTextViewSize(force: Bool) {
-		guard let window, let heightConstraint else {
+		guard let heightConstraint else {
 			return
 		}
 
@@ -432,6 +418,7 @@ final class InputField: FormattedTextView {
 		var backgroundHeight = minimumHeight
 
 		if stringLength > 0 {
+			guard let window else { return }
 			/* The transcript keeps the rest. The bar used to be capped against
 			 its own minimum-height constraint, which left it free to cover the
 			 transcript. */

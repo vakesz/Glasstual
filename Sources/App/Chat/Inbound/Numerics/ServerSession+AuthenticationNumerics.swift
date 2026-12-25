@@ -14,7 +14,7 @@ extension ServerSession {
 		case .umodegmsg: handleUserModeMessageNumeric(message, shouldPrint: shouldPrint)
 		case .loggedin:
 			guard message.params.count == 4, message.sender.isServer,
-			      nicknameIsMyself(message.params[0]), message.params[2] != "*",
+			      loginReplyIsAddressedToMe(message.params[0]), message.params[2] != "*",
 			      !message.params[2].isEmpty else { return }
 			guard scramMutualAuthenticationIsSatisfied() else {
 				abortUnverifiedSASLSuccess()
@@ -34,7 +34,6 @@ extension ServerSession {
 			if startup.authentication == .confirmed {
 				startup.authentication = .pending
 			}
-			nickServ.isConfirmed = false
 			if shouldPrint {
 				printNumericSequence(message, startingAt: 2)
 			}
@@ -48,6 +47,21 @@ extension ServerSession {
 			handleSASLResultNumeric(numeric, message: message, shouldPrint: shouldPrint)
 		default: break
 		}
+	}
+
+	/// Whether a 900 names this session. SASL usually finishes before 001, when
+	/// a server may still call the client `*`, or by the alternate nickname the
+	/// last `NICK` offered.
+	private func loginReplyIsAddressedToMe(_ target: String) -> Bool {
+		if nicknameIsMyself(target) {
+			return true
+		}
+		guard isLoggedIn == false else { return false }
+		if target == "*" {
+			return true
+		}
+		guard let sentNickname = registration.nicknameRetry.sentNickname else { return false }
+		return casefoldNickname(target) == casefoldNickname(sentNickname)
 	}
 
 	private func handleUserModeMessageNumeric(_ message: Message, shouldPrint: Bool) {
@@ -73,7 +87,7 @@ extension ServerSession {
 		if shouldPrint {
 			printErrorReply(message)
 		}
-		guard isCapabilityEnabled(.isInSASLNegotiation), message.params.count >= 2 else { return }
+		guard sasl.isNegotiating, message.params.count >= 2 else { return }
 		let mechanisms = message.params[1]
 			.components(separatedBy: CharacterSet(charactersIn: ", "))
 			.filter { !$0.isEmpty }
@@ -93,11 +107,11 @@ extension ServerSession {
 				printErrorReply(message)
 			}
 		}
-		guard isCapabilityEnabled(.isInSASLNegotiation) else { return }
+		guard sasl.isNegotiating else { return }
 		/* 907 during registration means a bouncer or the server signed the
 		 connection in already. Afterwards it is SASL 3.2's answer to signing in
 		 again where changing accounts is not allowed: the account stays. */
-		if numeric == .saslalready, case .reauthentication = sasl.phase {
+		if numeric == .saslalready, case .reauthentication = sasl.exchange?.phase {
 			printDebugInformation(toConsole: String(localized: .IRC.saslReauthenticationNotAllowed))
 			finishSASLNegotiation(failed: true)
 			return
@@ -111,7 +125,7 @@ extension ServerSession {
 		 pass SCRAM. The exchange ends only once every mechanism both sides
 		 speak has been tried. The other failures are about the account or the
 		 exchange itself, and another mechanism would not change them. */
-		if numeric == .saslfail, retrySASLNegotiation(withMechanisms: []) {
+		if numeric == .saslfail, retrySASLNegotiation() {
 			return
 		}
 		if !failed, scramMutualAuthenticationIsSatisfied() == false {
@@ -119,7 +133,7 @@ extension ServerSession {
 			return
 		}
 		if !failed {
-			sasl.lastAuthenticatedMechanism = sasl.mechanism
+			sasl.lastAuthenticatedMechanism = sasl.exchange?.mechanism
 			enableCapability(.isIdentifiedWithSASL)
 			noteAccountAuthenticated()
 		}

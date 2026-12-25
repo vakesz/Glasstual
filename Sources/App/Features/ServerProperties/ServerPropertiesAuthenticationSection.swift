@@ -10,15 +10,13 @@ struct ServerPropertiesAuthenticationSection: View {
 
 	var body: some View {
 		Section {
-			SecureField(
-				.ServerProperties.nickservOrSaslPassword,
-				text: model.secretBinding(.nicknamePassword)
+			ServerPropertiesSecretField(
+				title: .ServerProperties.nickservOrSaslPassword, model: model, field: .nicknamePassword
 			)
-			.accessibilityIdentifier(AccessibilityIdentifier.serverPropertiesNicknamePassword)
-			/* The onboarding network picker was the only place this
-			 could be chosen, so a connection made any other way was
-			 stuck with the default until someone hand-edited the
-			 stored configuration. */
+			Toggle(
+				.ServerProperties.sendLoginToUserserv,
+				isOn: $model.config.sendAuthenticationRequestsToUserServ
+			)
 			Toggle(.ServerProperties.signInWithSasl, isOn: $model.config.usesSASL)
 				.accessibilityIdentifier(AccessibilityIdentifier.serverPropertiesSASLEnabled)
 			Picker(.ServerProperties.saslMechanism, selection: $model.saslMechanismChoice) {
@@ -41,12 +39,17 @@ struct ServerPropertiesAuthenticationSection: View {
 			)
 			.disabled(model.config.usesSASL == false || model.config.saslMechanismPreference == nil)
 			.accessibilityIdentifier(AccessibilityIdentifier.serverPropertiesSASLMechanismOnly)
-			SecureField(
-				.ServerProperties.saslBearerToken,
-				text: model.secretBinding(.saslBearerToken)
+			Toggle(
+				.ServerProperties.doNotSignInWithClientCertificate,
+				isOn: $model.config.saslAuthenticationDisableExternalMechanism
 			)
-			.accessibilityIdentifier("server-sasl-bearer-token")
-			.accessibilityHint(.ServerProperties.saslBearerTokenHelp)
+			.disabled(model.config.usesSASL == false)
+			ServerPropertiesSecretField(
+				title: .ServerProperties.saslBearerToken,
+				model: model,
+				field: .saslBearerToken,
+				hint: .ServerProperties.saslBearerTokenHelp
+			)
 			Toggle(
 				.ServerProperties.saslReauthenticatesAutomatically,
 				isOn: $model.config.saslReauthenticatesAutomatically

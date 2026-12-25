@@ -45,7 +45,7 @@ extension ChatItemPresenting {
 	}
 }
 
-extension ServerSessionPresenting {
+extension SessionWindowPresenting {
 	/// A presenter with no access-list window has nothing to take a refusal.
 	func maskListChangeRefused(
 		for _: ServerSession,

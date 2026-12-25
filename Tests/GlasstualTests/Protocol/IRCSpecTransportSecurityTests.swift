@@ -146,7 +146,7 @@ struct IRCSpecTransportSecurityTests {
 			certificateChainValidated: false
 		)
 
-		#expect(action == .none)
+		#expect(action == .upgradeWithheld(port: 6697))
 	}
 
 	/// `sts`: "Sessions MUST NOT save the policy if the connection's TLS

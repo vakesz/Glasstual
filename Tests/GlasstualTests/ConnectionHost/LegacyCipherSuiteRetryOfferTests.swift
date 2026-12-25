@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
 @testable import Glasstual
 import Network
@@ -34,14 +34,13 @@ private actor HandshakeRefusingListener {
 	}
 
 	func start() async throws -> UInt16 {
-		let arrivalContinuation = arrivalContinuation
 		accepting = Task { [arrivals] in
 			for await connection in arrivals {
 				self.accept(connection)
 			}
 		}
 
-		let listener = try await LoopbackListener.start(using: .tcp) { connection in
+		let listener = try await LoopbackListener.start(using: .tcp) { [arrivalContinuation] connection in
 			arrivalContinuation.yield(connection)
 		}
 		self.listener = listener
@@ -105,61 +104,18 @@ private actor HandshakeRefusingListener {
 	}
 }
 
-private enum RetryOfferEvent: Sendable {
-	case didSecure
-	case didDisconnect(Error?)
-}
-
-/// The object NSXPC exports for the host's callbacks: it holds nothing but the
-/// continuation, and every callback arrives on the NSXPC queue.
-private final class RetryOfferSessionShim: NSObject, RemoteConnectionClientProtocol {
-	private let events: AsyncStream<RetryOfferEvent>.Continuation
-
-	init(events: AsyncStream<RetryOfferEvent>.Continuation) {
-		self.events = events
-
-		super.init()
-	}
-
-	func willConnect(toProxy _: String, port _: UInt16) {}
-	func didConnect(toHost _: String?) {}
-
-	func didSecureConnection(withProtocolType _: tls_protocol_version_t, cipherSuite _: tls_ciphersuite_t, leafCertificate _: Data?) {
-		events.yield(.didSecure)
-	}
-
-	func didCloseReadStream() {}
-
-	func didDisconnect(withError disconnectError: Error?) {
-		events.yield(.didDisconnect(disconnectError))
-	}
-
-	func didReceive(_: [Data], acknowledge: @escaping @Sendable () -> Void) {
-		acknowledge()
-	}
-
-	func requestInsecureCertificateTrust(_ trustBlock: @escaping TrustDecisionHandler) {
-		trustBlock(false)
-	}
-
-	func willSend(_: Data) {}
-	func didSendData() {}
-
-	func didNegotiateWebSocketSubprotocol(_: String?) {}
-}
-
-/** What the legacy cipher-suite retry offers, and when it may run at all.
+/** What the legacy cipher-suite retry offers.
 
  The retry's security argument is that it only adds the static-RSA suites
- after the selected ones, so a server with anything better still picks it, and
- that an STS-pinned connection never takes it. Both are checked here against
- the real connection host and a peer that refuses every handshake. */
+ after the selected ones, so a server with anything better still picks it. That
+ is checked here against the real connection host and a peer that refuses every
+ handshake. */
 @Suite("Legacy cipher-suite retry offers", .serialized)
 nonisolated struct LegacyCipherSuiteRetryOfferTests {
-	struct Outcome {
+	private struct Outcome {
 		var offers: [[UInt16]] = []
-		var secured = false
-		var disconnectError: Error?
+		var log: [ConnectionHostEvent] = []
+		var disconnectError: NSError?
 	}
 
 	/// The TLS 1.3 suites, which the platform offers whatever the list.
@@ -182,7 +138,7 @@ nonisolated struct LegacyCipherSuiteRetryOfferTests {
 	)
 	@concurrent
 	func retryOffersForwardSecretSuitesFirst(collection: CipherSuiteCollection) async throws {
-		let outcome = try await Self.dial(cipherSuites: collection, pinnedByStrictTransportSecurity: false)
+		let outcome = try await Self.dial(cipherSuites: collection)
 
 		try #require(outcome.offers.count == 2, "the transport dialled \(outcome.offers.count) times")
 		let first = outcome.offers[0]
@@ -204,87 +160,41 @@ nonisolated struct LegacyCipherSuiteRetryOfferTests {
 		let lastForwardSecret = try #require(forwardSecretPositions.max())
 
 		#expect(lastForwardSecret < firstLegacy, "a legacy suite was offered ahead of a forward-secret one: \(offered)")
-		#expect(outcome.secured == false)
+		#expect(outcome.log.contains(where: \.isSecured) == false)
 		#expect(outcome.disconnectError != nil, "the failure was never reported")
 	}
 
-	@Test("A connection pinned by an STS policy is never retried with legacy suites")
+	/// The settings pane lists what `descriptions(forCipherListCollection:)`
+	/// names, so the list has to include whatever the platform adds.
+	@Test(
+		"Every collection a user can pick names each TLS 1.3 suite it offers",
+		arguments: [CipherSuiteCollection.modern, .intermediate]
+	)
 	@concurrent
-	func strictTransportSecurityIsNeverRetried() async throws {
-		let outcome = try await Self.dial(cipherSuites: .modern, pinnedByStrictTransportSecurity: true)
+	func collectionsNameTheirTLS13Suites(collection: CipherSuiteCollection) async throws {
+		let first = try #require(try await Self.dial(cipherSuites: collection).offers.first)
+		let selected = SecureTransportSupport.cipherSuites(inCollection: collection).map(\.uint16Value)
 
-		#expect(outcome.offers.count == 1, "the transport dialled \(outcome.offers.count) times")
-		#expect(outcome.offers.first?.allSatisfy(Self.isForwardSecret) == true)
-		#expect(outcome.secured == false)
-		#expect(outcome.disconnectError != nil, "the failure was never reported")
+		#expect(Set(first).intersection(Self.tls13Suites) == Set(selected).intersection(Self.tls13Suites), "offered \(first)")
 	}
 
 	// MARK: - The harness
 
-	private static func dial(
-		cipherSuites: CipherSuiteCollection,
-		pinnedByStrictTransportSecurity pinned: Bool
-	) async throws -> Outcome {
+	private static func dial(cipherSuites: CipherSuiteCollection) async throws -> Outcome {
 		let server = HandshakeRefusingListener()
 		let port = try await server.start()
+		defer { Task { await server.stop() } }
 
-		var config = ConnectionConfig()
-		config.serverAddress = "127.0.0.1"
-		config.serverPort = port
-		config.connectionPrefersSecuredConnection = true
-		config.connectionRequiresTrustedCertificate = pinned
+		var config = ConnectionHostHarness.config(port: port, secure: true)
 		config.cipherSuites = cipherSuites
+		config.allowsLegacyCipherSuites = true
 
-		let (events, continuation) = AsyncStream<RetryOfferEvent>.makeStream()
-
-		let service = NSXPCConnection(serviceName: "com.vakesz.glasstual.IRCConnectionHost")
-		service.remoteObjectInterface = RemoteConnectionInterface.server()
-		service.exportedInterface = RemoteConnectionInterface.client()
-		service.exportedObject = RetryOfferSessionShim(events: continuation)
-		service.resume()
-
-		defer {
-			service.invalidate()
-
-			Task { await server.stop() }
+		return try await ConnectionHostHarness.run(config) { harness in
+			/* The disconnect is reported only once the transport has given up, after
+			 any retry, and the listener records each offer before it refuses it, so
+			 the offers read after the disconnect are all there will be. */
+			let disconnection = try await harness.untilDisconnected()
+			return await Outcome(offers: server.offers, log: harness.log, disconnectError: disconnection.error)
 		}
-
-		let host = try #require(
-			service.remoteObjectProxy as? RemoteConnectionServerProtocol,
-			"the connection host did not vend its proxy"
-		)
-
-		let deadline = Task {
-			try? await Task.sleep(for: .seconds(10), clock: .continuous)
-			guard Task.isCancelled == false else { return }
-
-			continuation.finish()
-		}
-
-		defer { deadline.cancel() }
-
-		host.open(with: ConnectionConfigEnvelope(config: config))
-
-		var outcome = Outcome()
-
-		/* The disconnect is reported only once the transport has given up, after
-		 any retry, and the listener records each offer before it refuses it, so
-		 the offers read after the disconnect are all there will be. */
-		for await event in events {
-			switch event {
-			case .didSecure:
-				outcome.secured = true
-				continuation.finish()
-			case let .didDisconnect(error):
-				outcome.disconnectError = error
-				continuation.finish()
-			}
-		}
-
-		host.close()
-
-		outcome.offers = await server.offers
-
-		return outcome
 	}
 }

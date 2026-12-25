@@ -1,10 +1,8 @@
 // Copyright (c) 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import ConnectionCore
 import Foundation
-import Network
 
 extension ConnectionSocket {
 	// MARK: - Read & Write
@@ -16,7 +14,7 @@ extension ConnectionSocket {
 			return
 		}
 
-		while connecting || connected, disconnecting == false {
+		while isOpen {
 			let message = try await connection.receive(atMost: Self.maximumDataLength)
 			try Task.checkCancellation()
 			// A completed read also proves readiness if its state callback is still queued.
@@ -33,7 +31,7 @@ extension ConnectionSocket {
 			}
 
 			if isComplete {
-				if framer.hasPartialLine {
+				if dial.framer.hasPartialLine {
 					throw ConnectionError.socket(error: NSError(domain: NSPOSIXErrorDomain, code: Int(EPROTO)))
 				}
 				events.yield(.closedReadStream)
@@ -62,11 +60,11 @@ extension ConnectionSocket {
 	 A line too long to buffer closes the connection, and nothing after it on
 	 this read is framed. The lines before it are still the server's, and they
 	 go out ahead of the disconnect. */
-	func readIn(_ data: Data) -> [Data] {
-		guard disconnected == false, disconnecting == false else { return [] }
+	private func readIn(_ data: Data) -> [Data] {
+		guard isOpen else { return [] }
 
 		do {
-			return try framer.lines(appending: data)
+			return try dial.framer.lines(appending: data)
 		} catch {
 			fail(with: .other(message: String(localized: .ConnectionErrors.peerLineTooLong)))
 
@@ -74,59 +72,40 @@ extension ConnectionSocket {
 		}
 	}
 
-	/** Sends `data`, reporting whether it was taken.
+	/** Sends one queued write, returning once the transport has taken it or the
+	 connection has ended. The application is told about `data` as it queued
+	 it, terminator and all, whatever framing carries it.
 
-	 Only one write is in flight at a time, and this is where that is decided:
-	 the claim on `sending` is made without an intervening suspension, so a
-	 caller that is told `false` knows the data was not sent and can queue it
-	 again. Deciding it anywhere else meant two callers could both pass the
-	 check and the loser's line would be dropped with nobody told. */
-	func write(_ data: Data) async -> Bool {
-		guard connected, disconnecting == false, sending == false, let connection else {
-			return false
-		}
+	 The host sends one at a time and only while it is connected, so a write
+	 that finds the connection closing has nowhere left to go. */
+	func write(_ data: Data) async {
+		guard phase == .connected, let connection = dial.connection else { return }
 
-		sending = true
-
-		await startWriting(data, over: connection)
-
-		return true
-	}
-
-	/** Sends one queued write. The application is told about `data` as it
-	 queued it, terminator and all, whatever framing carries it. */
-	func startWriting(_ data: Data, over connection: TransportConnection) async {
 		events.yield(.willSend(data))
 
 		/* RFC 6455 §5.5.1: nothing follows this side's close frame. A line
 		 queued behind it is dropped, and reported sent like any other. */
-		let payload = webSocket.map { $0.lines.frames(fromQueued: data, afterClose: webSocketCloseSent) } ?? data
+		let payload = dial.webSocket.map {
+			$0.lines.frames(fromQueued: data, afterClose: dial.webSocketCloseSent)
+		} ?? data
 
 		do {
 			if payload.isEmpty == false {
 				try await connection.send(payload)
 			}
 		} catch {
-			sending = false
-
 			/* A write the host's close cancelled, or one that failed because the
 			 connection was already closing, ends quietly: the close is under
 			 way and carries its own reason. Translating first would turn a
 			 cancellation into a socket error. */
-			guard DisconnectReason.records(error, closedByOwner: closedByOwner, disconnecting: disconnecting) else {
-				return
-			}
+			guard isReasonForDisconnect(error) else { return }
 
 			fail(with: ConnectionError.translating(error))
 
 			return
 		}
 
-		/* Cleared before the disconnect check: returning with it still set left
-		 the writer believing a send was in flight, and nothing else clears it. */
-		sending = false
-
-		guard disconnecting == false else { return }
+		guard phase == .connected else { return }
 
 		events.yield(.didSend)
 	}

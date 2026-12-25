@@ -223,9 +223,27 @@ struct TranscriptHistoryRecoveryView: View {
 				identifier: "server-history-retry",
 				isEnabled: history?.serverRetryIsAvailable == true
 			) { controller?.retryServerHistory() }
+			let startNewAction = TranscriptNoticeBanner.Action(
+				title: String(localized: .ChatHistory.startNewHistory),
+				identifier: AccessibilityIdentifier.historyStartNew,
+				isEnabled: isRetrying == false
+			) {
+				history?.isRetrying = true
+				storage.isRetrying = true
+				Task {
+					let started = await (controller?.scrollback ?? .shared).startNewHistory()
+					history?.isRetrying = false
+					storage.isRetrying = false
+					if started {
+						controller?.retryHistory()
+					}
+				}
+			}
 			/* One action leads. The local store's retry comes first when it is
 			 what failed; the server's retry leads only when it is all that did,
-			 and stays reachable beside the local one when both have. */
+			 and stays reachable beside the local one when both have. A history
+			 file that cannot be read takes that place: retrying alone will not
+			 help it. */
 			TranscriptNoticeBanner(
 				symbol: "exclamationmark.triangle.fill",
 				symbolTint: nil,
@@ -236,7 +254,7 @@ struct TranscriptHistoryRecoveryView: View {
 				detail: message ?? history?.serverFailureReason,
 				isBusy: isRetrying,
 				primaryAction: retryLocal ? localAction : (retryServer ? serverAction : nil),
-				secondaryAction: retryLocal && retryServer ? serverAction : nil,
+				secondaryAction: storage.canStartNewHistory ? startNewAction : (retryLocal && retryServer ? serverAction : nil),
 				identifier: "history-recovery"
 			)
 		}

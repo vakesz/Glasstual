@@ -49,11 +49,11 @@ extension ServerSession {
 			return true
 		}
 
-		/* A full batch or connection-wide budget used to drop the message, so a
-		 netsplit wider than the queue lost the QUITs past it and left those people
-		 listed in every channel. What was queued is processed now, in order, and
-		 the rest of the batch as it arrives: the batch loses its replay treatment,
-		 but no line. Its labelled response, if any, can no longer be trusted. */
+		/* The batch or the connection-wide budget is full. Dropping the line could
+		 lose a QUIT of a large netsplit and leave that person listed in every
+		 channel. So what was queued is processed now, in order, and the rest of
+		 the batch as it arrives: the batch loses its replay treatment, but no
+		 line. Its labelled response, if any, cannot be trusted. */
 		rootBatch.hasOverflowed = true
 		rootBatch.labeledDelivery.outcome = .failed
 		batchProcessingLogger.error("A batch exceeded its queue limit; processing the rest of it as it arrives")
@@ -132,9 +132,7 @@ private extension ServerSession {
 			return
 		}
 
-		if batch.kind == .zncPlayback {
-			znc.isPlayingBackHistory = znc.isConnected
-		} else if batch.kind == .zncTLSInfo {
+		if batch.kind == .zncTLSInfo {
 			znc.isSendingCertificateInfo = znc.isConnected
 			if message.batchToken == nil {
 				znc.certificateChainText = ""
@@ -167,7 +165,9 @@ private extension ServerSession {
 		coalesceMultilineMessages(in: batch)
 		replay(batch, family: family)
 		resolveDeliveries(in: family, incomplete: incomplete)
-		endZNCPlaybackState(for: batch)
+		if batch.kind == .zncTLSInfo {
+			znc.isSendingCertificateInfo = false
+		}
 	}
 
 	/// Hands the closed batch to whichever replay owns its type. A labelled
@@ -230,15 +230,7 @@ private extension ServerSession {
 		let lines = batch.queuedMessages.filter { $0.commandNumeric == ServerNumeric.isupport.rawValue }
 		batchMessages.dequeueEntry(batch)
 		guard let first = lines.first else { return }
-		applyISupport(lines, shouldPrint: shouldPrintReceivedMessage(first))
-	}
-
-	private func endZNCPlaybackState(for batch: MessageBatch) {
-		if batch.kind == .zncPlayback {
-			znc.isPlayingBackHistory = false
-		} else if batch.kind == .zncTLSInfo {
-			znc.isSendingCertificateInfo = false
-		}
+		applyISupport(lines, shouldPrint: applyMessageRules(to: first))
 	}
 }
 

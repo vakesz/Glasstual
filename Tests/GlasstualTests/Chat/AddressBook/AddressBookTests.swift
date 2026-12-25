@@ -12,9 +12,8 @@ struct AddressBookTests {
 		let entry = AddressBookEntry
 			.newIgnoreEntry(forHostmask: "nick[1]!*@example.com")
 
-		#expect(entry.checkMatch("NICK[1]!user@example.com"))
-		#expect(entry.checkMatch("nick1!user@example.com") == false)
-		#expect(HostmaskGlob.regularExpressionPattern(for: "nick[1]!*@example.com") == #"^nick\[1]!.*?@example\.com$"#)
+		#expect(matches(entry, "NICK[1]!user@example.com"))
+		#expect(matches(entry, "nick1!user@example.com") == false)
 	}
 
 	@Test("IRC wildcards are honoured and the match is anchored at both ends")
@@ -22,9 +21,9 @@ struct AddressBookTests {
 		let entry = AddressBookEntry
 			.newIgnoreEntry(forHostmask: "n?ck!*@*.example")
 
-		#expect(entry.checkMatch("nick!user@irc.example"))
-		#expect(entry.checkMatch("prefix-nick!user@irc.example") == false)
-		#expect(entry.checkMatch("noock!user@irc.example") == false)
+		#expect(matches(entry, "nick!user@irc.example"))
+		#expect(matches(entry, "prefix-nick!user@irc.example") == false)
+		#expect(matches(entry, "noock!user@irc.example") == false)
 	}
 
 	@Test("A tracking entry takes its nickname from the hostmask and matches the whole mask")
@@ -34,17 +33,21 @@ struct AddressBookTests {
 		entry.hostmask = "Alice"
 
 		#expect(entry.trackingNickname == "Alice")
-		#expect(entry.checkMatch("alice!user@example.com"))
-		#expect(entry.checkMatch("alice") == false)
+		#expect(matches(entry, "alice!user@example.com"))
+		#expect(matches(entry, "alice") == false)
 	}
 
-	@Test("A mixed entry carries no matcher state at all")
-	func mixedEntryHasNoMatcherState() {
+	@Test("A mixed entry names nobody and matches nothing")
+	func mixedEntryMatchesNothing() {
 		var entry = AddressBookEntry.newIgnoreEntry()
 
 		entry.entryType = .mixed
 
 		#expect(entry.trackingNickname == nil)
-		#expect(entry.checkMatch("") == false)
+		#expect(matches(entry, "") == false)
+	}
+
+	private func matches(_ entry: AddressBookEntry, _ hostmask: String) -> Bool {
+		AddressBookEntryMatcher(entryType: entry.entryType, hostmask: entry.hostmask).matches(hostmask: hostmask)
 	}
 }

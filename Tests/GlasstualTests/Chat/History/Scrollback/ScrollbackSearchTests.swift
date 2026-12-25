@@ -67,9 +67,9 @@ struct ScrollbackSearchTests {
 	func writingStoresTheSearchColumns() {
 		let entry = line("Caf\u{00E9} \u{02}au\u{02} lait", from: "Zo\u{00EB}", at: 10).scrollbackEntry(forView: "view")
 
-		#expect(entry.search.plainText == "Caf\u{00E9} au lait")
-		#expect(entry.search.sender == "Zo\u{00EB}")
-		#expect(entry.search.searchText == "cafe au lait")
+		#expect(entry.search?.plainText == "Caf\u{00E9} au lait")
+		#expect(entry.search?.sender == "Zo\u{00EB}")
+		#expect(entry.search?.searchText == "cafe au lait")
 	}
 
 	@Test("Only what a person said is searchable", arguments: [
@@ -87,14 +87,35 @@ struct ScrollbackSearchTests {
 	func conversationLinesHaveSearchText(type: ChatLineKind) {
 		let entry = line("hello there", at: 10, type: type).scrollbackEntry(forView: "view")
 
-		#expect(entry.search.plainText == "hello there")
+		#expect(entry.search?.plainText == "hello there")
 	}
 
 	@Test("A very long line is stored bounded")
 	func longTextIsBounded() {
 		let entry = line(String(repeating: "a", count: 50000), at: 10).scrollbackEntry(forView: "view")
 
-		#expect(entry.search.plainText.count == ScrollbackSearchFields.maximumTextLength)
+		#expect(entry.search?.plainText.count == ScrollbackSearchFields.maximumTextLength)
+	}
+
+	@Test("An entry read back carries no search text, and writing it leaves the row's text alone")
+	func storedEntriesCarryNoSearchText() async throws {
+		let directory = try ScrollbackFixture.makeDirectory()
+		defer { try? FileManager.default.removeItem(at: directory) }
+		let store = ScrollbackStore(filenameSetting: ScrollbackFilenameFixture().store)
+		#expect(await store.openDatabase(inDirectory: directory.path).isOpen)
+		let written = line("still here", at: 10).scrollbackEntry(forView: "view")
+		#expect(await store.writeChatLine(written) == .accepted)
+
+		let stored = try #require(await store.fetchOutcome(.newestEntries(forView: "view", fetchLimit: 1)).entries.first)
+		#expect(stored.search == nil)
+		#expect(await store.replaceChatLine(stored) == .replaced)
+		#expect(await store.close() == .saved)
+
+		let text = try await ScrollbackFixture.withContext(at: directory.appendingPathComponent("history.sqlite")) { context in
+			let rows = try context.fetch(NSFetchRequest<NSManagedObject>(entityName: ScrollbackQueries.entityName))
+			return rows.first?.value(forKey: ScrollbackAttribute.plainText.rawValue) as? String
+		}
+		#expect(text == "still here")
 	}
 
 	// MARK: - Matching

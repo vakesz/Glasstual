@@ -20,7 +20,7 @@ nonisolated enum PromptCommand: Equatable, Sendable {
 	case list
 	/// `/dcc trust <id> <answer>`, `/dcc accept <id>` and `/dcc decline <id>`,
 	/// which answer a DCC question by the identifier the session gave it.
-	case dcc(reference: String, word: String?)
+	case dcc(reference: String, word: String)
 	/// A prompt command whose arguments do not parse.
 	case malformed(LocalCommand)
 

@@ -1,9 +1,8 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
-@testable import Glasstual
 import Security
 import Testing
 
@@ -21,7 +20,11 @@ nonisolated struct TrustPanelCertificateChainTests {
 			policyName: "irc.example.net"
 		))
 
-		#expect(SecureTransportSupport.policyName(in: trust) == "irc.example.net")
+		var policies: CFArray?
+		try #require(SecTrustCopyPolicies(trust, &policies) == errSecSuccess)
+		let policy = try #require((policies as? [SecPolicy])?.first)
+		let properties = try #require(SecPolicyCopyProperties(policy) as? [String: Any])
+		#expect(properties[kSecPolicyName as String] as? String == "irc.example.net")
 	}
 
 	@Test("The rebuilt trust carries back exactly the bytes it was given")

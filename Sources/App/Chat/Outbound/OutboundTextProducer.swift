@@ -6,7 +6,6 @@ import Foundation
 /// The budget the send path waits on: whether one more line may be rendered
 /// now, and how to wait until it may. The transcript feature supplies it, so
 /// the chat layer names the requirement rather than the presentation type.
-@MainActor
 protocol OutboundTextAdmission: AnyObject {
 	var hasCapacity: Bool { get }
 	func waitForCapacity() async
@@ -20,7 +19,6 @@ protocol OutboundTextAdmission: AnyObject {
  waiting seconds behind a join burst is the delay the budget exists to avoid,
  and the inbound reader would otherwise win every slot that frees. Everything
  still goes out in the order it was entered; only the wait is skipped. */
-@MainActor
 final class OutboundTextProducer {
 	private let admission: any OutboundTextAdmission
 	/** How many steps input entered into an idle producer takes before it waits

@@ -14,6 +14,7 @@ views, models, strings and platform adapters together.
 | `Features` | User-facing features and their presentation state. |
 | `Controls` | Shared controls, keyboard dispatch, text editing, layout metrics, color math and link permissions. |
 | `Localization` | Shared catalogs, typed accessors and text formatting. |
+| `Platform` | Log identifiers and property-list values, used by every other directory. |
 | `Resources` | App icon, documents, scripts and runtime property lists. |
 
 ## Dependencies
@@ -30,12 +31,14 @@ views, models, strings and platform adapters together.
 - `SettingsReload` publishes requests. Each feature handles its own updates.
 - App-wide service composition belongs in `Application/AppServices.swift`.
 - `Sources/Shared` contains only XPC contract declarations compiled by both
-  the app and the IRC connection host. Shared framing and logging belong in
-  `Sources/CocoaExtensions`.
-- `Sources/ConnectionCore` is a static library of connection rules and codecs:
-  peer admission, flood control, disconnect reasons and WebSocket framing.
-- `Sources/ConnectionHost` is the XPC service that owns the IRC sockets. It has
-  a keychain group of its own and none of the app's.
+  the app and the IRC connection host.
+- `Sources/ConnectionCore` is a static library of connection rules and codecs
+  for both processes: peer admission, flood control, disconnect reasons, line
+  and WebSocket framing, certificate evaluation and the TLS policy vendored in
+  `Sources/CocoaExtensions/SecureTransport`.
+- `Sources/ConnectionHost` is the XPC service that owns the IRC sockets. It
+  links `ConnectionCore` and not `CocoaExtensions`, and has a keychain group of
+  its own and none of the app's.
 
 ## Notable owners
 

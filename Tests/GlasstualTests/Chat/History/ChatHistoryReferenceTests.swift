@@ -66,11 +66,11 @@ struct ChatHistoryReferenceTests {
 		let channel = try #require(session.findConversationOrCreate("#history"))
 		let request = ServerHistoryRequest(id: UUID(), before: Date(timeIntervalSince1970: 100), oldestLineNumber: nil)
 		#expect(session.requestServerHistory(request, in: channel))
-		let pending = try #require(session.chatHistory.serverRequests[channel.uniqueIdentifier])
+		let pending = try #require(session.chatHistory.requests.request(for: channel.uniqueIdentifier))
 		let label = try #require(pending.label)
 		let message = try #require(Message(line: "@label=\(label) :server \(numeric) me CHATHISTORY :Rejected", on: session))
 		session.dispatchIncomingMessage(message)
-		#expect(session.chatHistory.serverRequests.isEmpty)
+		#expect(session.chatHistory.requests.isEmpty)
 		#expect(pending.timeoutTimer == nil)
 		#expect(session.canRetryServerHistory(for: channel))
 		#expect(session.printedLines.count > 0, "The numeric still follows its ordinary presentation path")
@@ -88,12 +88,12 @@ struct ChatHistoryReferenceTests {
 		session.forwardsProcessedMessages = true
 		let request = ServerHistoryRequest(id: UUID(), before: Date(timeIntervalSince1970: 100), oldestLineNumber: nil)
 		#expect(session.requestServerHistory(request, in: channel))
-		let pending = try #require(session.chatHistory.serverRequests[channel.uniqueIdentifier])
+		let pending = try #require(session.chatHistory.requests.request(for: channel.uniqueIdentifier))
 		#expect(pending.label == nil)
 
 		session.connectionDidReceive(":server 404 me #history :Cannot send to channel")
 
-		#expect(session.chatHistory.serverRequests[channel.uniqueIdentifier] === pending)
+		#expect(session.chatHistory.requests.request(for: channel.uniqueIdentifier) === pending)
 
 		for wire in [
 			":server BATCH +history chathistory #history",
@@ -103,7 +103,7 @@ struct ChatHistoryReferenceTests {
 			session.connectionDidReceive(wire)
 		}
 
-		#expect(session.chatHistory.serverRequests.isEmpty)
+		#expect(session.chatHistory.requests.isEmpty)
 		#expect(pending.timeoutTimer == nil)
 		#expect(session.processedMessages.filter { $0.remoteCommand == .privmsg }.count == 1)
 	}
@@ -121,5 +121,90 @@ struct ChatHistoryReferenceTests {
 		support.processConfigurationData("MSGREFTYPES=timestamp")
 		support.reset()
 		#expect(support.chatHistorySupportsMessageIdentifiers)
+	}
+
+	enum RefusedPage: CaseIterable {
+		case scrollBack, catchUp, gapFill
+	}
+
+	private struct Fixture {
+		let session: TestServerSession
+		let channel: Conversation
+		let presentation: ChatHistoryRecordingPresentation
+	}
+
+	private func labelledFixture(newest identifier: String?) throws -> Fixture {
+		let session = TestServerSession()
+		session.isLoggedIn = true
+		session.enableCapability([.batch, .labeledResponse, .serverTime, .messageTags])
+		let channel = try #require(session.findConversationOrCreate("#refusal"))
+		channel.activate()
+		session.enableCapability(.chatHistory)
+		let presentation = ChatHistoryRecordingPresentation()
+		presentation.newestIdentifier = identifier
+		channel.presentation = presentation
+		session.sentLines.removeAllObjects()
+		return Fixture(session: session, channel: channel, presentation: presentation)
+	}
+
+	private func refuseLastRequest(of session: TestServerSession) throws {
+		let line = try #require(session.sentLines.lastObject as? String)
+		let words = line.split(separator: " ").map(String.init)
+		let failure = try #require(Message(
+			line: "\(words[0]) :irc.example.net FAIL CHATHISTORY INVALID_MSGREFTYPE \(words[2]) #refusal :No msgid",
+			on: session
+		))
+		session.receiveStandardReply(failure)
+	}
+
+	@Test("A refused message identifier asks for the same page by time, once", arguments: RefusedPage.allCases)
+	func refusedIdentifierIsAskedByTimeOnce(_ page: RefusedPage) throws {
+		let fixture = try labelledFixture(newest: "known")
+		let (session, channel) = (fixture.session, fixture.channel)
+		defer { withExtendedLifetime(fixture.presentation) { session.stopAllTimers() } }
+		let time = Date(timeIntervalSince1970: 1000)
+		var known = ChatLine()
+		known.lineType = .privateMessage
+		known.receivedAt = time
+		known.serverTimestamp = time
+		Scrollback.shared.duplicates.indexChatLine(known, forView: channel.uniqueIdentifier)
+		defer { Scrollback.shared.duplicates.forgetLines([known.uniqueIdentifier], inView: channel.uniqueIdentifier) }
+
+		switch page {
+		case .scrollBack:
+			let request = ServerHistoryRequest(id: UUID(), before: time, oldestLineNumber: nil, messageIdentifier: "known")
+			#expect(session.requestServerHistory(request, in: channel))
+		case .catchUp:
+			session.requestChatHistory(for: channel)
+		case .gapFill:
+			session.chatHistory.gaps[channel.uniqueIdentifier] = ChatHistoryGap(
+				after: ChatHistoryPosition(messageIdentifier: "known", time: time), before: nil
+			)
+			#expect(session.fillChatHistoryGap(in: channel))
+		}
+		#expect((session.sentLines.lastObject as? String)?.contains(" msgid=known ") == true)
+
+		try refuseLastRequest(of: session)
+		#expect(session.sentLines.count == 2)
+		#expect((session.sentLines.lastObject as? String)?.contains(" timestamp=1970-01-01T00:16:") == true)
+
+		try refuseLastRequest(of: session)
+		#expect(session.sentLines.count == 2)
+		#expect(session.chatHistory.requests.isEmpty)
+	}
+
+	@Test("A refused search around a message identifier finds nothing", .timeLimit(.minutes(1)))
+	func refusedContextAnswersFalse() async throws {
+		let fixture = try labelledFixture(newest: nil)
+		let (session, channel) = (fixture.session, fixture.channel)
+		defer { withExtendedLifetime(fixture.presentation) { session.stopAllTimers() } }
+
+		let request = Task { await session.requestMessageContext(identifier: "xyz", in: channel) }
+		try await Eventually.until("the request") { session.sentLines.count == 1 }
+		try refuseLastRequest(of: session)
+
+		#expect(await request.value == false)
+		#expect(session.sentLines.count == 1)
+		#expect(session.chatHistoryReferenceSupport.messageIdentifiers == false)
 	}
 }

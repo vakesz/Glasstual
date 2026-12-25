@@ -33,7 +33,7 @@ extension ServerSession {
 		case let .pack(pack, filename):
 			text = "XDCC SEND #\(pack)"
 			kind = .pack(pack)
-			label = Self.xdccLabel(pack: pack, filename: filename)
+			label = Self.xdccLabel(pack: pack, description: filename)
 		case .list:
 			text = "XDCC LIST"
 			kind = .list
@@ -41,19 +41,19 @@ extension ServerSession {
 		case let .info(pack):
 			text = "XDCC INFO #\(pack)"
 			kind = nil
-			label = Self.xdccLabel(pack: pack, filename: nil)
+			label = Self.xdccLabel(pack: pack, description: nil)
 		}
 
 		if let kind {
 			let now = Date.now
-			let filename: String? = if case let .pack(_, filename) = ask {
+			let description: String? = if case let .pack(_, filename) = ask {
 				filename?.safeFilename
 			} else {
 				nil
 			}
 			let request = XDCCRequest(
 				id: UUID(), bot: bot, botUserHost: XDCCRequestLedger.userHost(of: findUser(bot)?.hostmask),
-				kind: kind, filename: filename, size: nil, status: .sent,
+				kind: kind, packDescription: description, size: nil, status: .sent,
 				startupIdentifier: startup.identifier, requestedAt: now, refreshedAt: now
 			)
 			guard xdccRequests.record(request) else {
@@ -181,14 +181,14 @@ extension ServerSession {
 
 	static func xdccLabel(for request: XDCCRequest) -> String {
 		switch request.kind {
-		case let .pack(pack): xdccLabel(pack: pack, filename: request.filename)
+		case let .pack(pack): xdccLabel(pack: pack, description: request.packDescription)
 		case .list: String(localized: .IRC.xdccListLabel)
 		}
 	}
 
-	static func xdccLabel(pack: Int, filename: String?) -> String {
-		if let filename, filename.isEmpty == false {
-			return String(localized: .IRC.xdccPackLabelWithFilename(String(pack), filename))
+	static func xdccLabel(pack: Int, description: String?) -> String {
+		if let description, description.isEmpty == false {
+			return String(localized: .IRC.xdccPackLabelWithFilename(String(pack), description))
 		}
 		return String(localized: .IRC.xdccPackLabel(String(pack)))
 	}

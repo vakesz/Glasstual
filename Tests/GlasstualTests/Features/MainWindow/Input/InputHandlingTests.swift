@@ -150,6 +150,63 @@ struct InputHandlingTests {
 		}
 	}
 
+	@Test("Joins and parts between two presses of Tab do not change the cycle")
+	func membershipChangesDoNotReorderTheCycle() {
+		withSetting(Self.completionSuffixKey, setTo: ": ") {
+			let session = TestServerSession()
+			let channel = makeChannel(on: session, nicknames: ["Alice", "Bob", "Carol"])
+
+			let host = hostWindow()
+			let textField = makeTextField(in: host)
+			let window = CompletionWindow()
+			window.selectedSession = session
+			window.selectedConversation = channel
+			window.inputTextField = textField
+
+			let completion = NicknameCompletion(window: window)
+
+			completion.completeNickname(true)
+			#expect(textField.string == "Alice: ")
+
+			channel.addUser(session.findUserOrCreate("Aaron"))
+			channel.removeMember(withNickname: "Alice")
+
+			completion.completeNickname(true)
+			#expect(textField.string == "Bob: ")
+			completion.completeNickname(true)
+			#expect(textField.string == "Carol: ")
+			completion.completeNickname(true)
+			#expect(textField.string == "Alice: ")
+		}
+	}
+
+	@Test("A service that is a member of the channel is offered once")
+	func aServiceInTheChannelIsOfferedOnce() {
+		withSetting(Self.completionSuffixKey, setTo: ": ") {
+			let session = TestServerSession()
+			let channel = makeChannel(on: session, nicknames: ["NickServ", "Nicole"])
+
+			let host = hostWindow()
+			let textField = makeTextField(in: host)
+			let window = CompletionWindow()
+			window.selectedSession = session
+			window.selectedConversation = channel
+			window.inputTextField = textField
+			textField.stringValue = "ni"
+			textField.setSelectedRange(NSRange(location: 2, length: 0))
+
+			let completion = NicknameCompletion(window: window)
+			var offered: [String] = []
+			for _ in 0 ..< 3 {
+				completion.completeNickname(true)
+				offered.append(textField.string)
+			}
+
+			#expect(Set(offered.prefix(2)) == ["NickServ: ", "Nicole: "])
+			#expect(offered[2] == offered[0])
+		}
+	}
+
 	@Test("Production completion over a large attached member list never publishes weight decay")
 	func largeMemberListCompletionDoesNotPublish() {
 		let session = TestServerSession()

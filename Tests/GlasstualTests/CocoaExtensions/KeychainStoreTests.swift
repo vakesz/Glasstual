@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+@testable import Glasstual
 import Security
 import Testing
 

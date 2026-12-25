@@ -59,15 +59,15 @@ struct AddressBookCodableTests {
 		                                            "uniqueIdentifier": .string(entry.uniqueIdentifier)])
 	}
 
-	@Test("Editing the hostmask recompiles the matcher")
-	func editingTheHostmaskRebuildsTheMatcher() {
-		var entry = AddressBookEntry.newIgnoreEntry(forHostmask: "alice!*@example.test")
+	@Test("Each flag of an ignore rule is stored under its own key", arguments: AddressBookEntry.flags.map(\.key.rawValue))
+	func everyFlagRoundTrips(key: String) throws {
+		let flag = try #require(AddressBookEntry.flags.first { $0.key.rawValue == key })
+		var entry = AddressBookEntry(entryType: flag.purpose == .tracking ? .userTracking : .ignore, hostmask: "a!*@*")
+		entry[keyPath: flag.path] = true
 
-		#expect(entry.checkMatch("alice!user@example.test"))
-
-		entry.hostmask = "bob!*@example.test"
-
-		#expect(entry.checkMatch("alice!user@example.test") == false)
-		#expect(entry.checkMatch("bob!user@example.test"))
+		let stored = PropertyListModel.encode(entry)
+		#expect(stored[key] == true)
+		#expect(AddressBookEntry.flags.filter { stored[$0.key.rawValue] != nil }.count == 1)
+		#expect(PropertyListModel.decode(AddressBookEntry.self, from: stored) == entry)
 	}
 }

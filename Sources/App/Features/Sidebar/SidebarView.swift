@@ -8,10 +8,9 @@ import SwiftUI
 
 struct SidebarView: View {
 	let model: Sidebar
-	let redirectTyping: (String) -> Void
 
 	var body: some View {
-		SidebarOutlineRepresentable(model: model, snapshot: SidebarOutlineSnapshot(model: model), redirectTyping: redirectTyping)
+		SidebarOutlineRepresentable(model: model, snapshot: SidebarOutlineSnapshot(model: model))
 			.overlay {
 				if model.hasNoFilterMatches {
 					emptyResults
@@ -38,7 +37,6 @@ struct SidebarView: View {
 private struct SidebarOutlineRepresentable: NSViewRepresentable {
 	let model: Sidebar
 	let snapshot: SidebarOutlineSnapshot
-	let redirectTyping: (String) -> Void
 
 	func makeNSView(context _: Context) -> NSScrollView {
 		let scroll = NSScrollView()
@@ -46,7 +44,7 @@ private struct SidebarOutlineRepresentable: NSViewRepresentable {
 		scroll.hasVerticalScroller = true
 		scroll.autohidesScrollers = true
 		scroll.borderType = .noBorder
-		let outline = SidebarOutlineView(model: model, redirectTyping: redirectTyping)
+		let outline = SidebarOutlineView(model: model)
 		outline.autoresizingMask = [.width]
 		scroll.documentView = outline
 		outline.enqueue(snapshot)

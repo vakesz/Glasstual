@@ -39,12 +39,13 @@ private let colorLogger = Logger(
 )
 
 public extension NSColor {
+	/// Components are 0...1.
 	class func calibratedColor(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) -> NSColor {
 		NSColor(
-			calibratedRed: normalized(red),
-			green: normalized(green),
-			blue: normalized(blue),
-			alpha: normalized(alpha)
+			calibratedRed: red,
+			green: green,
+			blue: blue,
+			alpha: alpha
 		)
 	}
 
@@ -97,9 +98,6 @@ public extension NSColor {
 			color = color << 8 | 0xFF
 		}
 
-		/* Channels here are 0-255. The convenience initialiser's "is this
-		 0-1 or 0-255?" heuristic reads a channel of exactly 1 as full
-		 intensity, so build the components directly. */
 		return NSColor(
 			deviceRed: channel(color >> 24),
 			green: channel(color >> 16),
@@ -110,9 +108,5 @@ public extension NSColor {
 
 	private class func channel(_ value: UInt64) -> CGFloat {
 		CGFloat(value & 0xFF) / 0xFF
-	}
-
-	private class func normalized(_ component: CGFloat) -> CGFloat {
-		component > 1 ? component / 0xFF : component
 	}
 }

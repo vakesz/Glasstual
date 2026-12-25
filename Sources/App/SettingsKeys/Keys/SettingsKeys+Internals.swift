@@ -138,18 +138,28 @@ nonisolated extension SettingsKeys {
 			validation: { memberListWidthRange.contains($0) }
 		)
 
+		/// Whether the sidebar's Favorites section is open.
+		static let favoritesExpanded = SettingsKey(
+			group + "Favorites Expanded",
+			default: true,
+			traits: [.unregistered, .excludedFromExport]
+		)
+
+		/// How far the View menu's font size commands may take the transcript.
+		static let textSizeMultiplierRange = 0.5 ... 3.0
+
 		/// The transcript zoom the View menu last left, so Increase and
 		/// Decrease Font Size survive a relaunch the way the column widths do.
 		static let textSizeMultiplier = SettingsKey(
 			group + "Text Size Multiplier",
 			default: 1.0,
 			traits: [.unregistered, .excludedFromExport],
-			validation: { $0.isFinite && $0 >= 0.5 && $0 <= 3.0 }
+			validation: { textSizeMultiplierRange.contains($0) }
 		)
 
 		static let all: [any AnySettingsKey] = [
 			sidebarVisible, memberListVisible, sidebarSelection, sidebarWidth,
-			memberListWidth, textSizeMultiplier,
+			memberListWidth, favoritesExpanded, textSizeMultiplier,
 		]
 	}
 }

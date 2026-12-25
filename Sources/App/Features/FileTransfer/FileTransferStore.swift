@@ -7,20 +7,12 @@ import CocoaExtensions
 import Foundation
 import os
 
-enum FileTransferConstants {
-	static let receiverHardLimit = 120
-	/// The largest offer that downloads without being accepted, even from a
-	/// known peer. Anything larger waits for the user.
-	static let automaticDownloadSizeLimit: UInt64 = 512 * 1024 * 1024
-	static let maintenanceInterval: TimeInterval = 1
-}
-
 @MainActor
 final class FileTransferStore {
 	let model = FileTransferList()
 
-	/// Ticks while a transfer is running, so every row's speed, progress and
-	/// stall deadline are read on one cadence.
+	/// Ticks while bytes are moving, so every row's speed and time remaining are
+	/// read on one cadence.
 	private lazy var maintenanceTimer = SessionTimer { [weak self] _ in
 		self?.onMaintenanceTimer()
 	}
@@ -28,27 +20,22 @@ final class FileTransferStore {
 	var senderPreparations: [UUID: Task<Void, Never>] = [:]
 	var customDownloadDestinationURL: URL?
 	let defaultDownloadDestinationURL: URL?
-	/// The lookup every transfer waiting on an address shares, so two concurrent
-	/// DCC offers ask the address service once between them.
-	var ipAddressLookup: Task<String?, Never>?
-	var cachedIPAddress: String?
-	/// Where an address lookup asks. The public service, except in tests.
-	let addressSource: @MainActor () async -> String?
-	private var networkChanges: Task<Void, Never>?
+	/// Whether the volume a path is on can take so many bytes. The volume
+	/// itself answers, except in tests.
+	private let hasRoom: @MainActor (String?, UInt64) -> Bool
 	var pendingDestinationTransferIDs: Set<String> = []
 	let workspace = FileTransferWorkspace()
 	private lazy var notifications = NotificationSubscriptions()
 
 	init(
-		addressSource: @escaping @MainActor () async -> String? = { await InternetAddressLookup.address() },
-		defaultDownloadDestinationURL: URL? = ApplicationPaths.userDownloadsURL
+		defaultDownloadDestinationURL: URL? = ApplicationPaths.userDownloadsURL,
+		hasRoom: @escaping @MainActor (String?, UInt64) -> Bool = FileTransferStore.destination(_:hasRoomFor:)
 	) {
-		self.addressSource = addressSource
 		self.defaultDownloadDestinationURL = defaultDownloadDestinationURL
+		self.hasRoom = hasRoom
 		notifications.observe(ChatSessionWillDestroySession.self) { [weak self] message in
 			self?.sessionWillBeDestroyed(message)
 		}
-		networkChanges = followNetworkChanges()
 	}
 
 	func present() {
@@ -62,8 +49,7 @@ final class FileTransferStore {
 	isolated deinit {
 		notifications.cancelAll()
 		senderPreparations.values.forEach { $0.cancel() }
-		networkChanges?.cancel()
-		ipAddressLookup?.cancel()
+
 		customDownloadDestinationURL?.stopAccessingSecurityScopedResource()
 	}
 }
@@ -99,7 +85,7 @@ extension FileTransferStore {
 		for transfer in model.transfers {
 			transfer.prepareForPermanentDestruction()
 		}
-		clearIPAddress()
+
 		customDownloadDestinationURL?.stopAccessingSecurityScopedResource()
 		customDownloadDestinationURL = nil
 		dismiss()
@@ -109,13 +95,16 @@ extension FileTransferStore {
 
 	 Only when the user asked for that, only from a peer they already know — the
 	 whole network can send an offer — and only up to a size that cannot fill a
-	 disk on a stranger's say-so. Anything else waits in the list for Accept. */
+	 disk on someone else's say-so. A file the user requested has no such limit.
+	 Anything else waits in the list for Accept. */
 	static func downloadsAutomatically(
 		_ behavior: FileTransferRequestBehavior,
 		peerIsKnown: Bool,
+		isRequested: Bool,
 		filesize: UInt64
 	) -> Bool {
-		behavior == .automaticallyDownload && peerIsKnown && filesize <= FileTransferConstants.automaticDownloadSizeLimit
+		behavior == .automaticallyDownload && peerIsKnown
+			&& (isRequested || filesize <= FileTransferLimits.automaticDownloadSizeLimit)
 	}
 
 	func addReceiver(
@@ -130,9 +119,9 @@ extension FileTransferStore {
 		origin: FileTransferOrigin = .offer,
 		peerIsKnown: Bool
 	) -> String? {
-		guard model.receiverCount < FileTransferConstants.receiverHardLimit else {
-			fileTransferLogger.error(
-				"Maximum receiver count of \(FileTransferConstants.receiverHardLimit, privacy: .public) exceeded"
+		guard model.receiverCount < FileTransferLimits.receiverHardLimit else {
+			DirectConnectionLog.transfer.error(
+				"Maximum receiver count of \(FileTransferLimits.receiverHardLimit, privacy: .public) exceeded"
 			)
 			/* Dropping the offer silently reads as the sender never sending it.
 			 The user is the only one who can do anything about it — clear the
@@ -143,7 +132,20 @@ extension FileTransferStore {
 			return nil
 		}
 
-		guard let controller = FileTransfer.receiver(
+		/* Neither brings the window forward: the offer arrived unasked, and there
+		 can be many. The row, the notification and the transcript line are how
+		 the user hears of it. */
+		let transfer: FileTransfer
+		if let partial = model.transfers.first(where: {
+			$0.canAdopt(
+				offerFrom: nickname, on: session, wireFilename: filename.safeFilename, filesize: totalFilesize,
+				security: security
+			)
+		}) {
+			partial.adopt(address: hostAddress, port: hostPort, token: transferToken, origin: origin)
+			model.moveToTop(partial)
+			transfer = partial
+		} else if let new = FileTransfer.receiver(
 			for: session,
 			center: self,
 			nickname: nickname,
@@ -152,43 +154,45 @@ extension FileTransferStore {
 			filename: filename,
 			filesize: totalFilesize,
 			token: transferToken,
-			security: security
-		) else {
+			security: security,
+			origin: origin
+		) {
+			model.add(new)
+			transfer = new
+		} else {
 			return nil
 		}
-		controller.origin = origin
-
-		/* Not brought forward: the offer arrived unasked, and the window taking
-		 focus for each one is what made a flood of them unusable. The row, the
-		 notification and the transcript line are how the user hears of it. */
-		model.add(controller)
 
 		if Self.downloadsAutomatically(
 			SettingsKeys.FileTransfers.requestReplyAction.value,
 			peerIsKnown: peerIsKnown,
+			isRequested: origin != .offer,
 			filesize: totalFilesize
 		) {
-			let destinationPath = downloadDestinationURL?.path
-
-			/* Reserving the file first and finding out on the last block that the
-			 volume was full leaves a part-written download and a peer that spent
-			 the whole transfer on it. The offer states its size up front, so the
-			 room for it — beside what the other downloads still have to write,
-			 unanswered offers included — can be settled before anything is
-			 accepted. */
-			let required = totalFilesize + model.pendingReceiveByteCount(excluding: controller)
-			guard Self.destination(destinationPath, hasRoomFor: required) else {
-				fileTransferLogger.error("Refused an automatic download the destination volume has no room for")
-				controller.close(with: .storageFull, isFatalError: true)
-
-				return controller.uniqueIdentifier
-			}
-
-			controller.destinationAccessURL = customDownloadDestinationURL
-			controller.open(withPath: destinationPath)
+			startAutomatically(transfer, on: session)
 		}
 
-		return controller.uniqueIdentifier
+		return transfer.uniqueIdentifier
+	}
+
+	/** Starts a download nobody has to accept.
+
+	 The offer states its size, so whether there is room for it is settled before
+	 anything is written. Without room it waits in the list like any other offer,
+	 for the user to make some and accept it. */
+	private func startAutomatically(_ transfer: FileTransfer, on session: ServerSession) {
+		let destination = transfer.path ?? downloadDestinationURL?.path
+		guard hasRoom(for: transfer, at: destination) else {
+			DirectConnectionLog.transfer.error("Left an automatic download the destination volume has no room for")
+			session.printDebugInformation(toConsole: ConnectionSafetyStrings.FileTransfer.notStartedWithoutSpace(
+				filename: transfer.filename, sender: transfer.peerNickname
+			))
+			return
+		}
+		if transfer.path == nil {
+			transfer.destinationAccessURL = customDownloadDestinationURL
+		}
+		transfer.open(withPath: destination)
 	}
 
 	/// Owns file preparation started by a synchronous menu or IRC command.
@@ -257,10 +261,10 @@ extension FileTransferStore {
 	func stopRequestedTransfers(from bot: String, on session: ServerSession) {
 		let peer = session.supportInfo.casefoldString(bot)
 		for transfer in model.transfers where transfer.sessionId == session.uniqueIdentifier
-			&& transfer.isSender == false
+			&& transfer.role.isSender == false
 			&& transfer.origin != .offer
 			&& session.supportInfo.casefoldString(transfer.peerNickname) == peer
-			&& transfer.transferStatus.isRunning
+			&& transfer.phase.isRunning
 		{
 			transfer.closeAndPostNotification(false)
 		}
@@ -307,7 +311,7 @@ extension FileTransferStore {
 	func respondToNotification(for identifier: String, sessionIdentifier: String?, accept: Bool) -> Bool {
 		guard let transfer = notifiedTransfer(identifier, of: sessionIdentifier) else { return false }
 		model.reveal(identifier)
-		if accept, !transfer.isSender, transfer.transferStatus == .stopped {
+		if accept, !transfer.role.isSender, transfer.phase == .stopped {
 			perform(.start, on: [identifier])
 		}
 		return true
@@ -326,7 +330,7 @@ extension FileTransferStore {
 	@discardableResult
 	func declineNotification(for identifier: String, sessionIdentifier: String?) -> Bool {
 		guard let transfer = notifiedTransfer(identifier, of: sessionIdentifier) else { return false }
-		if transfer.isSender == false, transfer.transferStatus == .stopped {
+		if transfer.role.isSender == false, transfer.phase == .stopped {
 			removeFileTransfers([transfer])
 		} else {
 			transfer.closeAndPostNotification(false)
@@ -353,7 +357,7 @@ extension FileTransferStore {
 			return
 		}
 
-		maintenanceTimer.startIfIdle(FileTransferConstants.maintenanceInterval, repeats: true)
+		maintenanceTimer.startIfIdle(FileTransferLimits.maintenanceInterval, repeats: true)
 	}
 
 	func onMaintenanceTimer() {
@@ -376,7 +380,7 @@ extension FileTransferStore {
 		var pending: [FileTransfer] = []
 
 		for transfer in transfers where transfer.canStart {
-			if transfer.isSender {
+			if transfer.role.isSender {
 				transfer.open()
 			} else if let path = transfer.path {
 				guard claimRoom(for: transfer, at: path) else { continue }
@@ -394,7 +398,7 @@ extension FileTransferStore {
 	}
 
 	private func chooseDestination(for transfers: [FileTransfer]) {
-		let pending = transfers.filter { $0.isSender == false && $0.canStart && $0.path == nil }
+		let pending = transfers.filter { $0.role.isSender == false && $0.canStart && $0.path == nil }
 		guard pending.isEmpty == false else { return }
 		pendingDestinationTransferIDs.formUnion(pending.map(\.uniqueIdentifier))
 		model.isChoosingDestination = true
@@ -415,41 +419,37 @@ extension FileTransferStore {
 			url = chosen
 		case let .failure(error):
 			guard (error as? CocoaError)?.code != .userCancelled else { return }
-			fileTransferLogger.error(
+			DirectConnectionLog.transfer.error(
 				"Could not choose a download folder: \(error.localizedDescription, privacy: .public)"
 			)
 			for transfer in pending where transfer.canStart {
-				transfer.close(with: .fileHandlerFailed)
+				transfer.close(with: .transport(.fileUnwritable))
 			}
 			return
 		}
 
 		for transfer in pending {
-			guard !transfer.isSender, transfer.canStart, claimRoom(for: transfer, at: url.path) else { continue }
+			guard !transfer.role.isSender, transfer.canStart, claimRoom(for: transfer, at: url.path) else { continue }
 			transfer.destinationAccessURL = url
 			transfer.open(withPath: url.path)
 		}
 	}
 
-	/** Whether the download can start at `path` without running out of room,
-	 failing it in a way Try Again can get past when not.
+	/** Whether the rest of the download fits at `path`.
 
-	 The automatic download always asked this; a download the user accepted by
-	 hand did not, and found out on the last block. The other downloads still
-	 owe their own bytes — the running ones to the volume they are writing, the
-	 unanswered offers to the answers the user has yet to give — so the room
-	 has to be there beside theirs, and not beside this transfer's own, which
-	 is still a stopped row in the list. */
+	 The other downloads still owe their own bytes — the running ones to the
+	 volume they are writing, the unanswered offers to the answers the user has
+	 yet to give — so the room has to be there beside theirs. */
+	private func hasRoom(for transfer: FileTransfer, at path: String?) -> Bool {
+		hasRoom(path, transfer.remainingByteCount.addingSaturating(model.pendingReceiveByteCount(excluding: transfer)))
+	}
+
+	/// Whether the download the user started can start at `path`, failing it when
+	/// it has no room there.
 	private func claimRoom(for transfer: FileTransfer, at path: String) -> Bool {
-		let remaining = transfer.totalFilesize > transfer.processedFilesize
-			? transfer.totalFilesize - transfer.processedFilesize
-			: 0
-		let (required, overflow) = remaining.addingReportingOverflow(
-			model.pendingReceiveByteCount(excluding: transfer)
-		)
-		guard Self.destination(path, hasRoomFor: overflow ? .max : required) else {
-			fileTransferLogger.error("Refused to start a download the destination volume has no room for")
-			transfer.close(with: .storageFull)
+		guard hasRoom(for: transfer, at: path) else {
+			DirectConnectionLog.transfer.error("Refused to start a download the destination volume has no room for")
+			transfer.close(with: .transport(.storageFull))
 			return false
 		}
 		return true

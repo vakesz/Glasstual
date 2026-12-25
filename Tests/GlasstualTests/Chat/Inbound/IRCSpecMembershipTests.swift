@@ -175,6 +175,29 @@ struct IRCSpecMembershipTests {
 
 	// MARK: - NICK
 
+	/// Observers follow people who are here now: an old rename a bouncer plays
+	/// back would point a running file transfer at somebody else.
+	@Test("Only a live NICK is announced to observers")
+	func onlyALiveNickIsAnnounced() throws {
+		let session = session()
+		_ = try joinedChannel("#chan", on: session)
+		var announced: [String] = []
+		let token = NotificationCenter.default.addObserver(of: session, for: ServerSessionNicknameChanged.self) { message in
+			announced.append(message.newNickname)
+		}
+		defer { NotificationCenter.default.removeObserver(token) }
+
+		try session.receiveNick(#require(Message(line: ":alice!ali@example.org NICK :live", on: session)))
+		var replayed = try #require(Message(line: ":alice!ali@example.org NICK :replayed", on: session))
+		replayed.isReplayed = true
+		session.receiveNick(replayed)
+		var printOnly = try #require(Message(line: ":alice!ali@example.org NICK #chan :printed", on: session))
+		printOnly.isPrintOnlyMessage = true
+		session.receiveNick(printOnly)
+
+		#expect(announced == ["live"])
+	}
+
 	/// RFC 2812 §3.1.2: a NICK renames the user everywhere, keeping whatever
 	/// channel privileges they held.
 	@Test("NICK renames the member and keeps its channel modes")

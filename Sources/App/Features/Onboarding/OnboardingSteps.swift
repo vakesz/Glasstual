@@ -103,6 +103,13 @@ struct OnboardingSummaryView: View {
 	}
 
 	private var summaryRows: [(title: LocalizedStringResource, value: String)] {
+		switch model.purpose {
+		case .firstLaunch: settingRows + networkRows
+		case .addNetwork: networkRows
+		}
+	}
+
+	private var settingRows: [(title: LocalizedStringResource, value: String)] {
 		[
 			(.Onboarding.summaryNickname, nicknameSummary),
 			(.Onboarding.summaryChatStyle, chatStyleSummary),
@@ -110,6 +117,11 @@ struct OnboardingSummaryView: View {
 			(.Onboarding.summaryAppearance, appearanceSummary),
 			(.Onboarding.summaryQuestions, interactionSummary),
 			(.Onboarding.summaryNotifications, notificationSummary),
+		]
+	}
+
+	private var networkRows: [(title: LocalizedStringResource, value: String)] {
+		[
 			(.Onboarding.summaryNetwork, networkSummary),
 			(.Onboarding.summaryChannels, channelSummary),
 		]

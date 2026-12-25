@@ -297,4 +297,101 @@ struct ChannelPropertiesModelTests {
 		#expect(cleared.secretKey.isEmpty)
 		#expect(cleared.submittedConfig.pendingSecretKey == .cleared)
 	}
+
+	@Test("A key typed here saves up to the server's limit in bytes, and not past it", arguments: [
+		("éa", true), ("ééa", false), ("abc", true), ("abcd", false),
+	])
+	func typedKeyLengthDecidesSaving(key: String, saves: Bool) {
+		let session = TestServerSession()
+		session.supportInfo.processConfigurationData("KEYLEN=3")
+		let model = ChannelPropertiesModel(config: ConversationConfig(name: "#swift"), session: session)
+		model.secretKey = key
+
+		#expect(model.saveIsDisabled == !saves)
+		#expect(model.validateForSubmission() == saves)
+		#expect(model.validationFault?.message == (saves ? nil : model.secretKeyLengthCaption))
+	}
+
+	@Test("A stored key over the limit does not keep other settings from being saved")
+	func storedLongKeyDoesNotBlock() async {
+		let session = TestServerSession()
+		session.supportInfo.processConfigurationData("KEYLEN=3")
+		let config = ConversationConfig(name: "#swift")
+		let model = ChannelPropertiesModel(config: config, session: session)
+		model.readSecrets = KeychainReadStub.holding([config.keychainItem: "longer"])
+		await model.loadSecretKey()
+
+		#expect(model.secretKeyIsTooLong)
+		#expect(model.saveIsDisabled == false)
+		#expect(model.validateForSubmission())
+	}
+
+	@Test("A key that could not be read cannot be changed until it is")
+	func unreadableKeyIsLocked() async {
+		let config = ConversationConfig(name: "#swift")
+		let model = ChannelPropertiesModel(config: config)
+		model.readSecrets = KeychainReadStub.refusing
+		await model.loadSecretKey()
+
+		#expect(model.secretKeyReadError != nil)
+		model.secretKey = "typed"
+		#expect(model.secretKey.isEmpty)
+		#expect(model.submittedConfig.pendingSecretKey == .unchanged)
+
+		let generation = model.secretKeyLoadGeneration
+		model.readSecretKeyAgain()
+		#expect(model.secretKeyLoadGeneration != generation)
+		model.readSecrets = KeychainReadStub.holding([config.keychainItem: "stored"])
+		await model.loadSecretKey()
+
+		#expect(model.secretKeyReadError == nil)
+		#expect(model.secretKey == "stored")
+	}
+
+	@Test("Save writes no key the keychain could not be read for")
+	func saveWaitsForAReadableKeychain() async {
+		let keychain = KeychainWriteRecorder()
+		let sheet = ChannelPropertiesSheet(
+			config: ConversationConfig(name: "#swift"), onSession: nil, siblingNames: [], savesCredentials: true
+		) { _ in
+			Issue.record("An unreadable key must not be replaced")
+		}
+		sheet.credentialPersistence = keychain.persistence
+		let saves = SettingsSaveQueue()
+		sheet.settingsSaves = saves
+		sheet.model.readSecrets = KeychainReadStub.refusing
+		sheet.model.secretKey = "typed"
+
+		sheet.submit()
+		_ = await saves.waitForSaves().value
+
+		#expect(await keychain.finishedBatches().isEmpty)
+		#expect(sheet.model.isSaving == false)
+		#expect(sheet.model.secretKey == "typed")
+	}
+
+	@Test("A change made elsewhere is ignored, followed or asked about, by what it would cost")
+	func outsideChanges() {
+		let stored = ConversationConfig(name: "#swift")
+		var updated = stored
+		updated.autoJoin.toggle()
+		let model = ChannelPropertiesModel(config: stored)
+
+		#expect(model.outsideChange(to: stored) == .ignore)
+		#expect(model.outsideChange(to: updated) == .follow)
+
+		model.config.defaultTopic = "edited"
+		#expect(model.outsideChange(to: stored) == .ignore)
+		#expect(model.outsideChange(to: updated) == .ask)
+
+		// Kept once, the same change is not asked about again.
+		model.keepEdits(over: updated)
+		#expect(model.outsideChange(to: updated) == .ignore)
+		#expect(model.config.defaultTopic == "edited")
+
+		model.replace(with: updated)
+		#expect(model.hasUnsavedChanges == false)
+		model.secretKey = "typed"
+		#expect(model.outsideChange(to: stored) == .ask)
+	}
 }

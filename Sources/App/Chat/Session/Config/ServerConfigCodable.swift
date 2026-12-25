@@ -2,6 +2,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import ConnectionCore
 import Foundation
 
 /** How a connection's configuration is spelled on disk.
@@ -32,7 +33,6 @@ nonisolated extension ServerConfig {
 
 		case serverList
 		case addressType
-		case connectionPrefersIPv4
 		case proxyType
 		case proxyAddress
 		case proxyPort
@@ -54,7 +54,6 @@ nonisolated extension ServerConfig {
 		case autojoinWaitsForConnectCommands
 		case autojoinDelayAfterConnectCommands
 		case hideAutojoinDelayedWarnings
-		case hideNetworkUnavailabilityNotices
 		case sendWhoCommandRequestsToChannels
 		case setInvisibleModeOnConnect
 		case runConnectCommandsSilently

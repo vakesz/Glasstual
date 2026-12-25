@@ -58,7 +58,7 @@ struct ServerPropertiesSigningKeyTests {
 	func storedKeyIsShown() {
 		let model = Self.model()
 		let key = ECDSASigningKey.generate()
-		model.loadedSecrets[model.config.saslSigningKeyKeychainItem] = ECDSASigningKey.storedRepresentation(of: key)
+		model.loadedSecrets.values[model.config.saslSigningKeyKeychainItem] = ECDSASigningKey.storedRepresentation(of: key)
 
 		#expect(model.signingKey?.rawRepresentation == key.rawRepresentation)
 		#expect(model.config.pendingSASLSigningKey == .unchanged)

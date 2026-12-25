@@ -417,6 +417,19 @@ struct ServerPropertiesEditorTests {
 		#expect(model.validationMessage == CommonValidationStrings.invalidInternetPort)
 	}
 
+	@Test("Endpoint handoff checks the WebSocket path, and complains about no other pane")
+	func endpointHandoffChecksOnlyTheEndpoint() {
+		let model = ServerPropertiesModel(config: Self.configuration(withSecrets: false))
+		model.config.nickname = ""
+		#expect(model.serverListForEditing() != nil)
+		#expect(model.validationMessage == nil)
+
+		model.primaryServerTransport = .webSocket
+		model.primaryWebSocketPath = "no slash"
+		#expect(model.serverListForEditing() == nil)
+		#expect(model.validationMessage == String(localized: .ServerProperties.invalidWebSocketPath))
+	}
+
 	@Test("Promoting an alternate endpoint keeps each endpoint's own secret intent")
 	func promotedEndpointKeepsItsSecret() throws {
 		var config = Self.configuration(withSecrets: true)

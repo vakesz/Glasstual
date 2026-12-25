@@ -7,47 +7,6 @@ import Darwin
 import Foundation
 import os
 
-nonisolated struct FileLogDestination: Sendable, Equatable {
-	nonisolated enum Folder: Sendable, Equatable {
-		case bookmark(Data)
-		case directory(URL)
-	}
-
-	let folder: Folder
-	let relativePath: String
-}
-
-nonisolated enum FileLogOperation: Sendable, Equatable {
-	case write(UUID, FileLogDestination, Date, String)
-	case reopen(UUID, FileLogDestination?, Date)
-	case close(UUID)
-	case sweep(Date)
-	case flush
-	case shutdown
-}
-
-nonisolated struct FileLogResult: Sendable {
-	var succeeded = true
-	var outOfSpace = false
-
-	static func failure(_ error: Error) -> Self {
-		var result = Self(succeeded: false)
-		var current: NSError? = error as NSError
-		// Bound traversal even if a malformed underlying-error chain contains a cycle.
-		for _ in 0 ..< 16 {
-			guard let candidate = current else { break }
-			if (candidate.domain == NSPOSIXErrorDomain && candidate.code == Int(ENOSPC)) ||
-				(candidate.domain == NSCocoaErrorDomain && candidate.code == CocoaError.fileWriteOutOfSpace.rawValue)
-			{
-				result.outOfSpace = true
-				break
-			}
-			current = candidate.userInfo[NSUnderlyingErrorKey] as? NSError
-		}
-		return result
-	}
-}
-
 /// Owns all transcript handles, bookmark resolution and security-scope leases.
 /// Only the FIFO consumer calls process; file operations do not suspend.
 actor FileLogSink {
@@ -56,7 +15,8 @@ actor FileLogSink {
 		let scope: URL?
 		let destination: FileLogDestination
 		let day: Date
-		var lastWrite: Date?
+		/// When the file was opened or last written to, which is what the idle sweep reads.
+		var lastUse: Date
 	}
 
 	private let logger = Logger(subsystem: LogSubsystem.current, category: "FileLogSink")
@@ -79,7 +39,7 @@ actor FileLogSink {
 			do {
 				try open(identifier, destination: destination, at: date, result: &result)
 				try files[identifier]?.handle.write(contentsOf: Data((string + "\n").utf8))
-				files[identifier]?.lastWrite = date
+				files[identifier]?.lastUse = date
 			} catch {
 				record(error, result: &result)
 				close(identifier, result: &result)
@@ -93,7 +53,7 @@ actor FileLogSink {
 			close(identifier, result: &result)
 		case let .sweep(date):
 			for identifier in Array(files.keys) {
-				if let lastWrite = files[identifier]?.lastWrite, date.timeIntervalSince(lastWrite) > 1200 {
+				if let lastUse = files[identifier]?.lastUse, date.timeIntervalSince(lastUse) > 1200 {
 					close(identifier, result: &result)
 				}
 			}
@@ -139,9 +99,7 @@ actor FileLogSink {
 		do {
 			let directory = root.appendingPathComponent(destination.relativePath, isDirectory: true)
 			try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-			let components = calendar.dateComponents([.year, .month, .day], from: date)
-			let filename = String(format: "%04d-%02d-%02d.txt", components.year!, components.month!, components.day!)
-			let url = directory.appendingPathComponent(filename)
+			let url = directory.appendingPathComponent(TranscriptDay(date, in: calendar).filename)
 			// O_CREAT without O_TRUNC preserves existing logs, including another logger's writes.
 			let descriptor = Darwin.open(url.path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, S_IRUSR | S_IWUSR)
 			guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -151,7 +109,7 @@ actor FileLogSink {
 				scope: scope,
 				destination: destination,
 				day: day,
-				lastWrite: nil
+				lastUse: date
 			)
 		} catch {
 			scope?.stopAccessingSecurityScopedResource()
@@ -171,7 +129,6 @@ actor FileLogSink {
 		logger.error(
 			"Transcript file operation failed: \(failure.domain, privacy: .public) \(failure.code, privacy: .public): \(failure.localizedDescription, privacy: .private)"
 		)
-		result.succeeded = false
-		result.outOfSpace = result.outOfSpace || FileLogResult.failure(error).outOfSpace
+		result.record(error)
 	}
 }

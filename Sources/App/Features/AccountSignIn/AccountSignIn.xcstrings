@@ -480,6 +480,54 @@
           }
         }
       }
+    },
+    "connection-closed": {
+      "comment": "Error shown in the Sign In Again sheet when the connection closed while signing in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection closed before sign-in finished."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kapcsolat megszakadt, mielőtt a bejelentkezés befejeződött volna."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung wurde getrennt, bevor die Anmeldung abgeschlossen war."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La conexión se cerró antes de terminar el inicio de sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion s’est fermée avant la fin de l’ouverture de session."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインが完了する前に接続が切断されました。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A conexão foi encerrada antes de concluir o início de sessão."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

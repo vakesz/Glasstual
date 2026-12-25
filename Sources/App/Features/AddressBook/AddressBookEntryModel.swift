@@ -33,9 +33,18 @@ final class AddressBookEntryModel {
 			: .newIgnoreEntry())
 	}
 
+	/// The entry as the sheet opened on it.
+	private let originalEntry: AddressBookEntry
+
 	init(entry: AddressBookEntry) {
 		self.entry = entry
+		originalEntry = entry
 		entryType = entry.entryType
+	}
+
+	/// Whether anything in the sheet was changed since it opened.
+	var hasChanges: Bool {
+		entry != originalEntry
 	}
 
 	/// Whether the sheet edits what the entry ignores. A mixed entry, which
@@ -44,8 +53,8 @@ final class AddressBookEntryModel {
 		entryType != .userTracking
 	}
 
-	/// Whether the sheet edits activity tracking. A mixed entry used to open as
-	/// a plain ignore, so its tracking could not be seen or changed.
+	/// Whether the sheet edits activity tracking, which a mixed entry does
+	/// alongside its ignore settings.
 	var editsTracking: Bool {
 		entryType != .ignore
 	}
@@ -91,7 +100,6 @@ extension AddressBookEntryKind {
 		switch self {
 		case .ignore, .mixed: .AddressBook.userIgnore
 		case .userTracking: .AddressBook.userTracking
-		@unknown default: .AddressBook.userIgnore
 		}
 	}
 

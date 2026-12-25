@@ -12,63 +12,6 @@ private let connectionLifecycleLogger = Logger(
 	category: "ConnectionLifecycle"
 )
 
-/** Where the next connection goes, when it is not the next configured server.
-
- `secured` is decided by whoever asks for the endpoint, from the connection it
- replaces. A redirect or a `/conn` that dropped to plaintext would send the
- account password the encrypted connection was protecting in clear, so neither
- may ask for less encryption than the session it follows had. */
-struct PendingIRCEndpoint {
-	enum Reason {
-		case stsUpgrade
-		case serverRedirect
-		case userCommand
-	}
-
-	let host: String
-	let port: UInt16
-	let secured: Bool
-	let origin: ServerEndpoint?
-	let reason: Reason
-	/// How the endpoint is reached. An STS upgrade is always IRC over TLS: the
-	/// policy names a TLS port, and that is the only one the server vouched for.
-	var transport: ServerTransport = .irc
-	var webSocketPath = "/"
-
-	var credentialEndpoint: ServerEndpoint? {
-		// Only STS carries endpoint credentials across a reconnect. Redirects
-		// and explicit /conn targets do not inherit another endpoint's PASS.
-		guard reason == .stsUpgrade,
-		      let origin, origin.serverAddress.caseInsensitiveCompare(host) == .orderedSame else { return nil }
-		return origin
-	}
-
-	/** The configured server entry this endpoint's credentials may come from.
-
-	 An STS upgrade keeps the entry it upgraded. A redirect or `/conn` that
-	 lands on a host the network's own server list names is that entry: the
-	 user configured the host, so its password goes to it. Any other host is
-	 somebody the user never configured, and a redirect is server-controlled
-	 input, so nothing is sent there. */
-	func credentialEndpoint(among servers: [ServerEndpoint]) -> ServerEndpoint? {
-		if let inherited = credentialEndpoint {
-			return inherited
-		}
-
-		return servers.first { $0.serverAddress.caseInsensitiveCompare(host) == .orderedSame }
-	}
-}
-
-/// How the console reports the TLS version and cipher a connection settled on.
-/// A legacy suite says so: it still connects, and the user should know.
-func cipherSuiteText(protocolName: String, cipherName: String, legacy: Bool) -> String {
-	if legacy {
-		return String(localized: .IRC.withTheCipherSuite4Deprecated(protocolName, cipherName))
-	}
-
-	return String(localized: .IRC.withTheCipherSuite(protocolName, cipherName))
-}
-
 extension ServerSession {
 	/// Application shutdown starts while accepted settings saves are still
 	/// draining, before each session begins its own teardown.
@@ -141,9 +84,6 @@ extension ServerSession {
 			printDebugInformation(toConsole: String(localized: .IRC.miscellaneousMessagesRelatedReconnecting))
 		} else if mode == .retry {
 			printDebugInformation(toConsole: String(localized: .IRC.miscellaneousMessagesRelatedRetrying))
-		}
-		if config.showConnectionPrefersIPv4Warning {
-			printDebugInformation(String(localized: .IRC.pleaseTakeNoticeThePreferenceLabeled))
 		}
 		if case let .webSocket(options) = socketConfig.transport {
 			printDebugInformation(toConsole: String(localized: .IRC.connectingViaWebSocket(WebSocketAddress.displayURL(
@@ -288,7 +228,8 @@ extension ServerSession {
 		}
 		var connectionConfig = ConnectionConfig()
 		connectionConfig.serverAddress = host
-		connectionConfig.serverPort = port
+		/* A stored entry can carry no port, which the connection host refuses. */
+		connectionConfig.serverPort = port == 0 ? transport.defaultPort(secured: secured) : port
 		connectionConfig.connectionPrefersSecuredConnection = secured
 		connectionConfig.connectionRequiresTrustedCertificate = enforcement != nil || target.reason == .stsUpgrade
 		if transport == .webSocket {
@@ -362,152 +303,6 @@ extension ServerSession {
 
 	private static func pathWithoutQuery(_ path: String) -> String {
 		path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? "/"
-	}
-
-	func autoConnect(withDelay delay: UInt, afterWakeUp: Bool) {
-		reconnect.connectDelay = delay
-		if afterWakeUp {
-			autoConnectAfterWakeUp()
-		} else {
-			autoConnect()
-		}
-	}
-
-	func autoConnect() {
-		scheduleConnection(after: reconnect.connectDelay, action: autoConnectPerformConnect)
-	}
-
-	func autoConnectPerformConnect() {
-		guard isConnecting == false, isConnected == false else { return }
-		connect()
-	}
-
-	func autoConnectAfterWakeUp() {
-		if reconnect.connectDelay > 0 {
-			printDebugInformation(toConsole: String(localized: .IRC.delayingAutoConnectForSeconds(arg1: reconnect.connectDelay)))
-		}
-		scheduleConnection(after: reconnect.connectDelay, action: autoConnectAfterWakeUpPerformConnect)
-	}
-
-	func autoConnectAfterWakeUpPerformConnect() {
-		guard isConnecting == false, isConnected == false else { return }
-		reconnect.isEnabledForSleepMode = true
-		connect(.reconnect)
-	}
-
-	func disconnect() {
-		if isConnecting, socket == nil {
-			// Credential preparation is already a connection attempt, but has no
-			// socket delegate to deliver its completion to removal/reconnect callers.
-			connectionState.beginDisconnect()
-			output?.updateTitle(for: self)
-			ServerSessionWillDisconnect(subject: self).post()
-			changeStateOff()
-			invokeDisconnectCallbacks()
-			ServerSessionDidDisconnect(subject: self).post()
-			return
-		}
-		cancelPendingSessionTasks()
-		cancelDelayedDisconnect()
-		guard isConnecting || isConnected, let socket else { return }
-		connectionState.beginDisconnect()
-		output?.updateTitle(for: self)
-		ServerSessionWillDisconnect(subject: self).post()
-		socket.close()
-	}
-
-	func quit() {
-		let comment = disconnectType == .computerSleep
-			? config.sleepModeLeavingComment
-			: config.normalLeavingComment
-		quit(withComment: comment)
-	}
-
-	func quit(withComment comment: String) {
-		guard isConnecting || isConnected, isQuitting == false, isDisconnecting == false else { return }
-		connectionState.beginQuit()
-		if isConnecting, socket == nil {
-			cancelReconnect()
-			ServerSessionWillSendQuit(subject: self).post()
-			disconnect()
-			return
-		}
-		cancelPendingSessionTasks()
-		socket?.beginCloseDeadline()
-		cancelReconnect()
-		ServerSessionWillSendQuit(subject: self).post()
-		socket?.clearSendQueue()
-		guard isLoggedIn else {
-			disconnect()
-			return
-		}
-		send(.quit, arguments: [comment])
-
-		/* Held so that a reconnect inside the two-second window cannot have this
-		 stale block tear down the *new* session. */
-		scheduled.delayedDisconnect = SessionTimer.once(after: 2) { [weak self, weak socket] in
-			guard let self, self.socket === socket else { return }
-
-			scheduled.delayedDisconnect = nil
-			disconnect()
-		}
-	}
-
-	func cancelDelayedDisconnect() {
-		scheduled.delayedDisconnect?.stop()
-		scheduled.delayedDisconnect = nil
-	}
-
-	func cancelScheduledConnection() {
-		scheduled.cancelConnection()
-	}
-
-	func cancelPendingSessionTasks() {
-		outboundTextProducer?.cancel()
-		if startup.credentialTask != nil, socket == nil {
-			connectionState.cancelPreparation()
-			output?.updateTitle(for: self)
-		}
-		scheduled.cancelPending()
-		readMarkers.timer.stop()
-		readMarkers.pendingConversations.removeAll()
-		resetSASLNegotiation()
-		sessionCredentials.forget()
-		cancelConnectCommandSettling()
-		presencePolling.cancelPopulation()
-		typingSender.removeAll()
-	}
-
-	func cancelReconnect() {
-		cancelScheduledConnection()
-		reconnect.isEnabled = false
-		reconnect.isEnabledForSleepMode = false
-		stopReconnectTimer()
-		output?.updateTitle(for: self)
-	}
-
-	func presentCertificateTrustInformation() {
-		guard isSecured else { return }
-		socket?.showCertificateDetails()
-	}
-
-	private func scheduleConnection(after delay: UInt, action: @escaping @MainActor () -> Void) {
-		cancelScheduledConnection()
-		guard isTerminating == false else { return }
-
-		guard delay > 0 else {
-			action()
-			return
-		}
-
-		scheduled.connection = Task { [weak self] in
-			try? await Task.sleep(for: .seconds(delay))
-
-			guard Task.isCancelled == false, let self else { return }
-
-			scheduled.connection = nil
-			action()
-		}
 	}
 }
 

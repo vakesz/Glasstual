@@ -46,8 +46,9 @@ struct ServerPropertiesGeneralPane: View {
 						.accessibilityIdentifier("server-websocket-path")
 				}
 				Toggle(.ServerProperties.connectSecurely, isOn: $model.primaryServerIsSecured)
-				SecureField(.ServerProperties.serverPassword, text: model.secretBinding(.serverPassword))
-					.accessibilityIdentifier(AccessibilityIdentifier.serverPropertiesServerPassword)
+				ServerPropertiesSecretField(
+					title: .ServerProperties.serverPassword, model: model, field: .serverPassword
+				)
 			} footer: {
 				VStack(alignment: .leading) {
 					Text(.ServerProperties.serverPasswordHelp)
@@ -107,7 +108,9 @@ struct ServerPropertiesIdentityPane: View {
 			ServerPropertiesAuthenticationSection(model: model)
 
 			Section {
-				if model.hasSigningKey {
+				if let error = model.signingKeyReadError {
+					ServerPropertiesSecretFailure(error: error, model: model)
+				} else if model.hasSigningKey {
 					Text(.ServerProperties.saslEcdsaKeyStored)
 						.foregroundStyle(.secondary)
 				} else {
@@ -123,7 +126,9 @@ struct ServerPropertiesIdentityPane: View {
 				}
 				HStack {
 					Button(.ServerProperties.saslEcdsaGenerateKeyButton) { model.generateSigningKey() }
+						.disabled(model.signingKeyReadError != nil)
 					Button(.ServerProperties.saslEcdsaImportKeyButton) { isImportingSigningKey = true }
+						.disabled(model.signingKeyReadError != nil)
 					Button(.ServerProperties.saslEcdsaCopyPublicKeyButton) {
 						NSPasteboard.general.stringContent = model.signingPublicKey
 					}
@@ -131,7 +136,7 @@ struct ServerPropertiesIdentityPane: View {
 					Button(.ServerProperties.saslEcdsaDeleteKeyButton, role: .destructive) {
 						isConfirmingSigningKeyDeletion = true
 					}
-					.disabled(model.hasSigningKey == false)
+					.disabled(model.hasSigningKey == false || model.signingKeyReadError != nil)
 				}
 				if let error = model.signingKeyError {
 					ValidationMessageLabel(error)
@@ -190,6 +195,10 @@ struct ServerPropertiesConnectCommandsPane: View {
 				Toggle(
 					.ServerProperties.setInvisibleModeOnConnect,
 					isOn: $model.config.setInvisibleModeOnConnect
+				)
+				Toggle(
+					.ServerProperties.requestUserDetailsInChannels,
+					isOn: $model.config.sendWhoCommandRequestsToChannels
 				)
 				Toggle(
 					.ServerProperties.runCommandsSilently,

@@ -12,7 +12,6 @@ nonisolated struct CapabilitySet: OptionSet, Hashable, Sendable {
 	static let batch = Self(rawValue: 1 << 1)
 	static let echoMessage = Self(rawValue: 1 << 2)
 	static let isIdentifiedWithSASL = Self(rawValue: 1 << 5)
-	static let isInSASLNegotiation = Self(rawValue: 1 << 6)
 	static let monitorCommand = Self(rawValue: 1 << 7)
 	static let multiPrefix = Self(rawValue: 1 << 8)
 	static let playback = Self(rawValue: 1 << 9)
@@ -28,8 +27,8 @@ nonisolated struct CapabilitySet: OptionSet, Hashable, Sendable {
 	static let chatHistory = Self(rawValue: 1 << 19)
 	static let readMarker = Self(rawValue: 1 << 20)
 	static let labeledResponse = Self(rawValue: 1 << 21)
-	/// The `sasl` capability itself. Whether an exchange is running or has
-	/// succeeded is ``isInSASLNegotiation`` and ``isIdentifiedWithSASL``.
+	/// The `sasl` capability itself. Whether an exchange has succeeded is
+	/// ``isIdentifiedWithSASL``.
 	static let saslGeneric = Self(rawValue: 1 << 22)
 	static let zncServerTime = Self(rawValue: 1 << 25)
 	static let zncServerTimeISO = Self(rawValue: 1 << 26)

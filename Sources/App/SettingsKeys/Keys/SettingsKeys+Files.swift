@@ -16,7 +16,7 @@ nonisolated extension SettingsKeys {
 
 		static let ipAddressDetectionMethod = SettingsKey(
 			group + "IP Address Detection Method",
-			default: FileTransferIPAddressSource.routerAndFirstParty
+			default: FileTransferIPAddressSource.routerThenIpify
 		)
 
 		/** The ports the DCC listener may bind.
@@ -93,16 +93,32 @@ nonisolated extension SettingsKeys {
 		static let requirePeerCertificate = SettingsKey(group + "Require Peer Certificate", default: false)
 
 		/// Whether a file an XDCC bot sends in answer to the user's own request
-		/// counts as coming from a known person for automatic download. The
-		/// automatic-download size limit still applies.
+		/// counts as coming from a known person for automatic download.
 		static let xdccRequestsAreKnownPeers = SettingsKey(group + "XDCC Requests Are Known Peers", default: false)
+
+		/** Whether an offer that names an address on a private network or a VPN is
+		 dialled. The peer writes that address, so allowing it lets anyone who
+		 sends an offer point this Mac at a device on the user's own network. */
+		static let allowsPrivateNetworkPeers = SettingsKey(group + "Allows Private Network Peers", default: false)
+
+		/// The limits, in KB per second, that an upload can be held to. The lower
+		/// end keeps one write from taking longer than the send timeout allows.
+		static let uploadSpeedLimitRange: ClosedRange<UInt> = 16 ... 1_000_000
+
+		/// How fast one file is sent, in KB per second, where zero means "no
+		/// limit". Read when a transfer starts.
+		static let uploadSpeedLimit = SettingsKey(
+			group + "Upload Speed Limit",
+			default: UInt(0),
+			validation: { $0 == 0 || Self.uploadSpeedLimitRange.contains($0) }
+		)
 
 		static let all: [any AnySettingsKey] = [
 			requestReplyAction, ipAddressDetectionMethod, portRangeStart, portRangeEnd,
 			requestsAreReversed, manuallyEnteredIPAddress, ipAddressInterfaceName,
 			downloadFolderBookmark, preventIdleSystemSleep,
 			acceptsSecureOffers, offersAreSecure, requirePeerCertificate,
-			xdccRequestsAreKnownPeers,
+			xdccRequestsAreKnownPeers, allowsPrivateNetworkPeers, uploadSpeedLimit,
 		]
 	}
 }
@@ -121,11 +137,13 @@ extension FileTransferRequestBehavior: SettingEnum {}
 
 /// Where the address offered to the other end comes from.
 enum FileTransferIPAddressSource: UInt, Sendable {
-	// The raw value is what is stored, so a case is added at the end: inserting
-	// one in the middle changes what every later case already means.
+	/// The raw value is what is stored, so a case is added at the end: inserting
+	/// one in the middle changes what every later case already means.
 	case routerOnly
-	case routerAndFirstParty
-	case routerAndThirdParty
+	/// The router's address, or what `api.ipify.org` reports.
+	case routerThenIpify
+	/// The router's address, or what one of several other services reports.
+	case routerThenRandomService
 	case manual
 }
 

@@ -113,7 +113,10 @@ final class OnboardingNetworkPickerModel {
 		}
 	}
 
+	/// Takes what was typed. A field that hands back the text it was given was
+	/// not edited.
 	func setAccountName(_ name: String) {
+		guard name != draft.accountName else { return }
 		accountNameEdited = true
 		draft.accountName = name
 	}
@@ -142,8 +145,14 @@ final class OnboardingNetworkPickerModel {
 		return draft.validServerPort != nil ? nil : String(localized: .Onboarding.enterAPortBetween1)
 	}
 
+	/// Whether the account name is part of the connection. The field starts out
+	/// holding the nickname, which on its own names no account.
+	private var usesAccountName: Bool {
+		accountNameEdited || draft.accountPassword.isEmpty == false
+	}
+
 	var accountProblem: String? {
-		guard hasSelection, draft.accountPassword.isEmpty == false else { return nil }
+		guard hasSelection, usesAccountName else { return nil }
 		let account = draft.accountName.trimmingCharacters(in: .whitespacesAndNewlines)
 		guard account.isEmpty || account.isHostmaskUsername else {
 			return String(localized: .Onboarding.invalidAccount)
@@ -179,10 +188,9 @@ final class OnboardingNetworkPickerModel {
 
 		if draft.accountPassword.isEmpty == false {
 			config.pendingNicknamePassword = PendingKeychainSecret(draft.accountPassword)
-			let name = draft.accountName.trimmingCharacters(in: .whitespacesAndNewlines)
-			if name.isEmpty == false {
-				config.username = name
-			}
+		}
+		if usesAccountName, let name = draft.accountName.trimmed.nonEmpty {
+			config.username = name
 		}
 
 		return config

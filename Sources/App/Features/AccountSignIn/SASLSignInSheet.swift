@@ -4,8 +4,8 @@
 import SwiftUI
 
 /// Signs a registered connection in to services again with SASL, without
-/// reconnecting. The default button signs in, and becomes Done once the
-/// exchange has ended.
+/// reconnecting. The default button signs in, again after a failure, and
+/// becomes Done once signed in.
 @MainActor
 final class SASLSignInSheet: SheetSession, SessionScoped {
 	private(set) var sessionId: String?

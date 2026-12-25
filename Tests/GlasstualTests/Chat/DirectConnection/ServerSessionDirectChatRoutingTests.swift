@@ -16,6 +16,9 @@ struct ServerSessionDirectChatRoutingTests {
 	@Test("An offer that does not parse is reported and creates no conversation", arguments: [
 		"CHAT chat invalid 5000",
 		"CHAT chat 3232235777 0",
+		// A port and a token together answer a passive chat offer, which this
+		// client never makes.
+		"CHAT chat 1568397154 5000 T9",
 		"garbage",
 	])
 	func unparseableOfferPrintsInvalidRequest(text: String) throws {
@@ -34,25 +37,36 @@ struct ServerSessionDirectChatRoutingTests {
 		#expect(session.conversationList.count == conversationsBefore)
 	}
 
-	@Test("A reply naming a port and token with no listening request is ignored and costs no budget")
-	func replyWithoutPendingRequestIsIgnored() {
+	@Test("A failed chat says why in words, never with the name of an error type", arguments: [
+		DCCTransferError.connectTimeout, .stalled, .closedByPeer, .noOpenPort, .badParameter,
+		.interfaceUnavailable("utun4"), .rejectedPeerAddress, .oversizedTransfer, .fileUnreadable, .fileUnwritable,
+		.storageFull, .network("Host is down"),
+	])
+	func closedNotice(error: DCCTransferError) {
+		let notice = DirectChatPolicy.closedNotice(peer: "alice", error: error)
+		#expect(notice.contains("alice"))
+		#expect(notice.contains("DCCTransferError") == false)
+
+		let named: LocalizedStringResource? = switch error {
+		case .connectTimeout: .IRC.directChatFailedNoAnswer("alice")
+		case .noOpenPort: .IRC.directChatFailedNoPort("alice")
+		case .interfaceUnavailable: .IRC.directChatFailedInterface("alice", "utun4")
+		case .network: .IRC.directChatWithClosed("alice", "Host is down")
+		default: nil
+		}
+		#expect(notice == String(localized: named ?? .IRC.directChatDccChatWithClosed("alice")))
+	}
+
+	@Test("Invalid offers share the throttle, so a flood of them cannot fill the console")
+	func invalidOffersAreThrottled() {
 		let session = TestServerSession()
 		session.recordedOutput.answersManually = true
 
 		for _ in 0 ..< DCCOfferThrottle.perSenderLimit + 2 {
-			session.receivedDCCChatQuery("alice", text: "CHAT chat 1568397154 5000 T9")
+			session.receivedDCCChatQuery("alice", text: "garbage")
 		}
 
-		#expect(session.printedLines.count == 0)
-		#expect(session.dccDecisions.isEmpty)
-		#expect(session.directChatConversation(forNickname: "alice") == nil)
-
-		// Ignored replies never reached the throttle, so the full budget is left.
-		for _ in 0 ..< DCCOfferThrottle.perSenderLimit {
-			session.receivedDCCChatQuery("alice", text: Self.activeOffer)
-		}
-
-		#expect(session.dccDecisions.decisions.count == DCCOfferThrottle.perSenderLimit)
+		#expect(session.printedLines.count == DCCOfferThrottle.perSenderLimit)
 	}
 
 	@Test("One sender gets its budget of unsolicited offers and no more, whatever the nickname's case")

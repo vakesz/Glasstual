@@ -30,8 +30,8 @@ private struct OnboardingSceneRoot: View {
 		)
 		/* The window keeps its close button even with the title bar hidden.
 		 Closing it applies nothing, but it still records that onboarding was
-		 answered — leaving it unmarked is what made the window come back at
-		 every launch. A finished flow ignores this. */
+		 answered, so the window stays away at the next launch. A finished flow
+		 ignores this. */
 		.onDisappear(perform: model.setUpLater)
 	}
 }
@@ -102,11 +102,15 @@ struct OnboardingView: View {
 	/// What a step keeps clear beneath itself, above the buttons' divider.
 	private static let stepBottomPadding = UISpacing.loose
 
-	/// The icon and large title welcome the reader on the first step only;
-	/// the steps after it carry a plain title, as a setup assistant's do.
+	private var isWelcome: Bool {
+		model.currentStep == .identity
+	}
+
+	/// The icon and large title welcome the reader on the identity step only;
+	/// the others carry a plain title, as a setup assistant's do.
 	private var header: some View {
 		VStack(spacing: UISpacing.snug) {
-			if model.isFirstStep {
+			if isWelcome {
 				applicationIcon
 					.resizable()
 					.scaledToFit()
@@ -114,18 +118,18 @@ struct OnboardingView: View {
 					.accessibilityHidden(true)
 			}
 
-			Text(model.currentStep.title)
-				.font(model.isFirstStep ? .largeTitle.weight(.bold) : .title2.weight(.bold))
+			Text(model.title)
+				.font(isWelcome ? .largeTitle.weight(.bold) : .title2.weight(.bold))
 				.multilineTextAlignment(.center)
 				.accessibilityAddTraits(.isHeader)
 
-			Text(model.currentStep.subtitle)
+			Text(model.subtitle)
 				.foregroundStyle(.secondary)
 				.multilineTextAlignment(.center)
 				.frame(maxWidth: 480)
 		}
 		.padding(.horizontal, UISpacing.loose * 2)
-		.padding(.top, model.isFirstStep ? UISpacing.spacious : UISpacing.loose)
+		.padding(.top, isWelcome ? UISpacing.spacious : UISpacing.loose)
 		.padding(.bottom, UISpacing.wide)
 	}
 
@@ -154,19 +158,26 @@ struct OnboardingView: View {
 		}
 	}
 
-	/// Set Up Later on the leading edge; Skip, Back and Continue together on
-	/// the trailing edge, Continue the default button.
+	private var leaveTitle: String {
+		switch model.purpose {
+		case .firstLaunch: String(localized: .Onboarding.windowChromeSetUpLater)
+		case .addNetwork: PromptStrings.Action.cancel
+		}
+	}
+
+	/// Set Up Later, or Cancel, on the leading edge; Skip, Back and Continue
+	/// together on the trailing edge, Continue the default button.
 	private var footer: some View {
 		HStack {
 			/* Onboarding has to be dismissible without answering it, and
 			 without it asking again at the next launch. */
-			Button(.Onboarding.windowChromeSetUpLater, action: setUpLater)
+			Button(leaveTitle, action: setUpLater)
 				.buttonStyle(.borderless)
 				.keyboardShortcut(.cancelAction)
 
 			Spacer()
 
-			if model.currentStep.isSkippable {
+			if model.canSkip {
 				Button(.Onboarding.windowChromeSkip) { model.skip() }
 					.accessibilityIdentifier(AccessibilityIdentifier.onboardingSkip)
 			}

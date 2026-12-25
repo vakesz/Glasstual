@@ -31,8 +31,8 @@ struct TranscriptMissingHistoryBannerTests {
 		#expect(controller.historyRecovery.missingServerHistory == .none)
 
 		session.chatHistory.gaps[conversation.uniqueIdentifier] = ChatHistoryGap(
-			after: .messageIdentifier("a"),
-			before: .messageIdentifier("z")
+			after: ChatHistoryPosition(messageIdentifier: "a"),
+			before: ChatHistoryPosition(messageIdentifier: "z")
 		)
 		controller.noteMissingServerHistory(.missing)
 		#expect(controller.historyRecovery.missingServerHistory == .missing)
@@ -65,8 +65,8 @@ struct TranscriptMissingHistoryBannerTests {
 			session.stopAllTimers()
 		}
 		session.chatHistory.gaps[conversation.uniqueIdentifier] = ChatHistoryGap(
-			after: .messageIdentifier("a"),
-			before: .messageIdentifier("z")
+			after: ChatHistoryPosition(messageIdentifier: "a"),
+			before: ChatHistoryPosition(messageIdentifier: "z")
 		)
 
 		controller.loadMissingServerHistory()

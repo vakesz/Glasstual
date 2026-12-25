@@ -6,68 +6,6 @@ import CoreData
 import Synchronization
 import Testing
 
-/// One stored row as a test reads it back: the six original columns, the
-/// three the searchable schema added and the message identifier the current
-/// one added. `nil` marks a column the schema does not have, which is how the
-/// old schemas' rows read.
-private nonisolated struct StoredRow: Hashable, Sendable {
-	let entryID: Int64
-	let createdAt: Double
-	let data: Data
-	let lineID: String
-	let sessionID: Int64
-	let viewID: String
-	let plainText: String?
-	let sender: String?
-	let searchText: String?
-	let messageID: String?
-
-	init(
-		entryID: Int64, createdAt: Double, data: Data, lineID: String, sessionID: Int64, viewID: String
-	) {
-		self.entryID = entryID
-		self.createdAt = createdAt
-		self.data = data
-		self.lineID = lineID
-		self.sessionID = sessionID
-		self.viewID = viewID
-		plainText = nil
-		sender = nil
-		searchText = nil
-		messageID = nil
-	}
-
-	init(_ object: NSManagedObject) throws {
-		entryID = try #require((object.value(forKey: ScrollbackAttribute.entryID.rawValue) as? NSNumber)?.int64Value)
-		createdAt = try #require((object.value(forKey: ScrollbackAttribute.createdAt.rawValue) as? NSNumber)?.doubleValue)
-		data = try #require(object.value(forKey: ScrollbackAttribute.lineData.rawValue) as? Data)
-		lineID = try #require(object.value(forKey: ScrollbackAttribute.lineID.rawValue) as? String)
-		sessionID = try #require((object.value(forKey: ScrollbackAttribute.sessionID.rawValue) as? NSNumber)?.int64Value)
-		viewID = try #require(object.value(forKey: ScrollbackAttribute.viewID.rawValue) as? String)
-		let hasSearchColumns = object.entity.propertiesByName[ScrollbackAttribute.plainText.rawValue] != nil
-		plainText = hasSearchColumns ? object.value(forKey: ScrollbackAttribute.plainText.rawValue) as? String : nil
-		sender = hasSearchColumns ? object.value(forKey: ScrollbackAttribute.sender.rawValue) as? String : nil
-		searchText = hasSearchColumns ? object.value(forKey: ScrollbackAttribute.searchText.rawValue) as? String : nil
-		let hasMessageColumn = object.entity.propertiesByName[ScrollbackAttribute.messageID.rawValue] != nil
-		messageID = hasMessageColumn ? object.value(forKey: ScrollbackAttribute.messageID.rawValue) as? String : nil
-	}
-
-	/// The original columns only, which is what an upgrade has to leave alone.
-	var original: StoredRow {
-		StoredRow(entryID: entryID, createdAt: createdAt, data: data, lineID: lineID, sessionID: sessionID, viewID: viewID)
-	}
-
-	func insert(in context: NSManagedObjectContext, entity: NSEntityDescription) {
-		let object = NSManagedObject(entity: entity, insertInto: context)
-		object.setValue(NSNumber(value: entryID), forKey: ScrollbackAttribute.entryID.rawValue)
-		object.setValue(NSNumber(value: createdAt), forKey: ScrollbackAttribute.createdAt.rawValue)
-		object.setValue(data, forKey: ScrollbackAttribute.lineData.rawValue)
-		object.setValue(lineID, forKey: ScrollbackAttribute.lineID.rawValue)
-		object.setValue(NSNumber(value: sessionID), forKey: ScrollbackAttribute.sessionID.rawValue)
-		object.setValue(viewID, forKey: ScrollbackAttribute.viewID.rawValue)
-	}
-}
-
 /** The upgrades from the earlier schemas to the current one, which adds the
  searchable columns and the indexed message identifier.
 
@@ -81,97 +19,14 @@ struct ScrollbackSearchMigrationTests {
 		try ScrollbackFixture.makeDirectory(prefix: "scrollback-search-")
 	}
 
-	private func archived(
-		_ body: String,
-		nickname: String? = "alice",
-		type: ChatLineKind = .privateMessage,
-		redacted: Bool = false,
-		messageIdentifier: String? = nil
-	) -> (data: Data, identifier: String) {
-		var line = ChatLine()
-		line.messageBody = body
-		line.nickname = nickname
-		line.lineType = type
-		line.messageIdentifier = messageIdentifier
-		if redacted {
-			line.redact()
-		}
-		let entry = line.scrollbackEntry(forView: "unused")
-		return (entry.data, line.uniqueIdentifier)
-	}
-
 	/// Mints a store in the indexed schema, which is what every store written
 	/// before searchable columns holds.
 	private func seedIndexedStore(at url: URL, rows: [StoredRow]) async throws {
-		try await seedStore(at: url, schema: .indexed, rows: rows)
-	}
-
-	/// Mints a store in an earlier schema. Only the six original columns are
-	/// written, which is all a copy reads from it.
-	private func seedStore(at url: URL, schema: Schema, rows: [StoredRow]) async throws {
-		let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-		try await context.perform {
-			let model = try Self.model(for: schema)
-			let entity = try #require(model.entitiesByName[ScrollbackQueries.entityName])
-			let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
-			let store = try coordinator.addPersistentStore(type: .sqlite, at: url)
-			context.persistentStoreCoordinator = coordinator
-			for row in rows {
-				row.insert(in: context, entity: entity)
-			}
-			try context.save()
-			context.reset()
-			try coordinator.remove(store)
-		}
-	}
-
-	private nonisolated enum Schema: Sendable {
-		case indexed, searchable, current
-	}
-
-	private nonisolated static func model(for schema: Schema) throws -> NSManagedObjectModel { // nonisolated: pure
-		let versions = try ScrollbackModelMigration.versions()
-		return switch schema {
-		case .indexed: versions.indexed
-		case .searchable: versions.searchable
-		case .current: versions.current
-		}
-	}
-
-	private func readRows(at url: URL, schema: Schema) async throws -> [StoredRow] {
-		let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-		return try await context.perform {
-			let model = try Self.model(for: schema)
-			let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
-			let store = try coordinator.addPersistentStore(type: .sqlite, at: url)
-			context.persistentStoreCoordinator = coordinator
-			defer { try? coordinator.remove(store) }
-			let request = NSFetchRequest<NSManagedObject>(entityName: ScrollbackQueries.entityName)
-			return try context.fetch(request).map(StoredRow.init)
-		}
+		try await ScrollbackSchemaFixture.seedStore(at: url, schema: .indexed, rows: rows)
 	}
 
 	private func metadata(at url: URL) throws -> [String: Any] {
 		try NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url, options: nil)
-	}
-
-	private func sampleRows() -> [StoredRow] {
-		let plain = archived("Hello World")
-		let accented = archived("Caf\u{00E9} \u{02}bold\u{02} \u{03}04red\u{03} done", nickname: "bob")
-		let action = archived("waves hello", nickname: "carol", type: .action)
-		let join = archived("joined the channel", nickname: "dave", type: .join)
-		let deleted = archived("a secret that was deleted", nickname: "erin", redacted: true)
-		return [
-			StoredRow(entryID: 1, createdAt: 1000, data: plain.data, lineID: plain.identifier, sessionID: 5, viewID: "main"),
-			StoredRow(entryID: 2, createdAt: 1001, data: accented.data, lineID: accented.identifier, sessionID: 5, viewID: "main"),
-			StoredRow(entryID: 3, createdAt: 1002, data: action.data, lineID: action.identifier, sessionID: 5, viewID: "main"),
-			StoredRow(entryID: 4, createdAt: 1003, data: join.data, lineID: join.identifier, sessionID: 5, viewID: "main"),
-			StoredRow(entryID: 5, createdAt: 1004, data: deleted.data, lineID: deleted.identifier, sessionID: 5, viewID: "main"),
-			StoredRow(entryID: 1, createdAt: 1005, data: Data("not a property list".utf8), lineID: "broken", sessionID: 6, viewID: "side"),
-			// Two physical rows that share a line identity must both survive.
-			StoredRow(entryID: 2, createdAt: 1006, data: plain.data, lineID: "shared", sessionID: 6, viewID: "side"),
-			StoredRow(entryID: 2, createdAt: 1006, data: plain.data, lineID: "shared", sessionID: 6, viewID: "side"),
-		]
 	}
 
 	@Test("An indexed store gains the search columns, backfilled from each archive, without changing a row")
@@ -179,9 +34,9 @@ struct ScrollbackSearchMigrationTests {
 		let directory = try makeDirectory()
 		defer { try? FileManager.default.removeItem(at: directory) }
 		let url = directory.appendingPathComponent("history.sqlite")
-		let seeded = sampleRows()
+		let seeded = ScrollbackSchemaFixture.sampleRows()
 		try await seedIndexedStore(at: url, rows: seeded)
-		let versions = try ScrollbackModelMigration.versions()
+		let versions = try ScrollbackModelVersions.load()
 		let before = try metadata(at: url)
 		#expect(versions.indexed.isConfiguration(withName: nil, compatibleWithStoreMetadata: before))
 		#expect(!versions.current.isConfiguration(withName: nil, compatibleWithStoreMetadata: before))
@@ -196,7 +51,7 @@ struct ScrollbackSearchMigrationTests {
 
 		let after = try metadata(at: url)
 		#expect(versions.current.isConfiguration(withName: nil, compatibleWithStoreMetadata: after))
-		let rows = try await readRows(at: url, schema: .current)
+		let rows = try await ScrollbackSchemaFixture.readRows(at: url, schema: .current)
 		// Row-count parity, and every original column exactly as it was.
 		#expect(rows.count == seeded.count)
 		#expect(rows.map(\.original).sorted { ($0.viewID, $0.entryID, $0.lineID) < ($1.viewID, $1.entryID, $1.lineID) }
@@ -238,13 +93,13 @@ struct ScrollbackSearchMigrationTests {
 		let directory = try makeDirectory()
 		defer { try? FileManager.default.removeItem(at: directory) }
 		let url = directory.appendingPathComponent("history.sqlite")
-		try await seedIndexedStore(at: url, rows: sampleRows())
+		try await seedIndexedStore(at: url, rows: ScrollbackSchemaFixture.sampleRows())
 		let setting = ScrollbackFilenameFixture("history.sqlite").store
 
 		let first = ScrollbackStore(filenameSetting: setting)
 		#expect(await first.openDatabase(inDirectory: directory.path).isOpen)
 		#expect(await first.close() == .saved)
-		let upgraded = try await readRows(at: url, schema: .current)
+		let upgraded = try await ScrollbackSchemaFixture.readRows(at: url, schema: .current)
 		let storeUUID = try #require(try metadata(at: url)[NSStoreUUIDKey] as? String)
 
 		let fractions = Mutex<[Double]>([])
@@ -257,7 +112,7 @@ struct ScrollbackSearchMigrationTests {
 
 		#expect(fractions.withLock { $0 }.isEmpty)
 		#expect(try metadata(at: url)[NSStoreUUIDKey] as? String == storeUUID)
-		#expect(try await Set(readRows(at: url, schema: .current)) == Set(upgraded))
+		#expect(try await Set(ScrollbackSchemaFixture.readRows(at: url, schema: .current)) == Set(upgraded))
 		let leftovers = try FileManager.default.contentsOfDirectory(atPath: directory.path)
 			.filter { $0.hasSuffix(".sqlite") }
 		#expect(leftovers == ["history.sqlite"])
@@ -268,9 +123,9 @@ struct ScrollbackSearchMigrationTests {
 		let directory = try makeDirectory()
 		defer { try? FileManager.default.removeItem(at: directory) }
 		let url = directory.appendingPathComponent("history.sqlite")
-		let count = ScrollbackModelMigration.copyBatchSize * 2 + 117
+		let count = ScrollbackRowCopy.batchSize * 2 + 117
 		let rows = (0 ..< count).map { index in
-			let line = archived("message number \(index)")
+			let line = ScrollbackSchemaFixture.archived("message number \(index)")
 			return StoredRow(
 				entryID: Int64(index + 1), createdAt: Double(1000 + index), data: line.data,
 				lineID: line.identifier, sessionID: 1, viewID: "view-\(index % 3)"
@@ -286,7 +141,7 @@ struct ScrollbackSearchMigrationTests {
 		#expect(await store.openDatabase(inDirectory: directory.path).isOpen)
 		#expect(await store.close() == .saved)
 
-		let upgraded = try await readRows(at: url, schema: .current)
+		let upgraded = try await ScrollbackSchemaFixture.readRows(at: url, schema: .current)
 		#expect(upgraded.count == count)
 		#expect(Set(upgraded.map(\.lineID)) == Set(rows.map(\.lineID)))
 		#expect(upgraded.allSatisfy { $0.plainText?.hasPrefix("message number ") == true })
@@ -301,7 +156,7 @@ struct ScrollbackSearchMigrationTests {
 		let directory = try makeDirectory()
 		defer { try? FileManager.default.removeItem(at: directory) }
 		let url = directory.appendingPathComponent("history.sqlite")
-		let seeded = sampleRows()
+		let seeded = ScrollbackSchemaFixture.sampleRows()
 		try await seedIndexedStore(at: url, rows: seeded)
 		let workingCopy = ScrollbackModelMigration.workingCopyURL(for: url)
 		try Data("half written".utf8).write(to: workingCopy)
@@ -310,7 +165,7 @@ struct ScrollbackSearchMigrationTests {
 		#expect(await store.openDatabase(inDirectory: directory.path).isOpen)
 		#expect(await store.close() == .saved)
 
-		#expect(try await readRows(at: url, schema: .current).count == seeded.count)
+		#expect(try await ScrollbackSchemaFixture.readRows(at: url, schema: .current).count == seeded.count)
 		#expect(!FileManager.default.fileExists(atPath: workingCopy.path))
 	}
 
@@ -319,9 +174,9 @@ struct ScrollbackSearchMigrationTests {
 		let directory = try makeDirectory()
 		defer { try? FileManager.default.removeItem(at: directory) }
 		let url = directory.appendingPathComponent("history.sqlite")
-		let seeded = sampleRows()
+		let seeded = ScrollbackSchemaFixture.sampleRows()
 		try await seedIndexedStore(at: url, rows: seeded)
-		let versions = try ScrollbackModelMigration.versions()
+		let versions = try ScrollbackModelVersions.load()
 		let bytesBefore = try Data(contentsOf: url)
 		let uuidBefore = try #require(try metadata(at: url)[NSStoreUUIDKey] as? String)
 
@@ -340,7 +195,7 @@ struct ScrollbackSearchMigrationTests {
 		#expect(versions.indexed.isConfiguration(withName: nil, compatibleWithStoreMetadata: after))
 		#expect(after[NSStoreUUIDKey] as? String == uuidBefore)
 		#expect(try Data(contentsOf: url) == bytesBefore)
-		let rows = try await readRows(at: url, schema: .indexed)
+		let rows = try await ScrollbackSchemaFixture.readRows(at: url, schema: .indexed)
 		#expect(rows.count == seeded.count)
 		#expect(Set(rows.map(\.original)) == Set(seeded))
 	}
@@ -350,17 +205,17 @@ struct ScrollbackSearchMigrationTests {
 		let directory = try makeDirectory()
 		defer { try? FileManager.default.removeItem(at: directory) }
 		let url = directory.appendingPathComponent("history.sqlite")
-		let tagged = archived("a secret said before the update", messageIdentifier: "msg-1")
-		let other = archived("an unrelated line", nickname: "bob", messageIdentifier: "msg-2")
-		let untagged = archived("no identifier at all")
+		let tagged = ScrollbackSchemaFixture.archived("a secret said before the update", messageIdentifier: "msg-1")
+		let other = ScrollbackSchemaFixture.archived("an unrelated line", nickname: "bob", messageIdentifier: "msg-2")
+		let untagged = ScrollbackSchemaFixture.archived("no identifier at all")
 		let seeded = [
 			StoredRow(entryID: 1, createdAt: 1000, data: tagged.data, lineID: tagged.identifier, sessionID: 5, viewID: "main"),
 			StoredRow(entryID: 2, createdAt: 1001, data: other.data, lineID: other.identifier, sessionID: 5, viewID: "main"),
 			StoredRow(entryID: 3, createdAt: 1002, data: untagged.data, lineID: untagged.identifier, sessionID: 5, viewID: "main"),
 			StoredRow(entryID: 1, createdAt: 1003, data: Data("not a property list".utf8), lineID: "broken", sessionID: 6, viewID: "side"),
 		]
-		try await seedStore(at: url, schema: .searchable, rows: seeded)
-		let versions = try ScrollbackModelMigration.versions()
+		try await ScrollbackSchemaFixture.seedStore(at: url, schema: .searchable, rows: seeded)
+		let versions = try ScrollbackModelVersions.load()
 		let before = try metadata(at: url)
 		#expect(versions.searchable.isConfiguration(withName: nil, compatibleWithStoreMetadata: before))
 		#expect(!versions.current.isConfiguration(withName: nil, compatibleWithStoreMetadata: before))
@@ -383,7 +238,7 @@ struct ScrollbackSearchMigrationTests {
 		#expect(await store.close() == .saved)
 
 		#expect(try versions.current.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata(at: url)))
-		let rows = try await readRows(at: url, schema: .current)
+		let rows = try await ScrollbackSchemaFixture.readRows(at: url, schema: .current)
 		#expect(rows.count == seeded.count)
 		let byLine = Dictionary(uniqueKeysWithValues: rows.map { ($0.lineID, $0) })
 		#expect(byLine[tagged.identifier]?.messageID == "msg-1")

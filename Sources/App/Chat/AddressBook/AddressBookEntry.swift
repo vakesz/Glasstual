@@ -13,19 +13,13 @@ enum AddressBookEntryKind: UInt, Sendable, Codable {
 /** One address-book rule: a hostmask, what to suppress from whoever matches it,
  and whether to watch them come and go.
 
- A rule loaded from disk carries only the settings its `entryType` uses, and the
- compiled hostmask matcher is rebuilt whenever the type or the mask changes. The
- `.mixed` type is never stored: it only exists in the match cache. */
+ A rule loaded from disk carries only the settings its `entryType` uses. The
+ `.mixed` type is never stored: it only exists in the match cache, which is
+ also where the hostmask is compiled. */
 nonisolated struct AddressBookEntry: Codable, Equatable, Sendable {
 	var uniqueIdentifier: String
-
-	var entryType: AddressBookEntryKind {
-		didSet { rebuildCache() }
-	}
-
-	var hostmask: String {
-		didSet { rebuildCache() }
-	}
+	var entryType: AddressBookEntryKind
+	var hostmask: String
 
 	var ignoreClientToClientProtocol = false
 	var ignoreFileTransferRequests = false
@@ -43,11 +37,6 @@ nonisolated struct AddressBookEntry: Codable, Equatable, Sendable {
 	 entry only exists in the match cache. */
 	var parentEntries: [AddressBookEntry]?
 
-	private var matcher: AddressBookEntryMatcher
-	/// The same mask compiled under each other casemapping, so a session's
-	/// match runs against a compiled mask instead of compiling one per call.
-	private var mappedMatchers: [ISupportCaseMapping: AddressBookEntryMatcher]
-
 	init(
 		uniqueIdentifier: String = UUID().uuidString,
 		entryType: AddressBookEntryKind = .ignore,
@@ -56,11 +45,9 @@ nonisolated struct AddressBookEntry: Codable, Equatable, Sendable {
 		self.uniqueIdentifier = uniqueIdentifier
 		self.entryType = entryType
 		self.hostmask = hostmask
-		matcher = AddressBookEntryMatcher(entryType: entryType, hostmask: hostmask)
-		mappedMatchers = Self.mappedMatchers(entryType: entryType, hostmask: hostmask)
 	}
 
-	private enum CodingKeys: String, CodingKey {
+	enum CodingKeys: String, CodingKey {
 		case uniqueIdentifier
 		case entryType
 		case hostmask
@@ -77,51 +64,67 @@ nonisolated struct AddressBookEntry: Codable, Equatable, Sendable {
 		case trackUserActivity
 	}
 
+	typealias FlagPath = Sendable & WritableKeyPath<AddressBookEntry, Bool>
+
+	/// What a flag of a rule does to the person it matches.
+	enum FlagPurpose: Sendable {
+		/// Discards something the person sent or did.
+		case ignoring
+		/// Keeps the messages and silences their alerts.
+		case muting
+		/// Reports the person coming and going.
+		case tracking
+	}
+
+	/// One stored on-or-off setting of a rule.
+	struct Flag: Sendable {
+		let key: CodingKeys
+		let path: FlagPath
+		let purpose: FlagPurpose
+
+		init(_ key: CodingKeys, _ path: FlagPath, _ purpose: FlagPurpose = .ignoring) {
+			self.key = key
+			self.path = path
+			self.purpose = purpose
+		}
+
+		/// Whether a rule of `kind` stores this setting.
+		func isStored(by kind: AddressBookEntryKind) -> Bool {
+			switch kind {
+			case .ignore: purpose != .tracking
+			case .userTracking: purpose == .tracking
+			case .mixed: true
+			}
+		}
+	}
+
+	/// Every flag of a rule: storage, merging and the ignore defaults read this
+	/// table, so a new flag is declared above and listed here.
+	static let flags: [Flag] = [
+		Flag(.ignoreClientToClientProtocol, \.ignoreClientToClientProtocol),
+		Flag(.ignoreFileTransferRequests, \.ignoreFileTransferRequests),
+		Flag(.ignoreGeneralEventMessages, \.ignoreGeneralEventMessages),
+		Flag(.ignoreInlineMedia, \.ignoreInlineMedia),
+		Flag(.ignoreNoticeMessages, \.ignoreNoticeMessages),
+		Flag(.ignorePrivateMessageHighlights, \.ignorePrivateMessageHighlights),
+		Flag(.ignorePrivateMessages, \.ignorePrivateMessages),
+		Flag(.ignorePublicMessageHighlights, \.ignorePublicMessageHighlights),
+		Flag(.ignorePublicMessages, \.ignorePublicMessages),
+		Flag(.muteMessages, \.muteMessages, .muting),
+		Flag(.trackUserActivity, \.trackUserActivity, .tracking),
+	]
+
 	init(from decoder: any Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 
 		let identifier = container.decode(String.self, forKey: .uniqueIdentifier, default: "")
 		uniqueIdentifier = identifier.isEmpty ? UUID().uuidString : identifier
 		hostmask = container.decode(String.self, forKey: .hostmask, default: "")
+		entryType = AddressBookEntryKind(rawValue: container.decode(UInt.self, forKey: .entryType, default: 0)) ?? .ignore
 
-		let rawEntryType = container.decode(UInt.self, forKey: .entryType, default: 0)
-		let entryType = AddressBookEntryKind(rawValue: rawEntryType) ?? .ignore
-		self.entryType = entryType
-		matcher = AddressBookEntryMatcher(entryType: entryType, hostmask: hostmask)
-		mappedMatchers = Self.mappedMatchers(entryType: entryType, hostmask: hostmask)
-
-		if entryType == .ignore || entryType == .mixed {
-			decodeIgnoreSettings(from: container)
+		for flag in Self.flags where flag.isStored(by: entryType) {
+			self[keyPath: flag.path] = container.decode(Bool.self, forKey: flag.key, default: false)
 		}
-
-		if entryType == .userTracking || entryType == .mixed {
-			trackUserActivity = container.decode(Bool.self, forKey: .trackUserActivity, default: false)
-		}
-	}
-
-	private mutating func decodeIgnoreSettings(from container: KeyedDecodingContainer<CodingKeys>) {
-		ignoreClientToClientProtocol = container.decode(
-			Bool.self,
-			forKey: .ignoreClientToClientProtocol,
-			default: false
-		)
-		ignoreFileTransferRequests = container.decode(Bool.self, forKey: .ignoreFileTransferRequests, default: false)
-		ignoreGeneralEventMessages = container.decode(Bool.self, forKey: .ignoreGeneralEventMessages, default: false)
-		ignoreInlineMedia = container.decode(Bool.self, forKey: .ignoreInlineMedia, default: false)
-		ignoreNoticeMessages = container.decode(Bool.self, forKey: .ignoreNoticeMessages, default: false)
-		ignorePrivateMessageHighlights = container.decode(
-			Bool.self,
-			forKey: .ignorePrivateMessageHighlights,
-			default: false
-		)
-		ignorePrivateMessages = container.decode(Bool.self, forKey: .ignorePrivateMessages, default: false)
-		ignorePublicMessageHighlights = container.decode(
-			Bool.self,
-			forKey: .ignorePublicMessageHighlights,
-			default: false
-		)
-		ignorePublicMessages = container.decode(Bool.self, forKey: .ignorePublicMessages, default: false)
-		muteMessages = container.decode(Bool.self, forKey: .muteMessages, default: false)
 	}
 
 	/// Writes only the settings that differ from their default, so a stored
@@ -137,78 +140,35 @@ nonisolated struct AddressBookEntry: Codable, Equatable, Sendable {
 			try container.encode(uniqueIdentifier, forKey: .uniqueIdentifier)
 		}
 
-		if entryType == .ignore || entryType == .mixed {
-			try encodeIgnoreSettings(into: &container)
-		}
-
-		if entryType == .userTracking || entryType == .mixed, trackUserActivity {
-			try container.encode(true, forKey: .trackUserActivity)
-		}
-
 		if entryType != .ignore {
 			try container.encode(entryType.rawValue, forKey: .entryType)
 		}
-	}
 
-	private func encodeIgnoreSettings(into container: inout KeyedEncodingContainer<CodingKeys>) throws {
-		let settings: [(Bool, CodingKeys)] = [
-			(ignoreClientToClientProtocol, .ignoreClientToClientProtocol),
-			(ignoreFileTransferRequests, .ignoreFileTransferRequests),
-			(ignoreGeneralEventMessages, .ignoreGeneralEventMessages),
-			(ignoreInlineMedia, .ignoreInlineMedia),
-			(ignoreNoticeMessages, .ignoreNoticeMessages),
-			(ignorePrivateMessageHighlights, .ignorePrivateMessageHighlights),
-			(ignorePrivateMessages, .ignorePrivateMessages),
-			(ignorePublicMessageHighlights, .ignorePublicMessageHighlights),
-			(ignorePublicMessages, .ignorePublicMessages),
-			(muteMessages, .muteMessages),
-		]
-
-		for (value, key) in settings where value {
-			try container.encode(true, forKey: key)
+		for flag in Self.flags where flag.isStored(by: entryType) && self[keyPath: flag.path] {
+			try container.encode(true, forKey: flag.key)
 		}
-	}
-
-	static func == (lhs: Self, rhs: Self) -> Bool {
-		lhs.uniqueIdentifier == rhs.uniqueIdentifier
-			&& lhs.entryType == rhs.entryType
-			&& lhs.hostmask == rhs.hostmask
-			&& lhs.ignoreClientToClientProtocol == rhs.ignoreClientToClientProtocol
-			&& lhs.ignoreFileTransferRequests == rhs.ignoreFileTransferRequests
-			&& lhs.ignoreGeneralEventMessages == rhs.ignoreGeneralEventMessages
-			&& lhs.ignoreInlineMedia == rhs.ignoreInlineMedia
-			&& lhs.ignoreNoticeMessages == rhs.ignoreNoticeMessages
-			&& lhs.ignorePrivateMessageHighlights == rhs.ignorePrivateMessageHighlights
-			&& lhs.ignorePrivateMessages == rhs.ignorePrivateMessages
-			&& lhs.ignorePublicMessageHighlights == rhs.ignorePublicMessageHighlights
-			&& lhs.ignorePublicMessages == rhs.ignorePublicMessages
-			&& lhs.muteMessages == rhs.muteMessages
-			&& lhs.trackUserActivity == rhs.trackUserActivity
 	}
 }
 
 nonisolated extension AddressBookEntry {
 	/// Muting keeps messages in history. These flags instead discard events.
 	var ignoresEvents: Bool {
-		ignoreClientToClientProtocol || ignoreFileTransferRequests || ignoreGeneralEventMessages
-			|| ignoreInlineMedia || ignoreNoticeMessages || ignorePrivateMessageHighlights
-			|| ignorePrivateMessages || ignorePublicMessageHighlights || ignorePublicMessages
+		Self.flags.contains { $0.purpose == .ignoring && self[keyPath: $0.path] }
 	}
 
 	/// An entry that suppresses everything from `hostmask`.
 	static func newIgnoreEntry(forHostmask hostmask: String? = nil) -> AddressBookEntry {
 		var entry = AddressBookEntry(entryType: .ignore, hostmask: hostmask ?? "")
-		entry.ignoreClientToClientProtocol = true
-		entry.ignoreFileTransferRequests = true
-		entry.ignoreGeneralEventMessages = true
-		entry.ignoreInlineMedia = true
-		entry.ignoreNoticeMessages = true
-		entry.ignorePrivateMessageHighlights = true
-		entry.ignorePrivateMessages = true
-		entry.ignorePublicMessageHighlights = true
-		entry.ignorePublicMessages = true
+		entry.ignoreEverything()
 
 		return entry
+	}
+
+	/// Turns on every flag that discards something.
+	mutating func ignoreEverything() {
+		for flag in Self.flags where flag.purpose == .ignoring {
+			self[keyPath: flag.path] = true
+		}
 	}
 
 	/// An entry that only watches whoever matches it come and go.
@@ -219,18 +179,9 @@ nonisolated extension AddressBookEntry {
 		return entry
 	}
 
+	/// The person a tracking rule names, or `nil` for any other rule.
 	var trackingNickname: String? {
-		matcher.trackingNickname
-	}
-
-	func checkMatch(_ hostmask: String) -> Bool {
-		matcher.matches(hostmask: hostmask)
-	}
-
-	/// Session-owned mute rules use the server's advertised nickname mapping.
-	/// Legacy ignore and tracking lookups keep their existing default mapping.
-	func checkMatch(_ hostmask: String, caseMapping: ISupportCaseMapping) -> Bool {
-		(mappedMatchers[caseMapping] ?? matcher).matches(hostmask: hostmask)
+		entryType == .userTracking ? AddressBookEntryMatcher.nickname(from: hostmask) : nil
 	}
 
 	/// A copy under a fresh identity.
@@ -239,21 +190,5 @@ nonisolated extension AddressBookEntry {
 		copy.uniqueIdentifier = UUID().uuidString
 
 		return copy
-	}
-
-	private mutating func rebuildCache() {
-		matcher = AddressBookEntryMatcher(entryType: entryType, hostmask: hostmask)
-		mappedMatchers = Self.mappedMatchers(entryType: entryType, hostmask: hostmask)
-	}
-
-	private static let casemappings: [ISupportCaseMapping] = [.rfc1459, .strictRFC1459, .ascii, .rfc7613]
-
-	private static func mappedMatchers(
-		entryType: AddressBookEntryKind,
-		hostmask: String
-	) -> [ISupportCaseMapping: AddressBookEntryMatcher] {
-		Dictionary(uniqueKeysWithValues: casemappings.map {
-			($0, AddressBookEntryMatcher(entryType: entryType, hostmask: hostmask, caseMapping: $0))
-		})
 	}
 }

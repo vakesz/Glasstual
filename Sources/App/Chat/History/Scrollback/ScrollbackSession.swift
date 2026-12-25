@@ -42,7 +42,7 @@ actor ScrollbackSession {
 	 queue rather than one per view, because the store runs one transaction at a
 	 time and a second queue would only move the wait. */
 	private nonisolated let changes: AsyncStream<Change>.Continuation
-	private let databaseDirectory: @Sendable () async -> String?
+	private let location: @Sendable () async -> ScrollbackLocation?
 	private let store: ScrollbackStore
 	/** Where a database that will not open is reported.
 
@@ -50,6 +50,8 @@ actor ScrollbackSession {
 	 draws every other storage failure and is the only place the retry is
 	 offered, so an open failure is recorded there too. */
 	private let reportFailure: @MainActor @Sendable (String) -> Void
+	/// Told after each open whether the file turned out to be unreadable.
+	private let noteUnreadable: @MainActor @Sendable (Bool) -> Void
 	/// The upgrade's progress as the store reports it, when this session owns a
 	/// stream for it. Finished with the session.
 	private nonisolated let migrationProgress: AsyncStream<Double>.Continuation?
@@ -73,7 +75,7 @@ actor ScrollbackSession {
 	}
 
 	init(
-		databaseDirectory: String? = ApplicationPaths.groupContainerApplicationCaches,
+		location: ScrollbackLocation? = .standard,
 		filenameSetting: ScrollbackFilenameSetting = .stored
 	) {
 		/* One stream, drained by one task: a task per report would reach the main
@@ -96,22 +98,41 @@ actor ScrollbackSession {
 					await Scrollback.noteWillDeleteLines(identifiers, inView: viewIdentifier)
 				}
 			),
-			databaseDirectory: { databaseDirectory },
+			location: { location },
 			reportFailure: { Scrollback.shared.recovery.storageFailure = $0 },
+			noteUnreadable: { Scrollback.shared.recovery.canStartNewHistory = $0 },
 			migrationProgress: reportProgress
 		)
 	}
 
+	/// A session over a database that is where it belongs, and never moved.
 	init(
 		store: ScrollbackStore,
 		databaseDirectory: @escaping @Sendable () async -> String?,
 		reportFailure: @escaping @MainActor @Sendable (String) -> Void,
-		migrationProgress: AsyncStream<Double>.Continuation? = nil
+		noteUnreadable: @escaping @MainActor @Sendable (Bool) -> Void = { _ in }
+	) {
+		self.init(
+			store: store,
+			location: { await databaseDirectory().map { ScrollbackLocation(directory: $0) } },
+			reportFailure: reportFailure,
+			noteUnreadable: noteUnreadable,
+			migrationProgress: nil
+		)
+	}
+
+	private init(
+		store: ScrollbackStore,
+		location: @escaping @Sendable () async -> ScrollbackLocation?,
+		reportFailure: @escaping @MainActor @Sendable (String) -> Void,
+		noteUnreadable: @escaping @MainActor @Sendable (Bool) -> Void,
+		migrationProgress: AsyncStream<Double>.Continuation?
 	) {
 		self.store = store
 		self.migrationProgress = migrationProgress
-		self.databaseDirectory = databaseDirectory
+		self.location = location
 		self.reportFailure = reportFailure
+		self.noteUnreadable = noteUnreadable
 		let (queued, continuation) = AsyncStream<Change>.makeStream()
 		changes = continuation
 		/* The pump holds the queue and not the session, so a session nobody else
@@ -174,13 +195,13 @@ actor ScrollbackSession {
 	}
 
 	private func loadDatabase() async -> Bool {
-		guard let databaseDirectory = await databaseDirectory() else {
+		guard let location = await location() else {
 			// Setup has not supplied a directory yet; no database open has failed.
 			loadState = .unloaded
 			return false
 		}
 		guard isTerminating == false else { return false }
-		let outcome = await store.openDatabase(inDirectory: databaseDirectory)
+		let outcome = await store.openDatabase(at: location)
 		/* Termination can begin while the store is opening. Keep the state that
 		 reflects the store's completed open, even though this caller must report
 		 unavailable: a failed close rolls `isTerminating` back, and that session
@@ -194,12 +215,14 @@ actor ScrollbackSession {
 		case .opened:
 			loadState = .loaded
 			scrollbackSessionLogger.debug("Successfully opened the scrollback database")
+			await noteUnreadable(false)
 			await applyMaximumLineCount()
-		case let .failed(reason):
+		case let .failed(reason, isUnreadable):
 			// Latch before the hop to the main actor, which suspends this actor.
 			loadState = .unavailable
 			scrollbackSessionLogger
 				.error("Failed to open the scrollback database: \(reason ?? "no reason given", privacy: .public)")
+			await noteUnreadable(isUnreadable)
 			/* The banner is the only place the failure reaches the reader, so it
 			 carries what the store knows rather than an empty body. */
 			await reportFailure(
@@ -219,6 +242,12 @@ actor ScrollbackSession {
 			loadState = .unloaded
 		}
 		return await ensureLoaded()
+	}
+
+	/// Sets an unreadable database aside. The next load starts a new one.
+	func setAsideDatabase() async -> ScrollbackSetAsideOutcome {
+		guard isTerminating == false, isUnavailable, let location = await location() else { return .unavailable }
+		return await store.setAsideDatabase(inDirectory: location.directory)
 	}
 
 	func applyMaximumLineCount() async {

@@ -5,7 +5,7 @@ import Foundation
 @testable import Glasstual
 import Testing
 
-/// `draft/no-implicit-names`: the server stops sending the member list after a
+/// `no-implicit-names`: the server stops sending the member list after a
 /// JOIN, so the session asks for it after its own.
 @MainActor
 @Suite("No implicit NAMES")
@@ -36,6 +36,19 @@ struct ServerSessionNoImplicitNamesTests {
 		session.enableCapability(.noImplicitNames)
 		_ = session.findConversationOrCreate("#chan")
 
+		try join("#chan", as: "me", on: session)
+
+		#expect(namesRequests(of: session) == ["NAMES #chan"])
+	}
+
+	@Test("Either spelling the server acknowledges turns the capability on", arguments: [
+		"draft/no-implicit-names", "no-implicit-names",
+	])
+	func eitherSpellingRequestsNames(_ name: String) throws {
+		let session = session()
+		_ = session.findConversationOrCreate("#chan")
+
+		try session.handleCapabilityOrAuthenticationRequest(#require(Message(line: ":irc.example.net CAP me ACK :\(name)", on: session)))
 		try join("#chan", as: "me", on: session)
 
 		#expect(namesRequests(of: session) == ["NAMES #chan"])

@@ -86,7 +86,7 @@ final class STSPolicyStore {
 			}
 
 			if upgradeRecentlyFailed(host: host, port: values.port) {
-				return .none
+				return .upgradeWithheld(port: values.port)
 			}
 
 			return .upgrade(port: values.port)

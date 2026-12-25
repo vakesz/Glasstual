@@ -19,6 +19,9 @@ struct ServerEndpointListView: View {
 				ForEach(model.faults, id: \.self) { fault in
 					ValidationMessageLabel(String(localized: fault.message))
 				}
+				if let error = model.passwordReadError {
+					KeychainReadFailureNotice(reason: error.localizedDescription) { model.loadPasswords() }
+				}
 				Text(.ServerProperties.endpointListServerPasswordHelp)
 					.font(.caption)
 					.foregroundStyle(.secondary)
@@ -108,6 +111,7 @@ struct ServerEndpointListView: View {
 			TableColumn(String(localized: .ServerProperties.serverPassword)) { entry in
 				SecureField(.ServerProperties.serverPassword, text: model.password(for: entry.id))
 					.labelsHidden()
+					.disabled(model.passwordReadErrors[entry.id] != nil)
 					.accessibilityLabel(.ServerProperties.serverPassword)
 			}
 			.width(min: 120, ideal: 200)

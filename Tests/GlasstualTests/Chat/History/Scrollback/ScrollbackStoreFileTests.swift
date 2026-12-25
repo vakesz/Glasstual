@@ -84,7 +84,7 @@ struct ScrollbackStoreFileTests {
 		// Mint the actual shipping 2.x schema before its fetch indexes were added.
 		let seedingContext = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
 		try await seedingContext.perform {
-			let model = try ScrollbackModelMigration.loadUnindexedModel()
+			let model = try ScrollbackModelVersions.loadUnindexedModel()
 			let entity = try #require(model.entitiesByName[ScrollbackQueries.entityName])
 			#expect(entity.indexes.isEmpty)
 			let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
@@ -99,10 +99,10 @@ struct ScrollbackStoreFileTests {
 			seedingContext.reset()
 			try coordinator.remove(persistentStore)
 		}
-		let unindexedModel = try ScrollbackModelMigration.loadUnindexedModel()
-		let indexedModel = try ScrollbackModelMigration.indexedModel(from: unindexedModel)
-		let currentModel = try ScrollbackModelMigration.messageLookupModel(
-			from: ScrollbackModelMigration.searchableModel(from: indexedModel)
+		let unindexedModel = try ScrollbackModelVersions.loadUnindexedModel()
+		let indexedModel = try ScrollbackModelVersions.indexedModel(from: unindexedModel)
+		let currentModel = try ScrollbackModelVersions.messageLookupModel(
+			from: ScrollbackModelVersions.searchableModel(from: indexedModel)
 		)
 		let originalMetadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(
 			type: .sqlite, at: url, options: nil
@@ -266,7 +266,7 @@ struct ScrollbackStoreFileTests {
 		for _ in 0 ..< 2 {
 			let outcome = await store.openDatabase(inDirectory: directory.path)
 			#expect(outcome.isOpen == false)
-			guard case let .failed(reason) = outcome else {
+			guard case let .failed(reason, _) = outcome else {
 				Issue.record("An unreadable database was reported as open")
 				return
 			}

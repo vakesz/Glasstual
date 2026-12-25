@@ -7,8 +7,9 @@ import Foundation
 struct UserNotificationAdmissionContext {
 	let event: UserNotificationEvent
 	let isTerminating: Bool
-	let isCollapsingNetsplit: Bool
 	let nicknameIsLocalUser: Bool
+	/// The person who caused the event is muted.
+	let senderIsMuted: Bool
 	/// The conversation the event happened in has alerts switched off.
 	let conversationIsMuted: Bool
 	/// The active Focus filter silences the event. Computed from `FocusFilterState`.
@@ -24,7 +25,7 @@ struct UserNotificationAdmissionContext {
 enum UserNotificationPolicy {
 	static func isTextEvent(_ event: UserNotificationEvent) -> Bool {
 		switch event {
-		case .highlight, .newPrivateMessage, .channelMessage, .channelNotice, .privateMessage, .privateNotice:
+		case .highlight, .newPrivateMessage, .privateMessage, .privateNotice:
 			true
 		default:
 			false
@@ -39,9 +40,10 @@ enum UserNotificationPolicy {
 			return false
 		}
 
-		if context.isCollapsingNetsplit,
-		   context.event == .userJoined || context.event == .userDisconnected
-		{
+		/* Muting a person covers everything they do, the question their file
+		 transfer asks included. A muted conversation and a Focus filter are not
+		 about the person, so they leave that question alone below. */
+		if context.senderIsMuted {
 			return false
 		}
 
@@ -67,8 +69,8 @@ enum UserNotificationPolicy {
 	/** Whether the event posts a notification.
 
 	 A file transfer always does: accepting or declining it is the notification's
-	 own question. Everything else has to be addressed to the person, and the
-	 person has to have asked to hear about those. A conversation the person is
+	 own question. Everything else is addressed to the person, who has to have
+	 asked to hear about it. A conversation the person is
 	 reading in a window they are looking at needs no banner for what is already
 	 on screen. */
 	static func postsNotification(
@@ -82,7 +84,7 @@ enum UserNotificationPolicy {
 			return true
 		}
 
-		guard event.isAddressedToLocalUser, notifiesAboutMentions else {
+		guard notifiesAboutMentions else {
 			return false
 		}
 

@@ -73,9 +73,12 @@ nonisolated extension SettingsKeys {
 			group + "History Is Channel Specific",
 			default: false
 		)
-		static let swipeMinimumLength = SettingsKey(
-			group + "Swipe Minimum Length", default: 30.0,
-			validation: { $0.isFinite && $0 >= 0 }
+		/// Whether a sideways trackpad swipe moves between conversations. The
+		/// stored name describes a length because the stored value may be one:
+		/// any number reads as on, and zero as off.
+		static let swipeBetweenConversations = SettingsKey(
+			group + "Swipe Minimum Length",
+			default: true
 		)
 
 		static let userDoubleClickAction = SettingsKey(
@@ -88,7 +91,7 @@ nonisolated extension SettingsKeys {
 			smartQuotes, smartDashes, smartLinks, dataDetectors, textReplacement, tabKeyAction,
 			commandWKeyAction, tabCompletionSuffix, tabCompletionNoWhitespace, tabCompletionCutForward,
 			focusTextViewOnSelectionChange, textViewFontSize, commandReturnSendsAction,
-			controlEnterSendsMessage, historyIsPerSelection, swipeMinimumLength, userDoubleClickAction,
+			controlEnterSendsMessage, historyIsPerSelection, swipeBetweenConversations, userDoubleClickAction,
 		]
 	}
 }

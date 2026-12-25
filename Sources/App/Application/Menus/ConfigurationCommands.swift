@@ -11,6 +11,9 @@ import AppKit
  for it in a secure field, as an alert or in the conversation. */
 @MainActor
 final class ConfigurationCommands: ConfigurationCommanding {
+	/// Reads secrets from the keychain, off the main actor.
+	var readSecrets: KeychainSecretLoader.Read = { await KeychainSecretLoader.read($0) }
+
 	// MARK: - Server
 
 	func performServerConfiguration(_ arguments: String, on session: ServerSession) -> [String] {
@@ -45,7 +48,15 @@ final class ConfigurationCommands: ConfigurationCommanding {
 		}
 	}
 
-	private func setServerField(_ field: ServerConfigField, to value: String, on session: ServerSession) -> [String] {
+	/// Changes one setting and says so. A change that replaces a stored secret
+	/// is made, and reported in the console, once the keychain has said what is
+	/// there; `replacesSecrets` is that second pass.
+	private func setServerField(
+		_ field: ServerConfigField,
+		to value: String,
+		on session: ServerSession,
+		replacesSecrets: Bool = false
+	) -> [String] {
 		let model = ServerPropertiesModel(config: session.config)
 		guard field.write(model, value) else {
 			return [String(localized: .IRC.configInvalidValue(field.name, value, field.kind.accepted))]
@@ -54,8 +65,32 @@ final class ConfigurationCommands: ConfigurationCommanding {
 			return [fault.message]
 		}
 		guard let config = model.submittedConfig() else { return [] }
+		let written = session.config.pendingKeychainEdits
+		let edits = config.pendingKeychainEdits.filter { written[$0.key] != $0.value }
+		guard replacesSecrets || edits.isEmpty else {
+			afterReading(edits, on: session) { session in
+				self.setServerField(field, to: value, on: session, replacesSecrets: true)
+			}
+			return []
+		}
 		MenuSheetPresenter.applyServerConfiguration(config, to: session)
 		return [Self.changed(field.name, kind: field.kind, value: field.read(model))]
+	}
+
+	/// Saves edits that replace stored secrets, unless the keychain cannot say
+	/// what one of them would replace.
+	private func afterReading(
+		_ edits: KeychainPersistence.Edits,
+		on session: ServerSession,
+		save: @escaping @MainActor (ServerSession) -> [String]
+	) {
+		Task { [weak session, readSecrets] in
+			let error = await KeychainReadError.blocking(edits, read: readSecrets)
+			guard let session else { return }
+			for line in error.map({ [$0.saveFailureMessage] }) ?? save(session) {
+				session.printDebugInformation(line)
+			}
+		}
 	}
 
 	// MARK: - Channel
@@ -118,23 +153,25 @@ final class ConfigurationCommands: ConfigurationCommanding {
 		_ field: ChannelConfigField,
 		to value: String,
 		on channel: Conversation,
-		session: ServerSession
+		session: ServerSession,
+		replacesSecrets: Bool = false
 	) -> [String] {
 		let model = channelModel(for: channel, on: session)
 		guard field.write(model, value) else {
 			return [String(localized: .IRC.configInvalidValue(field.name, value, field.kind.accepted))]
 		}
-		guard model.validateForSubmission() else {
-			return [model.channelNameValidationMessage ?? String(localized: .IRC.configInvalidValue(
-				field.name,
-				value,
-				field.kind.accepted
-			))]
+		if let fault = model.validationFault {
+			return [fault.message]
 		}
-		if model.secretKeyIsTooLong, let caption = model.secretKeyLengthCaption {
-			return [caption]
+		let config = model.submittedConfig
+		guard replacesSecrets || config.pendingSecretKey == channel.config.pendingSecretKey else {
+			afterReading(config.pendingKeychainEdits, on: session) { [weak channel] session in
+				guard let channel else { return [] }
+				return self.setChannelField(field, to: value, on: channel, session: session, replacesSecrets: true)
+			}
+			return []
 		}
-		MenuSheetPresenter.applyChannelConfiguration(model.submittedConfig, to: channel)
+		MenuSheetPresenter.applyChannelConfiguration(config, to: channel)
 		return [Self.changed(field.name, kind: field.kind, value: field.read(model))]
 	}
 

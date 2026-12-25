@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CryptoKit
 import Foundation
 import Security
 
@@ -35,14 +34,8 @@ nonisolated struct DCCPeerCertificate: Equatable, Sendable {
 
 	let der: Data
 	let fingerprint: DCCCertificateFingerprint
-	/// For display beside the SHA-256 fingerprint only; never compared.
-	let sha1: Data
-	/// What Security summarises the subject as, usually its common name.
-	let subjectSummary: String?
 	let keyAlgorithm: KeyAlgorithm
 	let keySize: Int
-	let notBefore: Date?
-	let notAfter: Date?
 
 	var keyStrength: KeyStrength {
 		switch keyAlgorithm {
@@ -52,18 +45,6 @@ nonisolated struct DCCPeerCertificate: Equatable, Sendable {
 		case .rsa, .ellipticCurve, .other:
 			.weak
 		}
-	}
-
-	/// Whether `date` is outside the validity period. Shown, never decided on:
-	/// a pin does not depend on dates.
-	func isExpired(at date: Date) -> Bool {
-		if let notBefore, date < notBefore {
-			return true
-		}
-		if let notAfter, date > notAfter {
-			return true
-		}
-		return false
 	}
 
 	/// Reads a DER certificate, or `nil` when Security cannot parse it or find
@@ -122,9 +103,5 @@ nonisolated struct DCCPeerCertificate: Equatable, Sendable {
 
 		self.der = der
 		fingerprint = DCCCertificateFingerprint(certificate: der)
-		sha1 = Data(Insecure.SHA1.hash(data: der))
-		subjectSummary = SecCertificateCopySubjectSummary(certificate) as String?
-		notBefore = SecCertificateCopyNotValidBeforeDate(certificate) as Date?
-		notAfter = SecCertificateCopyNotValidAfterDate(certificate) as Date?
 	}
 }

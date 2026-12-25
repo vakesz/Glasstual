@@ -2161,54 +2161,6 @@
         }
       }
     },
-    "added-ignore-that-matches-with-pattern": {
-      "comment": "/ignore/ command. Legacy key: ret-20.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Added ignore that matches \u0002%1$@\u0002 with pattern: %2$@"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mellőzési szabály hozzáadva ehhez: \u0002%1$@\u0002. Minta: %2$@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ignorierregel für \u0002%1$@\u0002 mit folgendem Muster hinzugefügt: %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se añadió un ignorado que coincide con \u0002%1$@\u0002 con el patrón: %2$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exclusion ajoutée correspondant à \u0002%1$@\u0002 avec le motif : %2$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u0002%1$@\u0002に一致する無視を追加しました。パターン: %2$@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Regra de ignorar adicionada para \u0002%1$@\u0002 com o padrão: %2$@"
-          }
-        }
-      }
-    },
     "all-timers-removed": {
       "comment": "/timer/ command. Legacy key: 808-bs.",
       "extractionState": "manual",
@@ -2781,102 +2733,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "------------- Início da sessão -------------"
-          }
-        }
-      }
-    },
-    "cannot-disable-the-feature-because": {
-      "comment": "/defaults/ command. Legacy key: d7y-pv.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cannot disable the feature “%@” because it is not supported"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A(z) \"%@\" funkció nem tiltható le, mert nem támogatott"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Funktion \"%@\" kann nicht deaktiviert werden, da sie nicht unterstützt wird"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se puede desactivar la función «%@» porque no es compatible"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de désactiver la fonctionnalité « %@ », car elle n’est pas prise en charge"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「%@」機能は未対応のため、無効にできません"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não é possível desativar o recurso “%@” porque ele não é compatível"
-          }
-        }
-      }
-    },
-    "cannot-enable-the-feature-because": {
-      "comment": "/defaults/ command. Legacy key: pc4-67.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cannot enable the feature “%@” because it is not supported"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A(z) \"%@\" funkció nem engedélyezhető, mert nem támogatott"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Funktion \"%@\" kann nicht aktiviert werden, da sie nicht unterstützt wird"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se puede activar la función «%@» porque no es compatible"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d’activer la fonctionnalité « %@ », car elle n’est pas prise en charge"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「%@」機能は未対応のため、有効にできません"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não é possível ativar o recurso “%@” porque ele não é compatível"
           }
         }
       }
@@ -3458,49 +3314,49 @@
       }
     },
     "connection-is-not-forward-secret": {
-      "comment": "Console warning printed on every connection whose negotiated cipher suite has no forward secrecy, which is what the transport's automatic fallback to the legacy suites produces. Control characters are mIRC formatting: 0x03 04 is red, 0x02 is bold.",
+      "comment": "Console warning printed on every connection whose negotiated cipher suite has no forward secrecy, which the user allowed for the server. Claims nothing about what the server offers. Control characters are mIRC formatting: 0x03 04 is red, 0x02 is bold.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "\u000304\u0002Warning:\u0002\u0003 This connection is not forward secret. The server offers only legacy cipher suites, so anyone who later obtains its private key can decrypt a recording of this session."
+            "value": "\u000304\u0002Warning:\u0002\u0003 This connection uses an older cipher suite and is not forward secret. Anyone who records this session and later obtains the server’s private key can decrypt it."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "translated",
-            "value": "\u000304\u0002Figyelmeztetés:\u0002\u0003 Ez a kapcsolat nem forward secret. A kiszolgáló csak örökölt titkosítási csomagokat kínál, így aki később megszerzi a privát kulcsát, visszafejtheti a munkamenet rögzített forgalmát."
+            "state": "needs_review",
+            "value": "\u000304\u0002Figyelmeztetés:\u0002\u0003 Ez a kapcsolat régebbi titkosítási csomagot használ, és nem forward secret. Aki rögzíti ezt a munkamenetet, és később megszerzi a kiszolgáló privát kulcsát, visszafejtheti a forgalmát."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "\u000304\u0002Warnung:\u0002\u0003 Diese Verbindung ist nicht forward secret. Der Server bietet nur veraltete Cipher-Suites an, sodass jeder, der später seinen privaten Schlüssel erlangt, eine Aufzeichnung dieser Sitzung entschlüsseln kann."
+            "state": "needs_review",
+            "value": "\u000304\u0002Warnung:\u0002\u0003 Diese Verbindung verwendet eine ältere Cipher-Suite und ist nicht forward secret. Wer diese Sitzung aufzeichnet und später den privaten Schlüssel des Servers erlangt, kann sie entschlüsseln."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
-            "value": "\u000304\u0002Advertencia:\u0002\u0003 esta conexión no ofrece confidencialidad directa (forward secrecy). El servidor solo ofrece conjuntos de cifrado antiguos, por lo que cualquiera que obtenga después su clave privada podrá descifrar una grabación de esta sesión."
+            "state": "needs_review",
+            "value": "\u000304\u0002Advertencia:\u0002\u0003 esta conexión usa un conjunto de cifrado antiguo y no ofrece confidencialidad directa (forward secrecy). Cualquiera que grabe esta sesión y obtenga después la clave privada del servidor podrá descifrarla."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
-            "value": "\u000304\u0002Avertissement :\u0002\u0003 Cette connexion n’offre pas la confidentialité persistante. Le serveur ne propose que des suites de chiffrement obsolètes ; quiconque obtiendrait plus tard sa clé privée pourrait donc déchiffrer un enregistrement de cette session."
+            "state": "needs_review",
+            "value": "\u000304\u0002Avertissement :\u0002\u0003 Cette connexion utilise une suite de chiffrement ancienne et n’offre pas la confidentialité persistante ; quiconque enregistre cette session et obtient plus tard la clé privée du serveur pourra la déchiffrer."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "\u000304\u0002警告:\u0002\u0003 この接続は前方秘匿性を備えていません。サーバが従来の暗号スイートのみを提供しているため、後からサーバの秘密鍵を入手した第三者が、このセッションの記録を復号できます。"
+            "state": "needs_review",
+            "value": "\u000304\u0002警告:\u0002\u0003 この接続は古い暗号スイートを使用しており、前方秘匿性を備えていません。このセッションを記録し、後からサーバの秘密鍵を入手した第三者は、その内容を復号できます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "translated",
-            "value": "\u000304\u0002Aviso:\u0002\u0003 Esta conexão não oferece sigilo de encaminhamento (forward secrecy). O servidor oferece apenas conjuntos de cifras legados, então qualquer pessoa que obtiver a chave privada dele no futuro poderá descriptografar uma gravação desta sessão."
+            "state": "needs_review",
+            "value": "\u000304\u0002Aviso:\u0002\u0003 Esta conexão usa um conjunto de cifras mais antigo e não oferece sigilo de encaminhamento (forward secrecy). Qualquer pessoa que gravar esta sessão e obtiver a chave privada do servidor no futuro poderá descriptografá-la."
           }
         }
       }
@@ -3937,54 +3793,6 @@
         }
       }
     },
-    "defaults-command-can-be-used": {
-      "comment": "/defaults/ command. Legacy key: bkk-lo.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The \u0002defaults\u0002 command can be used to toggle very specific, rarely used features.\n\nUsage:\n\t“/defaults enable <token>” — Enables the feature defined by \u0002<token>\u0002\n\t“/defaults disable <token>” — Disables the feature defined by \u0002<token>\u0002\n\nSurround \u0002<token>\u0002 with double quotes (\") if it contains a space."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A \u0002defaults\u0002 paranccsal ritkán használt speciális funkciók kapcsolhatók be és ki.\n\nHasználat:\n\t\"/defaults enable <token>\" – A \u0002<token>\u0002 által jelölt funkció engedélyezése\n\t\"/defaults disable <token>\" – A \u0002<token>\u0002 által jelölt funkció letiltása\n\nHa a \u0002<token>\u0002 szóközt tartalmaz, tedd dupla idézőjelek (\") közé."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit \u0002defaults\u0002 lassen sich spezielle, selten verwendete Funktionen umschalten.\n\nVerwendung:\n\t\"/defaults enable <token>\" – Aktiviert die durch \u0002<token>\u0002 bezeichnete Funktion\n\t\"/defaults disable <token>\" – Deaktiviert die durch \u0002<token>\u0002 bezeichnete Funktion\n\nSetze \u0002<token>\u0002 in doppelte Anführungszeichen (\"), wenn es Leerzeichen enthält."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El comando \u0002defaults\u0002 sirve para activar o desactivar funciones muy específicas y poco utilizadas.\n\nUso:\n\t“/defaults enable <token>” — Activa la función definida por \u0002<token>\u0002\n\t“/defaults disable <token>” — Desactiva la función definida por \u0002<token>\u0002\n\nEncierra \u0002<token>\u0002 entre comillas dobles (\") si contiene un espacio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La commande \u0002defaults\u0002 permet d’activer ou de désactiver des fonctionnalités très spécifiques et rarement utilisées.\n\nUtilisation :\n\t« /defaults enable <token> » — Active la fonctionnalité définie par \u0002<token>\u0002\n\t« /defaults disable <token> » — Désactive la fonctionnalité définie par \u0002<token>\u0002\n\nEntourez \u0002<token>\u0002 de guillemets doubles (\") s’il contient une espace."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u0002defaults\u0002コマンドを使用すると、ごくまれにしか使われない特定の機能を切り替えられます。\n\n使い方:\n\t「/defaults enable <token>」— \u0002<token>\u0002で指定した機能を有効にします\n\t「/defaults disable <token>」— \u0002<token>\u0002で指定した機能を無効にします\n\n\u0002<token>\u0002にスペースが含まれる場合は、二重引用符(\")で囲みます。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O comando \u0002defaults\u0002 pode ser usado para ativar ou desativar recursos muito específicos e raramente usados.\n\nUso:\n\t“/defaults enable <token>” — Ativa o recurso definido por \u0002<token>\u0002\n\t“/defaults disable <token>” — Desativa o recurso definido por \u0002<token>\u0002\n\nColoque \u0002<token>\u0002 entre aspas duplas (\") se ele contiver um espaço."
-          }
-        }
-      }
-    },
     "delaying-auto-connect-for-seconds": {
       "comment": "Network not available messages. Legacy key: 3s6-e6.",
       "extractionState": "manual",
@@ -4391,6 +4199,150 @@
         }
       }
     },
+    "direct-chat-failed-no-answer": {
+      "comment": "Direct chat (DCC CHAT) failure when the other person never answered the connection. The argument is their nickname.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct chat with %@ failed: they did not answer in time."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A közvetlen csevegés nem jött létre vele: %@. Nem válaszolt időben."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Direkter Chat mit %@ fehlgeschlagen: Die Person hat nicht rechtzeitig geantwortet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chat directo con %@ falló: no respondió a tiempo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la discussion directe avec %@ : aucune réponse à temps."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@とのダイレクトチャットに失敗しました: 時間内に応答がありませんでした。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O chat direto com %@ falhou: não houve resposta a tempo."
+          }
+        }
+      }
+    },
+    "direct-chat-failed-no-port": {
+      "comment": "Direct chat (DCC CHAT) failure when every port in the configured range is taken. The argument is the other person's nickname.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct chat with %@ failed: no port was free. Widen the port range in File Transfer settings."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A közvetlen csevegés nem jött létre vele: %@. Nincs szabad port. Bővítsd a porttartományt a Fájlátvitel beállításaiban."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Direkter Chat mit %@ fehlgeschlagen: Kein Port war frei. Erweitere den Portbereich in den Dateiübertragungseinstellungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chat directo con %@ falló: no había ningún puerto libre. Amplía el rango de puertos en los ajustes de Transferencia de archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la discussion directe avec %@ : aucun port n’était libre. Élargissez la plage de ports dans les réglages Transfert de fichiers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@とのダイレクトチャットに失敗しました: 空いているポートがありませんでした。「ファイル転送」設定でポート範囲を広げてください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O chat direto com %@ falhou: nenhuma porta estava livre. Amplie o intervalo de portas nos ajustes de Transferência de arquivos."
+          }
+        }
+      }
+    },
+    "direct-chat-failed-interface": {
+      "comment": "Direct chat (DCC CHAT) failure when the network interface chosen in File Transfer settings has no usable address. %1$@ is the other person's nickname, %2$@ the interface name, such as en0.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct chat with %1$@ failed: the network interface “%2$@” is not available."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A közvetlen csevegés nem jött létre vele: %1$@. A(z) „%2$@” hálózati csatoló nem érhető el."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Direkter Chat mit %1$@ fehlgeschlagen: Die Netzwerkschnittstelle „%2$@“ ist nicht verfügbar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chat directo con %1$@ falló: la interfaz de red «%2$@» no está disponible."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la discussion directe avec %1$@ : l’interface réseau « %2$@ » n’est pas disponible."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@とのダイレクトチャットに失敗しました: ネットワークインターフェイス“%2$@”は利用できません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O chat direto com %1$@ falhou: a interface de rede “%2$@” não está disponível."
+          }
+        }
+      }
+    },
     "direct-chat-with-established": {
       "comment": "Direct chat (DCC CHAT) messages. Legacy key: dcc-cc.",
       "extractionState": "manual",
@@ -4435,54 +4387,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat direto com %@ estabelecido"
-          }
-        }
-      }
-    },
-    "disabled-feature": {
-      "comment": "/defaults/ command. Legacy key: 0gn-cb.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disabled Feature: %@"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Letiltott funkció: %@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deaktivierte Funktion: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Función desactivada: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fonctionnalité désactivée : %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無効にした機能: %@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recurso desativado: %@"
           }
         }
       }
@@ -4675,54 +4579,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desconectado do servidor porque a internet não está acessível"
-          }
-        }
-      }
-    },
-    "enabled-feature": {
-      "comment": "/defaults/ command. Legacy key: 5ke-18.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enabled Feature: %@"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engedélyezett funkció: %@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktivierte Funktion: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Función activada: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fonctionnalité activée : %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有効にした機能: %@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recurso ativado: %@"
           }
         }
       }
@@ -5539,54 +5395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sintaxe inválida: “%@”"
-          }
-        }
-      }
-    },
-    "invalid-syntax-type-defaults-help": {
-      "comment": "/defaults/ command. Legacy key: 1dz-jb.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid Syntax. Type “/defaults help” for more information."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Érvénytelen szintaxis. További információ: /defaults help"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ungültige Syntax. Weitere Informationen mit /defaults help."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sintaxis no válida. Escribe «/defaults help» para obtener más información."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Syntaxe non valide. Saisissez « /defaults help » pour plus d’informations."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無効な構文です。詳しくは「/defaults help」と入力してください。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sintaxe inválida. Digite “/defaults help” para obter mais informações."
           }
         }
       }
@@ -9445,54 +9253,6 @@
         }
       }
     },
-    "please-take-notice-the-preference-labeled": {
-      "comment": "Address type migration warning. Legacy key: w05-ph.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u00034\u0002Please take notice:\u0002\u0003 The preference labeled “Prefer IPv4”, which you had enabled, no longer exists. \u0002IPv6 has been disabled for this connection\u0002 to offer you similar behavior. See the \u0002Network Socket\u0002 section of \u0002Server Properties\u0002 to change which protocols are enabled (IPv4 and/or IPv6)."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u00034\u0002Figyelem:\u0002\u0003 Az általad bekapcsolt \"IPv4 előnyben részesítése\" beállítás már nem létezik. A hasonló működés érdekében \u0002az IPv6 le lett tiltva ennél a kapcsolatnál\u0002. Az engedélyezett protokollokat (IPv4 és/vagy IPv6) a \u0002Kiszolgáló tulajdonságai\u0002 ablak \u0002Hálózati kapcsolat\u0002 részében módosíthatod."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u00034\u0002Bitte beachten:\u0002\u0003 Die von dir aktivierte Einstellung \"IPv4 bevorzugen\" gibt es nicht mehr. Für ein ähnliches Verhalten wurde \u0002IPv6 für diese Verbindung deaktiviert\u0002. Unter \u0002Netzwerkverbindung\u0002 in den \u0002Servereigenschaften\u0002 kannst du die aktivierten Protokolle (IPv4 und/oder IPv6) ändern."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u00034\u0002Ten en cuenta:\u0002\u0003 la preferencia «Preferir IPv4», que tenías activada, ya no existe. \u0002Se ha desactivado IPv6 para esta conexión\u0002 para ofrecerte un comportamiento similar. Consulta la sección \u0002Socket de red\u0002 de las \u0002Propiedades del servidor\u0002 para cambiar qué protocolos están activados (IPv4 y/o IPv6)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u00034\u0002Remarque :\u0002\u0003 La préférence « Préférer IPv4 », que vous aviez activée, n’existe plus. \u0002IPv6 a été désactivé pour cette connexion\u0002 afin de reproduire un comportement similaire. Consultez la section \u0002Socket réseau\u0002 des \u0002Propriétés du serveur\u0002 pour choisir les protocoles activés (IPv4 et/ou IPv6)."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u00034\u0002ご注意:\u0002\u0003 有効にしていた「IPv4を優先」の設定は廃止されました。同様の動作にするため、\u0002この接続ではIPv6が無効になっています\u0002。有効にするプロトコル(IPv4またはIPv6、あるいは両方)を変更するには、\u0002サーバのプロパティ\u0002の\u0002ネットワークソケット\u0002セクションを確認してください。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u00034\u0002Atenção:\u0002\u0003 A preferência “Preferir IPv4”, que você tinha ativado, não existe mais. \u0002O IPv6 foi desativado para esta conexão\u0002 para oferecer um comportamento semelhante. Veja a seção \u0002Socket de rede\u0002 em \u0002Propriedades do servidor\u0002 para alterar quais protocolos estão ativados (IPv4 e/ou IPv6)."
-          }
-        }
-      }
-    },
     "please-use-the-address-book": {
       "comment": "/monitor/ command errors. Legacy key: khw-4y.",
       "extractionState": "manual",
@@ -10087,54 +9847,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usuários registrados que correspondem a %@"
-          }
-        }
-      }
-    },
-    "removed-ignore-that-matches-with-pattern": {
-      "comment": "/ignore/ command. Legacy key: jzg-g8.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Removed ignore that matches \u0002%1$@\u0002 with pattern: %2$@"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mellőzési szabály eltávolítva ehhez: \u0002%1$@\u0002. Minta: %2$@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ignorierregel für \u0002%1$@\u0002 mit folgendem Muster entfernt: %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se quitó el ignorado que coincide con \u0002%1$@\u0002 con el patrón: %2$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exclusion supprimée correspondant à \u0002%1$@\u0002 avec le motif : %2$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\u0002%1$@\u0002に一致する無視を削除しました。パターン: %2$@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Regra de ignorar removida para \u0002%1$@\u0002 com o padrão: %2$@"
           }
         }
       }

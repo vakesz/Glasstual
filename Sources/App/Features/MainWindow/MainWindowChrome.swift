@@ -3,13 +3,12 @@
 
 import Observation
 
-/** The window's toolbar and its sidebar footer.
+/** The window's search focus and its connection row.
 
- Two switches that sit in the window's frame rather than in either column, and
- neither of them is state this owns: one is a request the sidebar's search field
- answers, the other is a reading of the notification controller's mute switch.
- They are here so a change to either redraws the chrome and nothing else -- the
- columns and the sheet chain are on models of their own. */
+ The keyboard focus of the sidebar's search field, and what the connection row
+ above the conversation shows. They are here so a change to either redraws the
+ chrome and nothing else -- the columns and the sheet chain are on models of
+ their own. */
 @MainActor
 @Observable
 final class MainWindowChrome {

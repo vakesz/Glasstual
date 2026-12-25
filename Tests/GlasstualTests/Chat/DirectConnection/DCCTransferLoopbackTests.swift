@@ -105,7 +105,7 @@ struct DCCTransferLoopbackTests {
 				}
 			})
 			let completionIndex = try #require(events.firstIndex { event in
-				if case .completion = event {
+				if case .finished = event {
 					true
 				} else {
 					false
@@ -117,6 +117,42 @@ struct DCCTransferLoopbackTests {
 		let delivered = try Data(contentsOf: destination)
 		#expect(delivered.count == payload.count)
 		#expect(SHA256.hash(data: delivered) == SHA256.hash(data: payload))
+	}
+
+	/// The peer may never connect, and then what an earlier attempt wrote is all
+	/// there is.
+	@Test("Starting over keeps the old bytes until a sender is connected", .timeLimit(.minutes(1)))
+	func startingOverKeepsBytesUntilConnected() async throws {
+		let directory = try TransferFixture.makeDirectory()
+		defer { TransferFixture.remove(directory) }
+		let payload = TransferFixture.payload(byteCount: 1027)
+		let source = directory.appendingPathComponent("source")
+		let destination = directory.appendingPathComponent("destination")
+		try payload.write(to: source)
+		let file = try TransferFixture.destination(destination)
+		try await file.write(Data(count: 2048), at: 0)
+		let config = TransferFixture.listeningReceiver(file: file, fileSize: UInt64(payload.count))
+
+		let unanswered = DCCTransfer(config: config)
+		await unanswered.start()
+		var unansweredEvents = unanswered.events.makeAsyncIterator()
+		guard case .listening = await unansweredEvents.next() else { Issue.record("Receiver did not listen"); return }
+		await unanswered.cancel()
+		#expect(try await file.size() == 2048)
+
+		let receiver = DCCTransfer(config: config)
+		await receiver.start()
+		var iterator = receiver.events.makeAsyncIterator()
+		guard case let .listening(port) = await iterator.next() else { Issue.record("Receiver did not listen"); return }
+		let received = TransferFixture.collectEvents(from: receiver)
+		let sender = try DCCTransfer(config: TransferFixture.diallingSender(
+			port: port, file: TransferFixture.source(source), fileSize: UInt64(payload.count)
+		))
+		await sender.start()
+
+		#expect(await received.value.last.flatMap(TransferFixture.completion) == .received(path: destination.path))
+		#expect(try Data(contentsOf: destination) == payload)
+		await sender.cancel()
 	}
 
 	@Test("Cancelling a transfer ends its events without a verdict", .timeLimit(.minutes(1)))
@@ -166,7 +202,7 @@ struct DCCTransferLoopbackTests {
 		#expect(receiverEvents.contains { TransferFixture.isFinished($0) } == false)
 		#expect(receiverEvents.contains { TransferFixture.failure($0) != nil } == false)
 
-		let delivered = try Data(contentsOf: destination)
+		let delivered = try Data(contentsOf: TransferFixture.staged(destination))
 		#expect(delivered.count < payload.count)
 	}
 
@@ -211,7 +247,7 @@ struct DCCTransferLoopbackTests {
 
 		#expect(received.last.flatMap(TransferFixture.failure) == .oversizedTransfer)
 
-		let delivered = try Data(contentsOf: destination)
+		let delivered = try Data(contentsOf: TransferFixture.staged(destination))
 		#expect(UInt64(delivered.count) == announcedSize)
 	}
 
@@ -307,21 +343,6 @@ struct DCCTransferLoopbackTests {
 		#expect(await events.value.last.flatMap(TransferFixture.failure) == .connectTimeout)
 	}
 
-	@Test("A plain listener's window is bounded and no shorter than a minute")
-	func listeningWindowIsBounded() async throws {
-		let directory = try TransferFixture.makeDirectory()
-		defer { TransferFixture.remove(directory) }
-		let source = directory.appendingPathComponent("source")
-		try Data([1]).write(to: source)
-		let file = try await DCCTransferFile.open(url: source, receiving: false)
-		let window = DCCTransfer.Config.defaultAcceptanceTimeout
-
-		#expect(window >= .seconds(60))
-		#expect(window <= .seconds(120))
-		#expect(TransferFixture.listeningSender(file: file, fileSize: 1).acceptanceTimeout == window)
-		await file.close()
-	}
-
 	@Test("A listener that expects one address takes nothing from another", .timeLimit(.minutes(1)))
 	func listenerRefusesAnUnexpectedPeer() async throws {
 		let directory = try TransferFixture.makeDirectory()
@@ -357,8 +378,6 @@ struct DCCTransferLoopbackTests {
 		await destinationFile.close()
 	}
 
-	/// A connected peer that stops sending has stalled; it was reported as never
-	/// having answered the connection attempt, which it had.
 	@Test("An idle connected sender cannot hold a receiver forever, and is reported as stalled", .timeLimit(.minutes(1)))
 	func receiverInactivityDeadline() async throws {
 		let directory = try TransferFixture.makeDirectory()
@@ -387,106 +406,105 @@ struct DCCTransferLoopbackTests {
 		withExtendedLifetime(connection) {}
 	}
 
-	@Test("ACKless close remains supported but is not called acknowledged", .timeLimit(.minutes(1)))
-	func acklessCompletion() async throws {
+	/// Offers `byteCount` bytes and lets `peer` answer over a plain connection,
+	/// which stays open until `peer` returns.
+	private func send(
+		_ byteCount: Int,
+		closeTimeout: Duration = .seconds(30),
+		to peer: @escaping @Sendable (NetworkConnection<TCP>) async throws -> Void
+	) async throws -> [DCCTransferEvent] {
 		let directory = try TransferFixture.makeDirectory()
 		defer { TransferFixture.remove(directory) }
 		let source = directory.appendingPathComponent("source")
-		try Data(repeating: 7, count: 100_003).write(to: source)
-		let sender = try DCCTransfer(config: TransferFixture.listeningSender(
-			file: TransferFixture.source(source),
-			fileSize: 100_003
-		))
-		var peerTask: Task<Void, Error>?
-		var unacknowledged = false
+		try Data(repeating: 7, count: byteCount).write(to: source)
+		var config = try TransferFixture.listeningSender(
+			file: TransferFixture.source(source), fileSize: UInt64(byteCount)
+		)
+		config.closeTimeout = closeTimeout
+		let sender = DCCTransfer(config: config)
+		var answering: Task<Void, Error>?
 		var events: [DCCTransferEvent] = []
 		await sender.start()
 		for await event in sender.events {
 			events.append(event)
 			if case let .listening(port) = event {
-				peerTask = Task {
-					let peer = NetworkConnection(
-						to: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!),
-						using: .parameters { TCP() }
-					)
-					var count = 0
-					while count < 100_003 {
-						count += try await peer.receive(atLeast: 1, atMost: 65536).content.count
-					}
-					try await peer.send(Data(), endOfStream: true)
+				let endpoint = try NWEndpoint.hostPort(
+					host: "127.0.0.1", port: #require(NWEndpoint.Port(rawValue: port))
+				)
+				answering = Task {
+					try await peer(NetworkConnection(to: endpoint, using: .parameters { TCP() }))
 				}
 			}
-			if case .completion(.unacknowledged) = event {
-				unacknowledged = true
-			}
 		}
-		try await peerTask?.value
-		#expect(unacknowledged)
-		#expect(events.last.map(TransferFixture.isFinished) == true)
+		try await answering?.value
+		return events
 	}
 
-	@Test("A truncated ACK followed by EOF is a failure", .timeLimit(.minutes(1)))
-	func truncatedAcknowledgementFails() async throws {
-		let directory = try TransferFixture.makeDirectory()
-		defer { TransferFixture.remove(directory) }
-		let source = directory.appendingPathComponent("source")
-		try Data([7]).write(to: source)
-		let sender = try DCCTransfer(config: TransferFixture.listeningSender(
-			file: TransferFixture.source(source),
-			fileSize: 1
-		))
-		var peerTask: Task<Void, Error>?
-		var events: [DCCTransferEvent] = []
-		await sender.start()
-		for await event in sender.events {
-			events.append(event)
-			if case let .listening(port) = event {
-				peerTask = Task {
-					let peer = NetworkConnection(
-						to: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!),
-						using: .parameters { TCP() }
-					)
-					_ = try await peer.receive(atLeast: 1, atMost: 1)
-					try await peer.send(Data([0, 0]), endOfStream: true)
-				}
-			}
+	private nonisolated static func read(_ byteCount: Int, from connection: NetworkConnection<TCP>) async throws { // nonisolated: pure
+		var count = 0
+		while count < byteCount {
+			count += try await connection.receive(atLeast: 1, atMost: 65536).content.count
 		}
-		try await peerTask?.value
+	}
+
+	@Test("A peer that never acknowledges and closes completes, but not as acknowledged", .timeLimit(.minutes(1)))
+	func acklessCompletion() async throws {
+		let events = try await send(100_003) { peer in
+			try await Self.read(100_003, from: peer)
+			try await peer.send(Data(), endOfStream: true)
+		}
+		#expect(events.last.flatMap(TransferFixture.completion) == .unacknowledged)
+	}
+
+	@Test("A truncated acknowledgement followed by the end of the stream is a failure", .timeLimit(.minutes(1)))
+	func truncatedAcknowledgementFails() async throws {
+		let events = try await send(1) { peer in
+			try await Self.read(1, from: peer)
+			try await peer.send(Data([0, 0]), endOfStream: true)
+		}
 		#expect(events.last.flatMap(TransferFixture.failure) == .closedByPeer)
 	}
 
-	@Test("A malformed ACK interrupts an in-flight sender", .timeLimit(.minutes(1)))
-	func malformedAcknowledgementInterruptsSending() async throws {
-		let directory = try TransferFixture.makeDirectory()
-		defer { TransferFixture.remove(directory) }
-		let source = directory.appendingPathComponent("source")
-		let size = 16 * 1024 * 1024
-		try Data(repeating: 7, count: size).write(to: source)
-		let sender = try DCCTransfer(config: TransferFixture.listeningSender(
-			file: TransferFixture.source(source),
-			fileSize: UInt64(size)
-		))
-		var peer: NetworkConnection<TCP>?
-		var progress: UInt64 = 0
-		var events: [DCCTransferEvent] = []
-		await sender.start()
-		for await event in sender.events {
-			events.append(event)
-			if case let .listening(port) = event {
-				let connection = try NetworkConnection(
-					to: .hostPort(host: "127.0.0.1", port: #require(NWEndpoint.Port(rawValue: port))),
-					using: .parameters { TCP() }
-				)
-				peer = connection
-				try await connection.send(DCCTransfer.acknowledgement(for: UInt64(size) + 1))
-			}
-			if case let .progress(bytes) = event {
-				progress = bytes
+	@Test("A peer that acknowledges half the file and closes did not get it", .timeLimit(.minutes(1)))
+	func halfAcknowledged() async throws {
+		let events = try await send(100_002) { peer in
+			try await Self.read(100_002, from: peer)
+			try await peer.send(DCCTransfer.acknowledgement(for: 50001), endOfStream: true)
+		}
+		#expect(events.last.flatMap(TransferFixture.failure) == .closedByPeer)
+	}
+
+	@Test("A nonsense acknowledgement does not stop the send", .timeLimit(.minutes(1)))
+	func nonsenseAcknowledgement() async throws {
+		let size = 4 * 1024 * 1024
+		let events = try await send(size) { peer in
+			try await peer.send(DCCTransfer.acknowledgement(for: UInt64(size) + 1))
+			try await Self.read(size, from: peer)
+			try await peer.send(DCCTransfer.acknowledgement(for: UInt64(size)))
+		}
+		#expect(events.last.flatMap(TransferFixture.completion) == .acknowledged)
+	}
+
+	@Test("Acknowledgements that keep advancing outlast the wait for the last one", .timeLimit(.minutes(1)))
+	func slowAcknowledgements() async throws {
+		let events = try await send(8, closeTimeout: .seconds(1)) { peer in
+			try await Self.read(8, from: peer)
+			for received in UInt64(1) ... 8 {
+				try await Task.sleep(for: .milliseconds(200))
+				try await peer.send(DCCTransfer.acknowledgement(for: received))
 			}
 		}
-		#expect(events.last.flatMap(TransferFixture.failure) == .badParameter)
-		#expect(progress < UInt64(size))
-		withExtendedLifetime(peer) {}
+		#expect(events.last.map(TransferFixture.isFinished) == true)
+	}
+
+	@Test("A peer that goes silent once it has been sent everything stalls the transfer", .timeLimit(.minutes(1)))
+	func silentPeer() async throws {
+		let events = try await send(8, closeTimeout: .milliseconds(100)) { peer in
+			try await Self.read(8, from: peer)
+			// Holds the connection open until the sender gives up.
+			_ = try? await peer.receive(atLeast: 1, atMost: 1)
+		}
+		#expect(events.last.flatMap(TransferFixture.failure) == .stalled)
 	}
 
 	@Test(
@@ -496,8 +514,7 @@ struct DCCTransferLoopbackTests {
 			(UInt64(1), Data([0, 0, 0, 1])),
 			(UInt64(65536), Data([0, 1, 0, 0])),
 			(UInt64(UInt32.max), Data([255, 255, 255, 255])),
-			/* Past four gigabytes the count wraps, which is what the protocol
-				says to do rather than something this implementation invented. */
+			// Past 4 GiB the count wraps, as the protocol says.
 			(UInt64(UInt32.max) + 2, Data([0, 0, 0, 1])),
 		]
 	)
@@ -547,6 +564,11 @@ enum TransferFixture {
 	/// Reserves the file a transfer writes into.
 	static func destination(_ url: URL) throws -> DCCTransferFile {
 		try DCCTransferFile(url: url, receiving: true)
+	}
+
+	/// Where a download that has not completed keeps its bytes.
+	static func staged(_ url: URL) -> URL {
+		url.appendingPathExtension("part")
 	}
 
 	static func listeningSender(file: DCCTransferFile, fileSize: UInt64) -> DCCTransfer.Config {
@@ -610,11 +632,15 @@ enum TransferFixture {
 	}
 
 	static func isFinished(_ event: DCCTransferEvent) -> Bool {
-		if case .finished = event {
-			return true
+		completion(event) != nil
+	}
+
+	static func completion(_ event: DCCTransferEvent) -> DCCTransfer.Completion? {
+		guard case let .finished(completion) = event else {
+			return nil
 		}
 
-		return false
+		return completion
 	}
 
 	static func isProgress(_ event: DCCTransferEvent) -> Bool {

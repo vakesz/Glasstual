@@ -11,7 +11,6 @@ struct MemberListTable: NSViewRepresentable {
 	/// Whose profile is open, which the adapter anchors to that member's row.
 	let profileMember: User.ID?
 	let followsProfileOnScroll: Bool
-	let redirectTyping: (String) -> Void
 
 	func makeCoordinator() -> MemberListTableController {
 		MemberListTableController(model: model)
@@ -22,7 +21,6 @@ struct MemberListTable: NSViewRepresentable {
 	}
 
 	func updateNSView(_: NSScrollView, context: Context) {
-		context.coordinator.redirectTyping = redirectTyping
 		context.coordinator.followsProfileOnScroll = followsProfileOnScroll
 		context.coordinator.update(revision: revision, selection: selection)
 		context.coordinator.profilePresenter.present(profileMember)
@@ -48,8 +46,6 @@ final class MemberListTableController: NSObject, NSTableViewDataSource, NSTableV
 	let scrollView = NSScrollView()
 	let tableView = MemberListNativeTable()
 	private(set) var rows: [MemberListTableRow] = []
-	private(set) var updateCount = 0
-	private(set) var replacementCount = 0
 	private var indexes: [MemberListTableRow.Identity: Int] = [:]
 	private var renderedRevision: Int?
 	private var renderedSourceIdentifier: String?
@@ -62,7 +58,6 @@ final class MemberListTableController: NSObject, NSTableViewDataSource, NSTableV
 		visibleRect: { [weak self] in self?.visibleRowRect(for: $0) }
 	)
 	var followsProfileOnScroll = true
-	var redirectTyping: (String) -> Void = { _ in }
 	var performDoubleClick: () -> Void = { AppServices.delegate.menuController?.memberInMemberListDoubleClicked() }
 	var sendFiles: ([String], String) -> Void = { paths, nickname in
 		AppServices.delegate.menuController?.confirmSendDroppedFiles(paths, to: nickname)
@@ -125,7 +120,6 @@ final class MemberListTableController: NSObject, NSTableViewDataSource, NSTableV
 			}
 			renderedRevision = revision
 			renderedSourceIdentifier = model.sourceIdentifier
-			updateCount += 1
 			scrollView.setAccessibilityValue(String(model.groups.reduce(0) { $0 + $1.members.count }))
 		}
 		let selectedIndexes = IndexSet(selection.compactMap { indexes[.member($0)] })
@@ -142,7 +136,6 @@ final class MemberListTableController: NSObject, NSTableViewDataSource, NSTableV
 		scrollView.contentView.scroll(to: .zero)
 		scrollView.reflectScrolledClipView(scrollView.contentView)
 		previousScrollOrigin = scrollView.contentView.bounds.origin
-		replacementCount += 1
 	}
 
 	private func storeRows(_ updated: [MemberListTableRow]) {
@@ -320,12 +313,15 @@ final class MemberListNativeTable: NSTableView {
 		   selectedRow >= 0
 		{
 			owner?.activateMember(at: selectedRow)
-		} else if let text = TypingRedirect.text(
+		} else if TypingRedirect.text(
 			for: event.characters ?? "",
 			commandIsPressed: event.modifierFlags.contains(.command),
 			controlIsPressed: event.modifierFlags.contains(.control)
-		) {
-			owner?.redirectTyping(text)
+		) != nil {
+			/* The key itself is handed over, not its characters, so the
+			 message field's input method sees the first stroke of an accent
+			 or of a composed word. */
+			(window as? MainWindow)?.redirectKeyDown(event)
 		} else {
 			super.keyDown(with: event)
 		}

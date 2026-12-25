@@ -133,8 +133,6 @@ class ServerSession: ChatItem {
 	/// Whether the user is present, and the nickname and message that stand in
 	/// for them while they are not.
 	var away = AwayStatus()
-	/// What the network's nickname service has made of this session.
-	var nickServ = NickServIdentification()
 	var lastMessageServerTime: TimeInterval = 0 {
 		didSet { markConfigurationStaleIfChanged(from: oldValue, to: lastMessageServerTime) }
 	}
@@ -212,8 +210,15 @@ class ServerSession: ChatItem {
 	/// What `draft/metadata-2` keeps for this connection besides the profiles.
 	var metadata = MetadataSession()
 	var sts = STSUpgradeState()
-	var sidebarItemIsExpanded = false {
-		didSet { markConfigurationStaleIfChanged(from: oldValue, to: sidebarItemIsExpanded) }
+	/// Whether the sidebar shows what is listed under this connection. The
+	/// configuration holds it, so it is stored with the connection.
+	var sidebarItemIsExpanded: Bool {
+		get { config.sidebarItemExpanded }
+		set {
+			guard newValue != config.sidebarItemExpanded else { return }
+			config.sidebarItemExpanded = newValue
+			environment.chatSession?.savePeriodically()
+		}
 	}
 
 	/** Whether the session is on its way out, for good or for a relaunch.

@@ -46,21 +46,22 @@ struct STSUpgradeStateTests {
 		var state = STSUpgradeState()
 		_ = state.beginUpgrade(to: endpoint)
 
-		let clean = state.noteDisconnect(withError: false, secured: false)
+		let clean = state.noteDisconnect(withError: false)
 		#expect(clean == nil)
 		#expect(state.lastAttempt != nil)
 
-		let failed = state.noteDisconnect(withError: true, secured: false)
+		let failed = state.noteDisconnect(withError: true)
 		#expect(failed?.host == "irc.example.net")
 		#expect(state.lastAttempt == nil)
 	}
 
-	@Test("A secured close forgets the attempt without reporting it")
-	func securedCloseForgetsTheAttempt() {
+	@Test("An attempt that was secured is not reported when its connection fails")
+	func securedAttemptIsNotReported() {
 		var state = STSUpgradeState()
 		_ = state.beginUpgrade(to: endpoint)
+		_ = state.noteSecured()
 
-		let reported = state.noteDisconnect(withError: true, secured: true)
+		let reported = state.noteDisconnect(withError: true)
 
 		#expect(reported == nil)
 		#expect(state.lastAttempt == nil)
@@ -72,7 +73,7 @@ struct STSUpgradeStateTests {
 	func teardownClearsTheFlag() throws {
 		var state = STSUpgradeState()
 		_ = state.beginUpgrade(to: endpoint)
-		_ = state.noteDisconnect(withError: true, secured: false)
+		_ = state.noteDisconnect(withError: true)
 		#expect(state.performedUpgrade)
 		state.activePolicy = try policy()
 

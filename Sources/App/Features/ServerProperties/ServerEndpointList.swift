@@ -92,15 +92,12 @@ struct ServerEndpointDraft: Identifiable, Equatable {
 	}
 
 	func validatedServer() -> Result<ServerEndpoint, ServerEndpointFault> {
-		guard let address = ServerEndpointValidation.validatedAddress(address) else {
-			return .failure(.address)
+		if let fault = ServerEndpointValidation.fault(
+			address: address, port: port, transport: transport, webSocketPath: webSocketPath
+		) {
+			return .failure(fault)
 		}
-		guard let port = ServerEndpointValidation.validatedPort(port) else {
-			return .failure(.port)
-		}
-		guard transport == .irc || ServerTransport.isValidWebSocketPath(webSocketPath) else {
-			return .failure(.webSocketPath)
-		}
+		guard let port = UInt16(port) else { return .failure(.port) }
 
 		return .success(ServerEndpoint(
 			uniqueIdentifier: id,
@@ -119,9 +116,13 @@ final class ServerEndpointListModel {
 	var entries: [ServerEndpointDraft] = []
 	var selectedID: String?
 	@ObservationIgnored private var passwordsTask: Task<Void, Never>?
-	private(set) var invalidAddressIDs: Set<String> = []
-	private(set) var invalidPortIDs: Set<String> = []
-	private(set) var invalidPathIDs: Set<String> = []
+	/// Reads passwords from the keychain, off the main actor.
+	@ObservationIgnored var readSecrets: KeychainSecretLoader.Read = { await KeychainSecretLoader.read($0) }
+	/// The passwords that could not be read, by endpoint. Their fields are off.
+	private(set) var passwordReadErrors: [String: KeychainReadError] = [:]
+	/// What the last validation found wrong, by endpoint, until the field it
+	/// names is edited.
+	private(set) var faultsByID: [String: ServerEndpointFault] = [:]
 
 	var canMoveSelectionUp: Bool {
 		guard let selectedIndex else { return false }
@@ -141,32 +142,44 @@ final class ServerEndpointListModel {
 	func replace(with servers: [ServerEndpoint]) {
 		entries = servers.map(ServerEndpointDraft.init)
 		selectedID = nil
-		clearValidation()
-		loadPasswords(for: servers)
+		faultsByID = [:]
+		passwordReadErrors = [:]
+		storedServers = servers
+		loadPasswords()
 	}
 
-	/// One keychain read for the whole list, off the main actor, instead of one
-	/// synchronous read per endpoint while the sheet is being built.
-	private func loadPasswords(for servers: [ServerEndpoint]) {
+	/// The endpoints the list started from, whose passwords the keychain holds.
+	@ObservationIgnored private var storedServers: [ServerEndpoint] = []
+
+	/// One keychain read for the whole list, off the main actor. The sheet runs
+	/// it again when asked to after a failure.
+	func loadPasswords() {
 		passwordsTask?.cancel()
-		passwordsTask = Task { [weak self] in
-			let passwords = await KeychainSecretLoader.passwords(for: servers.map(\.keychainItem))
-			self?.applyLoadedPasswords(passwords, for: servers)
+		passwordsTask = Task { [weak self, readSecrets, storedServers] in
+			let secrets = await readSecrets(storedServers.map(\.keychainItem))
+			self?.applyLoadedPasswords(secrets, for: storedServers)
 		}
 	}
 
-	private func applyLoadedPasswords(_ passwords: [KeychainItem: String], for servers: [ServerEndpoint]) {
+	private func applyLoadedPasswords(_ secrets: KeychainSecrets, for servers: [ServerEndpoint]) {
 		guard Task.isCancelled == false else { return }
 
 		for server in servers {
+			passwordReadErrors[server.uniqueIdentifier] = secrets.readError(for: server.keychainItem)
 			// See `ServerEndpointDraft.passwordWasEdited`: an emptied field is
 			// an edit too, so this asks what was typed into, not what is empty.
 			guard let index = entries.firstIndex(where: { $0.id == server.uniqueIdentifier }),
 			      entries[index].passwordWasEdited == false
 			else { continue }
 
-			entries[index].showStoredPassword(passwords[server.keychainItem])
+			entries[index].showStoredPassword(secrets.values[server.keychainItem])
 		}
+	}
+
+	/// The first listed endpoint's read failure, which the sheet shows once for
+	/// the whole list.
+	var passwordReadError: KeychainReadError? {
+		entries.lazy.compactMap { self.passwordReadErrors[$0.id] }.first
 	}
 
 	isolated deinit {
@@ -182,9 +195,7 @@ final class ServerEndpointListModel {
 	func removeSelection() {
 		guard let selectedID else { return }
 		entries.removeAll { $0.id == selectedID }
-		invalidAddressIDs.remove(selectedID)
-		invalidPortIDs.remove(selectedID)
-		invalidPathIDs.remove(selectedID)
+		faultsByID[selectedID] = nil
 		self.selectedID = nil
 	}
 
@@ -206,19 +217,19 @@ final class ServerEndpointListModel {
 	/// The address of one endpoint, by identity: a table column hands back the
 	/// row's value rather than a binding into the list it came from.
 	func address(for entryID: String) -> Binding<String> {
-		binding(for: entryID, \.address) { $0.addressDidChange(for: entryID) }
+		binding(for: entryID, \.address, clearing: .address)
 	}
 
 	func port(for entryID: String) -> Binding<String> {
-		binding(for: entryID, \.port) { $0.portDidChange(for: entryID) }
+		binding(for: entryID, \.port, clearing: .port)
 	}
 
 	func password(for entryID: String) -> Binding<String> {
-		binding(for: entryID, \.password) { _ in }
+		binding(for: entryID, \.password)
 	}
 
 	func webSocketPath(for entryID: String) -> Binding<String> {
-		binding(for: entryID, \.webSocketPath) { $0.invalidPathIDs.remove(entryID) }
+		binding(for: entryID, \.webSocketPath, clearing: .webSocketPath)
 	}
 
 	func transport(for entryID: String) -> Binding<ServerTransport> {
@@ -242,8 +253,8 @@ final class ServerEndpointListModel {
 		)
 		entries[index].transport = transport
 		entries[index].port = String(server.serverPort)
-		invalidPortIDs.remove(entryID)
-		invalidPathIDs.remove(entryID)
+		clearFault(.port, for: entryID)
+		clearFault(.webSocketPath, for: entryID)
 	}
 
 	func isSecured(for entryID: String) -> Binding<Bool> {
@@ -258,14 +269,16 @@ final class ServerEndpointListModel {
 	private func binding(
 		for entryID: String,
 		_ keyPath: WritableKeyPath<ServerEndpointDraft, String>,
-		didChange: @escaping (ServerEndpointListModel) -> Void
+		clearing fault: ServerEndpointFault? = nil
 	) -> Binding<String> {
 		Binding(
 			get: { [weak self] in self?.entries.first { $0.id == entryID }?[keyPath: keyPath] ?? "" },
 			set: { [weak self] value in
 				guard let self, let index = entries.firstIndex(where: { $0.id == entryID }) else { return }
 				entries[index][keyPath: keyPath] = value
-				didChange(self)
+				if let fault {
+					clearFault(fault, for: entryID)
+				}
 			}
 		)
 	}
@@ -291,37 +304,26 @@ final class ServerEndpointListModel {
 		server = ServerEndpointValidation.server(server, preferringSecuredConnection: secured)
 		entries[index].prefersSecuredConnection = server.prefersSecuredConnection
 		entries[index].port = String(server.serverPort)
-		invalidPortIDs.remove(entryID)
+		clearFault(.port, for: entryID)
 	}
 
-	func addressDidChange(for entryID: String) {
-		invalidAddressIDs.remove(entryID)
-	}
-
-	func portDidChange(for entryID: String) {
-		invalidPortIDs.remove(entryID)
+	/// Drops the row's fault when it is about the field that changed.
+	private func clearFault(_ fault: ServerEndpointFault, for entryID: String) {
+		if faultsByID[entryID] == fault {
+			faultsByID[entryID] = nil
+		}
 	}
 
 	/// The faults the last validation found, in the order the sheet shows them
 	/// under the table. One message per kind, because a list that repeats
 	/// "enter a server address" once per row says nothing extra.
 	var faults: [ServerEndpointFault] {
-		var faults: [ServerEndpointFault] = []
-		if invalidAddressIDs.isEmpty == false {
-			faults.append(.address)
-		}
-		if invalidPortIDs.isEmpty == false {
-			faults.append(.port)
-		}
-		if invalidPathIDs.isEmpty == false {
-			faults.append(.webSocketPath)
-		}
-
-		return faults
+		let found = Set(faultsByID.values)
+		return ServerEndpointFault.allCases.filter(found.contains)
 	}
 
 	func validatedServers() -> [ServerEndpoint]? {
-		clearValidation()
+		faultsByID = [:]
 		var servers: [ServerEndpoint] = []
 
 		/* An empty address is an invalid address, not a row to drop: silently
@@ -330,37 +332,24 @@ final class ServerEndpointListModel {
 			switch entry.validatedServer() {
 			case let .success(server):
 				servers.append(server)
-			case .failure(.address):
-				invalidAddressIDs.insert(entry.id)
-			case .failure(.port):
-				invalidPortIDs.insert(entry.id)
-			case .failure(.webSocketPath):
-				invalidPathIDs.insert(entry.id)
+			case let .failure(fault):
+				faultsByID[entry.id] = fault
 			}
 		}
 
-		let invalidIDs = invalidAddressIDs.union(invalidPortIDs).union(invalidPathIDs)
-		guard invalidIDs.isEmpty else {
+		guard faultsByID.isEmpty else {
 			// Selecting the first refused row is what points at the message.
-			selectedID = entries.first { invalidIDs.contains($0.id) }?.id
+			selectedID = entries.first { faultsByID[$0.id] != nil }?.id
 			return nil
 		}
 
 		return servers
 	}
-
-	private func clearValidation() {
-		invalidAddressIDs = []
-		invalidPortIDs = []
-		invalidPathIDs = []
-	}
 }
 
-/// Why an endpoint the person typed cannot become a `ServerEndpoint`. The sheet shows
-/// one message per kind of fault, which is all a caller ever did with the
-/// `NSError`s this used to throw: nobody read their domain, code, description
-/// or recovery suggestion.
-nonisolated enum ServerEndpointFault: Error, Hashable {
+/// Why an endpoint the person typed cannot become a `ServerEndpoint`, in the
+/// order the fields are checked. The sheet shows one message per kind of fault.
+nonisolated enum ServerEndpointFault: Error, Hashable, CaseIterable {
 	case address
 	case port
 	case webSocketPath
@@ -375,6 +364,24 @@ nonisolated enum ServerEndpointFault: Error, Hashable {
 }
 
 nonisolated enum ServerEndpointValidation {
+	/// The first field that keeps the typed values from being an endpoint.
+	static func fault(
+		address: String,
+		port: String,
+		transport: ServerTransport,
+		webSocketPath: String
+	) -> ServerEndpointFault? {
+		if validatedAddress(address) == nil {
+			.address
+		} else if validatedPort(port) == nil {
+			.port
+		} else if transport == .webSocket, !ServerTransport.isValidWebSocketPath(webSocketPath) {
+			.webSocketPath
+		} else {
+			nil
+		}
+	}
+
 	/// The address, or `nil` when it is not one. An empty address is not one
 	/// either: a row nobody typed a host into cannot be connected to.
 	static func validatedAddress(_ address: String) -> String? {

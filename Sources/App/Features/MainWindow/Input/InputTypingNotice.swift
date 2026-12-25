@@ -89,15 +89,10 @@ final class InputTypingNotice {
 		updateTypingRow()
 	}
 
-	/** The conversation showing in the window changed.
-
-	 Everything the row was carrying belonged to the conversation that has just
-	 left: the notice the reader owed it, and the reply they had started in it.
-	 Both are dropped here rather than in the text view, which is what keeps the
-	 row and the selection from disagreeing for a turn. */
+	/// The conversation showing in the window changed: the notice the reader owed
+	/// the last one is over, and the row shows who is typing in this one.
 	private func selectionDidChange() {
 		finish(unlessIn: selectedConversation())
-		accessoryModel.hideReply()
 		updateTypingRow()
 	}
 

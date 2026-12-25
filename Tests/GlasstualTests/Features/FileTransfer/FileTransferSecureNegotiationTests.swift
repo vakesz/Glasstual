@@ -10,15 +10,15 @@ import Testing
 @Suite("Secure file transfer negotiation")
 @MainActor
 struct FileTransferSecureNegotiationTests {
-	private let center = FileTransferStore(addressSource: { nil })
+	private let center = FileTransferStore()
 
-	private func offer(security: DCCOfferSecurity, on session: ServerSession) throws -> FileTransfer {
-		let offer = try #require(FileTransfer.receiver(
-			for: session, center: center, nickname: "alice", address: "203.0.113.5", port: 1234,
-			filename: "file.bin", filesize: 1024, token: "42", security: security
-		))
-		offer.isSender = true
-		offer.transferStatus = .waitingForReceiverToAccept
+	private func offer(security: DCCOfferSecurity, on session: ServerSession) -> FileTransfer {
+		let offer = FileTransfer(
+			session: session, center: center, role: .sendReverse, peerNickname: "alice",
+			filename: "file.bin", totalFilesize: 1024, security: security
+		)
+		offer.offerToken = "42"
+		offer.enter(.negotiating(.waitingForPeer))
 		center.model.add(offer)
 		return offer
 	}
@@ -29,9 +29,9 @@ struct FileTransferSecureNegotiationTests {
 		(.secure, .secure, true),
 		(.plain, .plain, true),
 	])
-	func replyMustMatchKind(offered: DCCOfferSecurity, replied: DCCOfferSecurity, accepted: Bool) throws {
+	func replyMustMatchKind(offered: DCCOfferSecurity, replied: DCCOfferSecurity, accepted: Bool) {
 		let session = TestServerSession()
-		let transfer = try offer(security: offered, on: session)
+		let transfer = offer(security: offered, on: session)
 
 		#expect(center.sentOfferAccepted(
 			withToken: "42", on: session, peerNickname: "alice", filename: "file.bin",
@@ -56,52 +56,46 @@ struct FileTransferSecureNegotiationTests {
 
 	@Test("Waiting for a certificate decision is negotiating, and the row says whose")
 	func waitingStatus() {
-		let status = FileTransferStatus.waitingForCertificateDecision
+		let phase = FileTransferPhase.awaitingCertificate(during: .connecting)
 
-		#expect(status.isNegotiating)
-		#expect(status.isRunning)
-		#expect(status.canRetry == false)
-		#expect(status.notice(direction: .incoming, peerNickname: "alice")
+		#expect(phase.isNegotiating)
+		#expect(phase.isRunning)
+		#expect(phase.canStart == false)
+		#expect(phase.notice(role: .receiveDialing, peerNickname: "alice")
 			== String(localized: .FileTransfer.waitingForCertificateDecision("alice")))
 	}
 
 	@Test("A row goes back to what it said once the decision is made")
-	func awaitingDecisionRestores() throws {
-		let session = TestServerSession()
-		let transfer = try offer(security: .secure, on: session)
-		transfer.transferStatus = .connecting
+	func awaitingDecisionRestores() {
+		let transfer = offer(security: .secure, on: TestServerSession())
 
 		transfer.noteAwaitingCertificateDecision(true)
-		#expect(transfer.transferStatus == .waitingForCertificateDecision)
+		#expect(transfer.phase == .awaitingCertificate(during: .waitingForPeer))
 		transfer.noteAwaitingCertificateDecision(false)
 
-		#expect(transfer.transferStatus == .connecting)
+		#expect(transfer.phase == .negotiating(.waitingForPeer))
 		transfer.prepareForPermanentDestruction()
 	}
 
 	@Test("A transfer that is not negotiating is not marked as waiting")
-	func awaitingDecisionNeedsNegotiation() throws {
-		let session = TestServerSession()
-		let transfer = try offer(security: .secure, on: session)
-		transfer.transferStatus = .stopped
+	func awaitingDecisionNeedsNegotiation() {
+		let transfer = offer(security: .secure, on: TestServerSession())
+		transfer.enter(.stopped)
 
 		transfer.noteAwaitingCertificateDecision(true)
 
-		#expect(transfer.transferStatus == .stopped)
+		#expect(transfer.phase == .stopped)
 		transfer.prepareForPermanentDestruction()
 	}
 
-	@Test("Each secure failure keeps its own reason and wording", arguments: [
-		(DCCTransferError.peerCertificateRejected, FileTransferFailure.peerCertificateRejected),
-		(.peerCertificateRequired, .peerCertificateRequired),
-		(.weakPeerCertificate, .weakPeerCertificate),
-		(.tlsHandshakeFailed("bad record"), .secureHandshakeFailed("bad record")),
-		(.identityUnavailable, .identityUnavailable),
+	@Test("Each secure failure has the wording it has for a direct chat", arguments: [
+		DCCTransferError.peerCertificateRejected, .peerCertificateRequired, .weakPeerCertificate,
+		.tlsHandshakeFailed("bad record"), .identityUnavailable,
 	])
-	func secureFailures(error: DCCTransferError, failure: FileTransferFailure) throws {
-		#expect(FileTransferFailure(error) == failure)
+	func secureFailures(error: DCCTransferError) throws {
 		let expected = try #require(ConnectionSafetyStrings.SecureDCC.message(for: error, peer: "alice"))
-		#expect(failure.message(peerNickname: "alice") == expected)
+		#expect(FileTransferFailure.transport(error).message(peerNickname: "alice") == expected)
+		#expect(DirectChatPolicy.closedNotice(peer: "alice", error: error) == expected)
 	}
 
 	@Test("A failure any connection can have has no secure wording")

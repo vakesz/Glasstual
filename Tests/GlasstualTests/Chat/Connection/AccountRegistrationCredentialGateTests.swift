@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
 @testable import Glasstual
 import Testing
@@ -28,7 +28,8 @@ struct AccountRegistrationCredentialGateTests {
 			connection.callbackReceiver.didSecureConnection(
 				withProtocolType: .TLSv12,
 				cipherSuite: tlsCipherSuiteUnknown,
-				leafCertificate: Data("registration test certificate".utf8)
+				leafCertificate: Data("registration test certificate".utf8),
+				assurance: validatingChain ? .validated : .unverified
 			)
 			try await Eventually.until("TLS to come up") { connection.isSecured }
 		}

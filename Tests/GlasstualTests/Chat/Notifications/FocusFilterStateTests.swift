@@ -32,8 +32,8 @@ struct FocusFilterStateTests {
 	@Test(
 		"Mode and network scope decide whether the filter mutes",
 		arguments: [
-			SuppressionCase(state: focusState(), event: .channelMessage, network: "a", isDirect: false, suppressed: true),
-			SuppressionCase(state: focusState(.setAway), event: .channelMessage, network: "a", isDirect: false, suppressed: false),
+			SuppressionCase(state: focusState(), event: .privateNotice, network: "a", isDirect: false, suppressed: true),
+			SuppressionCase(state: focusState(.setAway), event: .privateNotice, network: "a", isDirect: false, suppressed: false),
 			SuppressionCase(state: focusState(.muteAndSetAway), event: .highlight, network: "a", isDirect: false, suppressed: true),
 			SuppressionCase(state: focusState(networks: ["a"]), event: .highlight, network: "a", isDirect: false, suppressed: true),
 			SuppressionCase(
@@ -51,17 +51,23 @@ struct FocusFilterStateTests {
 	@Test(
 		"The conversation kind narrows what is muted",
 		arguments: [
-			SuppressionCase(state: focusState(kind: .channels), event: .channelMessage, network: "a", isDirect: false, suppressed: true),
+			SuppressionCase(state: focusState(kind: .channels), event: .privateNotice, network: "a", isDirect: false, suppressed: true),
 			SuppressionCase(state: focusState(kind: .channels), event: .privateMessage, network: "a", isDirect: true, suppressed: false),
-			SuppressionCase(state: focusState(kind: .channels), event: .userJoined, network: "a", isDirect: nil, suppressed: false),
+			SuppressionCase(state: focusState(kind: .channels), event: .addressBookMatch, network: "a", isDirect: nil, suppressed: false),
 			SuppressionCase(
 				state: focusState(kind: .directMessages), event: .privateMessage, network: "a", isDirect: true, suppressed: true
 			),
 			SuppressionCase(
-				state: focusState(kind: .directMessages), event: .channelMessage, network: "a", isDirect: false, suppressed: false
+				state: focusState(kind: .directMessages), event: .privateNotice, network: "a", isDirect: false, suppressed: false
 			),
-			SuppressionCase(state: focusState(kind: .directMessages), event: .userJoined, network: "a", isDirect: nil, suppressed: false),
-			SuppressionCase(state: focusState(kind: .all), event: .userJoined, network: "a", isDirect: nil, suppressed: true),
+			SuppressionCase(
+				state: focusState(kind: .directMessages),
+				event: .addressBookMatch,
+				network: "a",
+				isDirect: nil,
+				suppressed: false
+			),
+			SuppressionCase(state: focusState(kind: .all), event: .addressBookMatch, network: "a", isDirect: nil, suppressed: true),
 		]
 	)
 	func conversationKind(_ testCase: SuppressionCase) {
@@ -74,9 +80,9 @@ struct FocusFilterStateTests {
 			SuppressionCase(state: focusState(exempt: true), event: .highlight, network: "a", isDirect: false, suppressed: false),
 			SuppressionCase(state: focusState(exempt: true), event: .newPrivateMessage, network: "a", isDirect: true, suppressed: false),
 			SuppressionCase(state: focusState(exempt: true), event: .privateMessage, network: "a", isDirect: true, suppressed: false),
-			SuppressionCase(state: focusState(exempt: true), event: .channelMessage, network: "a", isDirect: true, suppressed: false),
-			SuppressionCase(state: focusState(exempt: true), event: .channelMessage, network: "a", isDirect: false, suppressed: true),
-			SuppressionCase(state: focusState(exempt: true), event: .userJoined, network: "a", isDirect: nil, suppressed: true),
+			SuppressionCase(state: focusState(exempt: true), event: .privateNotice, network: "a", isDirect: true, suppressed: false),
+			SuppressionCase(state: focusState(exempt: true), event: .privateNotice, network: "a", isDirect: false, suppressed: true),
+			SuppressionCase(state: focusState(exempt: true), event: .addressBookMatch, network: "a", isDirect: nil, suppressed: true),
 			SuppressionCase(state: focusState(exempt: false), event: .highlight, network: "a", isDirect: false, suppressed: true),
 		]
 	)
@@ -104,8 +110,8 @@ struct FocusFilterStateTests {
 			UserNotificationPolicy.admits(UserNotificationAdmissionContext(
 				event: event,
 				isTerminating: false,
-				isCollapsingNetsplit: false,
 				nicknameIsLocalUser: false,
+				senderIsMuted: false,
 				conversationIsMuted: false,
 				focusSuppresses: suppressed
 			))

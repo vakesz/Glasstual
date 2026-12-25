@@ -4,16 +4,13 @@
 import Foundation
 
 /** Where a watched person stands, as the last WATCH, MONITOR or ISON answer
- left them.
-
- The raw values travel in the `AddressBookTrackingStatusChanged` notification
- payload, so they are a wire vocabulary and not just an ordering. */
-enum AddressBookUserTrackingStatus: UInt, Sendable {
-	case unknown = 0
-	case signedOff = 1
-	case signedOn = 2
-	case available = 3
-	case notAvailable = 4
-	case away = 5
-	case notAway = 6
+ left them. */
+enum AddressBookUserTrackingStatus: Sendable {
+	case unknown
+	case signedOff
+	case signedOn
+	case available
+	case notAvailable
+	case away
+	case notAway
 }

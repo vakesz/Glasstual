@@ -6,7 +6,7 @@ import AppKit
 
 /// Which rows a navigation command walks: every row, the active ones, or the
 /// ones carrying unread messages.
-enum SidebarNavigationMovement: UInt {
+enum SidebarNavigationMovement {
 	case all
 	case active
 	case unread

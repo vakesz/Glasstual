@@ -11,13 +11,12 @@ import SwiftUI
  Settings or overflow buttons). */
 struct MainWindowSidebar: View {
 	@Bindable var sidebar: Sidebar
-	let redirectTyping: (String) -> Void
 	let addServer: () -> Void
 
 	private let settings = ObservableSettings.shared
 
 	var body: some View {
-		SidebarView(model: sidebar, redirectTyping: redirectTyping)
+		SidebarView(model: sidebar)
 			.safeAreaInset(edge: .bottom, spacing: 0) {
 				addServerButton
 			}

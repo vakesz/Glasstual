@@ -74,6 +74,9 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 		setContent(rootView)
 	}
 
+	/// Whether the question about a change made elsewhere is up.
+	private var isAskingToReload = false
+
 	override func submit() {
 		guard !model.isSaving, model.validateForSubmission() else { return }
 		let submitted = model.submittedConfig
@@ -82,11 +85,17 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 			return
 		}
 		model.isSaving = true
-		let write = credentialPersistence.enqueue(submitted.pendingKeychainEdits, retainsFailureForTermination: false)
 		settingsSaves.submit { [self] in
+			let edits = submitted.pendingKeychainEdits
+			if let error = await KeychainReadError.blocking(edits, read: model.readSecrets) {
+				model.isSaving = false
+				model.readSecretKeyAgain()
+				askToSaveAgain(after: error)
+				return false
+			}
+			let write = credentialPersistence.enqueue(edits, retainsFailureForTermination: false)
 			do {
 				try await write.value
-				let edits = submitted.pendingKeychainEdits
 				var saved = submitted
 				saved.acknowledgeKeychainEdits(edits)
 				session?.sessionCredentials.apply(edits)
@@ -97,6 +106,15 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 				KeychainAlerts.showFailure(error)
 				return false
 			}
+		}
+	}
+
+	/// Nothing was written, because the keychain would not say what the key
+	/// would replace. The edits stay, and Try Again saves them.
+	private func askToSaveAgain(after error: KeychainReadError) {
+		Alerts.present(error.alert(body: error.saveFailureMessage)) { [weak self] outcome in
+			guard outcome.response == .default else { return }
+			self?.submit()
 		}
 	}
 
@@ -141,15 +159,29 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 
 	/** The channel was reconfigured from somewhere else while the sheet is open.
 
-	 The alert is a sheet on the window this sheet is already on, so it arrives
-	 over the edits it is asking about rather than on whatever window happened
-	 to be visible. Keeping what is typed is the default; reloading is the
-	 destructive answer, because it throws those edits away. */
+	 The sheet follows when there is nothing to lose and asks when there is. The
+	 question attaches to the window this sheet is on, over the edits it is
+	 about, and one is enough however often the channel changes while it is up:
+	 the answer applies to what the channel holds then. */
 	private func underlyingConfigurationChanged(_ message: ConversationConfigWasUpdated) {
 		let channel = message.subject
-		Alerts.present(Self.configurationChangedRequest) { [weak self] outcome in
-			guard let self, outcome.response == .alternate else { return }
+		guard isAskingToReload == false else { return }
+		switch model.outsideChange(to: channel.config) {
+		case .ignore:
+			break
+		case .follow:
 			model.replace(with: channel.config)
+		case .ask:
+			isAskingToReload = true
+			Alerts.present(Self.configurationChangedRequest) { [weak self] outcome in
+				guard let self else { return }
+				isAskingToReload = false
+				if outcome.response == .alternate {
+					model.replace(with: channel.config)
+				} else {
+					model.keepEdits(over: channel.config)
+				}
+			}
 		}
 	}
 

@@ -24,7 +24,6 @@ nonisolated enum ScrollbackAttribute: String {
 }
 
 /// The value stored in Core Data between the archive and application models.
-/// It is a native `Sendable` value because history no longer crosses XPC.
 nonisolated struct ScrollbackEntry: Sendable {
 	let data: Data
 	let uniqueIdentifier: String
@@ -33,7 +32,9 @@ nonisolated struct ScrollbackEntry: Sendable {
 	let creationDate: TimeInterval
 	let cursor: ScrollbackRowCursor?
 	/// The plain text written beside the archive so the row can be searched.
-	let search: ScrollbackSearchFields
+	/// `nil` on an entry read back from the store: nothing that shows a row
+	/// needs it, and writing such an entry leaves the row's own text alone.
+	let search: ScrollbackSearchFields?
 	/// The line's IRCv3 message identifier, written beside the archive so a
 	/// redaction can find the row without reading the view. Never empty.
 	let messageIdentifier: String?
@@ -45,7 +46,7 @@ nonisolated struct ScrollbackEntry: Sendable {
 		sessionIdentifier: UInt,
 		creationDate: TimeInterval,
 		cursor: ScrollbackRowCursor? = nil,
-		search: ScrollbackSearchFields = .empty,
+		search: ScrollbackSearchFields? = .empty,
 		messageIdentifier: String? = nil
 	) {
 		self.data = data
@@ -58,7 +59,8 @@ nonisolated struct ScrollbackEntry: Sendable {
 		self.messageIdentifier = messageIdentifier?.isEmpty == false ? messageIdentifier : nil
 	}
 
-	/// One malformed stored row is discarded without affecting the store.
+	/// `nil` for a row that lacks a column or holds a value none can have.
+	/// A date before 1970 is a date like any other: servers send them.
 	init?(managedObject: NSManagedObject) {
 		guard
 			let data = managedObject.value(forKey: ScrollbackAttribute.lineData.rawValue) as? Data,
@@ -76,8 +78,7 @@ nonisolated struct ScrollbackEntry: Sendable {
 				forKey: ScrollbackAttribute.createdAt.rawValue
 			) as? NSNumber,
 			case let creationDate = creationNumber.doubleValue,
-			creationDate.isFinite,
-			creationDate >= 0
+			creationDate.isFinite
 		else {
 			return nil
 		}
@@ -88,7 +89,7 @@ nonisolated struct ScrollbackEntry: Sendable {
 		self.sessionIdentifier = sessionIdentifier
 		self.creationDate = creationDate
 		cursor = ScrollbackRowCursor(object: managedObject)
-		search = ScrollbackSearchFields(managedObject: managedObject)
+		search = nil
 		messageIdentifier = managedObject.entity.propertiesByName[ScrollbackAttribute.messageID.rawValue] == nil
 			? nil
 			: managedObject.value(forKey: ScrollbackAttribute.messageID.rawValue) as? String
@@ -97,15 +98,7 @@ nonisolated struct ScrollbackEntry: Sendable {
 	/// Writes the columns derived from the line beside its archive: the search
 	/// text and the message identifier.
 	func writeDerivedColumns(to object: NSManagedObject) {
-		search.write(to: object)
+		search?.write(to: object)
 		object.setValue(messageIdentifier, forKey: ScrollbackAttribute.messageID.rawValue)
 	}
-}
-
-/// A database position, never an archive key or a transcript display identifier.
-nonisolated struct ScrollbackRowCursor: Codable, Equatable, Sendable {
-	let timestamp: TimeInterval
-	let insertionIdentifier: Int64
-	let lineIdentifier: String
-	let rowURI: String
 }

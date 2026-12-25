@@ -34,7 +34,7 @@ struct ChannelPropertiesView: View {
 
 			SheetActions(
 				confirmTitle: Text(PromptStrings.Action.save),
-				confirmIsDisabled: model.channelNameValidationMessage != nil,
+				confirmIsDisabled: model.saveIsDisabled,
 				confirm: submit,
 				cancel: cancel
 			)
@@ -73,7 +73,10 @@ struct ChannelPropertiesView: View {
 					text: $model.secretKey,
 					prompt: Text(.ChannelProperties.optional)
 				)
-				if let caption = model.secretKeyLengthCaption {
+				.disabled(model.secretKeyReadError != nil)
+				if let error = model.secretKeyReadError {
+					KeychainReadFailureNotice(reason: error.localizedDescription) { model.readSecretKeyAgain() }
+				} else if let caption = model.secretKeyLengthCaption {
 					if model.secretKeyIsTooLong {
 						ValidationMessageLabel(caption)
 					} else {

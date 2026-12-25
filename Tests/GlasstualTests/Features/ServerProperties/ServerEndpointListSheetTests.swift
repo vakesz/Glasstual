@@ -159,9 +159,7 @@ struct ServerEndpointListSheetTests {
 		/* An edit finds its row by identity, because the table hands back an
 		 identifier rather than a position. */
 		let editedID = model.entries[1].id
-		let index = try #require(model.entries.firstIndex { $0.id == editedID })
-		model.entries[index].port = "7000"
-		model.portDidChange(for: editedID)
+		model.port(for: editedID).wrappedValue = "7000"
 
 		/* The blank row the add button made, then the first endpoint. */
 		model.removeSelection()
@@ -256,7 +254,7 @@ struct ServerEndpointListSheetTests {
 		])
 
 		#expect(model.validatedServers() == nil)
-		#expect(model.invalidAddressIDs == [model.entries[1].id])
+		#expect(model.faultsByID == [model.entries[1].id: .address])
 	}
 
 	@Test("The native editor validates rows and preserves their order")
@@ -281,14 +279,19 @@ struct ServerEndpointListSheetTests {
 		let id = model.entries[0].id
 
 		#expect(model.validatedServers() == nil)
-		#expect(model.invalidAddressIDs == [id])
-		#expect(model.invalidPortIDs.isEmpty)
+		#expect(model.faultsByID == [id: .address])
 
-		model.entries[0].address = "irc.example.com"
-		model.entries[0].port = "70000"
+		model.address(for: id).wrappedValue = "irc.example.com"
+		#expect(model.faultsByID.isEmpty)
+		model.port(for: id).wrappedValue = "70000"
 		#expect(model.validatedServers() == nil)
-		#expect(model.invalidAddressIDs.isEmpty)
-		#expect(model.invalidPortIDs == [id])
+		#expect(model.faultsByID == [id: .port])
+
+		model.port(for: id).wrappedValue = "443"
+		model.setTransport(.webSocket, for: id)
+		model.webSocketPath(for: id).wrappedValue = "no slash"
+		#expect(model.validatedServers() == nil)
+		#expect(model.faultsByID == [id: .webSocketPath])
 	}
 
 	@Test("The native editor keeps default ports aligned with transport")

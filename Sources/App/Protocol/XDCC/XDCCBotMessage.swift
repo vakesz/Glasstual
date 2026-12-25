@@ -9,16 +9,20 @@ import Foundation
  is best effort: it refreshes and labels a pending request, and nothing is
  matched or downloaded on the strength of it. */
 nonisolated enum XDCCBotMessage: Equatable, Sendable {
-	/// `** Sending you pack #5 ("file.mkv"), which is 700MB. (resume supported)`
-	case sending(pack: Int, filename: String, sizeText: String?)
-	/// `** All Slots Full, Added you to the main queue for pack 5 ("file.mkv")
+	/// `** Sending you pack #5 ("Some Title"), which is 700MB. (resume supported)`,
+	/// or `Sending you queued pack` once a queued request reaches the front. The
+	/// quoted text is the operator's description of the pack, which need not be
+	/// the name of the file.
+	case sending(pack: Int, description: String, sizeText: String?)
+	/// `** All Slots Full, Added you to the main queue for pack 5 ("Some Title")
 	/// in position 3. …`
-	case queued(pack: Int, filename: String?, position: Int?)
+	case queued(pack: Int, description: String?, position: Int?)
 	/// `** You already requested that pack`, or the queued-already variant.
 	case alreadyRequested
 	/// `** Invalid Pack Number, Try Again`
 	case invalidPack
-	/// `** XDCC SEND denied, …`, with the reason the bot gave.
+	/// `** XDCC SEND denied, …`, with the reason the bot gave, or the whole of
+	/// a refusal that says why without that word, such as a full queue.
 	case denied(String)
 
 	/// Bot notices are short; anything longer is not one of these.
@@ -32,8 +36,10 @@ nonisolated enum XDCCBotMessage: Equatable, Sendable {
 		}
 		let message = text.trimmingCharacters(in: .whitespaces)
 
-		if let range = find("sending you pack", in: message, anchored: true) {
-			return sending(String(message[range.upperBound...]))
+		for marker in ["sending you pack", "sending you queued pack"] {
+			if let range = find(marker, in: message, anchored: true) {
+				return sending(String(message[range.upperBound...]))
+			}
 		}
 		if find("added you to the", in: message) != nil, let range = find("queue for pack", in: message) {
 			return queued(String(message[range.upperBound...]))
@@ -46,11 +52,28 @@ nonisolated enum XDCCBotMessage: Equatable, Sendable {
 		if find("invalid pack number", in: message, anchored: true) != nil {
 			return .invalidPack
 		}
+		if isRefusal(message) {
+			return .denied(message)
+		}
 		if let range = find("denied", in: message) {
 			let reason = message[range.upperBound...].drop { $0 == "," || $0 == ":" || $0.isWhitespace }
 			return .denied(String(reason).trimmingCharacters(in: .whitespaces))
 		}
 		return nil
+	}
+
+	/** Whether the notice turns a request down without the word "denied": a
+	 full queue, a pack past its download limit, or a bot taking no new
+	 connections. The bot sends nothing after any of them. */
+	private static func isRefusal(_ message: String) -> Bool {
+		let queueIsFull = ["main queue of size", "idle queue of size"].contains {
+			find($0, in: message, anchored: true) != nil
+		} && find("is full", in: message) != nil
+
+		return queueIsFull || [
+			"sorry, this pack is over download limit",
+			"the owner has requested that no new connections",
+		].contains { find($0, in: message, anchored: true) != nil }
 	}
 
 	/** Where `needle` is in `text`, ignoring case.
@@ -70,8 +93,8 @@ nonisolated enum XDCCBotMessage: Equatable, Sendable {
 			return nil
 		}
 		let rest = scanner.rest
-		guard let filename = quoted(in: rest) else { return nil }
-		return .sending(pack: pack, filename: filename, sizeText: size(after: "which is", in: rest))
+		guard let description = quoted(in: rest) else { return nil }
+		return .sending(pack: pack, description: description, sizeText: size(after: "which is", in: rest))
 	}
 
 	private static func queued(_ afterPack: String) -> XDCCBotMessage? {
@@ -87,7 +110,7 @@ nonisolated enum XDCCBotMessage: Equatable, Sendable {
 			positionScanner.skipWhitespace()
 			position = positionScanner.number(maximumDigits: 6)
 		}
-		return .queued(pack: pack, filename: quoted(in: afterPack), position: position)
+		return .queued(pack: pack, description: quoted(in: afterPack), position: position)
 	}
 
 	/// The first double-quoted run in `text`.

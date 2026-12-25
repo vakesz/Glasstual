@@ -23,19 +23,6 @@ nonisolated extension ScrollbackQueries {
 		if case let .failed(reason) = quickSave(context) {
 			return .failed(reason)
 		}
-		if let parent = context.parent {
-			let outcome = parent.performAndWait { quickSave(parent) }
-			if case let .failed(reason) = outcome {
-				return .failed(reason)
-			}
-			let deletion = parent.performAndWait {
-				deleteOutcome(deletion, in: parent, viewIdentifier: viewIdentifier, chunkLimit: chunkLimit)
-			}
-			if case .deleted = deletion {
-				context.reset()
-			}
-			return deletion
-		}
 		do {
 			let view = NSPredicate(
 				format: "%K == %@",

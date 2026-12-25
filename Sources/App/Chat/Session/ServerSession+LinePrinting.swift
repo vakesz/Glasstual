@@ -51,6 +51,8 @@ struct LinePrintRequest {
 	var channelContext: String?
 	/// The recipient of our own private message filed in a channel.
 	var privatePeer: String?
+	/// The message one of our own lines answers. A received line says so itself.
+	var replyIdentifier: String?
 }
 
 extension ServerSession {
@@ -76,6 +78,7 @@ extension ServerSession {
 		statusMessageTarget: String? = nil,
 		channelContext: String? = nil,
 		privatePeer: String? = nil,
+		replyIdentifier: String? = nil,
 		completionBlock: PrintedLineCompletion? = nil
 	) {
 		let request = LinePrintRequest(
@@ -92,7 +95,8 @@ extension ServerSession {
 			deliveryLabel: deliveryLabel,
 			statusMessageTarget: statusMessageTarget,
 			channelContext: channelContext,
-			privatePeer: privatePeer
+			privatePeer: privatePeer,
+			replyIdentifier: replyIdentifier
 		)
 		#if DEBUG
 			if let linePrintObserver {
@@ -174,8 +178,7 @@ private extension ServerSession {
 		precondition(request.command != nil || request.referenceMessage != nil)
 		guard !isTerminating else { return }
 
-		let replyIdentifier = takeReplyIdentifier(for: request)
-		let chatLine = makeChatLine(for: request, in: request.conversation, replyIdentifier: replyIdentifier)
+		let chatLine = makeChatLine(for: request, in: request.conversation)
 		if let label = request.deliveryLabel {
 			recordLabeledPrint(chatLine, label: label)
 		}
@@ -195,15 +198,7 @@ private extension ServerSession {
 		deliver(chatLine, request: request, to: conversation, output: output)
 	}
 
-	/// The reply the line carries: its own `+draft/reply` tag, or else the one
-	/// queued for the next printed line, which is consumed either way.
-	func takeReplyIdentifier(for request: LinePrintRequest) -> String? {
-		let messageReplyIdentifier = request.referenceMessage?.messageTags?["+draft/reply"]
-		let queuedReplyIdentifier = replies.takeForPrintedLine()
-		return messageReplyIdentifier?.isEmpty == false ? messageReplyIdentifier : queuedReplyIdentifier
-	}
-
-	func makeChatLine(for request: LinePrintRequest, in conversation: Conversation?, replyIdentifier: String?) -> ChatLine {
+	func makeChatLine(for request: LinePrintRequest, in conversation: Conversation?) -> ChatLine {
 		let command = request.command ?? request.referenceMessage?.command ?? ChatLineFormat.defaultCommand
 		let memberType = LinePresentationPolicy.memberType(nickname: request.nickname, localNickname: userNickname)
 		let keywordLists = highlightKeywordLists(
@@ -215,9 +210,8 @@ private extension ServerSession {
 		chatLine.command = command.lowercased()
 		chatLine.messageIdentifier = request.referenceMessage?.messageIdentifier
 		chatLine.deliveryState = request.deliveryLabel == nil ? .none : .pending
-		if let replyIdentifier, !replyIdentifier.isEmpty {
-			chatLine.replyToMessageIdentifier = replyIdentifier
-		}
+		chatLine.replyToMessageIdentifier = ReplyTag.identifier(in: request.referenceMessage?.messageTags)
+			?? request.replyIdentifier
 
 		chatLine.lineType = LinePresentationPolicy.normalized(request.lineType)
 		chatLine.memberType = memberType

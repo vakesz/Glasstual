@@ -169,9 +169,18 @@ enum KeychainAlerts {
 /// and drawing the alert, happens here.
 enum FileLogAlerts {
 	private static var noSpaceAlert = FileLogAlertThrottle()
+	private static var folderAlert = FileLogAlertThrottle()
 
-	static func reportNoSpace(at now: Date = Date()) {
-		guard !FileLogger.isTerminating, noSpaceAlert.begin(at: now) else { return }
+	static func report(_ failure: FileLogFailure, at now: Date = Date()) {
+		guard !FileLogger.isTerminating else { return }
+		switch failure {
+		case .outOfSpace: reportNoSpace(at: now)
+		case .folderUnavailable: reportUnavailableFolder(at: now)
+		}
+	}
+
+	private static func reportNoSpace(at now: Date) {
+		guard noSpaceAlert.begin(at: now) else { return }
 		Alerts.present(AlertRequest(
 			title: PromptStrings.Logging.disabledForLowStorageTitle,
 			body: PromptStrings.Logging.resumeAfterLowStorageBody,
@@ -180,9 +189,22 @@ enum FileLogAlerts {
 			noSpaceAlert.dismiss()
 		}
 	}
+
+	/// Launch and the first line written both find a missing folder; the
+	/// throttle they share makes that one alert.
+	private static func reportUnavailableFolder(at now: Date) {
+		guard SettingsKeys.Logging.logToDisk.value, folderAlert.begin(at: now) else { return }
+		Alerts.present(AlertRequest(
+			title: PromptStrings.Logging.staleLocationTitle,
+			body: PromptStrings.Logging.staleLocationBody,
+			defaultButton: PromptStrings.Action.confirmation
+		), on: .anyVisibleWindow) { _ in
+			folderAlert.dismiss()
+		}
+	}
 }
 
-/** How often the low-storage alert may be raised.
+/** How often one kind of logging alert may be raised.
 
  One alert at a time, and one every five minutes at most: a full disk fails
  every write, and the user is told once rather than once per line. */

@@ -105,7 +105,7 @@ struct ServerSessionChatHistoryTargetsTests {
 
 		let line = try #require(sent(by: session).last)
 		let parts = line.split(separator: " ").map(String.init)
-		#expect(parts.first?.hasPrefix("@label=targets-") == true)
+		#expect(parts.first?.hasPrefix("@label=history-") == true)
 		#expect(Array(parts.dropFirst().prefix(2)) == ["CHATHISTORY", "TARGETS"])
 		#expect(parts.last == "50")
 		let from = try #require(DateFormatting.date(fromISO8601: String(parts[3].dropFirst("timestamp=".count))))
@@ -153,7 +153,7 @@ struct ServerSessionChatHistoryTargetsTests {
 		#expect(requests.contains { $0.contains(" user21 ") || $0.contains("#chan") || $0.contains(" known ") } == false)
 		#expect(session.findConversation("user1") == nil)
 		#expect(printed(by: session).last == String(localized: .ChatHistory.chatHistoryTargetsOverflow("user21")))
-		#expect(session.chatHistory.targetsSweep == nil)
+		#expect(session.chatHistory.requests.isEmpty)
 	}
 
 	/// A rule on the host cannot be judged from a nickname, so the page is
@@ -198,7 +198,7 @@ struct ServerSessionChatHistoryTargetsTests {
 			on: session
 		)))
 
-		#expect(session.chatHistory.targetsSweep == nil)
+		#expect(session.chatHistory.requests.isEmpty)
 		#expect(session.discoversMissedDirectMessages == false)
 	}
 

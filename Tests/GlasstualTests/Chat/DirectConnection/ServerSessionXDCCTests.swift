@@ -18,13 +18,6 @@ private final class RecordingFileTransfers: FileTransferPresenting {
 
 	private(set) var receivers: [Receiver] = []
 	private(set) var stoppedBots: [String] = []
-	var ipAddress: String? {
-		nil
-	}
-
-	func lookUpIPAddress(routerAddress _: String?) async -> String? {
-		nil
-	}
 
 	func addReceiver(
 		for _: ServerSession, nickname: String, address _: String, port _: UInt16, filename: String,
@@ -309,7 +302,7 @@ struct ServerSessionXDCCTests {
 			on: session
 		)
 		#expect(session.xdccRequests.requests.first?.status == .queued(position: 3))
-		#expect(session.xdccRequests.requests.first?.filename == "file.mkv")
+		#expect(session.xdccRequests.requests.first?.packDescription == "file.mkv")
 	}
 
 	@Test("Requests follow the bot's NICK and go when it quits")

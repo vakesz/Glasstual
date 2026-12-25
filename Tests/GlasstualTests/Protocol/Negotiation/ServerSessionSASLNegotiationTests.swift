@@ -65,7 +65,7 @@ struct ServerSessionSASLNegotiationTests {
 			on: session
 		))
 
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation))
+		#expect(session.sasl.isNegotiating)
 		#expect(capabilityCommands(of: session) == ["REQ sasl"])
 	}
 
@@ -86,7 +86,7 @@ struct ServerSessionSASLNegotiationTests {
 		let session = makeSession(configuration: ["nickname": "me"], nicknamePassword: "secret")
 
 		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
-		#expect(session.sasl.mechanism == .scramSHA256)
+		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
 	}
 
 	@Test("PLAIN is chosen when SCRAM is not offered")
@@ -94,7 +94,7 @@ struct ServerSessionSASLNegotiationTests {
 		let session = makeSession(configuration: ["nickname": "me"], nicknamePassword: "secret")
 
 		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN"]))
-		#expect(session.sasl.mechanism == .plain)
+		#expect(session.sasl.exchange?.mechanism == .plain)
 	}
 
 	@Test("A retry moves to the next mechanism and never repeats one")
@@ -102,11 +102,11 @@ struct ServerSessionSASLNegotiationTests {
 		let session = makeSession(configuration: ["nickname": "me"], nicknamePassword: "secret")
 		_ = session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"])
 
-		#expect(session.sasl.mechanism == .scramSHA256)
-		#expect(session.retrySASLNegotiation(withMechanisms: ["PLAIN"]))
-		#expect(session.sasl.mechanism == .plain)
+		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
+		#expect(session.retrySASLNegotiation())
+		#expect(session.sasl.exchange?.mechanism == .plain)
 		#expect(session.sasl.triedMechanisms.contains(.scramSHA256))
-		#expect(session.retrySASLNegotiation(withMechanisms: ["PLAIN"]) == false)
+		#expect(session.retrySASLNegotiation() == false)
 	}
 
 	/** `AUTHENTICATE` has no reply the protocol obliges the server to send, so a
@@ -129,7 +129,7 @@ struct ServerSessionSASLNegotiationTests {
 			on: session
 		))
 
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation))
+		#expect(session.sasl.isNegotiating)
 		#expect(session.sasl.timeoutTimer.isActive)
 
 		session.finishSASLNegotiation(failed: false)
@@ -169,7 +169,7 @@ struct ServerSessionSASLNegotiationTests {
 			on: session
 		))
 
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation))
+		#expect(session.sasl.isNegotiating)
 		#expect(session.sasl.timeoutTimer.isActive)
 	}
 
@@ -191,7 +191,7 @@ struct ServerSessionSASLNegotiationTests {
 
 		session.onSASLTimeoutTimer()
 
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL) == false)
 		#expect(session.sasl.timeoutTimer.isActive == false)
 		#expect(sentLines(of: session).contains { $0.hasPrefix("AUTHENTICATE") && $0.hasSuffix("*") })
@@ -237,7 +237,7 @@ struct ServerSessionSASLNegotiationTests {
 
 		#expect(lines.contains { $0.contains("hunter") } == false)
 		#expect(lines.contains { $0.hasPrefix("AUTHENTICATE") && $0.hasSuffix("*") })
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 		expectPrintedLineContaining(
 			ConnectionSafetyStrings.SASL.credentialsContainNullCharacter, on: session
 		)
@@ -263,7 +263,7 @@ struct ServerSessionSASLNegotiationTests {
 			on: session
 		))
 
-		let chosen = session.sasl.mechanism
+		let chosen = session.sasl.exchange?.mechanism
 
 		#expect(chosen == .scramSHA256)
 
@@ -272,7 +272,7 @@ struct ServerSessionSASLNegotiationTests {
 			on: session
 		))
 
-		#expect(session.sasl.mechanism == chosen)
+		#expect(session.sasl.exchange?.mechanism == chosen)
 	}
 
 	/** A 904 refuses one attempt, not the login. A certificate the account does
@@ -292,18 +292,18 @@ struct ServerSessionSASLNegotiationTests {
 			on: session
 		))
 		try session.handleCapabilityOrAuthenticationRequest(message(":irc.example.net CAP * ACK :sasl", on: session))
-		try #require(session.sasl.mechanism == .plain)
+		try #require(session.sasl.exchange?.mechanism == .plain)
 
 		try receiveAuthenticationNumeric(":irc.example.net 904 me :SASL authentication failed", on: session)
 
-		#expect(session.sasl.mechanism == .scramSHA256)
+		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
 		#expect(sentLines(of: session).last == "AUTHENTICATE SCRAM-SHA-256")
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation))
+		#expect(session.sasl.isNegotiating)
 		#expect(capabilityCommands(of: session).contains("END") == false)
 
 		try receiveAuthenticationNumeric(":irc.example.net 904 me :SASL authentication failed", on: session)
 
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 		#expect(capabilityCommands(of: session).last == "END")
 	}
 
@@ -321,11 +321,11 @@ struct ServerSessionSASLNegotiationTests {
 		#expect(sentLines(of: session).last == "AUTHENTICATE SCRAM-SHA-512")
 
 		try session.handleCapabilityOrAuthenticationRequest(message(":irc.example.net AUTHENTICATE +", on: session))
-		#expect(session.sasl.scramSession?.hash == .sha512)
+		#expect(session.sasl.exchange?.scramClient?.hash == .sha512)
 
 		try receiveAuthenticationNumeric(":irc.example.net 904 me :SASL authentication failed", on: session)
 
-		#expect(session.sasl.mechanism == .scramSHA256)
+		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
 		#expect(sentLines(of: session).last == "AUTHENTICATE SCRAM-SHA-256")
 	}
 
@@ -346,9 +346,9 @@ struct ServerSessionSASLNegotiationTests {
 		))
 		try session.handleCapabilityOrAuthenticationRequest(message(":irc.example.net CAP * ACK :sasl", on: session))
 		try receiveAuthenticationNumeric(":irc.example.net 904 me :SASL authentication failed", on: session)
-		try #require(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		try #require(session.sasl.isNegotiating == false)
 
-		#expect(session.sasl.mechanism == nil)
+		#expect(session.sasl.exchange?.mechanism == nil)
 
 		try receiveAuthenticationNumeric(
 			":irc.example.net 900 me me!u@host account :You are now logged in as account",
@@ -356,6 +356,49 @@ struct ServerSessionSASLNegotiationTests {
 		)
 
 		#expect(session.startup.authentication == .confirmed)
+	}
+
+	/// SASL usually finishes before 001, when the client has no nickname yet.
+	@Test("A 900 before registration names the account whatever it calls the client", arguments: ["*", "me", "ME_"])
+	func loggedInBeforeRegistrationNamesTheAccount(_ target: String) throws {
+		let session = makeSession(
+			configuration: ["nickname": "me", "usesSASL": true, "saslMechanismPreference": "PLAIN"],
+			nicknamePassword: "secret"
+		)
+		defer { session.stopAllTimers() }
+		session.setConnectionTransportForTesting(.connected)
+		session.userNickname = "me"
+		session.registration.nicknameRetry.sentNickname = "me_"
+		try session.handleCapabilityOrAuthenticationRequest(message(":irc.example.net CAP * LS :sasl=PLAIN", on: session))
+		try session.handleCapabilityOrAuthenticationRequest(message(":irc.example.net CAP * ACK :sasl", on: session))
+
+		try receiveAuthenticationNumeric(
+			":irc.example.net 900 \(target) \(target)!u@host account :You are now logged in as account",
+			on: session
+		)
+		#expect(session.identity.account == "account")
+		try receiveAuthenticationNumeric(":irc.example.net 903 \(target) :SASL authentication successful", on: session)
+
+		#expect(session.sasl.status == .succeeded(account: "account", mechanism: .plain))
+	}
+
+	@Test("A 900 for somebody else is not believed", arguments: [true, false])
+	func loggedInForSomebodyElseIsIgnored(_ loggedIn: Bool) throws {
+		let session = makeSession(configuration: ["nickname": "me"], nicknamePassword: "secret")
+		defer { session.stopAllTimers() }
+		session.userNickname = "me"
+		if loggedIn {
+			session.markAsLoggedIn()
+		}
+
+		for target in loggedIn ? ["*", "other"] : ["other"] {
+			try receiveAuthenticationNumeric(
+				":irc.example.net 900 \(target) \(target)!u@host account :You are now logged in as account",
+				on: session
+			)
+		}
+
+		#expect(session.identity.account == nil)
 	}
 
 	/// `PLAIN` sends the password as typed. On a connection that was meant to be
@@ -371,8 +414,8 @@ struct ServerSessionSASLNegotiationTests {
 
 		#expect(capabilityCommands(of: session) == (serverPrefersTLS ? ["END"] : ["REQ sasl"]))
 		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
-		#expect(session.sasl.mechanism == .scramSHA256)
-		#expect(session.retrySASLNegotiation(withMechanisms: ["PLAIN"]) == (serverPrefersTLS == false))
+		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
+		#expect(session.retrySASLNegotiation() == (serverPrefersTLS == false))
 		let bodies = session.printedLines.compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
 		#expect(bodies.contains(ConnectionSafetyStrings.Credentials.withheldOverPlaintext) == serverPrefersTLS)
 	}

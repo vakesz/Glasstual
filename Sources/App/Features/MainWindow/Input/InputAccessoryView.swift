@@ -4,15 +4,15 @@
 import SwiftUI
 
 struct InputAccessoryView: View {
-	@Bindable var model: InputAccessoryModel
+	let model: InputAccessoryModel
 	let cancelReply: () -> Void
 
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: UISpacing.tight) {
-			if model.hasReply {
-				replyBanner
+			if let reply = model.reply {
+				replyBanner(reply)
 					.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
 			}
 
@@ -24,26 +24,23 @@ struct InputAccessoryView: View {
 		.animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.hasContent)
 	}
 
-	private var replyBanner: some View {
+	private func replyBanner(_ reply: InputReply) -> some View {
 		HStack(spacing: UISpacing.tight) {
-			Image(systemName: model.privateRecipient == nil ? "arrowshape.turn.up.left" : "lock.fill")
+			Image(systemName: reply.privateRecipient == nil ? "arrowshape.turn.up.left" : "lock.fill")
 				.font(.subheadline.weight(.medium))
 				.foregroundStyle(.secondary)
 				.accessibilityHidden(true)
 
-			replyLabel
+			replyLabel(reply)
 
 			Spacer(minLength: UISpacing.tight)
 
-			Button(String(localized: .MainWindow.cancelReply), systemImage: "xmark.circle.fill") {
-				model.hideReply()
-				cancelReply()
-			}
-			.labelStyle(.iconOnly)
-			.buttonStyle(.plain)
-			.foregroundStyle(.secondary)
-			.help(String(localized: .MainWindow.cancelReply))
-			.accessibilityIdentifier(AccessibilityIdentifier.inputReplyCancel)
+			Button(String(localized: .MainWindow.cancelReply), systemImage: "xmark.circle.fill", action: cancelReply)
+				.labelStyle(.iconOnly)
+				.buttonStyle(.plain)
+				.foregroundStyle(.secondary)
+				.help(String(localized: .MainWindow.cancelReply))
+				.accessibilityIdentifier(AccessibilityIdentifier.inputReplyCancel)
 		}
 		.padding(.horizontal, UISpacing.wide)
 		.frame(minHeight: InputBarLayout.replyBannerHeight)
@@ -55,31 +52,33 @@ struct InputAccessoryView: View {
 	 Only where there is one to show: `help("")` installs an empty tooltip,
 	 which AppKit draws as an empty yellow box over the banner. */
 	@ViewBuilder
-	private var replyLabel: some View {
-		let label = Text(replyText)
+	private func replyLabel(_ reply: InputReply) -> some View {
+		let label = Text(replyText(reply))
 			.font(.subheadline)
 			.lineLimit(1)
 			.truncationMode(.tail)
 			.accessibilityIdentifier(
-				model.privateRecipient == nil
+				reply.privateRecipient == nil
 					? AccessibilityIdentifier.inputReplyBanner
 					: AccessibilityIdentifier.inputPrivateReplyBanner
 			)
 
-		if let excerpt = model.replyExcerpt, excerpt.isEmpty == false {
+		if let excerpt = reply.excerpt {
 			label.help(excerpt)
 		} else {
 			label
 		}
 	}
 
-	private var replyText: AttributedString {
-		var result = AttributedString(model.privateRecipient.map {
-			String(localized: .MainWindow.replyingPrivatelyTo($0))
-		} ?? InputAccessoryView.replyTarget(model.replyNickname))
+	private func replyText(_ reply: InputReply) -> AttributedString {
+		let target = switch reply {
+		case let .message(_, nickname, _): InputAccessoryView.replyTarget(nickname)
+		case let .privately(recipient, _, _): String(localized: .MainWindow.replyingPrivatelyTo(recipient))
+		}
+		var result = AttributedString(target)
 		result.font = .subheadline.bold()
 
-		if let excerpt = model.replyExcerpt, excerpt.isEmpty == false {
+		if let excerpt = reply.excerpt {
 			var suffix = AttributedString(localized: .MainWindow.inputBarReplyBannerExcerpt(
 				excerpt.replacingOccurrences(of: "\n", with: " ")
 			))

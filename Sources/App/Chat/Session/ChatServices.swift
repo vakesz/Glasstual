@@ -9,6 +9,8 @@ import Foundation
 @MainActor
 final class ChatServices {
 	weak var output: (any ServerSessionPresenting)?
+	/// The sheets and windows that are about one connection or channel.
+	weak var sessionWindows: (any SessionWindowPresenting)?
 	/// Where questions are asked: as alerts, or in the conversation.
 	weak var prompts: (any PromptPresenting)?
 	weak var menu: (any MenuPresenting)?
@@ -45,13 +47,19 @@ final class ChatServices {
 	/// Shared across sessions because STS policies apply to hosts.
 	let stsPolicies: STSPolicyStore
 
+	/// The certificates and older cipher suites the user agreed to, by server.
+	let serverApprovals: ServerApprovalStore
+
 	/// The key and certificate each network presents on secure DCC connections.
 	let dccIdentities: DCCLocalIdentityStore
 	/// The secure DCC peer certificates the user decided to trust.
 	let dccPeerCertificates: DCCPeerCertificateStore
+	/// The address this Mac's DCC offers name.
+	let dccAddresses: DCCAddressResolver
 
 	init(
 		output: (any ServerSessionPresenting)? = nil,
+		sessionWindows: (any SessionWindowPresenting)? = nil,
 		prompts: (any PromptPresenting)? = nil,
 		menu: (any MenuPresenting)? = nil,
 		channelList: (any ChannelListPresenting)? = nil,
@@ -63,10 +71,13 @@ final class ChatServices {
 		certificates: (any CertificatePresenting)? = nil,
 		connectToServer: @escaping @MainActor (ServerConnectionRequest) -> Void = { _ in },
 		stsPolicies: STSPolicyStore = .applicationStore,
+		serverApprovals: ServerApprovalStore = .applicationStore,
 		dccIdentities: DCCLocalIdentityStore = .shared,
-		dccPeerCertificates: DCCPeerCertificateStore = .shared
+		dccPeerCertificates: DCCPeerCertificateStore = .shared,
+		dccAddresses: DCCAddressResolver? = nil
 	) {
 		self.output = output
+		self.sessionWindows = sessionWindows
 		self.prompts = prompts
 		self.menu = menu
 		self.channelList = channelList
@@ -76,8 +87,10 @@ final class ChatServices {
 		self.messageRules = messageRules
 		self.chatSession = chatSession
 		self.stsPolicies = stsPolicies
+		self.serverApprovals = serverApprovals
 		self.dccIdentities = dccIdentities
 		self.dccPeerCertificates = dccPeerCertificates
+		self.dccAddresses = dccAddresses ?? DCCAddressResolver()
 		self.certificates = certificates
 		self.connectToServer = connectToServer
 	}

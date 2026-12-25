@@ -122,28 +122,36 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 		model.isSaving = true
 		settingsSaves.submit { [self] in
 			await pendingCertificate?.value
-			guard var submitted = model.submittedConfig() else {
+			rebaseOntoSession()
+			guard let submitted = model.submittedConfig() else {
 				model.isSaving = false
 				completion?(false)
 				return false
 			}
-			/* The Profile pane changes the server's profile live, outside Save,
-			 and the People window changes the address book the same way, so
-			 what the session holds now is what to keep of both. */
-			if let session {
-				submitted.serverProfile = session.config.serverProfile
-				submitted.ignoreList = session.config.ignoreList
+			let base = model.savedDraft.config
+			let edits = submitted.pendingKeychainEdits
+			if let error = await KeychainReadError.blocking(edits, read: model.readSecrets) {
+				await model.loadSecrets()
+				model.isSaving = false
+				completion?(false)
+				askToSaveAgain(after: error)
+				return false
 			}
-			let write = credentialPersistence.enqueue(submitted.pendingKeychainEdits, retainsFailureForTermination: false)
+			let write = credentialPersistence.enqueue(edits, retainsFailureForTermination: false)
 			do {
 				try await write.value
-				let edits = submitted.pendingKeychainEdits
 				var saved = submitted
+				if let session {
+					// A channel joined while the keychain was being written stays.
+					session.updateStoredConfiguration()
+					saved = ServerConfigMerge(base: base, live: session.config, foldName: session.casefoldNickname)
+						.rebasing(submitted)
+				}
 				saved.acknowledgeKeychainEdits(edits)
 				session?.sessionCredentials.apply(edits)
 				/* Marked saved before the connection is told, so the update the
 				 save itself causes reads as nothing left to reload. */
-				model.markSaved(saved)
+				model.markSaved(saved, writing: edits)
 				onSave(saved, session)
 				model.isSaving = false
 				if session == nil {
@@ -163,6 +171,23 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 				return false
 			}
 		}
+	}
+
+	/// Nothing was written, because the keychain would not say what a secret
+	/// would replace. The edits stay, and Try Again saves them.
+	private func askToSaveAgain(after error: KeychainReadError) {
+		Alerts.present(error.alert(body: error.saveFailureMessage), on: alertPresentation) { [weak self] outcome in
+			guard outcome.response == .default else { return }
+			self?.submit()
+		}
+	}
+
+	/// Follows what the connection changed about itself while the window is
+	/// open, and keeps the edits.
+	private func rebaseOntoSession() {
+		guard let session else { return }
+		session.updateStoredConfiguration()
+		model.rebase(onto: session.config, foldName: session.casefoldNickname)
 	}
 
 	/** Throws the edits away: a new connection's window closes, and an existing
@@ -287,9 +312,8 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 		model[keyPath: selection] = entry[keyPath: id]
 	}
 
-	/// Copies the command that registers the fingerprint with NickServ, which
-	/// is what the button beside a fingerprint has always put on the pasteboard
-	/// — the button used to say only "Copy".
+	/// Copies the command that registers the fingerprint with NickServ, not the
+	/// fingerprint alone.
 	func copyNickServCommand(for fingerprint: String) {
 		guard model.config.identityClientSideCertificate != nil else { return }
 		NSPasteboard.general.stringContent = "/msg NickServ cert add \(fingerprint)"
@@ -371,6 +395,9 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 		notifications.observe(ServerSessionConfigWasUpdated.self, of: session) { [weak self] message in
 			self?.underlyingConfigurationChanged(message)
 		}
+		notifications.observe(ServerSessionConversationListWasModified.self, of: session) { [weak self] _ in
+			self?.rebaseOntoSession()
+		}
 	}
 
 	private func removeConfigurationDidChangeObserver() {
@@ -385,10 +412,10 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 	 reloading is the destructive one, because it throws them away. */
 	private func underlyingConfigurationChanged(_ message: ServerSessionConfigWasUpdated) {
 		let session = message.subject
+		rebaseOntoSession()
 		/* Compared with what the window last loaded or saved, not with the
 		 edits: the edits always differ, and are not what changed. */
-		let saved = model.savedEditState?.config ?? model.config
-		guard Self.changesEditedConfiguration(from: saved, to: session.config) else { return }
+		guard Self.changesEditedConfiguration(from: model.savedDraft.config, to: session.config) else { return }
 		guard model.hasUnsavedChanges else {
 			reload(from: session)
 			return

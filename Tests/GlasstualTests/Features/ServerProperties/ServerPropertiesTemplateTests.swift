@@ -41,11 +41,11 @@ struct ServerPropertiesTemplateTests {
 	@Test("A new connection opens on the network list; an existing one opens on the form")
 	func onlyANewConnectionOffersTemplates() throws {
 		let new = try Self.newConnectionModel()
-		#expect(new.isChoosingTemplate)
+		#expect(new.templatePicker != nil)
 		#expect(new.canApplyTemplate == false)
 
 		let existing = try ServerPropertiesModel(config: ServerConfig(), networkList: Self.catalog())
-		#expect(existing.isChoosingTemplate == false)
+		#expect(existing.templatePicker == nil)
 		#expect(existing.templatePicker == nil)
 	}
 
@@ -58,7 +58,7 @@ struct ServerPropertiesTemplateTests {
 
 		model.applySelectedTemplate()
 
-		#expect(model.isChoosingTemplate == false)
+		#expect(model.templatePicker == nil)
 		#expect(model.selection == .general)
 		#expect(model.config.connectionName == "Libera.Chat")
 		#expect(model.serverAddress == "Libera.Chat")
@@ -95,7 +95,7 @@ struct ServerPropertiesTemplateTests {
 
 		model.applySelectedTemplate()
 
-		#expect(model.isChoosingTemplate == false)
+		#expect(model.templatePicker == nil)
 		#expect(model.config == before)
 	}
 
@@ -126,7 +126,7 @@ struct ServerPropertiesTemplateTests {
 
 		model.applySelectedTemplate()
 
-		#expect(model.isChoosingTemplate)
+		#expect(model.templatePicker != nil)
 	}
 
 	/// The template's endpoint goes through the same address display rule the

@@ -10,7 +10,7 @@ import Testing
 @MainActor
 @Suite("File transfer XDCC requests")
 struct FileTransferXDCCRequestsTests {
-	private let center = FileTransferStore(addressSource: { nil })
+	private let center = FileTransferStore()
 
 	private func makeSession() -> TestServerSession {
 		let session = TestServerSession(configDictionary: ["nickname": "me"])
@@ -32,7 +32,7 @@ struct FileTransferXDCCRequestsTests {
 		session.askXDCCBot("Bot", for: .list)
 
 		#expect(center.model.xdccRequests.map(\.request.kind) == [.pack(5), .list])
-		#expect(center.model.xdccRequests.first?.request.filename == "file.mkv")
+		#expect(center.model.xdccRequests.first?.request.packDescription == "file.mkv")
 
 		session.resetXDCCRequests()
 		#expect(center.model.xdccRequests.isEmpty)
@@ -62,15 +62,15 @@ struct FileTransferXDCCRequestsTests {
 		#expect(center.model.xdccRequests.isEmpty)
 	}
 
-	@Test("Cancelling a request the bot is sending tells it to cancel")
-	func cancelSending() throws {
+	@Test("Cancelling a request the bot is sending tells it to cancel", arguments: [
+		"** Sending you pack #5 (\"file.mkv\"), which is 700MB. (resume supported)",
+		"** Sending you queued pack #5 (\"Some Title\")",
+	])
+	func cancelSending(notice: String) throws {
 		let session = makeSession()
 		session.forwardsProcessedMessages = true
 		session.askXDCCBot("Bot", for: .pack(5, filename: nil))
-		let message = try #require(Message(
-			line: ":Bot!bot@host NOTICE me :** Sending you pack #5 (\"file.mkv\"), which is 700MB. (resume supported)",
-			on: session
-		))
+		let message = try #require(Message(line: ":Bot!bot@host NOTICE me :\(notice)", on: session))
 		session.processIncomingMessage(message)
 		let pending = try #require(center.model.xdccRequests.first)
 		#expect(pending.request.status == .sending)
@@ -88,33 +88,30 @@ struct FileTransferXDCCRequestsTests {
 	])
 	func presentation(status: XDCCRequest.Status, text: String) {
 		let request = XDCCRequest(
-			id: UUID(), bot: "Bot", botUserHost: nil, kind: .pack(5), filename: "file.mkv", size: nil,
+			id: UUID(), bot: "Bot", botUserHost: nil, kind: .pack(5), packDescription: "file.mkv", size: nil,
 			status: status, startupIdentifier: UUID(), requestedAt: .now, refreshedAt: .now
 		)
 
 		let presentation = XDCCRequestPresentation(request: request)
 
 		#expect(presentation.title == String(localized: .FileTransfer.xdccRequestTitle("5", "Bot")))
-		#expect(presentation.filename == "file.mkv")
+		#expect(presentation.packDescription == "file.mkv")
 		#expect(presentation.status == text)
 	}
 
 	@Test("A transfer that answered a request is badged with its pack")
-	func requestedBadge() throws {
+	func requestedBadge() {
 		let session = makeSession()
-		let transfer = try #require(FileTransfer.receiver(
-			for: session, center: center, nickname: "Bot", address: "203.0.113.5", port: 1234,
-			filename: "file.mkv", filesize: 1024, token: nil
-		))
+		let badge = { (origin: FileTransferOrigin) in
+			FileTransferRowPresentation(transfer: FileTransfer(
+				session: session, center: center, role: .receiveDialing, peerNickname: "Bot",
+				filename: "file.mkv", totalFilesize: 1024, origin: origin
+			)).requestedBadge
+		}
 
-		#expect(FileTransferRowPresentation(transfer: transfer).requestedBadge == nil)
-		transfer.origin = .xdcc(requestID: UUID(), pack: 5)
-		#expect(FileTransferRowPresentation(transfer: transfer).requestedBadge
-			== String(localized: .FileTransfer.requestedPackBadge("5")))
-		transfer.origin = .xdcc(requestID: UUID(), pack: nil)
-		#expect(FileTransferRowPresentation(transfer: transfer).requestedBadge
-			== String(localized: .FileTransfer.requestedListBadge))
-		transfer.prepareForPermanentDestruction()
+		#expect(badge(.offer) == nil)
+		#expect(badge(.xdcc(requestID: UUID(), pack: 5)) == String(localized: .FileTransfer.requestedPackBadge("5")))
+		#expect(badge(.xdcc(requestID: UUID(), pack: nil)) == String(localized: .FileTransfer.requestedListBadge))
 	}
 
 	@Test("Requested packs do not count as known peers unless the user says so")

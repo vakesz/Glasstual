@@ -3,21 +3,97 @@
 
 import CocoaExtensions
 import Foundation
+import SwiftUI
 
 extension ServerPropertiesModel {
+	/// One keychain-backed field: where the configuration keeps an edit of it
+	/// and which keychain item stores it.
+	enum SecretField: CaseIterable {
+		case serverPassword
+		case nicknamePassword
+		case proxyPassword
+		case saslBearerToken
+
+		var pendingSecret: WritableKeyPath<ServerConfig, PendingKeychainSecret> {
+			switch self {
+			case .serverPassword: \.pendingPrimaryServerPassword
+			case .nicknamePassword: \.pendingNicknamePassword
+			case .proxyPassword: \.pendingProxyPassword
+			case .saslBearerToken: \.pendingSASLBearerToken
+			}
+		}
+
+		/// `nil` for the server password of a configuration with no endpoint.
+		func keychainItem(in config: ServerConfig) -> KeychainItem? {
+			switch self {
+			case .serverPassword: config.serverList.first?.keychainItem
+			case .nicknamePassword: config.nicknamePasswordKeychainItem
+			case .proxyPassword: config.proxyPasswordKeychainItem
+			case .saslBearerToken: config.saslBearerTokenKeychainItem
+			}
+		}
+	}
+
+	func secretText(_ field: SecretField) -> String {
+		secretTexts[field] ?? ""
+	}
+
+	/// Setting a field to a different value marks it as typed into. A field
+	/// whose stored secret could not be read does not change.
+	func setSecretText(_ newValue: String, for field: SecretField) {
+		guard newValue != secretText(field), readError(for: field) == nil else { return }
+		secretTexts[field] = newValue
+		editedSecretFields.insert(field)
+	}
+
+	func secretBinding(_ field: SecretField) -> Binding<String> {
+		Binding(
+			get: { self.secretText(field) },
+			set: { self.setSecretText($0, for: field) }
+		)
+	}
+
+	// MARK: - Reading
+
+	/** Reads the window's secrets off the main actor.
+
+	 `SecItemCopyMatching` is synchronous and answers at the keychain's pace, so
+	 everything is read together and kept for as long as the window lives. */
 	func loadSecrets() async {
-		let passwords = await KeychainSecretLoader.passwords(for: secretKeychainItems)
-		applyLoadedSecrets(passwords)
+		let secrets = await readSecrets(config.keychainItems)
+		guard Task.isCancelled == false else { return }
+		loadedSecrets = secrets
+		showLoadedSecrets()
+	}
+
+	/// Shows what the last read found in every field the person has not typed
+	/// into. A field they emptied counts as typed into.
+	func showLoadedSecrets() {
+		for field in SecretField.allCases where editedSecretFields.contains(field) == false {
+			let stored = field.keychainItem(in: config).flatMap { loadedSecrets.values[$0] }
+			secretTexts[field] = config[keyPath: field.pendingSecret].value(orStored: stored) ?? ""
+		}
+	}
+
+	/// Why the stored secret behind `field` could not be read, and so cannot be
+	/// changed.
+	func readError(for field: SecretField) -> KeychainReadError? {
+		field.keychainItem(in: config).flatMap { loadedSecrets.readError(for: $0) }
+	}
+
+	/// Whether the list shows a channel as having a key: an unflushed edit if
+	/// there is one, and otherwise what the last keychain read found.
+	func channelHasSecretKey(_ channel: ConversationConfig) -> Bool {
+		channel.pendingSecretKey.value(orStored: loadedSecrets.values[channel.keychainItem])?.isEmpty == false
 	}
 
 	/** Describes the client certificate the connection sends, off the main
 	 actor, and clears the description when it sends none.
 
 	 The certificate is a persistent keychain reference, so naming it and
-	 digesting it is a `SecItemCopyMatching` like the passwords: read as the
-	 sheet opens, it was the stall between the click and the sheet. The view
-	 runs this again whenever the reference changes, which cancels a read of
-	 the previous one. */
+	 digesting it is a `SecItemCopyMatching` like the passwords. The view runs
+	 this again whenever the reference changes, which cancels a read of the
+	 previous one. */
 	func loadCertificate() async {
 		guard let reference = config.identityClientSideCertificate else {
 			certificate = nil
@@ -28,69 +104,23 @@ extension ServerPropertiesModel {
 		certificate = details
 	}
 
-	/// Whether the channel list shows a channel as having a key: an unflushed
-	/// edit if there is one, and otherwise what the one keychain read found.
-	func channelHasSecretKey(_ channel: ConversationConfig) -> Bool {
-		channel.pendingSecretKey.value(orStored: loadedSecrets[channel.keychainItem])?.isEmpty == false
+	// MARK: - Submitting
+
+	/// What submitting `field` asks the keychain to do. Only a field the person
+	/// typed into carries an instruction; every other one hands back the edit
+	/// the configuration already had, which is normally `.unchanged`.
+	func submittedSecret(_ field: SecretField, pending: PendingKeychainSecret) -> PendingKeychainSecret {
+		editedSecretFields.contains(field) ? .edited(secretText(field).trimmed) : pending
 	}
+}
 
-	private var secretKeychainItems: [KeychainItem] {
-		var items = [
-			config.nicknamePasswordKeychainItem,
-			config.proxyPasswordKeychainItem,
-			config.saslSigningKeyKeychainItem,
-			config.saslBearerTokenKeychainItem,
-		]
-
-		if let primaryServer {
-			items.append(primaryServer.keychainItem)
+private extension ServerConfig {
+	/// The password edit of the endpoint the General pane shows.
+	var pendingPrimaryServerPassword: PendingKeychainSecret {
+		get { serverList.first?.pendingServerPassword ?? .unchanged }
+		set {
+			guard serverList.isEmpty == false else { return }
+			serverList[0].pendingServerPassword = newValue
 		}
-
-		return items + displayedChannels.map(\.keychainItem)
-	}
-
-	private func applyLoadedSecrets(_ passwords: [KeychainItem: String]) {
-		guard Task.isCancelled == false else { return }
-		loadedSecrets = passwords
-
-		/* A field the user has already typed into keeps what they typed — an
-		 emptied one included, which is why this asks what was edited rather
-		 than what is empty. */
-		if editedSecretFields.contains(.serverPassword) == false {
-			secretTexts[.serverPassword] = secret(
-				primaryServer?.pendingServerPassword ?? .unchanged,
-				from: primaryServer?.keychainItem
-			)
-		}
-		if editedSecretFields.contains(.nicknamePassword) == false {
-			secretTexts[.nicknamePassword] = secret(config.pendingNicknamePassword, from: config.nicknamePasswordKeychainItem)
-		}
-		if editedSecretFields.contains(.proxyPassword) == false {
-			secretTexts[.proxyPassword] = secret(config.pendingProxyPassword, from: config.proxyPasswordKeychainItem)
-		}
-		if editedSecretFields.contains(.saslBearerToken) == false {
-			secretTexts[.saslBearerToken] = secret(config.pendingSASLBearerToken, from: config.saslBearerTokenKeychainItem)
-		}
-	}
-
-	/// An unflushed edit if there is one, and otherwise what the one keychain
-	/// read found. Never a keychain read of its own.
-	func secret(_ pending: PendingKeychainSecret, from item: KeychainItem?) -> String {
-		pending.value(orStored: item.flatMap { loadedSecrets[$0] }) ?? ""
-	}
-
-	/** What submitting one of the three fields asks the keychain to do.
-
-	 Only a field the person typed into carries an instruction; every other one
-	 hands back the edit the configuration already had, which is normally
-	 `.unchanged`. Emitting `.edited(text)` for an untouched field wrote
-	 `.cleared` for as long as the keychain read had not landed, which deleted
-	 the secret the sheet had not finished showing. */
-	func submittedSecret(
-		_ field: SecretField,
-		text: String,
-		pending: PendingKeychainSecret
-	) -> PendingKeychainSecret {
-		editedSecretFields.contains(field) ? .edited(text.trimmed) : pending
 	}
 }

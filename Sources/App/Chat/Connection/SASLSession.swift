@@ -4,33 +4,6 @@
 
 import CocoaExtensions
 import Foundation
-import os
-
-/// Where an ECDSA-NIST256P-CHALLENGE exchange stands. The client carries the
-/// key, so the session keeps it only while the exchange is running.
-enum ECDSAChallengeExchange {
-	/// The account name went out; the server's challenge is next.
-	case sentIdentity(ECDSAChallengeClient)
-	/// The signature went out; the server's verdict is next.
-	case answered
-}
-
-/// Where an OAUTHBEARER exchange stands.
-enum OAuthBearerExchange: Equatable {
-	/// The token went out; the server's verdict is next.
-	case sentInitialResponse
-	/// The server answered with an error, which was acknowledged; its 904 is next.
-	case acknowledgedError(OAuthBearerFailure?)
-}
-
-/// Whether the exchange signs in during registration or again afterwards.
-enum SASLExchangePhase: Equatable {
-	case registration
-	/// SASL 3.2 re-authentication on a registered connection. `wasIdentified`
-	/// is restored if it fails; `explicit` is the one mechanism the user asked
-	/// for, which gets no fallback.
-	case reauthentication(wasIdentified: Bool, explicit: SASLMechanism?)
-}
 
 /// A re-authentication waiting for the server to acknowledge `sasl`.
 struct SASLReauthenticationRequest: Equatable {
@@ -45,37 +18,58 @@ enum SASLExchangeStatus: Equatable {
 	case failed(reason: String)
 }
 
-/** One SASL exchange.
+/** What one connection knows about signing in with SASL.
 
- The mechanisms the server offered, the one being tried, the ones already
- refused, and the payload waiting to be answered. It is a value the session
- owns: the exchange is per connection and is thrown away whole on a reset. */
+ The mechanisms the server offered, the ones it refused, and the exchange
+ being run. It is a value the session owns, and a reset clears all of it. */
 struct SASLSession {
 	/// Raw, because sasl-3.2 has clients tolerate names they do not know.
 	var offeredMechanisms: [String]?
-	var mechanism: SASLMechanism?
 	var triedMechanisms: [SASLMechanism] = []
 	/// The mechanism of the last exchange that succeeded on this connection.
 	var lastAuthenticatedMechanism: SASLMechanism?
-	var phase = SASLExchangePhase.registration
 	var pendingReauthentication: SASLReauthenticationRequest?
 	var status = SASLExchangeStatus.idle
-	var incomingPayload: String?
-	var ecdsaExchange: ECDSAChallengeExchange?
-	var oauthExchange: OAuthBearerExchange?
+	/// The exchange that is chosen or running. Replace it through
+	/// ``begin(_:phase:)`` and ``endExchange()``, which retire its proof.
+	var exchange: SASLExchange?
+	/// The SCRAM key derivation of the current exchange.
 	var scramTask: Task<Void, Never>?
-	var scramSession: SCRAMClient? {
-		didSet {
-			// Every reset or replacement invalidates work from the old exchange.
-			scramTask?.cancel()
-			scramTask = nil
-		}
-	}
 
 	/** Bounds the exchange.
 
 	 A server that acknowledges `sasl` and then never answers `AUTHENTICATE`
-	 leaves registration paused, and the only thing that ever noticed was the
-	 four-minute retry timer taking the whole connection down. */
+	 leaves registration paused, and nothing else would notice before the
+	 four-minute retry timer takes the whole connection down. */
 	let timeoutTimer: SessionTimer
+
+	/// Whether a mechanism has been named to the server and its verdict is due.
+	var isNegotiating: Bool {
+		exchange?.isRunning == true
+	}
+
+	/// Chooses the mechanism of the next exchange, which is not running yet.
+	mutating func begin(_ mechanism: SASLMechanism, phase: SASLExchangePhase) {
+		endExchange()
+		exchange = SASLExchange(mechanism: mechanism, phase: phase)
+	}
+
+	/// Drops the exchange with everything it proved, and returns what it was.
+	@discardableResult
+	mutating func endExchange() -> SASLExchange? {
+		scramTask?.cancel()
+		scramTask = nil
+		defer { exchange = nil }
+		return exchange
+	}
+
+	/// Forgets everything the connection that ended had established.
+	mutating func resetForTeardown() {
+		endExchange()
+		offeredMechanisms = nil
+		triedMechanisms.removeAll()
+		lastAuthenticatedMechanism = nil
+		pendingReauthentication = nil
+		status = .idle
+	}
 }

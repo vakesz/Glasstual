@@ -52,19 +52,19 @@
 <p>Change ranks and modes, and ban, quiet or remove people.</p>
 <table>
 	<tr id="command-mode"><th scope="row"><code>/mode [target] [flags] [arguments]</code><span class="aliases">Also: /m</span></th><td>View or change IRC modes<span class="hint">Start with + or - to change modes on the selected channel, or enter a target first.</span></td></tr>
-	<tr id="command-op"><th scope="row"><code>/op [channel] &lt;nickname&gt;</code></th><td>Grant channel operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
-	<tr id="command-deop"><th scope="row"><code>/deop [channel] &lt;nickname&gt;</code></th><td>Remove channel operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
-	<tr id="command-halfop"><th scope="row"><code>/halfop [channel] &lt;nickname&gt;</code></th><td>Grant half-operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
-	<tr id="command-dehalfop"><th scope="row"><code>/dehalfop [channel] &lt;nickname&gt;</code></th><td>Remove half-operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
-	<tr id="command-voice"><th scope="row"><code>/voice [channel] &lt;nickname&gt;</code></th><td>Grant voice status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
-	<tr id="command-devoice"><th scope="row"><code>/devoice [channel] &lt;nickname&gt;</code></th><td>Remove voice status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-op"><th scope="row"><code>/op [channel] &lt;nickname&gt; [more nicknames]</code></th><td>Grant channel operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-deop"><th scope="row"><code>/deop [channel] &lt;nickname&gt; [more nicknames]</code></th><td>Remove channel operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-halfop"><th scope="row"><code>/halfop [channel] &lt;nickname&gt; [more nicknames]</code></th><td>Grant half-operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-dehalfop"><th scope="row"><code>/dehalfop [channel] &lt;nickname&gt; [more nicknames]</code></th><td>Remove half-operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-voice"><th scope="row"><code>/voice [channel] &lt;nickname&gt; [more nicknames]</code></th><td>Grant voice status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-devoice"><th scope="row"><code>/devoice [channel] &lt;nickname&gt; [more nicknames]</code></th><td>Remove voice status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
 	<tr id="command-kick"><th scope="row"><code>/kick [channel] &lt;nickname&gt; [reason]</code></th><td>Remove a user from a channel<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
 	<tr id="command-kickban"><th scope="row"><code>/kickban [channel] &lt;nickname&gt; [reason]</code><span class="aliases">Also: /kb</span></th><td>Ban and remove a user from a channel<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
-	<tr id="command-ban"><th scope="row"><code>/ban [channel] &lt;nickname&gt;</code></th><td>Ban a user from a channel<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-ban"><th scope="row"><code>/ban [channel] &lt;nickname|mask&gt;</code></th><td>Ban a user from a channel<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
 	<tr id="command-banaccount"><th scope="row"><code>/banaccount [channel] &lt;nickname&gt;</code></th><td>Ban a user's account from a channel<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
-	<tr id="command-unban"><th scope="row"><code>/unban [channel] &lt;nickname&gt;</code></th><td>Remove a channel ban<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
-	<tr id="command-quiet"><th scope="row"><code>/quiet [channel] &lt;nickname&gt;</code></th><td>Prevent a user from speaking in a channel<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
-	<tr id="command-unquiet"><th scope="row"><code>/unquiet [channel] &lt;nickname&gt;</code></th><td>Restore a user’s ability to speak<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-unban"><th scope="row"><code>/unban [channel] &lt;nickname|mask&gt;</code></th><td>Remove a channel ban<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-quiet"><th scope="row"><code>/quiet [channel] &lt;nickname|mask&gt;</code></th><td>Prevent a user from speaking in a channel<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+	<tr id="command-unquiet"><th scope="row"><code>/unquiet [channel] &lt;nickname|mask&gt;</code></th><td>Restore a user’s ability to speak<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
 </table>
 
 <h2>People</h2>
@@ -74,13 +74,13 @@
 	<tr id="command-whowas"><th scope="row"><code>/whowas &lt;nickname&gt;</code></th><td>Look up a previously used nickname<span class="hint">Enter the user’s nickname on this network.</span></td></tr>
 	<tr id="command-who"><th scope="row"><code>/who &lt;channel|mask&gt; [flags]</code></th><td>Request information about matching users<span class="hint">Replace &lt;placeholders&gt; with values. Items in [brackets] are optional.</span></td></tr>
 	<tr id="command-ison"><th scope="row"><code>/ison &lt;nickname&gt; [more nicknames]</code></th><td>Check which nicknames are online<span class="hint">Separate multiple nicknames with spaces.</span></td></tr>
-	<tr id="command-monitor"><th scope="row"><code>/monitor L | S | C</code><span class="aliases">Also: /watch</span></th><td>Inspect the server’s online-status list<span class="hint">L lists entries, S requests status, C clears the list. Add or remove people in the People window.</span></td></tr>
+	<tr id="command-monitor"><th scope="row"><code>/monitor &lt;L | S | C&gt;</code><span class="aliases">Also: /watch</span></th><td>Inspect the server’s online-status list<span class="hint">L lists entries, S requests status, C clears the list. Add or remove people in the People window.</span></td></tr>
 	<tr id="command-silence"><th scope="row"><code>/silence [&lt;+|-&gt;&lt;mask|nickname&gt;]</code></th><td>Manage the server-side silence list<span class="hint">Use + to add a mask or - to remove one. With no arguments, requests the list. Requires server support.</span></td></tr>
-	<tr id="command-ignore"><th scope="row"><code>/ignore [nickname]</code></th><td>Add an ignore rule for a user<span class="hint">Enter a nickname. If no matching user is available, the People window opens for editing.</span></td></tr>
-	<tr id="command-unignore"><th scope="row"><code>/unignore [nickname]</code></th><td>Remove an ignore rule for a user<span class="hint">Enter a nickname. If no matching user is available, the People window opens for editing.</span></td></tr>
+	<tr id="command-ignore"><th scope="row"><code>/ignore [list | &lt;nickname | mask&gt; [+flag | -flag ...]]</code></th><td>Add an ignore rule for a user<span class="hint">Enter a nickname. If no matching user is available, the People window opens for editing.</span></td></tr>
+	<tr id="command-unignore"><th scope="row"><code>/unignore [nickname | mask | number]</code></th><td>Remove an ignore rule for a user<span class="hint">Enter a nickname. If no matching user is available, the People window opens for editing.</span></td></tr>
 	<tr id="command-mute"><th scope="row"><code>/mute</code></th><td>Mute notification sounds</td></tr>
 	<tr id="command-unmute"><th scope="row"><code>/unmute</code></th><td>Restore notification sounds</td></tr>
-	<tr id="command-setcolor"><th scope="row"><code>/setcolor &lt;nickname&gt;</code></th><td>Choose a nickname’s display color<span class="hint">Enter the user’s nickname on this network.</span></td></tr>
+	<tr id="command-setcolor"><th scope="row"><code>/setcolor &lt;nickname&gt; [#rrggbb | reset]</code></th><td>Choose a nickname’s display color<span class="hint">Enter the user’s nickname on this network.</span></td></tr>
 </table>
 
 <h2>Connection and account</h2>
@@ -147,9 +147,8 @@
 	<tr id="command-myversion"><th scope="row"><code>/myversion</code></th><td>Report your Glasstual version</td></tr>
 	<tr id="command-weights"><th scope="row"><code>/weights</code></th><td>Show nickname-completion priorities</td></tr>
 	<tr id="command-cap"><th scope="row"><code>/cap</code><span class="aliases">Also: /caps</span></th><td>Show enabled IRC capabilities</td></tr>
-	<tr id="command-defaults"><th scope="row"><code>/defaults help | enable|disable [-a] &quot;feature&quot;</code></th><td>Change an advanced connection setting<span class="hint">Use help to list supported features. The -a flag applies a change to all connections.</span></td></tr>
 	<tr id="command-timer"><th scope="row"><code>/timer &lt;seconds&gt; [repeat] &lt;command&gt; | help | list | stop|restart|remove &lt;ID&gt;</code></th><td>Schedule commands or manage timers<span class="hint">Seconds must be positive. Repeat 0 runs indefinitely. Use help for management commands.</span></td></tr>
-	<tr id="command-debug"><th scope="row"><code>/debug &lt;message&gt;</code><span class="aliases">Also: /echo</span></th><td>Print text or toggle the raw protocol log<span class="hint">Enter text to display locally, or raw on / raw off to toggle the protocol log.</span></td></tr>
+	<tr id="command-debug"><th scope="row"><code>/debug raw on|raw off | &lt;message&gt;</code><span class="aliases">Also: /echo</span></th><td>Print text or toggle the raw protocol log<span class="hint">Enter text to display locally, or raw on / raw off to toggle the protocol log.</span></td></tr>
 	<tr id="command-quote"><th scope="row"><code>/quote &lt;IRC line&gt;</code><span class="aliases">Also: /raw</span></th><td>Send a raw IRC protocol line<span class="hint">Enter a complete IRC protocol line. Include a colon before a trailing parameter containing spaces.</span></td></tr>
 	<tr id="command-aquote"><th scope="row"><code>/aquote &lt;IRC line&gt;</code><span class="aliases">Also: /araw</span></th><td>Send a raw IRC line on every connection<span class="hint">Enter a complete IRC protocol line. Include a colon before a trailing parameter containing spaces.</span></td></tr>
 </table>

@@ -394,7 +394,7 @@ struct TranscriptControllerApplicationTests {
 			#expect(controller.serverHistory.request == nil)
 			#expect(controller.serverHistory.exhaustedBefore == (labeled ? request.before : nil))
 			#expect(!controller.serverHistory.failed)
-			#expect(session.chatHistory.serverRequests.isEmpty)
+			#expect(session.chatHistory.requests.isEmpty)
 			let count = session.sentLines.count
 			controller.loadOlderHistory()
 			await controller.drainRenderJobs()

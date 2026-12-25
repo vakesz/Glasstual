@@ -93,31 +93,3 @@ public extension NSData {
 		hexadecimalString(for: SHA512.hash(data: self as Data))
 	}
 }
-
-public extension Data {
-	var IPv4Address: String? {
-		presentedAddress(family: AF_INET, addressLength: MemoryLayout<in_addr>.size, textLength: INET_ADDRSTRLEN)
-	}
-
-	var IPv6Address: String? {
-		presentedAddress(family: AF_INET6, addressLength: MemoryLayout<in6_addr>.size, textLength: INET6_ADDRSTRLEN)
-	}
-
-	/// `inet_ntop` reads a fixed number of bytes for the family it is given and
-	/// has no way to be told how many are there, so anything but exactly that
-	/// many is refused rather than handed over to be read past.
-	private func presentedAddress(family: Int32, addressLength: Int, textLength: Int32) -> String? {
-		guard count == addressLength else {
-			return nil
-		}
-
-		var buffer = [CChar](repeating: 0, count: Int(textLength))
-
-		guard inet_ntop(family, [UInt8](self), &buffer, socklen_t(textLength)) != nil else {
-			return nil
-		}
-
-		let bytes = buffer.prefix(while: { $0 != 0 }).map { UInt8(bitPattern: $0) }
-		return String(bytes: bytes, encoding: .utf8)
-	}
-}

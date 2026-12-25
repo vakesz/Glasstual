@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 
 extension SessionDisconnectMode {
@@ -21,6 +22,19 @@ extension SessionDisconnectMode {
 }
 
 extension ServerSession {
+	func stopAllTimers() {
+		stopAutojoinTimer()
+		stopAutojoinDelayedWarningTimer()
+		cancelPendingAutojoin()
+		stopISONTimer()
+		stopReconnectTimer()
+		stopRetryTimer()
+		stopPongTimer()
+		stopSASLTimeoutTimer()
+		stopWhoTimer()
+		readMarkers.timer.stop()
+	}
+
 	func resetAllPropertyValues() {
 		if let policy = sts.resetForTeardown() {
 			_ = environment.services.stsPolicies.applyCapabilityValues(
@@ -41,7 +55,6 @@ extension ServerSession {
 		isLoggedIn = false
 		connectionState.clearShutdown()
 		whoisReply = nil
-		nickServ = NickServIdentification()
 		registration = ConnectionRegistration()
 		unprintedEchoes.removeAll()
 		away.resetForTeardown()
@@ -109,100 +122,6 @@ extension ServerSession {
 			output.sidebarNeedsRefresh()
 			output.updateTitle(for: self)
 		}
-	}
-
-	func connectionWillConnect(toProxy proxyHost: String, port proxyPort: UInt16) {
-		switch socket?.config.proxyType {
-		case .socks5, .tor:
-			printDebugInformation(toConsole: String(localized: .IRC.connectingUsingSocks5ProxyOnPort(proxyHost, String(proxyPort))))
-		case .HTTP:
-			printDebugInformation(toConsole: String(localized: .IRC.connectingUsingHttpProxyOnPort(proxyHost, String(proxyPort))))
-		default:
-			break
-		}
-	}
-
-	func connectionDidSecure(protocolType: tls_protocol_version_t, cipherSuite: tls_ciphersuite_t) {
-		if let attempt = sts.noteSecured() {
-			environment.services.stsPolicies.noteUpgradeSucceeded(host: attempt.host)
-		}
-		output?.sidebarNeedsRefresh()
-		output?.updateTitle(for: self)
-		let isLegacy = SecureTransportSupport.isCipherSuiteLegacy(cipherSuite)
-		let description = cipherSuiteText(
-			protocolName: SecureTransportSupport.description(forProtocolType: protocolType),
-			cipherName: SecureTransportSupport.description(forCipherSuite: cipherSuite),
-			legacy: isLegacy
-		)
-		printDebugInformation(toConsole: String(localized: .IRC.connectionSecuredUsing(description)))
-
-		/* Said on every connection that settled on a suite without forward
-		 secrecy, which is what the transport's own fallback to the legacy suites
-		 produces and the only way one is ever offered. Keyed on what was
-		 negotiated rather than on whether the fallback ran, so the warning cannot
-		 be missed by a path that reaches the same suite another way. */
-		if isLegacy {
-			printDebugInformation(toConsole: String(localized: .IRC.connectionIsNotForwardSecret))
-		}
-
-		if registration.gate == .awaitingTLS {
-			beginRegistration()
-		}
-	}
-
-	func connectionDidConnect() {
-		guard canContinueConnecting else {
-			cancelReconnect()
-			disconnect()
-			return
-		}
-
-		startRetryTimer()
-		if let connectedAddress = socket?.connectedAddress, socket?.config.serverAddress.isIPAddress == false {
-			printDebugInformation(toConsole: String(localized: .IRC.connectionToHostAtEstablished(connectedAddress)))
-		} else {
-			printDebugInformation(toConsole: String(localized: .IRC.connectionToHostEstablished))
-		}
-
-		connectionState.didConnect()
-		userNickname = config.nickname
-		registration.nicknameRetry.sentNickname = config.nickname
-		output?.updateTitle(for: self)
-		ServerSessionDidConnect(subject: self).post()
-
-		/* A connection that is to be TLS registers once the handshake says
-		 what stands behind the certificate: `PASS` waits on that, and the
-		 lines after it wait on `PASS`. */
-		if socket?.config.connectionPrefersSecuredConnection == true, isSecured == false {
-			registration.gate = .awaitingTLS
-			return
-		}
-		beginRegistration()
-	}
-
-	func connectionDidDisconnect(error disconnectError: Error?) {
-		if let attempt = sts.noteDisconnect(withError: disconnectError != nil, secured: socket?.isSecured == true) {
-			environment.services.stsPolicies.noteUpgradeFailed(host: attempt.host, port: attempt.port)
-		}
-		changeStateOff(withError: disconnectError)
-		invokeDisconnectCallbacks()
-		ServerSessionDidDisconnect(subject: self).post()
-	}
-
-	func connectionDidCloseReadStream() {
-		guard !isTerminating, !isDisconnecting else { return }
-		if isQuitting {
-			disconnect()
-			return
-		}
-		printDebugInformation(toConsole: String(localized: .IRC.serverClosedReadStream))
-	}
-
-	func connectionWillSend(_ data: String) {
-		guard !isTerminating else { return }
-		noteLabeledLineWritten(data)
-		noteUnprintedLineWritten(data)
-		rawDataLogOutgoingTraffic(data)
 	}
 }
 

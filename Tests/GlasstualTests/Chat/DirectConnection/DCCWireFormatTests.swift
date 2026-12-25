@@ -8,9 +8,8 @@ import Testing
 
 @MainActor
 struct DCCWireFormatTests {
-	/// `UInt64(address) ?? UInt64.max` fabricated 255.255.255.255 for an
-	/// overflowing digit string and silently dropped the high bits of
-	/// anything above UInt32.max.
+	/// A digit string wider than 32 bits is not a packed IPv4 address, so it is
+	/// left as it arrived rather than clamped or cut to one.
 	@Test(arguments: ["4294967296", "99999999999999999999", "18446744073709551616"])
 	func addressesWiderThanThirtyTwoBitsAreNotTurnedIntoIPv4(_ address: String) {
 		#expect(DCCWireFormat.displayAddress(address) == address)
@@ -24,77 +23,72 @@ struct DCCWireFormatTests {
 		#expect(DCCWireFormat.wireAddress("255.255.255.255") == "4294967295")
 	}
 
-	/// Octets went through `integerValue` and were OR-ed in, so an
-	/// out-of-range octet corrupted its neighbours.
+	/// An out-of-range octet would corrupt its neighbours when packed.
 	@Test(arguments: ["192.168.1.256", "192.168.1.-1", "999.1.1.1", "1.2.3", "1.2.3.4.5", "a.b.c.d", "1..2.3"])
 	func outOfRangeOctetsAreRejected(_ address: String) {
 		#expect(DCCWireFormat.wireAddress(address) == nil)
 	}
 
-	@Test(arguments: [
-		"127.0.0.1", "10.1.2.3", "192.168.0.5", "172.16.0.1", "172.31.255.254",
-		"169.254.1.1", "0.0.0.0", "100.64.0.1", "224.0.0.1", "255.255.255.255",
-		"::1", "fe80::1", "fd00::1", "not-an-address", "",
-	])
-	func nonRoutableAddressesAreNotDialable(_ address: String) {
-		#expect(DCCWireFormat.isDialableAddress(address) == false)
-	}
+	// MARK: - Which addresses are dialled
 
-	@Test(arguments: ["93.184.216.34", "8.8.8.8", "172.32.0.1", "2001:db8::1"])
-	func routableAddressesAreDialable(_ address: String) {
+	@Test("An internet address is dialled whatever the setting", arguments: [
+		"93.184.216.34", "8.8.8.8", "172.32.0.1", "2606:4700::1111",
+		// The neighbours of the reserved ranges.
+		"192.0.3.1", "198.20.0.1", "198.51.101.1", "203.0.114.1",
+		// A mapped address whose embedded IPv4 half is routable.
+		"::ffff:8.8.8.8",
+	])
+	func routableAddresses(_ address: String) {
+		#expect(DCCWireFormat.scope(of: address) == .routable)
 		#expect(DCCWireFormat.isDialableAddress(address))
+		#expect(DCCWireFormat.accepts(address, allowingPrivateNetworks: false))
 	}
 
-	/** Matching text prefixes let every IPv6 spelling of a refused IPv4 address
-	 through: `::ffff:` maps one, the deprecated compatible form embeds one with
-	 no marker at all, and `64:ff9b::/96` reaches one through NAT64. */
-	@Test(arguments: [
-		"::ffff:127.0.0.1", "::ffff:10.0.0.1", "::ffff:192.168.1.1", "::FFFF:169.254.1.1",
-		"::127.0.0.1", "64:ff9b::7f00:1", "64:ff9b::a00:1",
+	@Test("A private network or VPN address is dialled only when the user allows it", arguments: [
+		"10.1.2.3", "192.168.0.5", "172.16.0.1", "172.31.255.254", "100.64.0.1", "100.127.255.254",
+		"fd00::1", "fc00::1",
+		// The same addresses in their IPv6 spellings.
+		"::ffff:10.0.0.1", "::ffff:192.168.1.1", "64:ff9b::a00:1",
 	])
-	func ipv6SpellingsOfRefusedIPv4AddressesAreNotDialable(_ address: String) {
+	func privateAddresses(_ address: String) {
+		#expect(DCCWireFormat.scope(of: address) == .privateNetwork)
 		#expect(DCCWireFormat.isDialableAddress(address) == false)
+		#expect(DCCWireFormat.accepts(address, allowingPrivateNetworks: false) == false)
+		#expect(DCCWireFormat.accepts(address, allowingPrivateNetworks: true))
 	}
 
-	/// `::1` written out in full is still loopback, and `::` in full is still
-	/// unspecified. Comparing the text against the compressed spelling missed both.
-	@Test(arguments: ["0:0:0:0:0:0:0:1", "0000:0000:0000:0000:0000:0000:0000:0001", "0:0:0:0:0:0:0:0"])
-	func expandedLoopbackAndUnspecifiedAddressesAreNotDialable(_ address: String) {
-		#expect(DCCWireFormat.isDialableAddress(address) == false)
-	}
-
-	/// The documentation and benchmarking ranges route nowhere, so an offer that
-	/// names one is either a mistake or an attempt to have the session dial itself.
-	@Test(arguments: [
-		"192.0.2.1", "192.0.0.1", "198.18.0.1", "198.19.255.254", "198.51.100.7", "203.0.113.9",
+	@Test("Any other address is never dialled", arguments: [
+		"127.0.0.1", "169.254.1.1", "0.0.0.0", "0.0.0.199", "224.0.0.1", "255.255.255.255",
+		"::1", "::", "fe80::1", "ff02::1", "not-an-address", "",
+		// IPv6 spellings of a refused IPv4 address: mapped, the deprecated
+		// compatible form, and NAT64.
+		"::ffff:127.0.0.1", "::FFFF:169.254.1.1", "::127.0.0.1", "64:ff9b::7f00:1",
+		// Loopback and unspecified, written out in full.
+		"0:0:0:0:0:0:0:1", "0000:0000:0000:0000:0000:0000:0000:0001", "0:0:0:0:0:0:0:0",
+		// The documentation and benchmarking ranges route nowhere.
+		"192.0.2.1", "192.0.0.1", "198.18.0.1", "198.19.255.254", "198.51.100.7", "203.0.113.9", "2001:db8::1",
+		// `inet_pton` is strict where `inet_aton` is not: an octal, short or
+		// zone-suffixed spelling is not an address a peer gets to name.
+		"0177.0.0.1", "127.1", "2130706433", "fe80::1%en0", "1.2.3.4.5",
 	])
-	func documentationAndBenchmarkRangesAreNotDialable(_ address: String) {
-		#expect(DCCWireFormat.isDialableAddress(address) == false)
+	func unusableAddresses(_ address: String) {
+		#expect(DCCWireFormat.scope(of: address) == .unusable)
+		#expect(DCCWireFormat.accepts(address, allowingPrivateNetworks: true) == false)
 	}
 
-	/// The neighbours of those ranges are ordinary routable space and stay dialable.
-	@Test(arguments: ["192.0.3.1", "198.20.0.1", "198.51.101.1", "203.0.114.1", "2606:4700::1111"])
-	func neighboursOfTheReservedRangesStayDialable(_ address: String) {
-		#expect(DCCWireFormat.isDialableAddress(address))
+	/// Reverse offers carry a placeholder, or the private address a peer behind
+	/// NAT knows itself by. Its connection arrives from neither.
+	@Test("Only an internet address in an offer pins the peer", arguments: [
+		("0.0.0.199", ""), ("0.0.0.0", ""), ("192.168.1.4", ""), ("", ""), (nil, ""),
+		("93.184.216.34", "93.184.216.34"),
+	])
+	func pinnedPeerAddress(offered: String?, pinned: String) {
+		#expect(DCCWireFormat.pinnedPeerAddress(offered: offered) == pinned)
 	}
 
-	/// A mapped address whose embedded IPv4 half is routable is still routable.
-	@Test
-	func mappedRoutableAddressesAreDialable() {
-		#expect(DCCWireFormat.isDialableAddress("::ffff:8.8.8.8"))
-	}
-
-	/// `inet_pton` is strict where `inet_aton` is not: an octal, short or
-	/// zone-suffixed spelling is not an address a peer gets to name.
-	@Test(arguments: ["0177.0.0.1", "127.1", "2130706433", "fe80::1%en0", "1.2.3.4.5"])
-	func looselySpelledAddressesAreNotDialable(_ address: String) {
-		#expect(DCCWireFormat.isDialableAddress(address) == false)
-	}
-
-	/** One address has many spellings, and an expectation compared as text
-	 refused the very peer the offer named: `2001:0db8::1` and `2001:db8::1` are
-	 the same host, and `Network` reports what it resolved rather than what the
-	 offer wrote. The bytes are what a comparison has to be made on. */
+	/** One address has many spellings: `2001:0db8::1` and `2001:db8::1` are the
+	 same host, and `Network` reports what it resolved rather than what the offer
+	 wrote. The bytes are what a comparison has to be made on. */
 	@Test("Two spellings of one address reduce to the same bytes")
 	func addressSpellingsReduceToTheSameBytes() throws {
 		let padded = try #require(DCCWireFormat.addressBytes(of: "2001:0db8:0000::0001"))

@@ -1,6 +1,150 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A European chat network with German and English communities." : {
+      "comment" : "Description for euIRC in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A European chat network with German and English communities."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Európai csevegőhálózat német és angol nyelvű közösségekkel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein europäisches Chatnetzwerk mit deutsch- und englischsprachigen Gemeinschaften."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red de chat europea con comunidades en alemán e inglés."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau de discussion européen avec des communautés germanophones et anglophones."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドイツ語と英語のコミュニティがある、ヨーロッパのチャットネットワークです。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede de bate-papo europeia com comunidades em alemão e inglês."
+          }
+        }
+      }
+    },
+    "A French-language chat network with channels for conversation, computing and music." : {
+      "comment" : "Description for EpiKnet in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A French-language chat network with channels for conversation, computing and music."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Francia nyelvű csevegőhálózat beszélgetős, számítástechnikai és zenei csatornákkal."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein französischsprachiges Chatnetzwerk mit Kanälen für Gespräche, Computer und Musik."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red de chat en francés con canales de conversación, informática y música."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau de discussion en langue française, avec des canaux de conversation, d’informatique et de musique."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会話、コンピューター、音楽のチャンネルがある、フランス語のチャットネットワークです。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede de bate-papo em francês com canais de conversa, informática e música."
+          }
+        }
+      }
+    },
+    "A French-language network run by a non-profit that promotes free software." : {
+      "comment" : "Description for GeekNode in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A French-language network run by a non-profit that promotes free software."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Francia nyelvű hálózat, amelyet a szabad szoftvereket népszerűsítő nonprofit egyesület működtet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein französischsprachiges Netzwerk eines gemeinnützigen Vereins, der freie Software fördert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red en francés gestionada por una asociación sin ánimo de lucro que promueve el software libre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau en langue française géré par une association à but non lucratif qui promeut le logiciel libre."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フリーソフトウェアを推進する非営利団体が運営する、フランス語のネットワークです。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede em francês mantida por uma associação sem fins lucrativos que promove o software livre."
+          }
+        }
+      }
+    },
     "A German-language chat network with nickname registration and custom hostnames." : {
       "comment" : "Description for German-Elite in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
       "extractionState" : "manual",
@@ -93,6 +237,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uma comunidade de bate-papo em língua húngara, online desde 2010."
+          }
+        }
+      }
+    },
+    "A Polish-language chat network for general conversation, technology and music." : {
+      "comment" : "Description for PIRC.pl in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Polish-language chat network for general conversation, technology and music."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lengyel nyelvű csevegőhálózat általános beszélgetéshez, technológiához és zenéhez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein polnischsprachiges Chatnetzwerk für allgemeine Gespräche, Technik und Musik."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red de chat en polaco para conversación general, tecnología y música."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau de discussion en langue polonaise consacré aux conversations générales, à la technologie et à la musique."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一般的な会話、テクノロジー、音楽のための、ポーランド語のチャットネットワークです。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede de bate-papo em polonês para conversas gerais, tecnologia e música."
+          }
+        }
+      }
+    },
+    "A Portuguese-language chat network focused on privacy. Encrypted connections only." : {
+      "comment" : "Description for PTirc in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Portuguese-language chat network focused on privacy. Encrypted connections only."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portugál nyelvű, az adatvédelemre összpontosító csevegőhálózat. Csak titkosított kapcsolatok."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein portugiesischsprachiges Chatnetzwerk mit Schwerpunkt auf Privatsphäre. Nur verschlüsselte Verbindungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red de chat en portugués centrada en la privacidad. Solo conexiones cifradas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau de discussion en langue portugaise axé sur la confidentialité. Connexions chiffrées uniquement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーを重視した、ポルトガル語のチャットネットワークです。暗号化された接続のみ利用できます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede de bate-papo em português com foco em privacidade. Somente conexões criptografadas."
           }
         }
       }
@@ -241,54 +481,6 @@
         }
       }
     },
-    "A community network for conversation and making friends. Accounts use the N service." : {
-      "comment" : "Description for DareNET in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A community network for conversation and making friends. Accounts use the N service."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Közösségi hálózat beszélgetéshez és ismerkedéshez. A fiókokat az N szolgáltatás kezeli."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Gemeinschaftsnetzwerk für Gespräche und neue Bekanntschaften. Konten werden über den Dienst N verwaltet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una red comunitaria para conversar y hacer amigos. Las cuentas utilizan el servicio N."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un réseau communautaire pour discuter et se faire des amis. Les comptes utilisent le service N."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "会話や友達づくりのためのコミュニティネットワークです。アカウントにはNサービスを使用します。"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uma rede comunitária para conversas e fazer amigos. As contas usam o serviço N."
-          }
-        }
-      }
-    },
     "A community network for everyday conversation and personal channels." : {
       "comment" : "Description for AccessIRC in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
       "extractionState" : "manual",
@@ -333,6 +525,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uma rede comunitária para conversas diárias e canais pessoais."
+          }
+        }
+      }
+    },
+    "A community network for everyday conversation, online since 1996. Accounts use AuthServ." : {
+      "comment" : "Description for AfterNET in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A community network for everyday conversation, online since 1996. Accounts use AuthServ."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Közösségi hálózat mindennapi beszélgetésekhez, 1996 óta. A fiókokat az AuthServ kezeli."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Gemeinschaftsnetzwerk für alltägliche Gespräche, online seit 1996. Konten verwenden AuthServ."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red comunitaria para conversaciones cotidianas, en línea desde 1996. Las cuentas utilizan AuthServ."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau communautaire pour les conversations de tous les jours, en ligne depuis 1996. Les comptes utilisent AuthServ."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1996年から続く、日常会話のためのコミュニティネットワークです。アカウントはAuthServを使用します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede comunitária para conversas do dia a dia, on-line desde 1996. As contas usam o AuthServ."
           }
         }
       }
@@ -429,6 +669,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uma rede comunitária para discussões de tecnologia e projetos de código aberto."
+          }
+        }
+      }
+    },
+    "A community network linked with the tildeverse, with casual chat and an IdleRPG game." : {
+      "comment" : "Description for NewNet in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A community network linked with the tildeverse, with casual chat and an IdleRPG game."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tildeverse-hez kapcsolódó közösségi hálózat kötetlen beszélgetéssel és IdleRPG játékkal."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein mit dem Tildeverse verbundenes Gemeinschaftsnetzwerk mit lockeren Gesprächen und einem IdleRPG-Spiel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red comunitaria vinculada al tildeverse, con charla informal y un juego IdleRPG."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau communautaire lié au tildeverse, avec des discussions informelles et un jeu IdleRPG."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tildeverseとつながりのあるコミュニティネットワークです。気軽な会話やIdleRPGゲームを楽しめます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede comunitária ligada ao tildeverse, com conversa informal e um jogo IdleRPG."
           }
         }
       }
@@ -669,6 +957,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uma rede de bate-papo geral para comunidades independentes, com conexões criptografadas e login SASL."
+          }
+        }
+      }
+    },
+    "A general chat network for meeting people, with games and SASL sign-in." : {
+      "comment" : "Description for IRC4Fun in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A general chat network for meeting people, with games and SASL sign-in."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Általános csevegőhálózat ismerkedéshez, játékokkal és SASL-bejelentkezéssel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein allgemeines Chatnetzwerk zum Kennenlernen, mit Spielen und SASL-Anmeldung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red de chat general para conocer gente, con juegos e inicio de sesión SASL."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau de discussion généraliste pour faire des rencontres, avec des jeux et la connexion SASL."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい人と出会える総合チャットネットワークです。ゲームやSASLでのサインインに対応しています。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede de bate-papo geral para conhecer pessoas, com jogos e login por SASL."
+          }
+        }
+      }
+    },
+    "A long-running Portuguese chat network, online since 1997." : {
+      "comment" : "Description for PTnet in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A long-running Portuguese chat network, online since 1997."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Régóta működő portugál csevegőhálózat, 1997 óta."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein langjähriges portugiesisches Chatnetzwerk, online seit 1997."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red de chat portuguesa de larga trayectoria, en línea desde 1997."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau de discussion portugais de longue date, en ligne depuis 1997."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1997年から続く、ポルトガルのチャットネットワークです。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede de bate-papo portuguesa de longa data, on-line desde 1997."
           }
         }
       }
@@ -1297,6 +1681,54 @@
         }
       }
     },
+    "An Italian-language chat network for conversation and making friends." : {
+      "comment" : "Description for SimosNap in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An Italian-language chat network for conversation and making friends."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olasz nyelvű csevegőhálózat beszélgetéshez és barátkozáshoz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein italienischsprachiges Chatnetzwerk für Gespräche und neue Freundschaften."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una red de chat en italiano para conversar y hacer amigos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un réseau de discussion en langue italienne pour échanger et se faire des amis."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会話や友達づくりのための、イタリア語のチャットネットワークです。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma rede de bate-papo em italiano para conversar e fazer amigos."
+          }
+        }
+      }
+    },
     "An Italian-language community for conversation and meeting new people." : {
       "comment" : "Description for Azzurra in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
       "extractionState" : "manual",
@@ -1585,54 +2017,6 @@
         }
       }
     },
-    "Create an account at https://www.darenet.org/signup then sign in with /msg N AUTH <account> <password>" : {
-      "comment" : "Account registration instructions for DareNET in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create an account at https://www.darenet.org/signup then sign in with /msg N AUTH <account> <password>"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hozz létre fiókot a https://www.darenet.org/signup oldalon, majd jelentkezz be ezzel: /msg N AUTH <account> <password>"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstelle ein Konto unter https://www.darenet.org/signup und melde dich dann mit /msg N AUTH <account> <password> an."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea una cuenta en https://www.darenet.org/signup y luego inicia sesión con /msg N AUTH <account> <password>"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créez un compte sur https://www.darenet.org/signup puis connectez-vous avec /msg N AUTH <account> <password>"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "https://www.darenet.org/signup でアカウントを作成し、/msg N AUTH <account> <password> でサインインしてください"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crie uma conta em https://www.darenet.org/signup e entre com /msg N AUTH <account> <password>"
-          }
-        }
-      }
-    },
     "Create an account at https://www.quakenet.org/help/q/how-to-register-an-account-with-q then sign in with /msg Q@CServe.quakenet.org AUTH <account> <password>" : {
       "comment" : "How to register a nickname on QuakeNet, shown in the network picker. The IRC commands, service names and addresses are literal and stay as they are.",
       "extractionState" : "manual",
@@ -1681,6 +2065,54 @@
         }
       }
     },
+    "Create an account at https://www.simosnap.org/register then enable SASL to sign in." : {
+      "comment" : "How to register a nickname on SimosNap, shown in the network picker. The IRC commands, service names and addresses are literal and stay as they are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create an account at https://www.simosnap.org/register then enable SASL to sign in."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hozz létre fiókot a https://www.simosnap.org/register oldalon, majd a bejelentkezéshez kapcsold be a SASL-t."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle ein Konto unter https://www.simosnap.org/register und aktiviere dann SASL zur Anmeldung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea una cuenta en https://www.simosnap.org/register y luego activa SASL para iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez un compte sur https://www.simosnap.org/register puis activez SASL pour vous connecter."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://www.simosnap.org/register でアカウントを作成し、SASLを有効にしてサインインしてください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie uma conta em https://www.simosnap.org/register e ative o SASL para entrar."
+          }
+        }
+      }
+    },
     "Create an account at https://www.undernet.org/cservice then sign in with /msg X@channels.undernet.org LOGIN <account> <password>" : {
       "comment" : "How to register a nickname on Undernet, shown in the network picker. The IRC commands, service names and addresses are literal and stay as they are.",
       "extractionState" : "manual",
@@ -1725,6 +2157,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crie uma conta em https://www.undernet.org/cservice e entre com /msg X@channels.undernet.org LOGIN <account> <password>"
+          }
+        }
+      }
+    },
+    "Home of the InspIRCd and Anope IRC software projects. Encrypted connections only." : {
+      "comment" : "Description for Teranova in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home of the InspIRCd and Anope IRC software projects. Encrypted connections only."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az InspIRCd és az Anope IRC-szoftverprojektek otthona. Csak titkosított kapcsolatok."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Heimat der IRC-Softwareprojekte InspIRCd und Anope. Nur verschlüsselte Verbindungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El hogar de los proyectos de software IRC InspIRCd y Anope. Solo conexiones cifradas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le réseau des projets de logiciels IRC InspIRCd et Anope. Connexions chiffrées uniquement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IRCソフトウェアプロジェクトInspIRCdとAnopeの拠点です。暗号化された接続のみ利用できます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A casa dos projetos de software de IRC InspIRCd e Anope. Somente conexões criptografadas."
           }
         }
       }
@@ -1873,8 +2353,104 @@
         }
       }
     },
+    "Register with AuthServ: /msg AuthServ REGISTER <account> <password> <email>" : {
+      "comment" : "How to register a nickname on AfterNET, shown in the network picker. The IRC commands, service names and addresses are literal and stay as they are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Register with AuthServ: /msg AuthServ REGISTER <account> <password> <email>"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regisztráció a következővel: AuthServ: /msg AuthServ REGISTER <account> <password> <email>"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrierung bei AuthServ: /msg AuthServ REGISTER <account> <password> <email>"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regístrate con AuthServ: /msg AuthServ REGISTER <account> <password> <email>"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inscrivez-vous avec AuthServ : /msg AuthServ REGISTER <account> <password> <email>"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AuthServで登録します: /msg AuthServ REGISTER <account> <password> <email>"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registre-se com AuthServ: /msg AuthServ REGISTER <account> <password> <email>"
+          }
+        }
+      }
+    },
+    "Register with C: /msg C nick register <password> <email>" : {
+      "comment" : "How to register a nickname on GeekNode, shown in the network picker. The IRC commands, service names and addresses are literal and stay as they are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Register with C: /msg C nick register <password> <email>"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regisztráció a következővel: C: /msg C nick register <password> <email>"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrierung bei C: /msg C nick register <password> <email>"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regístrate con C: /msg C nick register <password> <email>"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inscrivez-vous avec C : /msg C nick register <password> <email>"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cで登録します: /msg C nick register <password> <email>"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registre-se com C: /msg C nick register <password> <email>"
+          }
+        }
+      }
+    },
     "Register with NickServ: /msg NickServ REGISTER <password> <email>" : {
-      "comment" : "How to register a nickname on 2600net, AccessIRC, AlphaChat and 24 other networks, shown in the network picker. The IRC commands, service names and addresses are literal and stay as they are.",
+      "comment" : "How to register a nickname on the networks whose accounts NickServ registers, shown in the network picker. The IRC commands, service names and addresses are literal and stay as they are.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2065,50 +2641,50 @@
         }
       }
     },
-    "Social and gaming communities, including the InspIRCd server project." : {
-      "comment" : "Description for Chatspike in the network picker. Preserve network names, IRC commands, placeholders and URLs.",
+    "Register with Themis: /msg Themis REGISTER <password> <email>" : {
+      "comment" : "How to register a nickname on EpiKnet, shown in the network picker. The IRC commands, service names and addresses are literal and stay as they are.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Social and gaming communities, including the InspIRCd server project."
+            "value" : "Register with Themis: /msg Themis REGISTER <password> <email>"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Társasági és játékos közösségek, köztük az InspIRCd kiszolgálóprojekt."
+            "value" : "Regisztráció a következővel: Themis: /msg Themis REGISTER <password> <email>"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chat- und Spielegemeinschaften, darunter das Serverprojekt InspIRCd."
+            "value" : "Registrierung bei Themis: /msg Themis REGISTER <password> <email>"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comunidades sociales y de juegos, incluido el proyecto del servidor InspIRCd."
+            "value" : "Regístrate con Themis: /msg Themis REGISTER <password> <email>"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les communautés sociales et de jeu, y compris le projet de serveur InspIRCd."
+            "value" : "Inscrivez-vous avec Themis : /msg Themis REGISTER <password> <email>"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "InspIRCdサーバプロジェクトを含む、ソーシャルおよびゲームのコミュニティです。"
+            "value" : "Themisで登録します: /msg Themis REGISTER <password> <email>"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comunidades sociais e de jogos, incluindo o projeto do servidor InspIRCd."
+            "value" : "Registre-se com Themis: /msg Themis REGISTER <password> <email>"
           }
         }
       }

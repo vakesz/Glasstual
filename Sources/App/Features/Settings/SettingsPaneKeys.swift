@@ -80,6 +80,7 @@ enum SettingsPaneKeys {
 		.init(SettingsKeys.Appearance.leaveOnDoubleClick, .Settings.controlsLeaveOnDoubleClick),
 		.init(SettingsKeys.Messages.copyOnSelect, .Settings.controlsCopyOnSelect),
 		.init(SettingsKeys.Messages.openBrowserInBackground, .Settings.controlsOpenLinksInBackground),
+		.init(SettingsKeys.Input.swipeBetweenConversations, .Settings.controlsSwipeBetweenConversations),
 		.init(SettingsKeys.Input.automaticSpellCheck, .Settings.controlsSpellCheck),
 		.init(SettingsKeys.Input.automaticGrammarCheck, .Settings.controlsGrammarCheck),
 		.init(SettingsKeys.Input.automaticSpellCorrection, .Settings.controlsSpellCorrection),
@@ -211,6 +212,9 @@ enum SettingsPaneKeys {
 		.init(SettingsKeys.FileTransfers.offersAreSecure, .Settings.fileTransfersOffersAreSecure),
 		.init(SettingsKeys.FileTransfers.requirePeerCertificate, .Settings.fileTransfersRequirePeerCertificate),
 		.init(SettingsKeys.FileTransfers.xdccRequestsAreKnownPeers, .Settings.fileTransfersXdccKnownPeers),
+		.init(SettingsKeys.FileTransfers.allowsPrivateNetworkPeers, .Settings.fileTransfersAllowPrivateNetworks),
+		.init(SettingsKeys.FileTransfers.uploadSpeedLimit, .Settings.fileTransfersLimitUploadSpeed),
+		.init(SettingsKeys.FileTransfers.ipAddressInterfaceName, .Settings.fileTransfersInterfaceLabel),
 	]
 
 	private static let logLocationKeys: [SettingsBoundKey] = [.init(SettingsKeys.Logging.logToDisk, .Settings.logLocationToggle)]

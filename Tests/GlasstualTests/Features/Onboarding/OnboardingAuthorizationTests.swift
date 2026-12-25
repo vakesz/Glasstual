@@ -11,12 +11,17 @@ import UserNotifications
 struct OnboardingAuthorizationTests {
 	private func model(authorization: OnboardingNotificationAuthorization) -> OnboardingModel {
 		let settings = OnboardingSettings()
+		settings.identity.nickname = "alice"
+		settings.identity.realName = "Alice Example"
 		settings.notifications.notifyAboutMentions = true
 		let model = OnboardingModel(
 			settings: settings, notificationAuthorization: authorization,
 			createConnection: { _, _ in true }, applySettings: { _ in }, markCompleted: {}
 		)
-		model.currentStep = .notifications
+		for _ in 0 ..< 3 {
+			_ = model.advance()
+		}
+		#expect(model.currentStep == .notifications)
 		return model
 	}
 

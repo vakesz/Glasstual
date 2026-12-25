@@ -15,7 +15,7 @@ struct MemberListRenderedFixtureTests {
 		let model = MemberList()
 		model.membersDidChange(members)
 		model.selectedMemberIDs = [members[1].id]
-		let root = MemberListView(model: model, redirectTyping: { _ in })
+		let root = MemberListView(model: model)
 			.environment(\.locale, Locale(identifier: language))
 			.background(Color(nsColor: .windowBackgroundColor))
 			.frame(width: 240, height: 640)

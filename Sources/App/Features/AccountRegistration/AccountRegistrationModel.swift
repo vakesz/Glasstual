@@ -49,10 +49,13 @@ final class AccountRegistrationModel {
 	/// What the sheet calls into. Set by the sheet that owns the model.
 	struct Actions {
 		var register: @MainActor (AccountRegistrationRequest) -> Void = { _ in }
-		var verify: @MainActor (String) -> Void = { _ in }
+		/// Sends the code for the account it was sent for.
+		var verify: @MainActor (_ code: String, _ account: String?) -> Void = { _, _ in }
 		var stop: @MainActor () -> Void = {}
 		var finish: @MainActor () -> Void = {}
 		var problems: @MainActor (AccountRegistrationRequest) -> [AccountRegistrationValidation] = { _ in [] }
+		/// Tells VoiceOver what changed.
+		var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
 	}
 
 	let networkName: String
@@ -188,22 +191,22 @@ final class AccountRegistrationModel {
 		case .form:
 			submission.attempt()
 			clearRefusal()
-			guard localProblems.isEmpty else {
-				focusRequest = localProblems.first?.field
-				announce(fieldErrors.values.first ?? shownGeneralError)
+			if let problem = localProblems.first {
+				focusRequest = problem.field
+				announce(problem.localizedDescription)
 				return
 			}
 			phase = .submitting
 			actions.register(request)
 		case .code:
 			codeSubmission.attempt()
-			serverFieldErrors[.code] = nil
+			clearRefusal()
 			guard AccountRegistrationValidation.codeProblem(code) == nil else {
 				focusRequest = .code
 				return
 			}
 			phase = .verifying
-			actions.verify(code)
+			actions.verify(code, codeAccount)
 		case .succeeded:
 			actions.finish()
 		case .submitting, .verifying:
@@ -211,7 +214,8 @@ final class AccountRegistrationModel {
 		}
 	}
 
-	/// Stop while a request is out: the flow ends and the form comes back.
+	/// Stop while a request is out: the flow ends and the step it went out from
+	/// comes back.
 	func stop() {
 		actions.stop()
 	}
@@ -228,7 +232,10 @@ final class AccountRegistrationModel {
 		case .started:
 			break
 		case let .verificationRequired(account, serverMessage):
+			clearRefusal()
 			phase = .code
+			code = ""
+			codeSubmission.reset()
 			codeAccount = account
 			codeServerMessage = serverMessage
 			focusRequest = .code
@@ -242,7 +249,9 @@ final class AccountRegistrationModel {
 		case let .failed(failure, serverMessage):
 			receive(failure, serverMessage: serverMessage)
 		case .cancelled:
-			phase = .form
+			// The account is registered by the time a code is asked for, so a
+			// stopped verification keeps the code step to try it from.
+			phase = phase == .verifying ? .code : .form
 		}
 	}
 
@@ -251,20 +260,17 @@ final class AccountRegistrationModel {
 
 	private func receive(_ failure: AccountRegistrationFailure, serverMessage: String?) {
 		let message = failure.localizedDescription
+		// A signed-in connection has no use for the code. Anything else leaves
+		// the account waiting for it.
+		let keepsCode = (phase == .code || phase == .verifying) && failure != .alreadyAuthenticated
 
-		if phase == .verifying, failure.field == .code {
-			phase = .code
-			serverFieldErrors[.code] = message
-			focusRequest = .code
+		phase = keepsCode ? .code : .form
+		if let field = failure.field, (field == .code) == keepsCode {
+			serverFieldErrors[field] = message
+			focusRequest = field
 		} else {
-			phase = .form
-			if let field = failure.field, field != .code {
-				serverFieldErrors[field] = message
-				focusRequest = field
-			} else {
-				generalError = message
-				generalServerMessage = serverMessage
-			}
+			generalError = message
+			generalServerMessage = serverMessage
 		}
 		announce(message)
 	}
@@ -275,8 +281,8 @@ final class AccountRegistrationModel {
 		generalServerMessage = nil
 	}
 
-	private func announce(_ text: String?) {
-		guard let text, text.isEmpty == false else { return }
-		AccessibilityNotification.Announcement(text).post()
+	private func announce(_ text: String) {
+		guard text.isEmpty == false else { return }
+		actions.announce(text)
 	}
 }

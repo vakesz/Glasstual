@@ -89,7 +89,7 @@ enum InputBarLayout {
 
 	static func accessoryHeight(for model: InputAccessoryModel) -> CGFloat {
 		accessoryHeight(
-			replyVisible: model.replyMessageIdentifier != nil,
+			replyVisible: model.reply != nil,
 			typingVisible: model.typingNicknames.isEmpty == false
 		)
 	}

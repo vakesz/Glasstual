@@ -144,6 +144,10 @@ final class SidebarCellView: NSTableCellView {
 		countBadge.isHidden = true
 		countBadge.toolTip = nil
 		applyFonts()
+		if let subtitle = node.content.subtitle {
+			subtitleField.stringValue = subtitle
+			subtitleStack.isHidden = false
+		}
 		switch node.content {
 		case let .server(server):
 			titleField.stringValue = server.title
@@ -156,10 +160,6 @@ final class SidebarCellView: NSTableCellView {
 				leadingImage.image = NSImage(systemSymbolName: server.identityStyle.icon.symbolName, accessibilityDescription: nil)
 				leadingImage.isHidden = false
 			}
-			if let status = server.bouncerStatus {
-				subtitleField.stringValue = status.text
-				subtitleStack.isHidden = false
-			}
 			if server.isSecured {
 				securityImage.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: nil)
 				securityImage.toolTip = String(localized: .MainWindow.connectionSecurity)
@@ -167,13 +167,9 @@ final class SidebarCellView: NSTableCellView {
 			}
 		case let .conversation(conversation):
 			titleField.stringValue = conversation.title
-			if let network = conversation.networkTitle {
-				subtitleField.stringValue = network
-				subtitleStack.isHidden = false
-				if let style = conversation.networkIdentityStyle {
-					networkImage.image = NSImage(systemSymbolName: style.icon.symbolName, accessibilityDescription: nil)
-					networkImage.isHidden = false
-				}
+			if conversation.networkTitle != nil, let style = conversation.networkIdentityStyle {
+				networkImage.image = NSImage(systemSymbolName: style.icon.symbolName, accessibilityDescription: nil)
+				networkImage.isHidden = false
 			}
 			let symbol = conversation.hasJoinError ? "exclamationmark.triangle.fill" : conversation.kind.glyphSymbolName
 			leadingImage.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)

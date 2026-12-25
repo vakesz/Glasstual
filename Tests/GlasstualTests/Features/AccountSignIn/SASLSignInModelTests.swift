@@ -8,11 +8,13 @@ import Testing
 @MainActor
 @Suite("Sign In Again sheet")
 struct SASLSignInModelTests {
-	private func session(offering mechanisms: [String]) -> TestServerSession {
+	private func session(offering mechanisms: [String], acknowledged: Bool = true) -> TestServerSession {
 		let session = TestServerSession(configDictionary: ["nickname": "me", "usesSASL": true], nicknamePassword: "secret")
 		session.setConnectionTransportForTesting(.connected)
 		session.capabilityNegotiation.offer("sasl", values: mechanisms)
-		_ = session.capabilityNegotiation.acknowledge("sasl")
+		if acknowledged {
+			_ = session.capabilityNegotiation.acknowledge("sasl")
+		}
 		session.markAsLoggedIn()
 		return session
 	}
@@ -38,7 +40,43 @@ struct SASLSignInModelTests {
 		withExtendedLifetime(session) {}
 
 		#expect(model.state == .failed(SASLReauthenticationRefusal.mechanismNotOffered(.external).localizedDescription))
-		#expect(model.isFinished)
+		#expect(model.isFinished == false)
+		#expect(model.canSignIn)
+
+		model.selection = .automatic
+		model.signIn()
+		#expect(model.state == .inProgress)
+		session.stopAllTimers()
+	}
+
+	@Test("A connection that closes during the exchange fails it")
+	func disconnectFailsTheExchange() {
+		let session = session(offering: ["PLAIN"])
+		defer { session.stopAllTimers() }
+		let model = SASLSignInModel(session: session)
+		model.signIn()
+		#expect(model.state == .inProgress)
+
+		session.resetSASLNegotiation()
+
+		#expect(model.state == .failed(String(localized: .AccountSignIn.connectionClosed)))
+		#expect(model.isFinished == false)
+	}
+
+	@Test("A sign-in waiting for the capability is in progress until the connection closes")
+	func pendingCapabilityIsInProgress() {
+		let session = session(offering: ["PLAIN"], acknowledged: false)
+		defer { session.stopAllTimers() }
+		let model = SASLSignInModel(session: session)
+		model.signIn()
+		#expect(session.sasl.pendingReauthentication != nil)
+		#expect(model.state == .inProgress)
+
+		SessionCapabilitiesDidChange(subject: session).post()
+		#expect(model.state == .inProgress)
+
+		session.resetCapabilityNegotiation()
+		#expect(model.state == .failed(String(localized: .AccountSignIn.connectionClosed)))
 	}
 
 	@Test("The exchange drives the result row")

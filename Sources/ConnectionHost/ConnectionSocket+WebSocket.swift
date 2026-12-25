@@ -1,53 +1,13 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import ConnectionCore
 import Foundation
-
-/** The WebSocket layer of one connection, from its upgrade on.
-
- It runs over the same TCP or TLS connection a stream does, so the TLS
- validator, legacy-suite retry, client identity, proxy and deadlines below it
- are the stream's, unchanged. Network.framework's own WebSocket protocol is
- not used: it discards every message still buffered when a close frame
- arrives, which would lose the lines a server sends just before it closes,
- and it reports a refused upgrade as a stalled connection with no status. */
-struct WebSocketSession {
-	var decoder: WebSocketFrameDecoder
-	let lines: WebSocketLineCodec
-
-	/** A negotiated message is one line, so the line ceiling is the message
-	 ceiling. Without a subprotocol a message may batch lines, each still held
-	 to the ceiling, so the message is held to one read instead. */
-	init(subprotocol: WebSocketSubprotocol?) {
-		let framing: WebSocketLineFraming = switch subprotocol {
-		case .text: .negotiated(.text)
-		case .binary: .negotiated(.binary)
-		case nil: .unnegotiated
-		}
-
-		decoder = WebSocketFrameDecoder(
-			maximumMessageSize: subprotocol == nil
-				? ConnectionSocket.maximumDataLength
-				: ConnectionSocket.maximumBufferedLineLength
-		)
-		lines = WebSocketLineCodec(framing: framing, maximumLineLength: ConnectionSocket.maximumBufferedLineLength)
-	}
-}
-
-/// Why the server's side of a WebSocket ended before the connection did.
-enum WebSocketEnding {
-	case closedByPeer(code: UInt16?, reason: Data)
-	case protocolViolation
-	case invalidPayloadData
-	case messageTooBig
-}
 
 extension ConnectionSocket {
 	/// How long a close frame may take to go out before the connection ends
 	/// without it.
-	static let webSocketCloseTimeout = Duration.seconds(2)
+	private static let webSocketCloseTimeout = Duration.seconds(2)
 
 	// MARK: - Reading
 
@@ -68,7 +28,7 @@ extension ConnectionSocket {
 		var data = upgrade.accepted.remainder
 		var isComplete = upgrade.ended
 
-		while connected, disconnecting == false {
+		while phase == .connected {
 			if data.isEmpty, isComplete == false {
 				(data, isComplete) = try await connection.receive(atMost: Self.maximumDataLength)
 				try Task.checkCancellation()
@@ -85,7 +45,7 @@ extension ConnectionSocket {
 			if isComplete {
 				/* A connection dropped without a close frame, the same as a stream
 				 that ends inside a line. */
-				if webSocket?.decoder.hasPartialFrame == true {
+				if dial.webSocket?.decoder.hasPartialFrame == true {
 					throw ConnectionError.socket(error: NSError(domain: NSPOSIXErrorDomain, code: Int(EPROTO)))
 				}
 
@@ -140,14 +100,14 @@ extension ConnectionSocket {
 
 	/// The upgrade completed: from here the connection is connected, and the
 	/// application learns how its lines are framed.
-	func onUpgraded(to subprotocol: String?, generation: Int) -> Bool {
-		guard generation == dialGeneration, connecting, disconnecting == false else { return false }
+	private func onUpgraded(to subprotocol: String?, generation: Int) -> Bool {
+		guard generation == dial.generation, phase == .connecting else { return false }
 
 		/* The handshake refuses a subprotocol that was not offered, so a name
 		 is always one of these. */
 		let negotiated = subprotocol.flatMap(WebSocketSubprotocol.init(rawValue:))
 
-		webSocket = WebSocketSession(subprotocol: negotiated)
+		dial.webSocket = WebSocketSession(subprotocol: negotiated)
 
 		onConnect()
 		events.yield(.negotiatedSubprotocol(negotiated?.rawValue))
@@ -164,7 +124,7 @@ extension ConnectionSocket {
 	 ping of a read is answered, as RFC 6455 §5.5.3 allows, so a read packed
 	 with pings costs one pong. */
 	private func deliverFrames(in data: Data, over connection: TransportConnection) async throws -> WebSocketEnding? {
-		guard data.isEmpty == false, var session = webSocket else { return nil }
+		guard data.isEmpty == false, var session = dial.webSocket else { return nil }
 
 		var ending: WebSocketEnding?
 		let frameEvents: [WebSocketFrameEvent]
@@ -180,7 +140,7 @@ extension ConnectionSocket {
 			}
 		}
 
-		webSocket = session
+		dial.webSocket = session
 
 		var lines: [Data] = []
 		var lastPing: Data?
@@ -211,7 +171,7 @@ extension ConnectionSocket {
 			}
 		}
 
-		if let lastPing, webSocketCloseSent == false {
+		if let lastPing, dial.webSocketCloseSent == false {
 			try await connection.send(WebSocketFrameEncoder.frame(
 				.pong,
 				payload: lastPing,
@@ -219,7 +179,7 @@ extension ConnectionSocket {
 			))
 		}
 
-		if lines.isEmpty == false, disconnecting == false {
+		if lines.isEmpty == false, isOpen {
 			try await deliver(lines)
 		}
 
@@ -235,7 +195,7 @@ extension ConnectionSocket {
 			await sendCloseFrame(code: code, over: connection)
 
 			/* The owner's own close is under way, and that close has no error. */
-			guard disconnecting == false else { return }
+			guard isOpen else { return }
 
 			guard let code, code != WebSocketCloseCode.normalClosure, code != WebSocketCloseCode.goingAway else {
 				events.yield(.closedReadStream)
@@ -279,10 +239,10 @@ extension ConnectionSocket {
 
 	 Neither the send nor the deadline is awaited directly: a send that does
 	 not answer cancellation must not keep the caller waiting past the deadline. */
-	func sendCloseFrame(code: UInt16?, over connection: TransportConnection) async {
-		guard webSocketCloseSent == false else { return }
+	private func sendCloseFrame(code: UInt16?, over connection: TransportConnection) async {
+		guard dial.webSocketCloseSent == false else { return }
 
-		webSocketCloseSent = true
+		dial.webSocketCloseSent = true
 
 		let frame = WebSocketFrameEncoder.close(code: code, maskingKey: .random(in: .min ... .max))
 		let (finished, finish) = AsyncStream<Void>.makeStream()

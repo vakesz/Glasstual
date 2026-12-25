@@ -163,6 +163,41 @@ struct MemberListProfilePopoverTests {
 		#expect(memberList.memberShowingProfile == alice.id)
 	}
 
+	@Test("An open profile asks for the large picture and shows the row's until it arrives", .timeLimit(.minutes(1)))
+	func profileRequestsTheLargePicture() async throws {
+		let address = "https://inline-image.invalid/\(UUID().uuidString)"
+		let small = try #require(URL(string: "\(address)/64.png"))
+		let large = try #require(URL(string: "\(address)/128.png"))
+		let bitmap = try #require(NSBitmapImageRep(
+			bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4,
+			hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+		))
+		let png = try #require(bitmap.representation(using: .png, properties: [:]))
+		InlineImageTestProtocol.answer(small, with: .init(headers: ["Content-Type": "image/png"], chunk: png))
+		InlineImageTestProtocol.answer(large, with: .init(hold: true))
+		defer {
+			InlineImageTestProtocol.remove(small)
+			InlineImageTestProtocol.remove(large)
+		}
+		let store = RemoteImageStore(configuration: .avatars, protocolClasses: [InlineImageTestProtocol.self])
+		let session = try makeMetadataSession()
+		defer { store.release(owner: session.uniqueIdentifier) }
+		try session.receive(":irc.example.net METADATA peer avatar * :\(address)/{size}.png")
+		let peer = try #require(session.findUser("peer"))
+		let presentation = ServerProfilePresentation(
+			session: session, conversation: session.findConversation("#c"),
+			nicknames: [], inlineMediaDefault: true, images: store
+		)
+		func profile() -> MemberRowProfile {
+			MemberRowProfile(peer, presentation: presentation, pixelSize: ServerProfilePresentation.profilePixelSize)
+		}
+
+		#expect(profile().avatar == nil)
+		#expect(store.isFetching(large, route: .system))
+		try await Eventually.until("the row's picture") { store.image(for: small) != nil }
+		#expect(profile().avatar === store.image(for: small))
+	}
+
 	@discardableResult
 	private func add(_ nickname: String) throws -> Member {
 		let user = session.findUserOrCreate(nickname)

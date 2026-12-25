@@ -65,24 +65,74 @@ struct ConfigurationCommandsTests {
 
 		#expect(lines == [String(localized: .IRC.configSecretOnCommandLine("/serverconfig server-password"))])
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)
-		#expect(LocalCommand.lineCarriesSecret("/serverconfig server-password hunter2"))
-		#expect(LocalCommand.lineCarriesSecret("/channelconfig #swift key letmein"))
-		#expect(LocalCommand.lineCarriesSecret("/serverconfig nickname ada") == false)
+		#expect(LocalCommand.inputCarriesSecret("/serverconfig server-password hunter2"))
+		#expect(LocalCommand.inputCarriesSecret("/channelconfig #swift key letmein"))
+		#expect(LocalCommand.inputCarriesSecret("/serverconfig nickname ada") == false)
 	}
 
 	@Test("A secret setting named alone is asked for in a secure field")
 	func secretAsked() async throws {
 		let session = session()
+		let keychain = KeychainWriteRecorder()
+		session.environment.services.credentialPersistence = keychain.persistence
 		session.recordedOutput.responseText = "hunter2"
+		commands.readSecrets = KeychainReadStub.empty
+		let item = try #require(session.config.serverList.first).keychainItem
 
 		#expect(commands.performServerConfiguration("server-password", on: session).isEmpty)
 		try await Eventually.until("the question") { session.recordedOutput.responseRequests.count == 1 }
 
 		let question = try #require(session.recordedOutput.responseRequests.first)
 		#expect(question.field?.isSecure == true)
-		try await Eventually.until("the secret") {
-			session.config.serverList.first?.pendingServerPassword == .edited("hunter2")
-		}
+		/* The pending edit goes once it is written, so the write is what shows
+		 that the secret was taken. */
+		try await Eventually.until("the secret") { keychain.batches == [[item: .set("hunter2")]] }
+	}
+
+	@Test("A secret the keychain cannot read is not replaced, and the console says so", arguments: [
+		"server-password", "nickname-password", "proxy-password", "signing-key generate", "signing-key remove",
+	])
+	func unreadableSecretIsKept(_ name: String) async throws {
+		let session = session()
+		let keychain = KeychainWriteRecorder()
+		session.environment.services.credentialPersistence = keychain.persistence
+		session.recordedOutput.responseText = "hunter2"
+		commands.readSecrets = KeychainReadStub.refusing
+
+		#expect(commands.performServerConfiguration(name, on: session).isEmpty)
+		try await Eventually.until("the refusal") { session.printedLines.count == 1 }
+
+		#expect(session.config.pendingKeychainEdits.isEmpty)
+		#expect(await keychain.finishedBatches().isEmpty)
+	}
+
+	@Test("A channel key the keychain cannot read is not replaced")
+	func unreadableChannelKeyIsKept() async throws {
+		let session = session()
+		let channel = try #require(session.findConversationOrCreate("#swift"))
+		var config = session.config
+		config.conversationList = [channel.config]
+		session.updateConfig(config)
+		let keychain = KeychainWriteRecorder()
+		session.environment.services.credentialPersistence = keychain.persistence
+		session.recordedOutput.responseText = "hunter2"
+		commands.readSecrets = KeychainReadStub.refusing
+		let printed = session.printedLines.count
+
+		#expect(commands.performChannelConfiguration("key", on: session, target: channel).isEmpty)
+		try await Eventually.until("the refusal") { session.printedLines.count == printed + 1 }
+
+		#expect(channel.config.pendingSecretKey == .unchanged)
+		#expect(await keychain.finishedBatches().isEmpty)
+	}
+
+	@Test("A setting that touches no secret does not wait for the keychain")
+	func plainSettingIgnoresTheKeychain() {
+		let session = session()
+		commands.readSecrets = KeychainReadStub.refusing
+
+		#expect(commands.performServerConfiguration("autoreconnect on", on: session).count == 1)
+		#expect(session.config.autoReconnect)
 	}
 
 	@Test("An unknown setting points to the list, which names every setting")
@@ -121,7 +171,7 @@ struct ConfigurationCommandsTests {
 			#expect(line.contains("hunter2") == false)
 			#expect(line.contains("IDENTIFY") == false)
 		}
-		#expect(LocalCommand.lineCarriesSecret("/serverconfig connect-commands add /msg NickServ IDENTIFY hunter2"))
+		#expect(LocalCommand.inputCarriesSecret("/serverconfig connect-commands add /msg NickServ IDENTIFY hunter2"))
 	}
 
 	@Test("Reset returns a setting to what a new server has")

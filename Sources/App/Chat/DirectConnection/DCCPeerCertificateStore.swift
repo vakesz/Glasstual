@@ -175,15 +175,18 @@ actor DCCPeerCertificateStore {
 	}
 
 	private func read() -> DCCPeerCertificateFile {
-		guard let fileURL, let data = try? Data(contentsOf: fileURL) else {
+		guard let fileURL else {
 			return DCCPeerCertificateFile()
 		}
 		do {
+			let data = try Data(contentsOf: fileURL)
 			let contents = try PropertyListDecoder().decode(DCCPeerCertificateFile.self, from: data)
 			guard contents.version == DCCPeerCertificateFile.currentVersion else {
 				throw CocoaError(.fileReadCorruptFile)
 			}
 			return contents
+		} catch CocoaError.fileReadNoSuchFile {
+			return DCCPeerCertificateFile()
 		} catch {
 			moveAside(fileURL, because: error)
 			return DCCPeerCertificateFile()

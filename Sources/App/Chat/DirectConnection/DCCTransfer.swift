@@ -5,82 +5,10 @@
 import Foundation
 import Network
 
-/// DCC SEND uses cumulative network-order UInt32 ACKs, modulo 4 GiB.
-nonisolated struct DCCAcknowledgements {
-	private var pending: [UInt8] = []
-	private(set) var hasBytes = false
-	private(set) var acknowledged: UInt64
-	let offeredSize: UInt64
-
-	init(offset: UInt64, offeredSize: UInt64) {
-		acknowledged = offset
-		self.offeredSize = offeredSize
-	}
-
-	var isComplete: Bool {
-		hasBytes && pending.isEmpty && acknowledged == offeredSize
-	}
-
-	mutating func append(_ data: Data) throws {
-		for byte in data {
-			hasBytes = true
-			pending.append(byte)
-			guard pending.count == 4 else { continue }
-			let value = pending.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
-			pending.removeAll(keepingCapacity: true)
-			let delta = UInt64(value &- UInt32(truncatingIfNeeded: acknowledged))
-			guard acknowledged <= offeredSize, delta <= offeredSize - acknowledged else {
-				throw DCCTransferError.badParameter
-			}
-			acknowledged += delta
-		}
-	}
-}
-
-/// Why a DCC transfer stopped before it delivered the whole file.
-nonisolated enum DCCTransferError: Error, Equatable, Sendable {
-	case connectTimeout
-	/// The connection stopped moving data: a write did not complete in time,
-	/// or a download went too long without receiving anything.
-	case stalled
-	case closedByPeer
-	case noOpenPort
-	case badParameter
-	/// The only connection to reach the listening port came from somewhere
-	/// other than the peer the transfer was negotiated with.
-	case rejectedPeerAddress
-	/// The peer pushed more bytes than the transfer announced.
-	case oversizedTransfer
-	case fileUnreadable
-	case fileUnwritable
-	case storageFull
-	case network(String)
-	/// The decision about a secure peer's certificate went against it, or was
-	/// not made in time.
-	case peerCertificateRejected
-	/// A secure peer presented no certificate and one is required.
-	case peerCertificateRequired
-	/// A secure peer's certificate has a key below the accepted strength.
-	case weakPeerCertificate
-	/// TLS could not agree with the peer, with the reason Security gave.
-	case tlsHandshakeFailed(String)
-	/// This side's own certificate could not be loaded or created, so a secure
-	/// connection was not attempted.
-	case identityUnavailable
-
-	/// How a failure reaches the feature driving a DCC connection: one of the
-	/// cases above passes through, and anything else the network raised is
-	/// reported with the text it came with.
-	init(mapping error: Error) {
-		self = error as? DCCTransferError ?? .network(error.localizedDescription)
-	}
-}
-
 /// What a ``DCCTransfer`` reports to whoever is driving it.
 ///
 /// The sequence is always zero or one `listening`, then `connected`, then any
-/// number of `progress`, then — only for a transfer that delivered everything —
-/// one `completion`, then exactly one of `finished`/`failed`. A cancelled
+/// number of `progress`, then exactly one of `finished`/`failed`. A cancelled
 /// transfer ends the stream without a terminal event.
 nonisolated enum DCCTransferEvent: Sendable {
 	case listening(port: UInt16)
@@ -88,8 +16,8 @@ nonisolated enum DCCTransferEvent: Sendable {
 	/// what TLS negotiated; its peer has already been decided on.
 	case connected(DCCSecureSessionInfo?)
 	case progress(processedBytes: UInt64)
-	case completion(DCCTransfer.Completion)
-	case finished
+	/// Everything was delivered.
+	case finished(DCCTransfer.Completion)
 	case failed(DCCTransferError)
 }
 
@@ -102,8 +30,9 @@ nonisolated enum DCCTransferEvent: Sendable {
 /// run inside the transfer task, so the actor is the one place the transfer's
 /// state lives.
 actor DCCTransfer {
-	nonisolated enum Completion: Sendable {
-		case received
+	nonisolated enum Completion: Equatable, Sendable {
+		/// Everything arrived, and the file is complete at `path`.
+		case received(path: String)
 		case acknowledged
 		/// All bytes were submitted and the ACKless peer closed cleanly. This
 		/// does not claim that the peer persisted or acknowledged the file.
@@ -143,13 +72,18 @@ actor DCCTransfer {
 		/// The whole window a listening transfer has to bind a port and take
 		/// the peer's connection, not a budget for each step in turn.
 		var acceptanceTimeout: Duration?
+		/// How long a sender that has sent everything waits after the last sign
+		/// of progress from the receiver, and a receiver that has everything
+		/// waits for the sender to close.
+		var closeTimeout: Duration
+		/// How fast to send, or `nil` for as fast as the connection takes it.
+		var bytesPerSecond: UInt64?
 
-		/** The default window for a listening transfer.
+		/** The default window for a listening transfer whose peer connects by
+		 itself, as the sender of a reverse transfer does.
 
-		 While the port is open, the first connector wins, so the window is the
-		 exposure of a plain passive `DCC SEND`. It still has to outlast a
-		 person noticing the notification and pressing Accept, which a minute
-		 does not reliably do and a minute and a half does. */
+		 While the port is open the first connector wins, so the window is also
+		 the exposure. */
 		static let defaultAcceptanceTimeout: Duration = .seconds(90)
 
 		init(
@@ -162,7 +96,9 @@ actor DCCTransfer {
 			expectedPeerAddress: String = "",
 			sendTimeout: Duration? = .seconds(30),
 			inactivityTimeout: Duration? = .seconds(30),
-			acceptanceTimeout: Duration? = Config.defaultAcceptanceTimeout
+			acceptanceTimeout: Duration? = Config.defaultAcceptanceTimeout,
+			closeTimeout: Duration = .seconds(30),
+			bytesPerSecond: UInt64? = nil
 		) {
 			self.role = role
 			self.endpoint = endpoint
@@ -174,19 +110,15 @@ actor DCCTransfer {
 			self.sendTimeout = sendTimeout
 			self.inactivityTimeout = inactivityTimeout
 			self.acceptanceTimeout = acceptanceTimeout
+			self.closeTimeout = closeTimeout
+			self.bytesPerSecond = bytesPerSecond
 		}
 	}
 
-	/// The transfer paces itself to this many bytes a second so a local
-	/// transfer cannot starve the rest of the app.
-	static let rateLimitBytesPerSecond: UInt64 = 10 * 1024 * 1024
 	/// Progress is presentation data; byte I/O and DCC acknowledgements still
 	/// happen for every block. Ten updates per second keep large transfers from
 	/// asking the main actor to redraw a row for every 64 KiB block.
 	static let progressInterval: Duration = .milliseconds(100)
-	/// How long the sender waits for the receiver to close once the last block
-	/// has gone out.
-	static let gracefulCloseTimeout: Duration = .seconds(30)
 
 	/// The transfer's progress, in order. Finishes when the transfer does.
 	nonisolated let events: AsyncStream<DCCTransferEvent>
@@ -199,6 +131,8 @@ actor DCCTransfer {
 	private var file: DCCTransferFile?
 	private var bytesStarted = false
 	private var submittedBytes: UInt64 = 0
+	/// When the receiver last said it had more of the file.
+	private var lastAcknowledgementAt: ContinuousClock.Instant?
 	private var isCancelled = false
 	private var hasFinished = false
 	private var progressSampler = DCCProgressSampler(minimumInterval: DCCTransfer.progressInterval)
@@ -263,16 +197,13 @@ actor DCCTransfer {
 			submittedBytes = config.resumeOffset
 			emit(.connected(connection.secureSession))
 
-			switch config.role {
-			case .sender:
-				try await sendFile(over: connection)
-			case .receiver:
-				try await receiveFile(over: connection)
-				emit(.completion(.received))
+			let completion = switch config.role {
+			case .sender: try await sendFile(over: connection)
+			case .receiver: try await receiveFile(over: connection)
 			}
 
 			tearDown()
-			finish(with: .finished)
+			finish(with: .finished(completion))
 		} catch {
 			tearDown()
 
@@ -295,9 +226,6 @@ actor DCCTransfer {
 				eventContinuation.yield(.progress(processedBytes: bytes))
 			}
 			return
-		}
-		if case .completion = event {
-			flushProgress()
 		}
 		eventContinuation.yield(event)
 	}
@@ -375,9 +303,9 @@ actor DCCTransfer {
 		case peer(Completion)
 	}
 
-	private func sendFile(over connection: DCCConnection) async throws {
+	private func sendFile(over connection: DCCConnection) async throws -> Completion {
 		guard let file else { throw DCCTransferError.fileUnreadable }
-		try await withThrowingTaskGroup(of: SendResult.self) { group in
+		return try await withThrowingTaskGroup(of: SendResult.self) { group in
 			defer { group.cancelAll() }
 			group.addTask { try await .peer(self.readAcknowledgements(over: connection)) }
 			group.addTask {
@@ -390,22 +318,32 @@ actor DCCTransfer {
 				switch result {
 				case .sent:
 					sent = true
-					group.addTask {
-						try await Task.sleep(for: Self.gracefulCloseTimeout)
-						throw DCCTransferError.stalled
-					}
+					let sentAt = ContinuousClock.now
+					group.addTask { throw try await self.stall(after: sentAt) }
 				case let .peer(result):
 					completion = result
 				}
 				if sent, let completion {
-					emit(.completion(completion))
-					return
+					return completion
 				}
 			}
 
 			/* Both sides of the group finished without agreeing on a verdict,
 			 which only happens if the connection went away underneath them. */
 			throw DCCTransferError.closedByPeer
+		}
+	}
+
+	/** Waits for the receiver to go quiet once everything has been sent.
+
+	 The last bytes may still be crossing a slow connection, so the wait starts
+	 again each time the receiver acknowledges more of the file. */
+	private func stall(after sentAt: ContinuousClock.Instant) async throws -> DCCTransferError {
+		var quietSince = sentAt
+		while true {
+			try await Task.sleep(until: quietSince + config.closeTimeout, clock: .continuous)
+			guard let lastAcknowledgementAt, lastAcknowledgementAt > quietSince else { return .stalled }
+			quietSince = lastAcknowledgementAt
 		}
 	}
 
@@ -417,14 +355,22 @@ actor DCCTransfer {
 		while true {
 			let (payload, complete) = try await connection.receive()
 			if let payload {
-				try acknowledgements.append(payload)
+				let acknowledged = acknowledgements.acknowledged
+				acknowledgements.append(payload, submitted: submittedBytes)
+				if acknowledgements.acknowledged > acknowledged {
+					lastAcknowledgementAt = .now
+				}
 			}
-			guard acknowledgements.acknowledged <= submittedBytes else { throw DCCTransferError.badParameter }
 			if acknowledgements.isComplete {
 				return .acknowledged
 			}
 			if complete {
-				guard submittedBytes == config.fileSize, !acknowledgements.hasBytes else {
+				/* A client that never acknowledges says it is done by closing. One
+				 that does, and closes early, has not got the whole file: what was
+				 submitted may never have left this Mac. */
+				guard submittedBytes == config.fileSize, acknowledgements.hasUnderstoodWord == false,
+				      acknowledgements.hasPartialWord == false
+				else {
 					throw DCCTransferError.closedByPeer
 				}
 				return .unacknowledged
@@ -434,16 +380,21 @@ actor DCCTransfer {
 
 	private func sendBlocks(from file: DCCTransferFile, over connection: DCCConnection) async throws {
 		var processedBytes = config.resumeOffset
-		var windowStart = ContinuousClock.now
-		var windowBytes: UInt64 = 0
+		var pace = config.bytesPerSecond.map(DCCUploadPace.init(bytesPerSecond:))
+		let blockSize = pace?.blockSize ?? DCCTransport.bufferSize
+		var nextBlock: ContinuousClock.Instant?
 
 		while processedBytes < config.fileSize {
 			try Task.checkCancellation()
+			if let nextBlock {
+				try await Task.sleep(until: nextBlock, clock: .continuous)
+			}
 
-			let count = Int(min(UInt64(DCCTransport.bufferSize), config.fileSize - processedBytes))
+			let count = Int(min(UInt64(blockSize), config.fileSize - processedBytes))
 			let chunk = try await file.read(at: processedBytes, count: count)
 			try Task.checkCancellation()
 			submittedBytes = processedBytes + UInt64(chunk.count)
+			nextBlock = pace?.nextBlock(after: chunk.count, sentAt: .now)
 
 			try await DCCTransport.withTimeout(config.sendTimeout, failingWith: .stalled) {
 				try await connection.send(chunk)
@@ -451,35 +402,19 @@ actor DCCTransfer {
 
 			processedBytes += UInt64(chunk.count)
 			emit(.progress(processedBytes: processedBytes))
-
-			windowBytes += UInt64(chunk.count)
-
-			if windowBytes >= Self.rateLimitBytesPerSecond {
-				try await pause(untilASecondHasPassedSince: windowStart)
-				windowStart = ContinuousClock.now
-				windowBytes = 0
-			}
 		}
-	}
-
-	/// Sleeps out what is left of the second that began at `start`. The sleep
-	/// suspends the transfer, not the actor: nothing else waits on it meanwhile.
-	private func pause(untilASecondHasPassedSince start: ContinuousClock.Instant) async throws {
-		let elapsed = ContinuousClock.now - start
-
-		guard elapsed < .seconds(1) else {
-			return
-		}
-
-		try await Task.sleep(for: .seconds(1) - elapsed)
 	}
 
 	// MARK: - Receiving
 
-	private func receiveFile(over connection: DCCConnection) async throws {
-		guard let file, try await file.size() == config.resumeOffset else {
-			throw DCCTransferError.fileUnwritable
+	private func receiveFile(over connection: DCCConnection) async throws -> Completion {
+		guard let file else { throw DCCTransferError.fileUnwritable }
+		/* What an earlier attempt left is only given up now that a peer is here
+		 to send it all again. */
+		if config.resumeOffset == 0 {
+			try await file.truncate()
 		}
+		guard try await file.size() == config.resumeOffset else { throw DCCTransferError.fileUnwritable }
 
 		var processedBytes = config.resumeOffset
 		if processedBytes == config.fileSize {
@@ -526,6 +461,8 @@ actor DCCTransfer {
 				throw DCCTransferError.closedByPeer
 			}
 		}
+
+		return try await .received(path: file.finish())
 	}
 
 	/** Holds a secure connection open until the sender closes it.
@@ -538,7 +475,7 @@ actor DCCTransfer {
 	 once its handshake is done. The file is complete either way, so a sender
 	 that never closes only delays the verdict by the grace period. */
 	private func awaitSenderClose(over connection: DCCConnection) async {
-		_ = try? await DCCTransport.withTimeout(Self.gracefulCloseTimeout, failingWith: .stalled) {
+		_ = try? await DCCTransport.withTimeout(config.closeTimeout, failingWith: .stalled) {
 			while try await connection.receive().1 == false {}
 		}
 	}

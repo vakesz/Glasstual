@@ -17,6 +17,9 @@ final class ScrollbackStorageRecovery {
 	var storageFailure: String?
 	var deletionFailures: [String: String] = [:]
 	var isRetrying = false
+	/// Whether the database file cannot be read, so that only setting it aside
+	/// brings history back.
+	var canStartNewHistory = false
 	/** How far the one-time upgrade of an existing history store has got, from
 	 0 to 1, while it runs; `nil` when none is running. History is unavailable
 	 until it finishes, so the window says why. */
@@ -39,11 +42,17 @@ final class ScrollbackStorageRecovery {
 	/// What the storage failures read as, or nothing while the database is
 	/// healthy.
 	var localMessage: String? {
+		var messages: [String] = []
 		if deletionFailures.isEmpty == false {
-			let details = Set(deletionFailures.values).sorted()
-			return ([String(localized: .ChatHistory.deletionNotRepeated)] + details +
-				[storageFailure].compactMap(\.self)).joined(separator: "\n")
+			messages.append(String(localized: .ChatHistory.deletionNotRepeated))
+			messages += Set(deletionFailures.values).sorted()
 		}
-		return storageFailure
+		if let storageFailure {
+			messages.append(storageFailure)
+		}
+		if canStartNewHistory {
+			messages.append(String(localized: .ChatHistory.unreadableHistoryExplanation(ScrollbackDatabaseFiles.setAsideFolderName)))
+		}
+		return messages.isEmpty ? nil : messages.joined(separator: "\n")
 	}
 }

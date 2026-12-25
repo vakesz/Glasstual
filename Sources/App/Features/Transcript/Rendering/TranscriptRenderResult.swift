@@ -116,9 +116,8 @@ extension TranscriptController {
 	private nonisolated static func offeredPack( // nonisolated: pure
 		in body: TranscriptBody, lineType: ChatLineKind, sender: String?
 	) -> XDCCPackReference? {
-		guard [.privateMessage, .privateMessageNoHighlight, .action, .actionNoHighlight, .notice].contains(lineType),
-		      case let .pack(pack)? = XDCCAnnouncementParser.parse(body.plainText, sender: sender)
+		guard [.privateMessage, .privateMessageNoHighlight, .action, .actionNoHighlight, .notice].contains(lineType)
 		else { return nil }
-		return pack
+		return XDCCAnnouncementParser.parse(body.plainText, sender: sender)
 	}
 }

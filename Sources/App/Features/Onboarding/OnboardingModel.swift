@@ -69,9 +69,27 @@ enum OnboardingStep: Int, CaseIterable, Identifiable {
 	}
 }
 
+/// Why the onboarding window is open, which decides what it asks.
+enum OnboardingPurpose {
+	/// Nothing is set up yet: every step is offered, and the settings the
+	/// accepted ones chose are applied.
+	case firstLaunch
+	/// Glasstual is in use and the window came from the menu: it adds one
+	/// connection and changes no setting.
+	case addNetwork
+
+	var steps: [OnboardingStep] {
+		switch self {
+		case .firstLaunch: OnboardingStep.allCases
+		case .addNetwork: [.network, .summary]
+		}
+	}
+}
+
 @MainActor
 @Observable
 final class OnboardingModel {
+	let purpose: OnboardingPurpose
 	let settings: OnboardingSettings
 	let networkPicker: OnboardingNetworkPickerModel
 	private let notificationAuthorization: OnboardingNotificationAuthorization
@@ -83,10 +101,7 @@ final class OnboardingModel {
 	/// out is read from here and nowhere else.
 	private(set) var accepted = OnboardingAcceptedSteps()
 
-	var currentStep: OnboardingStep = .identity {
-		didSet { movesForward = currentStep.rawValue >= oldValue.rawValue }
-	}
-
+	private(set) var currentStep: OnboardingStep
 	private(set) var movesForward = true
 	var notificationPermissionMessage: LocalizedStringResource = .Onboarding.glasstualWillAskMacosForPermission
 	var notificationPermissionSymbol = "bell.badge"
@@ -134,12 +149,13 @@ final class OnboardingModel {
 		settings.appearance.preferredAppearance = SettingsKeys.Appearance.preferredAppearance.value
 		settings.interaction = SettingsKeys.Interaction.style.value
 
-		self.init(settings: settings)
+		self.init(purpose: Self.shouldPresentOnLaunch() ? .firstLaunch : .addNetwork, settings: settings)
 	}
 
 	/// Everything the flow reaches outside itself is passed in, so a test can
 	/// drive the whole thing without a chat session, settings or a window.
 	init(
+		purpose: OnboardingPurpose = .firstLaunch,
 		settings: OnboardingSettings,
 		networkPicker: OnboardingNetworkPickerModel = OnboardingNetworkPickerModel(),
 		notificationAuthorization: OnboardingNotificationAuthorization = .live,
@@ -147,20 +163,49 @@ final class OnboardingModel {
 		applySettings: (@MainActor (OnboardingModel) -> Void)? = nil,
 		markCompleted: (@MainActor () -> Void)? = nil
 	) {
+		self.purpose = purpose
+		currentStep = purpose.steps[0]
 		self.settings = settings
 		self.networkPicker = networkPicker
 		self.notificationAuthorization = notificationAuthorization
 		self.createConnection = createConnection ?? Self.createSession
 		self.applySettings = applySettings ?? Self.applyAcceptedSettings
 		self.markCompleted = markCompleted ?? { SettingsKeys.Identity.onboardingCompleted.value = true }
+		if purpose == .addNetwork {
+			networkPicker.updateDefaultNickname(ServerConfig().nickname)
+		}
+	}
+
+	// MARK: - The current step
+
+	private var steps: [OnboardingStep] {
+		purpose.steps
+	}
+
+	private var stepIndex: Int {
+		steps.firstIndex(of: currentStep) ?? 0
+	}
+
+	var title: LocalizedStringResource {
+		purpose == .addNetwork && currentStep == .network ? .Onboarding.addANetwork : currentStep.title
+	}
+
+	var subtitle: LocalizedStringResource {
+		purpose == .addNetwork && currentStep == .network ? .Onboarding.chooseTheNetworkToAdd : currentStep.subtitle
+	}
+
+	/// Whether the step can be passed over. Adding a network is all the window
+	/// is for when it was opened to do that.
+	var canSkip: Bool {
+		purpose == .firstLaunch && currentStep.isSkippable
 	}
 
 	var isFirstStep: Bool {
-		currentStep == .identity
+		currentStep == steps.first
 	}
 
 	var isLastStep: Bool {
-		currentStep == .summary
+		currentStep == steps.last
 	}
 
 	var primaryButtonTitle: LocalizedStringResource {
@@ -168,7 +213,7 @@ final class OnboardingModel {
 	}
 
 	var progressDescription: LocalizedStringResource {
-		.Onboarding.windowChromeStep(currentStep.rawValue + 1, OnboardingStep.allCases.count)
+		.Onboarding.windowChromeStep(stepIndex + 1, steps.count)
 	}
 
 	// MARK: - Validation
@@ -204,7 +249,7 @@ final class OnboardingModel {
 		case .identity:
 			nicknameProblem == nil && alternateNicknameProblem == nil && realNameProblem == nil
 		case .network:
-			networkPicker.isValid
+			networkPicker.isValid && (purpose == .firstLaunch || networkPicker.hasSelection)
 		case .appearance, .interaction, .notifications, .summary:
 			true
 		}
@@ -213,9 +258,17 @@ final class OnboardingModel {
 	// MARK: - Navigation
 
 	func moveBack() {
-		guard let previous = OnboardingStep(rawValue: currentStep.rawValue - 1) else { return }
-		currentStep = previous
+		_ = move(by: -1)
+	}
+
+	/// Shows the step `offset` away, or returns `false` when there is none.
+	private func move(by offset: Int) -> Bool {
+		let index = stepIndex + offset
+		guard steps.indices.contains(index) else { return false }
+		movesForward = offset > 0
+		currentStep = steps[index]
 		prepareCurrentStep()
+		return true
 	}
 
 	/// Accepts the current step. Returns `true` when the last step was accepted
@@ -224,22 +277,13 @@ final class OnboardingModel {
 		guard isCurrentStepValid else { return false }
 
 		acceptCurrentStep()
-
-		guard let next = OnboardingStep(rawValue: currentStep.rawValue + 1) else {
-			return true
-		}
-
-		currentStep = next
-		prepareCurrentStep()
-		return false
+		return move(by: 1) == false
 	}
 
 	/// Moves past the current step without accepting it, and drops anything an
 	/// earlier visit to it had accepted.
 	func skip() {
-		guard currentStep.isSkippable, let next = OnboardingStep(rawValue: currentStep.rawValue + 1) else {
-			return
-		}
+		guard canSkip else { return }
 
 		switch currentStep {
 		case .appearance: accepted.appearance = nil
@@ -249,15 +293,14 @@ final class OnboardingModel {
 		case .identity, .summary: break
 		}
 
-		currentStep = next
-		prepareCurrentStep()
+		_ = move(by: 1)
 	}
 
 	private func prepareCurrentStep() {
 		/* The notifications step reads the permission from its own view task,
-		 which starts when the step appears and stops when it goes. Starting a
-		 second read here asked the system twice for every visit. */
-		if currentStep == .network {
+		 which starts when the step appears and stops when it goes, so nothing
+		 reads it here. */
+		if currentStep == .network, purpose == .firstLaunch {
 			networkPicker.updateDefaultNickname(settings.identity.nickname)
 		}
 	}
@@ -361,7 +404,9 @@ final class OnboardingModel {
 			}
 		}
 
-		applySettings(self)
+		if purpose == .firstLaunch {
+			applySettings(self)
+		}
 		markCompleted()
 		finished = true
 		return true
@@ -370,8 +415,8 @@ final class OnboardingModel {
 	/** "Set Up Later", Escape, and the title-bar close button.
 
 	 Nothing the person typed is applied, but the fact that they answered is
-	 recorded: leaving onboarding unmarked is what made the window re-present
-	 itself at every launch with no way to stop it. */
+	 recorded, because an unmarked onboarding presents itself at every
+	 launch. */
 	func setUpLater() {
 		guard finished == false else { return }
 
@@ -384,16 +429,18 @@ final class OnboardingModel {
 	/// The connection the accepted steps describe, and whether to connect it at
 	/// once. `nil` when no network was chosen, which is a supported answer.
 	private var acceptedConnection: (config: ServerConfig, connectWhenFinished: Bool)? {
-		guard let identity = accepted.identity,
-		      let network = accepted.network,
-		      var config = network.serverConfig
-		else {
-			return nil
-		}
+		guard let network = accepted.network, var config = network.serverConfig else { return nil }
 
-		config.nickname = identity.nickname
-		config.realName = identity.realName
-		config.alternateNicknames = identity.alternateNickname.isEmpty ? [] : [identity.alternateNickname]
+		switch purpose {
+		case .firstLaunch:
+			guard let identity = accepted.identity else { return nil }
+			config.nickname = identity.nickname
+			config.realName = identity.realName
+			config.alternateNicknames = identity.alternateNickname.isEmpty ? [] : [identity.alternateNickname]
+		case .addNetwork:
+			// A new configuration already carries the names in Settings.
+			break
+		}
 		config.autoConnect = network.connectWhenFinished
 		config.conversationList = network.channelsToJoin.map(ConversationConfig.seed(withName:))
 

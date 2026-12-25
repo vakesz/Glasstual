@@ -17,7 +17,11 @@ struct ChannelContextTagTests {
 		#expect(ChannelContextTag.channelName(in: ["+draft/channel-context": "#a", "+channel-context": "#b"]) == nil)
 		#expect(ChannelContextTag.channelName(in: ["+draft/channel-context": ""]) == nil)
 		#expect(ChannelContextTag.channelName(in: nil) == nil)
-		#expect(ChannelContextTag.outboundName == "+draft/channel-context")
+	}
+
+	@Test("The channel is sent under both spellings")
+	func bothSpellingsAreSent() {
+		#expect(ChannelContextTag.tags(for: "#a") == ["+channel-context": "#a", "+draft/channel-context": "#a"])
 	}
 
 	@Test("A line labels itself by where it is drawn")

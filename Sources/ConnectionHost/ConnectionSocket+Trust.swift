@@ -1,80 +1,39 @@
 // Copyright (c) 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
-import Security
+import os
 
 // MARK: - Trust
 
-/// What the service learned about the peer's certificate chain.
-///
-/// Produced and consumed by the socket actor's async TLS validation path. The
-/// `SecTrust` it came from never escapes the validator.
-struct TLSTrustExport: Sendable {
-	var policyName: String?
-	var certificateChain: [Data] = []
-
-	/// Why the system did not trust the chain. nil when it did, or when the
-	/// chain has not been evaluated yet.
-	var failureDescription: String?
-}
-
-struct TLSTrustEvaluation: Sendable {
-	var export: TLSTrustExport
-	var isRecoverableFailure: Bool
-}
-
 extension ConnectionSocket {
-	/// Evaluates the peer inside Network.framework's async TLS handshake. A
-	/// recoverable failure suspends the handshake while the application asks the
-	/// user, so no traffic needs to be buffered behind a separate trust gate.
-	/** A `static` member of an actor is already outside its isolation, so this
-	 needs no `nonisolated` of its own — and it could not honestly carry the
-	 `pure` claim the keyword used to require: `sec_trust_t` is a reference, and
-	 evaluating a chain reads the trust store. */
-	static func evaluateCertificate(
-		_ trust: sec_trust_t
-	) -> TLSTrustEvaluation {
-		/* sec_trust_copy_ref() follows the Create Rule; the result is +1. */
-		let trustRef = sec_trust_copy_ref(trust).takeRetainedValue()
+	/** Decides whether the handshake goes on with the chain `evaluation` judged,
+	 and records why.
 
-		var evaluationError: CFError?
-		let trusted = SecTrustEvaluateWithError(trustRef, &evaluationError)
-		let failureDescription = trusted
-			? nil
-			: ((evaluationError as Error?)?.localizedDescription
-				?? String(localized: .ConnectionErrors.unknownError))
+	 Runs inside Network.framework's async certificate validator: a recoverable
+	 failure suspends the handshake while the application asks the user, so no
+	 traffic needs to be buffered behind a separate trust gate. */
+	func validateCertificate(_ evaluation: ServerTrustEvaluation, generation: Int) async -> Bool {
+		guard generation == dial.generation, phase == .connecting else { return false }
+		dial.trust = evaluation
 
-		var evaluationResult: SecTrustResultType = .invalid
-		SecTrustGetTrustResult(trustRef, &evaluationResult)
-
-		return TLSTrustEvaluation(
-			export: TLSTrustExport(
-				policyName: SecureTransportSupport.policyName(in: trustRef),
-				certificateChain: SecureTransportSupport.certificates(in: trustRef) ?? [],
-				failureDescription: failureDescription
-			),
-			isRecoverableFailure: evaluationResult == .recoverableTrustFailure
-		)
-	}
-
-	func validateCertificate(_ evaluation: TLSTrustEvaluation, generation: Int) async -> Bool {
-		guard generation == dialGeneration, connecting, disconnecting == false else { return false }
-		trustExport = evaluation.export
-
-		guard let failureDescription = evaluation.export.failureDescription else {
+		guard let failure = evaluation.failure else {
 			config.diagnostics?.record(.certificateAccepted)
+			dial.assurance = config.connectionShouldValidateCertificateChain ? .validated : .unverified
+
 			return true
 		}
 
 		let serverAddress = config.serverAddress
+		let failureDescription = Self.description(of: failure)
 		guard !config.connectionRequiresTrustedCertificate else { return false }
 
 		guard config.connectionShouldValidateCertificateChain else {
 			ConnectionHostLog.connection.error(
 				"Certificate chain for '\(serverAddress, privacy: .private(mask: .hash))' failed validation but the connection is configured to ignore that: \(failureDescription, privacy: .private)"
 			)
+			dial.assurance = .unverified
 
 			return true
 		}
@@ -83,11 +42,37 @@ extension ConnectionSocket {
 			"Certificate chain for '\(serverAddress, privacy: .private(mask: .hash))' failed validation: \(failureDescription, privacy: .private)"
 		)
 
-		guard evaluation.isRecoverableFailure else {
+		guard failure.isRecoverable else {
 			return false
 		}
 
-		return await requestInsecureTrust()
+		if matchesAcceptedCertificate(evaluation) {
+			ConnectionHostLog.connection.notice("The certificate is the one the user accepted for this server")
+			dial.assurance = .acceptedByUser
+
+			return true
+		}
+
+		guard await requestInsecureTrust() else { return false }
+		dial.assurance = .acceptedByUser
+
+		return true
+	}
+
+	/// Whether the server presented exactly the certificate the user accepted.
+	private func matchesAcceptedCertificate(_ evaluation: ServerTrustEvaluation) -> Bool {
+		guard let accepted = config.acceptedCertificateFingerprint,
+		      let leaf = evaluation.certificateChain.first
+		else {
+			return false
+		}
+
+		return ServerTrustEvaluation.fingerprint(ofCertificate: leaf) == accepted
+	}
+
+	/// Why the chain was refused, for the certificate panel and the log.
+	static func description(of failure: ServerTrustEvaluation.Failure) -> String {
+		failure.description ?? String(localized: .ConnectionErrors.unknownError)
 	}
 
 	/** Asks the application whether to proceed with a chain the system refused.
@@ -99,7 +84,7 @@ extension ConnectionSocket {
 	 stream — for the life of a service process that every connection shares. So
 	 the wait is bounded, and cancelling the connection ends it too. Both of
 	 those answer `false`, which is the answer the system already gave. */
-	func requestInsecureTrust() async -> Bool {
+	private func requestInsecureTrust() async -> Bool {
 		let (answers, continuation) = AsyncStream<Bool>.makeStream(bufferingPolicy: .bufferingNewest(1))
 		trustAnswer = continuation
 		cancelConnectTimeout()
@@ -118,13 +103,13 @@ extension ConnectionSocket {
 		defer {
 			deadline.cancel()
 			trustAnswer = nil
-			if connecting, disconnecting == false {
+			if phase == .connecting {
 				scheduleConnectTimeout()
 			}
 		}
 
 		for await trusted in answers {
-			return trusted && connecting && disconnecting == false && Task.isCancelled == false
+			return trusted && phase == .connecting && Task.isCancelled == false
 		}
 
 		let identifier = uniqueIdentifier

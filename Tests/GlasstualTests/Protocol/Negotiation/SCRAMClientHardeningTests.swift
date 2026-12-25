@@ -125,7 +125,7 @@ struct ServerSessionSCRAMMutualAuthenticationTests {
 			return await SCRAMClient.pbkdf2Offloaded(password: password, salt: salt, iterations: iterations)
 		}
 		_ = scram.clientFirstMessage
-		session.sasl.scramSession = scram
+		session.sasl.exchange?.proof = .scram(scram)
 		let challenge = Data("r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"
 			.utf8).base64EncodedString()
 		try receive("AUTHENTICATE \(challenge)", on: session)
@@ -147,10 +147,10 @@ struct ServerSessionSCRAMMutualAuthenticationTests {
 		let proof = "c=biws,r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,p=dHzbZapWIk4jUhN+Ute9ytag9zjfMHgsqmmiz7AndVQ="
 		#expect(session.sentLines.lastObject as? String == "AUTHENTICATE \(Data(proof.utf8).base64EncodedString())")
 		#expect(session.sasl.scramTask == nil)
-		#expect(session.sasl.scramSession?.state == .sentClientFinal)
+		#expect(session.sasl.exchange?.scramClient?.state == .sentClientFinal)
 		let verified = Data("v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4=".utf8).base64EncodedString()
 		try receive("AUTHENTICATE \(verified)", on: session)
-		#expect(session.sasl.scramSession?.state == .authenticated)
+		#expect(session.sasl.exchange?.scramClient?.state == .authenticated)
 		let result = try #require(Message(line: ":server 903 user :Authenticated", on: session))
 		try handleAuthentication(result, on: session)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL))
@@ -164,7 +164,7 @@ struct ServerSessionSCRAMMutualAuthenticationTests {
 		switch action {
 		case .saslReset: session.resetSASLNegotiation()
 		case .capabilityReset: session.resetCapabilityNegotiation()
-		case .retry: #expect(session.retrySASLNegotiation(withMechanisms: ["PLAIN"]))
+		case .retry: #expect(session.retrySASLNegotiation())
 		case .failure:
 			let message = try #require(Message(line: ":server 902 user :Locked", on: session))
 			try handleAuthentication(message, on: session)
@@ -199,7 +199,8 @@ struct ServerSessionSCRAMMutualAuthenticationTests {
 		let retired = try #require(session.sasl.scramTask)
 		defer { resume.finish() }
 		let replacement = SCRAMClient(username: "user", password: "pencil", clientNonce: "replacement")
-		session.sasl.scramSession = replacement
+		session.sasl.begin(.scramSHA256, phase: .registration)
+		session.sasl.exchange?.proof = .scram(replacement)
 		let pending = Task<Void, Never> { try? await Task.sleep(for: .seconds(60)) }
 		session.sasl.scramTask = pending
 		defer { session.resetSASLNegotiation() }
@@ -207,7 +208,7 @@ struct ServerSessionSCRAMMutualAuthenticationTests {
 		resume.yield()
 		await retired.value
 		#expect(retired.isCancelled)
-		#expect(session.sasl.scramSession === replacement)
+		#expect(session.sasl.exchange?.scramClient === replacement)
 		#expect(session.sasl.scramTask != nil)
 		#expect(pending.isCancelled == false)
 		#expect(session.sentLines.compactMap { $0 as? String } == sent)
@@ -230,17 +231,19 @@ struct ServerSessionSCRAMMutualAuthenticationTests {
 	}
 
 	/// A session mid-exchange: the check only guards a SASL negotiation in flight.
-	private func session(mechanism: SASLMechanism?, scram: SCRAMClient?) -> TestServerSession {
+	private func session(mechanism: SASLMechanism, scram: SCRAMClient?) -> TestServerSession {
 		let session = TestServerSession()
-		session.enableCapability(.isInSASLNegotiation)
-		session.sasl.mechanism = mechanism
-		session.sasl.scramSession = scram
+		session.sasl.begin(mechanism, phase: .registration)
+		session.sasl.exchange?.isRunning = true
+		if let scram {
+			session.sasl.exchange?.proof = .scram(scram)
+		}
 		return session
 	}
 
 	@Test
 	func nonSCRAMMechanismsDoNotRequireAServerSignature() {
-		#expect(session(mechanism: nil, scram: nil).scramMutualAuthenticationIsSatisfied())
+		#expect(TestServerSession().scramMutualAuthenticationIsSatisfied())
 		#expect(session(mechanism: .plain, scram: nil).scramMutualAuthenticationIsSatisfied())
 		#expect(session(mechanism: .external, scram: nil).scramMutualAuthenticationIsSatisfied())
 	}

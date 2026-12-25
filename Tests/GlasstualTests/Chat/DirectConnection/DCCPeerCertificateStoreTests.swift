@@ -127,6 +127,48 @@ struct DCCPeerCertificateStoreTests {
 		#expect(names.count == 2)
 	}
 
+	@Test("Something that cannot be read as a file is moved aside, so a pin can still be saved")
+	func directoryInTheWay() async throws {
+		let directory = try Self.makeDirectory()
+		defer { try? FileManager.default.removeItem(at: directory) }
+		let url = directory.appendingPathComponent("Pins.plist", isDirectory: false)
+		try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+
+		let store = DCCPeerCertificateStore(fileURL: url)
+		#expect(await store.all().isEmpty)
+		try await store.remember(
+			Self.certificate(), network: "net", nickname: "peer", caseMapping: .ascii, account: nil, at: Self.date
+		)
+
+		#expect(await DCCPeerCertificateStore(fileURL: url).all().keys.sorted() == ["net"])
+		let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+		#expect(names.contains { $0.hasPrefix("Pins.unreadable-") })
+	}
+
+	@Test("A pin saved with a SHA-1 digest and a subject beside it is still found")
+	func fieldsNotReadAreIgnored() async throws {
+		let directory = try Self.makeDirectory()
+		defer { try? FileManager.default.removeItem(at: directory) }
+		let url = directory.appendingPathComponent("Pins.plist")
+		let fingerprint = try Self.certificate().fingerprint
+		let pin: [String: Any] = [
+			"fingerprint": fingerprint.bytes,
+			"sha1": Data(count: 20),
+			"nickname": "Peer",
+			"subjectSummary": "Glasstual",
+			"firstTrusted": Self.date,
+			"lastSeen": Self.date,
+		]
+		let contents: [String: Any] = [
+			"version": DCCPeerCertificateFile.currentVersion,
+			"networks": ["net": ["peer": [pin]]],
+		]
+		try PropertyListSerialization.data(fromPropertyList: contents, format: .xml, options: 0).write(to: url)
+
+		let store = DCCPeerCertificateStore(fileURL: url)
+		#expect(await store.pins(network: "net", nickname: "peer", caseMapping: .ascii).map(\.fingerprint) == [fingerprint])
+	}
+
 	@Test("A file from a newer version is set aside rather than rewritten")
 	func newerVersion() async throws {
 		let directory = try Self.makeDirectory()

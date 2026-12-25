@@ -94,7 +94,7 @@ struct InputFieldSlashCommandTests {
 
 		#expect(field.textView(field, doCommandBy: #selector(NSResponder.cancelOperation(_:))))
 		#expect(field.commandDiscovery.isVisible == false)
-		#expect(field.replyMessageIdentifier == "reply-id")
+		#expect(field.reply?.messageIdentifier == "reply-id")
 		field.setSelectedRange(NSRange(location: 1, length: 0))
 		field.setSelectedRange(NSRange(location: 2, length: 0))
 		field.refreshSlashCommands()
@@ -137,6 +137,27 @@ struct InputFieldSlashCommandTests {
 		field.unmarkText()
 		#expect(field.hasMarkedText() == false)
 		#expect(field.commandDiscovery.isVisible)
+	}
+
+	/// Read from a pasteboard of the test's own: a paste inserts through this
+	/// call, and the general pasteboard is the user's clipboard.
+	@Test("Pasted lines grow the message field at once")
+	func pastedTextResizesTheField() throws {
+		let window = makeWindow()
+		defer { window.close() }
+		let field = try #require(window.inputTextField)
+		let height = try #require(field.heightConstraint)
+		field.recalculateTextViewSize()
+		let singleLine = height.constant
+		let pasteboard = NSPasteboard.withUniqueName()
+		defer { pasteboard.releaseGlobally() }
+		pasteboard.clearContents()
+		#expect(pasteboard.setString("one\ntwo\nthree", forType: .string))
+
+		#expect(field.readSelection(from: pasteboard))
+
+		#expect(field.string == "one\ntwo\nthree")
+		#expect(height.constant > singleLine)
 	}
 
 	@Test("Plain arrows select suggestions while Option arrows retain input history")

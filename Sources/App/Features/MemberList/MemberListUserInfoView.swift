@@ -157,11 +157,11 @@ struct MemberListUserInfoView: View {
 
 /** The member profile, packaged for an AppKit popover.
 
- The member list presents the same profile through SwiftUI's `.popover`, which
- needs only the view. A transcript click arrives in an `NSTextView` and is
- anchored with an `NSPopover` instead, so the hosting controller and the
- content the view wants are assembled here rather than in the transcript: what
- a profile is made of stays with the member list. */
+ The member list's own popover follows its model, through
+ ``MemberListProfilePresenter``. A transcript click names one member at one
+ moment, so the hosting controller and the content the view wants are assembled
+ here rather than in the transcript: what a profile is made of stays with the
+ member list. */
 enum MemberListUserInfoPopover {
 	static func makeViewController(for member: Member, profile: MemberRowProfile = MemberRowProfile()) -> NSViewController {
 		NSHostingController(

@@ -5,12 +5,9 @@ import Foundation
 
 /** One pane of the connection sheet.
 
- Every case is a pane the sidebar lists and the detail view draws, and it carries
- its own row: the sidebar and the pane's heading used to name the same pane
- twice, once each, so a renamed pane could be called two things at once. The
- entry points a menu can open the sheet at are `ServerPropertiesDestination`,
- which is a different question and used to be mixed in here as two cases nothing
- could select. */
+ Every case is a pane the detail view draws, and it carries its own sidebar
+ row. ``sections(for:)`` says which panes a connection lists, and in what
+ order. */
 enum ServerPropertiesSelection: CaseIterable, Hashable {
 	case general
 	case identity
@@ -68,11 +65,45 @@ enum ServerPropertiesSelection: CaseIterable, Hashable {
 }
 
 extension ServerPropertiesSelection {
-	/// The panes a network of a bouncer account lists; it takes the others
-	/// from the account.
-	static let bouncerNetworkPanes: Set<Self> = [
-		.channelList, .highlights, .connectCommands, .profile, .bouncerNetworks,
-	]
+	enum GroupKind: Hashable {
+		case connection
+		case bouncer
+		case advanced
+	}
+
+	/// A titled group of sidebar rows.
+	struct Group: Identifiable {
+		let id: GroupKind
+		let panes: [ServerPropertiesSelection]
+
+		var title: LocalizedStringResource {
+			switch id {
+			case .connection: .ServerProperties.navigationSectionConnection
+			case .bouncer: .ServerProperties.bouncer
+			case .advanced: .ServerProperties.serverPropertiesNavigationMenuAdvanced
+			}
+		}
+	}
+
+	/// The panes the sidebar lists for `model`'s connection. A network of a
+	/// bouncer account takes its identity, endpoint and socket settings from the
+	/// account, so it lists fewer.
+	static func sections(for model: ServerPropertiesModel) -> [Group] {
+		let profile: [Self] = model.profile == nil ? [] : [.profile]
+		guard model.isBouncerNetwork == false else {
+			return [
+				Group(id: .connection, panes: [.channelList, .highlights, .connectCommands] + profile),
+				Group(id: .bouncer, panes: [.bouncerNetworks]),
+			]
+		}
+		return [
+			Group(id: .connection, panes: [.general, .identity] + profile + [
+				.channelList, .highlights, .connectCommands, .disconnectMessages, .encoding,
+			]),
+			Group(id: .bouncer, panes: [.zncBouncer, .bouncerNetworks]),
+			Group(id: .advanced, panes: [.clientCertificate, .networkSocket, .proxyServer, .floodControl]),
+		]
+	}
 
 	/// The pane a window stored by name, as its accessibility identifier and
 	/// `String(describing:)` spell it.
@@ -88,9 +119,6 @@ extension ServerPropertiesSelection {
 
 	/// Whether the sidebar lists this pane for `model`'s connection.
 	func isListed(for model: ServerPropertiesModel) -> Bool {
-		if self == .profile, model.profile == nil {
-			return false
-		}
-		return model.isBouncerNetwork == false || Self.bouncerNetworkPanes.contains(self)
+		Self.sections(for: model).contains { $0.panes.contains(self) }
 	}
 }

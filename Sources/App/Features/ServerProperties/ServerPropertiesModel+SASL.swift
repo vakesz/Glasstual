@@ -27,14 +27,18 @@ extension ServerPropertiesModel {
 		}
 	}
 
-	/// The credentials the sheet holds right now, typed-in edits included.
+	/// The credentials the sheet holds right now, typed-in edits included. One
+	/// that could not be read may exist, so it does not count as missing.
 	var saslCredentialInventory: SASLCredentialInventory {
-		SASLCredentialInventory(
+		func mayHold(_ field: SecretField) -> Bool {
+			secretText(field).isEmpty == false || readError(for: field) != nil
+		}
+		return SASLCredentialInventory(
 			hasClientCertificate: config.identityClientSideCertificate != nil,
 			externalMechanismDisabled: config.saslAuthenticationDisableExternalMechanism,
-			hasPassword: secretText(.nicknamePassword).isEmpty == false,
-			hasSigningKey: hasSigningKey,
-			hasBearerToken: secretText(.saslBearerToken).isEmpty == false
+			hasPassword: mayHold(.nicknamePassword),
+			hasSigningKey: hasSigningKey || signingKeyReadError != nil,
+			hasBearerToken: mayHold(.saslBearerToken)
 		)
 	}
 

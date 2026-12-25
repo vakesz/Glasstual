@@ -7,7 +7,6 @@ import SwiftUI
 /// selection and the pointer hit-testing needed to follow a profile on scroll.
 struct MemberListView: View {
 	@Bindable var model: MemberList
-	let redirectTyping: (String) -> Void
 	private let settings = ObservableSettings.shared
 
 	/** No title band and no toolbar items of its own: the window's inspector
@@ -15,7 +14,7 @@ struct MemberListView: View {
 	 context menu or its accessibility action, anchored to that row. The table's
 	 group names the list and counts its members for Accessibility clients. */
 	var body: some View {
-		MemberListTableContent(model: model, redirectTyping: redirectTyping)
+		MemberListTableContent(model: model)
 			/* The system's inspector material by default, showing through the
 			 table's clear rows. The theme's opaque chrome ground is drawn only when
 			 the reader asks the theme to carry the window's chrome. */
@@ -33,7 +32,6 @@ struct MemberListView: View {
 /// The native table, redrawn for every membership and presentation change.
 private struct MemberListTableContent: View {
 	let model: MemberList
-	let redirectTyping: (String) -> Void
 	private let settings = ObservableSettings.shared
 
 	var body: some View {
@@ -42,8 +40,7 @@ private struct MemberListTableContent: View {
 			revision: model.presentationRevision,
 			selection: model.selectedMemberIDs,
 			profileMember: model.memberShowingProfile,
-			followsProfileOnScroll: settings[SettingsKeys.Appearance.memberListUpdatesPopoverOnScroll],
-			redirectTyping: redirectTyping
+			followsProfileOnScroll: settings[SettingsKeys.Appearance.memberListUpdatesPopoverOnScroll]
 		)
 	}
 }

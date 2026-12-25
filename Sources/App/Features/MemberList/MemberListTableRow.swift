@@ -12,10 +12,21 @@ struct MemberRowProfile {
 
 	init() {}
 
-	init(_ user: User, presentation: ServerProfilePresentation) {
+	/// A picture larger than the rows' own is drawn from the rows' picture
+	/// until it arrives.
+	init(
+		_ user: User,
+		presentation: ServerProfilePresentation,
+		pixelSize: Int = ServerProfilePresentation.memberListPixelSize
+	) {
 		displayName = presentation.displayName(for: user)
 		color = presentation.color(for: user)
-		avatar = presentation.avatar(for: user.profile, pixelSize: ServerProfilePresentation.memberListPixelSize)
+		let requested = presentation.avatar(for: user.profile, pixelSize: pixelSize)
+		avatar = if requested == nil, pixelSize != ServerProfilePresentation.memberListPixelSize {
+			presentation.avatar(for: user.profile, pixelSize: ServerProfilePresentation.memberListPixelSize)
+		} else {
+			requested
+		}
 	}
 }
 

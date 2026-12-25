@@ -34,8 +34,8 @@ struct CommandIndexTests {
 
 	@Test("Local commands carry their syntax, and only real commands are offered for completion")
 	func localCommandSyntaxAndCompletionList() {
-		#expect(LocalCommand.away.syntax == "AWAY [comment]")
-		#expect(LocalCommand.back.syntax == "BACK")
+		#expect(LocalCommand.away.usage == "/away " + String(localized: .CommandSyntax.syntaxComment))
+		#expect(LocalCommand.back.usage == "/back")
 		#expect(LocalCommand.modeShortcut.displayName == "M")
 
 		let commands = CommandIndex.candidates(includingDeveloperCommands: false, scriptCommands: []).map(\.name)

@@ -19,6 +19,7 @@ struct ServerSessionConnectionDelegatePolicyTests {
 		#expect(ConnectionErrorCode.other.rawValue == 1000)
 		#expect(ConnectionErrorCode.badCertificate.rawValue == 1001)
 		#expect(ConnectionErrorCode.unableToSecure.rawValue == 1002)
+		#expect(ConnectionErrorCode.legacyCipherSuitesRequired.rawValue == 1003)
 	}
 
 	@Test("An untrusted certificate overrides the configured disconnect mode")

@@ -41,7 +41,7 @@ extension ServerSession {
 			channel.modeInfo?.clear()
 			_ = channel.modeInfo?.updateModes(modeString)
 		}
-		let shouldPrint = shouldPrintReceivedMessage(message, withText: modeString, destinedFor: channel)
+		let shouldPrint = applyMessageRules(to: message, text: modeString, destination: channel)
 		channel.channelModesReceived = true
 		if shouldPrint {
 			print(
@@ -55,7 +55,7 @@ extension ServerSession {
 	private func handleTopicNumeric(_ message: Message) {
 		guard message.params.count == 3, let channel = findConversation(message.params[1]) else { return }
 		let topic = message.params[2]
-		let shouldPrint = shouldPrintReceivedMessage(message, withText: topic, destinedFor: channel)
+		let shouldPrint = applyMessageRules(to: message, text: topic, destination: channel)
 		channel.topic = topic
 		if shouldPrint {
 			print(String(localized: .IRC.miscellaneousMessagesRelatedTopic(topic)), by: nil, in: channel, as: .topic,
@@ -65,7 +65,7 @@ extension ServerSession {
 
 	private func handleTopicMetadataNumeric(_ message: Message) {
 		guard message.params.count == 4, let channel = findConversation(message.params[1]),
-		      shouldPrintReceivedMessage(message, withText: nil, destinedFor: channel)
+		      applyMessageRules(to: message, text: nil, destination: channel)
 		else { return }
 		let setter = message.params[2].nicknameFromHostmask
 		/* An unreadable timestamp leaves the date out rather than claiming the
@@ -271,7 +271,7 @@ extension ServerSession {
 		 the entry to 1970. */
 		let date = extended ? ircWireTimestampDate(from: message.params[4 + offset]) : nil
 		let channelName = message.params[1]
-		let took = output?.maskListEntryReceived(
+		let took = sessionWindows?.maskListEntryReceived(
 			for: self,
 			inChannelNamed: channelName,
 			modeSymbol: hasModeLetterField ? message.params[2] : maskListModeSymbol(forNumeric: numeric),
@@ -298,7 +298,7 @@ extension ServerSession {
 		let hasModeLetterField = numeric == .endofquietlist &&
 			message.params.count > 3 && message.params[2].isModeSymbol
 		let took = message.params.count > 1
-			? output?.maskListFinished(
+			? sessionWindows?.maskListFinished(
 				for: self,
 				inChannelNamed: message.params[1],
 				modeSymbol: hasModeLetterField ? message.params[2] : maskListModeSymbol(forNumeric: numeric)

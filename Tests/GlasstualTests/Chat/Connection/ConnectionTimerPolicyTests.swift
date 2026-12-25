@@ -50,6 +50,9 @@ struct ConnectionTimerPolicyTests {
 		PongCase(elapsed: 360, eof: false, disconnect: false, ping: true, warned: true, action: "none"),
 		PongCase(elapsed: 360, eof: false, disconnect: true, ping: true, warned: true, action: "disconnect"),
 		PongCase(elapsed: 360, eof: true, disconnect: false, ping: true, warned: true, action: "disconnect"),
+		// With pinging off the server was never asked to speak, so silence means nothing.
+		PongCase(elapsed: 360, eof: false, disconnect: true, ping: false, warned: false, action: "none"),
+		PongCase(elapsed: 360, eof: true, disconnect: true, ping: false, warned: false, action: "disconnect"),
 	]
 
 	@Test("Silence escalates from a ping to a warning to a disconnect", arguments: Self.pongCases)

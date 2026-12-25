@@ -72,7 +72,7 @@ struct ServerSessionLiberaRegistrationReplayTests {
 		session.setConnectionTransportForTesting(.connected)
 
 		try replayRegistration(on: session) { session in
-			guard session.isCapabilityEnabled(.isInSASLNegotiation) else { return }
+			guard session.sasl.isNegotiating else { return }
 			let sent = sentLines(of: session)
 			if sent.contains("AUTHENTICATE PLAIN"),
 			   !sent.contains(where: { $0.hasPrefix("AUTHENTICATE ") && $0 != "AUTHENTICATE PLAIN" })

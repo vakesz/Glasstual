@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Foundation
 @testable import Glasstual
 import Synchronization
 import Testing
@@ -100,25 +101,67 @@ struct CertificateTrustRequestTests {
 	}
 
 	@Test("An unrelated connection cannot cancel the application's pending certificate prompt")
-	func unrelatedConnectionClose() throws {
+	func unrelatedConnectionClose() {
 		let panel = CertificatePresenter()
 		var decisions: [Bool] = []
-		let pending = try #require(panel.beginTrustRequest { decisions.append($0) })
+		let pending = panel.beginTrustRequest(retention: .remembered) { decisions.append($0) }
 		let session = ServerSession(config: ServerConfig(), environment: ChatEnvironment(
 			settings: .current(), services: ChatServices(certificates: panel)
 		))
 		let connection = Connection(config: ConnectionConfig(), onSession: session)
 		connection.close()
 		#expect(decisions.isEmpty)
-		#expect(panel.beginTrustRequest(decided: { _ in }) == nil)
 		pending.cancel()
 		#expect(decisions == [false])
-		let next = try #require(panel.beginTrustRequest(decided: { _ in }))
-		next.cancel()
+	}
+
+	/// The export of nothing cannot be shown, so a request that gets its turn
+	/// with one refuses at once: the refusals show the order.
+	@Test("Certificate questions are asked in the order they came, one at a time")
+	func questionsWaitTheirTurn() {
+		let panel = CertificatePresenter()
+		var refused: [Int] = []
+		let first = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(1) }
+		let second = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(2) }
+		let third = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(3) }
+		third.present(.none)
+		second.present(.none)
+		#expect(refused.isEmpty, "the first is still being asked")
+
+		first.cancel()
+
+		#expect(refused == [1, 2, 3])
+	}
+
+	@Test("A question that is cancelled while it waits is skipped")
+	func cancelledQuestionLeavesTheQueue() {
+		let panel = CertificatePresenter()
+		var refused: [Int] = []
+		let first = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(1) }
+		let second = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(2) }
+		let third = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(3) }
+		third.present(.none)
+
+		second.cancel()
+		#expect(refused == [2])
+
+		first.cancel()
+		#expect(refused == [2, 1, 3])
+	}
+
+	@Test("The panel says what continuing stores")
+	func panelSaysWhatContinuingStores() {
+		let once = CertificatePresenter.trustPromptBody(serverName: "irc.example.test", retention: .connectionOnly)
+		let remembered = CertificatePresenter.trustPromptBody(serverName: "irc.example.test", retention: .remembered)
+		let replaced = CertificatePresenter.trustPromptBody(serverName: "irc.example.test", retention: .replacesRemembered)
+
+		#expect(once.contains("irc.example.test"))
+		#expect(remembered == once + "\n\n" + String(localized: .ServerApprovals.certificateIsRemembered))
+		#expect(replaced == once + "\n\n" + String(localized: .ServerApprovals.certificateReplacesRemembered))
 	}
 
 	@Test("A missing XPC connection refuses trust and releases the prompt reservation")
-	func missingConnection() throws {
+	func missingConnection() {
 		let presenter = CertificatePresenter()
 		let session = ServerSession(config: ServerConfig(), environment: ChatEnvironment(
 			settings: .current(), services: ChatServices(certificates: presenter)
@@ -130,19 +173,25 @@ struct CertificateTrustRequestTests {
 		connection.requestCertificateTrust { trusted in decisions.withLock { $0.append(trusted) } }
 		#expect(decisions.withLock { $0 } == [false])
 		#expect(connection.certificateTrustRequest == nil)
-		let next = try #require(presenter.beginTrustRequest(decided: { _ in }))
-		next.cancel()
+		expectFreeTurn(presenter)
+	}
+
+	/// A request with nothing ahead of it is presented, and refused, at once.
+	private func expectFreeTurn(_ presenter: CertificatePresenter) {
+		var decisions: [Bool] = []
+		let next = presenter.beginTrustRequest(retention: .remembered) { decisions.append($0) }
+		next.present(.none)
+		#expect(decisions == [false])
 	}
 
 	@Test("Malformed certificate data releases the application's prompt reservation")
-	func malformedCertificate() throws {
+	func malformedCertificate() {
 		let panel = CertificatePresenter()
 		var decisions: [Bool] = []
-		let pending = try #require(panel.beginTrustRequest { decisions.append($0) })
+		let pending = panel.beginTrustRequest(retention: .remembered) { decisions.append($0) }
 		pending.present(.none)
 		#expect(decisions == [false])
-		let next = try #require(panel.beginTrustRequest(decided: { _ in }))
-		next.cancel()
+		expectFreeTurn(panel)
 	}
 
 	@Test("Shutdown and strict TLS refuse certificate overrides before requesting a prompt", arguments: [false, true])
@@ -163,7 +212,6 @@ struct CertificateTrustRequestTests {
 		connection.requestCertificateTrust { trusted in decisions.withLock { $0.append(trusted) } }
 
 		#expect(decisions.withLock { $0 } == [false])
-		#expect(connection.certificateTrustWasOverridden == false)
 		#expect(connection.certificateTrustRequest == nil)
 	}
 }

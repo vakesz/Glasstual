@@ -5442,6 +5442,198 @@
           }
         }
       }
+    },
+    "issue-server-did-not-answer": {
+      "comment": "Error shown in the channel access-list window when the server sent nothing for a while after the list was requested.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not answer. Update the list to try again."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kiszolgáló nem válaszolt. Az újrapróbálkozáshoz frissítsd a listát."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hat nicht geantwortet. Aktualisiere die Liste, um es erneut zu versuchen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no respondió. Actualiza la lista para volver a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur n’a pas répondu. Actualisez la liste pour réessayer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバから応答がありませんでした。リストを更新してやり直してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor não respondeu. Atualize a lista para tentar novamente."
+          }
+        }
+      }
+    },
+    "issue-connection-closed": {
+      "comment": "Error shown in the channel access-list window when the connection closed before the list was complete.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection closed before the list was complete."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kapcsolat megszakadt, mielőtt a lista teljes lett volna."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung wurde getrennt, bevor die Liste vollständig war."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La conexión se cerró antes de que la lista estuviera completa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion s’est fermée avant que la liste soit complète."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リストの取得が完了する前に接続が切断されました。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A conexão foi encerrada antes de a lista estar completa."
+          }
+        }
+      }
+    },
+    "issue-list-refused": {
+      "comment": "Error shown in the channel access-list window when the server refuses to send the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server refused to show this list."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kiszolgáló nem engedélyezte a lista megjelenítését."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hat die Anzeige dieser Liste verweigert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor se negó a mostrar esta lista."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur a refusé d’afficher cette liste."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバがこのリストの表示を拒否しました。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor recusou mostrar esta lista."
+          }
+        }
+      }
+    },
+    "issue-not-added": {
+      "comment": "Error shown in the channel access-list window when an edited entry did not appear in the list, so the entry it was meant to replace was not removed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new entry was not added, so the old one was kept."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Az új bejegyzés nem került fel a listára, ezért a régi megmaradt."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der neue Eintrag wurde nicht hinzugefügt, daher wurde der alte beibehalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nueva entrada no se añadió, así que se conservó la anterior."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nouvelle entrée n’a pas été ajoutée ; l’ancienne a donc été conservée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい項目が追加されなかったため、元の項目を残しました。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A nova entrada não foi adicionada, por isso a antiga foi mantida."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

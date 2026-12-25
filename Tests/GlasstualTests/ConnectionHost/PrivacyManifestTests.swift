@@ -52,8 +52,8 @@ struct PrivacyManifestTests {
 
 	 The source list mirrors the target's `sources:` in `project.yml`, which
 	 globs all of `Sources/Shared` because the folder holds only what both
-	 targets compile. A single file names code the service reaches through a
-	 linked framework. */
+	 targets compile. `Sources/ConnectionCore` and the secure transport folder
+	 are the static library linked into the service. */
 	nonisolated struct Service: Sendable, CustomStringConvertible {
 		let bundleName: String
 		let sourcePaths: [String]
@@ -68,7 +68,8 @@ struct PrivacyManifestTests {
 				sourcePaths: [
 					"Sources/ConnectionHost",
 					"Sources/Shared",
-					"Sources/CocoaExtensions/ConnectionDiagnostics.swift",
+					"Sources/ConnectionCore",
+					"Sources/CocoaExtensions/SecureTransport",
 				]
 			),
 		]

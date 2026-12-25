@@ -206,11 +206,11 @@ nonisolated struct ServerChannelListComparator: SortComparator {
 
 @Observable
 final class ServerChannelListModel {
-	/** How many channels the window keeps.
+	/** How many channels the window keeps, the largest first.
 
-	 A large network answers `LIST` with hundreds of thousands of rows, and
-	 every one of them was kept, re-filtered and re-sorted on each keystroke.
-	 What is past the cap is counted and reported, not silently dropped. */
+	 A large network answers `LIST` with hundreds of thousands of rows, too many
+	 to filter and sort as someone types. What is past the cap is counted and
+	 reported, not silently dropped. */
 	static let maximumEntryCount = 20000
 	nonisolated static let maximumDisplayedTopicLength = 200
 	/// How long typing has to pause before the list is filtered again.
@@ -244,6 +244,10 @@ final class ServerChannelListModel {
 	/// How many channels the server sent past the cap. Zero means the list is
 	/// complete.
 	private(set) var discardedEntryCount = 0
+
+	/// The smallest kept channel's member count once the list is full. Nothing
+	/// at or below it can still get in.
+	private var admissionFloor: Int?
 
 	private var allEntries: [ServerChannelListEntry] = []
 	private var queuedEntries: [ServerChannelListEntry] = []
@@ -283,16 +287,17 @@ final class ServerChannelListModel {
 	}
 
 	func enqueue(channelName: String, memberCount: UInt, topic: String?) {
-		guard allEntries.count + queuedEntries.count < Self.maximumEntryCount else {
+		/* The count comes off the wire as an unbounded RPL_LIST field, so it is
+		 saturated rather than trusted to fit. */
+		let memberCount = Int(clamping: memberCount)
+		if let admissionFloor, memberCount <= admissionFloor {
 			discardedEntryCount += 1
 			return
 		}
 
 		queuedEntries.append(ServerChannelListEntry(
 			channelName: channelName,
-			/* The count comes off the wire as an unbounded RPL_LIST field, so
-				it is saturated rather than trusted to fit. */
-			memberCount: Int(clamping: memberCount),
+			memberCount: memberCount,
 			unformattedTopic: topic ?? ""
 		))
 
@@ -304,7 +309,19 @@ final class ServerChannelListModel {
 		guard queuedEntries.isEmpty == false else { return }
 		allEntries.append(contentsOf: queuedEntries)
 		queuedEntries.removeAll()
+		keepLargestEntries()
 		applyFilterAndSort()
+	}
+
+	/// Drops the smallest channels past the cap. Of two the same size, the one
+	/// that arrived first stays, which `sort` being stable sees to.
+	private func keepLargestEntries() {
+		let excess = allEntries.count - Self.maximumEntryCount
+		guard excess >= 0 else { return }
+		allEntries.sort { $0.memberCount > $1.memberCount }
+		allEntries.removeLast(excess)
+		discardedEntryCount += excess
+		admissionFloor = allEntries.last?.memberCount
 	}
 
 	func beginRefresh() {
@@ -324,6 +341,7 @@ final class ServerChannelListModel {
 		rowsRevision += 1
 		selection.removeAll()
 		discardedEntryCount = 0
+		admissionFloor = nil
 	}
 
 	isolated deinit {
@@ -371,8 +389,8 @@ final class ServerChannelListModel {
 
 	/** Filters once typing pauses.
 
-	 Every keystroke used to re-filter and re-sort the whole list, which is what
-	 made searching a large network feel like the window had stopped. */
+	 Filtering and sorting the whole list on every keystroke would make the
+	 window stall on a large network. */
 	private func scheduleFilter() {
 		startFiltering(after: Self.filterDelay)
 	}
@@ -436,71 +454,5 @@ private nonisolated struct ServerChannelListSnapshot: Sendable {
 		}
 		try Task.checkCancellation()
 		return Self(rows: rows, identifiers: Set(rows.map(\.id)))
-	}
-}
-
-/** The channel-list windows that are open, one per connection, and the session's
- report into them.
-
- `Chat/` must not depend on feature presentation, so it speaks to
- ``ChannelListPresenting`` and this answers. A reply only ever reaches a
- list that is already open: opening one is the single path that makes a session
- and asks the server for a listing. */
-@MainActor
-final class ServerChannelListWindowSessions: ChannelListPresenting {
-	private let windows: KeyedWindowSessions<ServerChannelList>
-
-	init(
-		scenes: ApplicationScenes,
-		restore: @escaping @MainActor (String) -> ServerSession?
-	) {
-		windows = KeyedWindowSessions(
-			scenes: scenes,
-			sceneID: ApplicationSceneID.serverChannelList,
-			makeRestored: { ServerChannelList(session: $0) },
-			restore: restore,
-			onClose: { $0.close() }
-		)
-	}
-
-	/** The channel list open for a session, if there is one.
-
-	 Only a lookup. Protocol replies and the scene body both ask here, and a
-	 lookup that made a missing list sent the server another `LIST` for every row
-	 still arriving after the window closed. */
-	func list(for sessionIdentifier: String) -> ServerChannelList? {
-		windows.visible(key: sessionIdentifier)
-	}
-
-	/// The window has gone, so the session it was showing goes with it.
-	func didClose(for sessionIdentifier: String) {
-		windows.didClose(key: sessionIdentifier)
-	}
-
-	func openChannelList(for session: ServerSession) {
-		let sessionIdentifier = session.uniqueIdentifier
-		/* Refreshing stays between making the session and opening its window,
-		 as it always has: opening a list is the one path that asks the server
-		 for a listing, so the ask goes out before the window appears. */
-		windows.session(key: sessionIdentifier) { ServerChannelList(session: session) }.beginRefresh()
-		windows.show(key: sessionIdentifier)
-	}
-
-	func closeChannelList(for session: ServerSession) {
-		let sessionIdentifier = session.uniqueIdentifier
-		didClose(for: sessionIdentifier)
-		windows.dismiss(key: sessionIdentifier)
-	}
-
-	func channelListDidStart(for session: ServerSession) {
-		list(for: session.uniqueIdentifier)?.receiveListStart()
-	}
-
-	func channelListDidReceive(channelNamed name: String, memberCount: UInt, topic: String?, for session: ServerSession) {
-		list(for: session.uniqueIdentifier)?.addChannel(name, count: memberCount, topic: topic)
-	}
-
-	func channelListDidFinish(for session: ServerSession) {
-		list(for: session.uniqueIdentifier)?.finishRefresh()
 	}
 }

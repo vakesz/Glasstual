@@ -31,6 +31,18 @@ struct NicknameCompletionDelimiterTests {
 		#expect(NicknameCompletionDelimiters.isWordDelimiter(Self.letterA) == false)
 	}
 
+	@Test("A word is a channel when it starts with a prefix the server advertised")
+	func channelPrefixesComeFromTheServer() throws {
+		func kind(channelPrefixes: [String]) throws -> CompletionKind {
+			try #require(CompletionRequest(
+				textValue: "see &lo", selection: NSRange(location: 7, length: 0), channelPrefixes: channelPrefixes
+			)).kind
+		}
+
+		#expect(try kind(channelPrefixes: ["#", "&"]) == .channelName)
+		#expect(try kind(channelPrefixes: ["#"]) == .nickname)
+	}
+
 	@Test("The suffix boundary is the word boundary plus the colon")
 	func suffixDelimitersExtendWordDelimiters() {
 		#expect(NicknameCompletionDelimiters.isSuffixDelimiter(Self.colon))

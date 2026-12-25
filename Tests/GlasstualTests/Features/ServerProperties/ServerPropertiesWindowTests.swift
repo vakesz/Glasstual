@@ -318,4 +318,86 @@ struct ServerPropertiesWindowTests {
 		#expect(ServerPropertiesSelection.channelList.isListed(for: bouncerNetwork))
 		#expect(ServerPropertiesSelection.profile.isListed(for: bouncerNetwork) == false)
 	}
+
+	@Test("Every pane is listed once for a server with a profile, and a bouncer network lists its own")
+	func listedPanes() {
+		let server = ServerPropertiesModel(config: Self.savedConfiguration())
+		let session = ServerSession(config: Self.savedConfiguration())
+		server.profile = ServerProfileModel(session: session)
+		let listed = ServerPropertiesSelection.sections(for: server).flatMap(\.panes)
+		#expect(listed.count == Set(listed).count)
+		#expect(Set(listed) == Set(ServerPropertiesSelection.allCases))
+
+		var config = Self.savedConfiguration()
+		config.bouncerNetwork = BouncerNetworkBinding(parentIdentifier: "parent", networkIdentifier: "1")
+		let network = ServerPropertiesModel(config: config)
+		#expect(ServerPropertiesSelection.sections(for: network).map(\.id) == [.connection, .bouncer])
+		#expect(ServerPropertiesSelection.sections(for: network).flatMap(\.panes) == [
+			.channelList, .highlights, .connectCommands, .bouncerNetworks,
+		])
+	}
+
+	// MARK: - The connection changing itself
+
+	@Test("Channels joined and left while the window is open are saved as the connection has them", .timeLimit(.minutes(1)))
+	func channelListFollowsTheConnection() async throws {
+		var config = Self.savedConfiguration()
+		let left = ConversationConfig(name: "#left")
+		config.conversationList = [left]
+		let session = ServerSession(config: config)
+		var saved: [ServerConfig] = []
+		let editor = ServerPropertiesEditor(session: session) { config, _ in saved.append(config) }
+		defer { editor.windowDidClose() }
+		editor.credentialPersistence = KeychainPersistence { _ in }
+		editor.settingsSaves = SettingsSaveQueue()
+		editor.model.config.nickname = "someone-else"
+
+		let joined = ConversationConfig(name: "#joined")
+		session.config.conversationList = [joined]
+		ServerSessionConversationListWasModified(subject: session).post()
+		#expect(editor.model.displayedChannels == [joined])
+		#expect(editor.asksToReload == false)
+
+		#expect(await editor.save())
+		let result = try #require(saved.first)
+		#expect(result.conversationList == [joined])
+		#expect(result.nickname == "someone-else")
+	}
+
+	@Test("A channel joined while the keychain is being written survives the save", .timeLimit(.minutes(1)))
+	func channelJoinedDuringTheWrite() async {
+		let session = ServerSession(config: Self.savedConfiguration())
+		var saved: [ServerConfig] = []
+		let editor = ServerPropertiesEditor(session: session) { config, _ in saved.append(config) }
+		defer { editor.windowDidClose() }
+		let joined = ConversationConfig(name: "#joined")
+		editor.credentialPersistence = KeychainPersistence { _ in
+			await MainActor.run { session.config.conversationList = [joined] }
+		}
+		editor.settingsSaves = SettingsSaveQueue()
+		editor.model.readSecrets = KeychainReadStub.empty
+		editor.model.setSecretText("secret", for: .nicknamePassword)
+
+		#expect(await editor.save())
+		#expect(saved.map(\.conversationList) == [[joined]])
+	}
+
+	@Test("State the connection keeps about itself is neither an edit nor a question")
+	func connectionStateDoesNotAsk() {
+		let session = ServerSession(config: Self.savedConfiguration())
+		let editor = ServerPropertiesEditor(session: session) { _, _ in }
+		defer { editor.windowDidClose() }
+
+		session.config.lastMessageServerTime = 1234
+		session.config.sidebarItemExpanded.toggle()
+		ServerSessionConfigWasUpdated(subject: session).post()
+		#expect(editor.asksToReload == false)
+		#expect(editor.model.hasUnsavedChanges == false)
+
+		editor.model.config.nickname = "someone-else"
+		session.config.lastMessageServerTime = 5678
+		ServerSessionConfigWasUpdated(subject: session).post()
+		#expect(editor.asksToReload == false)
+		#expect(editor.model.config.nickname == "someone-else")
+	}
 }

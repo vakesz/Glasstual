@@ -71,12 +71,4 @@ struct AccountRegistrationCommandTests {
 		#expect(session.wireLines.last == "REGISTER * * :open sesame")
 		#expect(session.printedBodies.contains { $0.contains("sesame") } == false)
 	}
-
-	@Test("Only /pass, /register and /verify carry a secret")
-	func carriesSecret() {
-		#expect(LocalCommand.register.carriesSecret)
-		#expect(LocalCommand.verify.carriesSecret)
-		#expect(LocalCommand.pass.carriesSecret)
-		#expect(LocalCommand.msg.carriesSecret == false)
-	}
 }

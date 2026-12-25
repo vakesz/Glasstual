@@ -196,8 +196,7 @@ extension ServerSession {
 		}
 		let output: String
 		/* Only a PING whose echo comes back as the number that was sent can be
-		 timed. An unparsable one used to read as zero — the epoch — and the
-		 session reported a lag of fifty-six years rather than saying nothing. */
+		 timed. Any other reply is printed as it came. */
 		if parsed.verb == .ping, let echoedTime = Double(parsed.arguments), echoedTime.isFinite {
 			let delta = Date().timeIntervalSince1970 - echoedTime
 			output = String(localized: .IRC.ctcpSec(sender, parsed.rawCommand, Float(delta)))

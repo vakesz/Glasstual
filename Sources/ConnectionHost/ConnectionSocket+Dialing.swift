@@ -1,15 +1,16 @@
 // Copyright (c) 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
 import Network
+import os
 
 extension ConnectionSocket {
 	// MARK: - Connection task
 
 	/** Dials, and dials once more without forward secrecy when the peer accepted
-	 none of the suites the selection offered.
+	 none of the suites the selection offered and the user has agreed to that.
 
 	 The selected suites are offered first on every connect, so a server that has
 	 since been fixed is reached the right way with no state to clear. The second
@@ -17,39 +18,55 @@ extension ConnectionSocket {
 	 reconnect-backoff step, because as far as the application is concerned this
 	 transport has not failed yet. */
 	func runConnection() async {
-		let failure = await dial(offeringLegacyCipherSuites: false)
+		let failure = await runDial()
 
-		guard retriesWithoutForwardSecrecy else {
-			onDisconnect(with: failure)
+		guard failedForWantOfForwardSecrecy else {
+			finish(with: failure)
 
 			return
 		}
 
-		prepareForLegacyDial()
+		guard config.allowsLegacyCipherSuites else {
+			finish(with: .legacyCipherSuitesRequired)
+
+			return
+		}
+
+		let identifier = uniqueIdentifier
+
+		ConnectionHostLog.connection.notice(
+			"Connection \(identifier, privacy: .public) found no cipher suite in common; offering the legacy suites once"
+		)
+
+		dial = dial.retryOfferingLegacyCipherSuites()
+		phase = .connecting
+		config.diagnostics?.record(.transportStarted)
+		scheduleConnectTimeout()
 
 		/* The second dial can establish and then run for hours. Its eventual
 		 failure belongs to that connection, and a certificate rejection during
 		 its handshake must also retain its own classification. */
-		let legacyFailure = await dial(offeringLegacyCipherSuites: true)
-
-		onDisconnect(with: legacyFailure)
+		await finish(with: runDial())
 	}
 
-	/** One dial, and the reason it ended — nil when it ended with none.
+	/** Runs the current dial, and returns the reason it ended — nil when it
+	 ended with none.
 
 	 Its own task, so that ending the dial — the owner's close, or this
 	 transport's answer to a failure — cancels the dial without cancelling the
 	 supervisor that may still have the legacy retry to run. */
-	func dial(offeringLegacyCipherSuites offering: Bool) async -> ConnectionError? {
-		offeredLegacyCipherSuites = offering
-
+	private func runDial() async -> ConnectionError? {
 		let task = Task { [weak self] () -> ConnectionError? in
 			guard let self else { return nil }
 
-			return await performDial(offeringLegacyCipherSuites: offering)
+			return await performDial()
 		}
 
 		dialTask = task
+		/* A close can land before the task that runs the dial has started. */
+		if isOpen == false {
+			task.cancel()
+		}
 
 		let failure = await task.value
 
@@ -58,16 +75,22 @@ extension ConnectionSocket {
 		return failure
 	}
 
-	func performDial(offeringLegacyCipherSuites offering: Bool) async -> ConnectionError? {
+	private func performDial() async -> ConnectionError? {
 		do {
+			if dial.proxy == nil, let proxy = try await chooseProxy() {
+				dial.proxy = proxy
+				events.yield(.willConnectToProxy(host: proxy.host, port: proxy.port))
+			}
+			try Task.checkCancellation()
+
 			let endpoint = NWEndpoint.hostPort(
 				host: NWEndpoint.Host(config.serverAddress),
 				port: NWEndpoint.Port(integerLiteral: config.serverPort)
 			)
 			if config.connectionPrefersSecuredConnection {
-				let tls = try constructedTLS(offeringLegacyCipherSuites: offering)
+				let tls = try constructedTLS()
 				let parameters = NWParametersBuilder.parameters { tls }
-				try ConnectionParameters.applyProxy(config, to: parameters.parameters, uniqueIdentifier: uniqueIdentifier)
+				applyProxy(to: parameters.parameters)
 
 				try await withNetworkConnection(
 					to: endpoint,
@@ -77,7 +100,7 @@ extension ConnectionSocket {
 				}
 			} else {
 				let parameters = NWParametersBuilder.parameters { ConnectionParameters.tcp(for: config) }
-				try ConnectionParameters.applyProxy(config, to: parameters.parameters, uniqueIdentifier: uniqueIdentifier)
+				applyProxy(to: parameters.parameters)
 
 				try await withNetworkConnection(
 					to: endpoint,
@@ -87,79 +110,60 @@ extension ConnectionSocket {
 				}
 			}
 
-			return alternateDisconnectError
+			return dial.failure
 		} catch is CancellationError {
-			return alternateDisconnectError
+			return dial.failure
 		} catch {
 			noteTLSFailure(error)
 
-			return alternateDisconnectError ?? ConnectionError.translating(error)
+			return dial.failure ?? ConnectionError.translating(error)
 		}
 	}
 
-	/** Whether the dial that just ended is the one failure this transport answers
-	 by dialling again itself.
+	/** Whether the dial that just ended is the one failure another dial with the
+	 legacy suites could fix.
 
 	 Everything the connection has done so far is part of the question: a
 	 transport that connected, secured itself or saw the peer's certificate did
 	 agree on a suite, and a close the owner asked for is not something to answer
 	 with another dial.
 
-	 A connection an STS policy pins is never retried: the server promised a
+	 A connection an STS policy pins never qualifies: the server promised a
 	 secure transport, and a peer able to inject a handshake failure must not be
 	 able to trade it for one with no forward secrecy. A server under STS that
 	 offers only static-RSA suites is therefore unreachable. */
-	var retriesWithoutForwardSecrecy: Bool {
-		config.connectionRequiresTrustedCertificate == false
+	private var failedForWantOfForwardSecrecy: Bool {
+		switch phase {
+		case .connecting, .closing(wasConnected: false): break
+		case .idle, .connected, .closing(wasConnected: true), .finished: return false
+		}
+
+		return config.connectionRequiresTrustedCertificate == false
 			&& SecureTransportSupport.retriesWithLegacyCipherSuites(
-				afterErrorCode: tlsFailureCode,
-				legacySuitesAlreadyOffered: offeredLegacyCipherSuites,
-				peerCertificateSeen: trustExport.certificateChain.isEmpty == false
+				afterErrorCode: dial.tlsFailureCode,
+				legacySuitesAlreadyOffered: dial.offersLegacyCipherSuites,
+				peerCertificateSeen: dial.trust?.certificateChain.isEmpty == false
 			)
 			&& closedByOwner == false
-			&& connected == false
-			&& secured == false
-	}
-
-	/// Puts the transport back where ``open()`` left it, for the one extra dial.
-	func prepareForLegacyDial() {
-		let identifier = uniqueIdentifier
-
-		ConnectionHostLog.connection.notice(
-			"Connection \(identifier, privacy: .public) found no cipher suite in common; offering the legacy suites once"
-		)
-
-		tlsFailureCode = nil
-		alternateDisconnectError = nil
-		trustExport = TLSTrustExport()
-		connection = nil
-		phase = .connecting
-		dialGeneration += 1
-
-		framer.reset()
-		webSocket = nil
-		webSocketCloseSent = false
-
-		config.diagnostics?.record(.transportStarted)
-		scheduleConnectTimeout()
+			&& dial.isSecured == false
 	}
 
 	/// Records the OSStatus of a TLS failure, which is what the legacy retry is
 	/// decided from.
-	func noteTLSFailure(_ error: any Error) {
+	private func noteTLSFailure(_ error: any Error) {
 		switch error {
 		case let .tls(code) as NWError:
-			tlsFailureCode = Int(code)
+			dial.tlsFailureCode = Int(code)
 		case let error as NSError where SecureTransportSupport.isTLSError(error):
-			tlsFailureCode = error.code
+			dial.tlsFailureCode = error.code
 		default:
 			break
 		}
 	}
 
-	func use(_ connection: TransportConnection) async throws {
-		self.connection = connection
-		let generation = dialGeneration
+	private func use(_ connection: TransportConnection) async throws {
+		dial.connection = connection
+		let generation = dial.generation
 
 		try Task.checkCancellation()
 
@@ -193,7 +197,7 @@ extension ConnectionSocket {
 
 		/* When a proxy is in use the remote endpoint is the proxy, not the
 		 server, so report nil as the host contract asks. */
-		events.yield(.connected(host: proxyEndpoint == nil ? connectedHost : nil))
+		events.yield(.connected(host: dial.proxy == nil ? connectedHost : nil))
 	}
 
 	/** The transport finished establishing, so the handshake — if there was
@@ -203,7 +207,7 @@ extension ConnectionSocket {
 	 ``onUpgraded(to:generation:)`` reports; a ready transport underneath one
 	 is only the start of that. */
 	func onReady(generation: Int) {
-		guard generation == dialGeneration, connecting, disconnecting == false, case .stream = config.transport else { return }
+		guard generation == dial.generation, phase == .connecting, case .stream = config.transport else { return }
 
 		config.diagnostics?.record(.transportReady)
 		onConnect()
@@ -213,43 +217,29 @@ extension ConnectionSocket {
 	/// The transport reported it cannot establish. Only an establishing
 	/// connection is closed here: once ready, a drop is reported by the read
 	/// that fails, and a close already under way keeps its own error.
-	func onTransportFailure(_ error: NWError, generation: Int) {
-		guard generation == dialGeneration, connecting, connected == false, disconnecting == false else { return }
+	private func onTransportFailure(_ error: NWError, generation: Int) {
+		guard generation == dial.generation, phase == .connecting else { return }
 
 		config.diagnostics?.record(.transportFailed)
 		noteTLSFailure(error)
 		fail(with: ConnectionError.translating(error))
 	}
 
+	/** Reports the negotiated TLS session, once.
+
+	 A plain TCP connection has no metadata to report and so never becomes
+	 secured. Without an assurance there was no verdict on the certificate, and
+	 what is reported then claims the least. */
 	func onSecured() {
-		/* Announced once. A plain TCP connection has no metadata to report and
-		 so never becomes secured; a connection that drops back to preparing and
-		 returns to ready negotiated nothing new. */
-		guard secured == false,
-		      let protocolVersion = tlsNegotiatedProtocol,
-		      let cipherSuite = tlsNegotiatedCipherSuite
-		else {
-			return
-		}
+		guard dial.isSecured == false, let metadata = tlsMetadata else { return }
 
-		secured = true
+		dial.isSecured = true
 
-		events.yield(.secured(
-			protocolVersion: protocolVersion,
-			cipherSuite: cipherSuite,
-			leafCertificate: trustExport.certificateChain.first
-		))
-	}
-
-	/// Reports the transport gone, with the reason the dials it ran settled on.
-	func onDisconnect(with error: ConnectionError?) {
-		resetState()
-		disconnectEventPending = true
-
-		events.yield(.disconnected(error))
-
-		/* Nothing follows a disconnect, so the host's event loop can end here
-		 rather than waiting on a stream nobody will write to again. */
-		events.finish()
+		events.yield(.secured(NegotiatedSecurity(
+			protocolVersion: sec_protocol_metadata_get_negotiated_tls_protocol_version(metadata),
+			cipherSuite: sec_protocol_metadata_get_negotiated_tls_ciphersuite(metadata),
+			leafCertificate: dial.trust?.certificateChain.first,
+			assurance: dial.assurance ?? .unverified
+		)))
 	}
 }

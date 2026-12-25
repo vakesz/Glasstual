@@ -40,6 +40,23 @@ struct MainWindowTests {
 		)
 	}
 
+	/// A window that shrinks to its minimum and grows again lays its columns and
+	/// the input capsule's glass out twice before it is first drawn.
+	@Test("Installing the content leaves the window at the size it was given")
+	func installingTheContentKeepsTheSize() {
+		let window = MainWindow(
+			contentRect: NSRect(x: -4000, y: -4000, width: 1100, height: 760),
+			styleMask: [.titled, .resizable], backing: .buffered, defer: false
+		)
+		window.isReleasedWhenClosed = false
+		defer { window.close() }
+
+		window.configure()
+
+		#expect(window.frame.width == 1100)
+		#expect(window.contentRect(forFrameRect: window.frame).height >= 760)
+	}
+
 	/** Escape from the sidebar's search field or the find bar left full screen
 	 before the field could clear or close itself. */
 	@Test("Escape outside the message field is left to the view that has the keyboard")
@@ -90,6 +107,47 @@ struct MainWindowTests {
 		#expect(window.columnModel.isConversationObscured == false)
 	}
 
+	@Test("Mark All as Read tells the server about the conversations it reads, and only those")
+	func markingAllAsReadSendsReadMarkers() throws {
+		let app = try #require(AppServices.delegate)
+		let originalChatSession = app.chatSession
+		defer { app.chatSession = originalChatSession }
+		let fixture = ChatEnvironmentFixture()
+		let session = TestServerSession(configDictionary: [:], nicknamePassword: nil, fixture: fixture)
+		session.enableCapability(.serverTime)
+		session.enableCapability(.readMarker)
+		session.isLoggedIn = true
+		fixture.chatSession.sessions = [session]
+		app.chatSession = fixture.chatSession
+
+		let unread = try #require(session.findConversationOrCreate("#unread"))
+		let read = try #require(session.findConversationOrCreate("#read"))
+		for channel in [unread, read] {
+			var line = ChatLine()
+			line.command = "privmsg"
+			line.lineType = .privateMessage
+			line.messageIdentifier = "line-\(channel.name)"
+			line.nickname = "peer"
+			line.messageBody = "hello"
+			line.receivedAt = Date(timeIntervalSince1970: 1_700_000_000)
+			line.serverTimestamp = line.receivedAt
+			Scrollback.shared.duplicates.indexChatLine(line, forView: channel.uniqueIdentifier)
+		}
+		defer {
+			for channel in [unread, read] {
+				Scrollback.shared.removeHistory(forView: channel.uniqueIdentifier, forget: true)
+			}
+		}
+		unread.unreadCount = 2
+
+		makeWindow().markAllAsRead()
+
+		#expect(unread.isUnread == false)
+		#expect(Set(session.readMarkers.pendingConversations.keys) == [unread.uniqueIdentifier])
+		session.onReadMarkerTimer()
+		#expect(session.sentLines.count == 1)
+	}
+
 	/// The bundled default size is 474 points tall, below the 500-point minimum
 	/// content height, so Reset Window left the window smaller than a resize
 	/// could make it.
@@ -106,19 +164,32 @@ struct MainWindowTests {
 	}
 }
 
-/** Two-finger swipes were read from `beginGesture` and `endGesture`, which
- AppKit no longer sends, so the gesture never did anything. */
 @Suite("Main window swipe policy")
 struct MainWindowSwipePolicyTests {
 	@Test(
 		"A swipe needs the system setting and the application's own switch",
-		arguments: [(true, 30.0, true), (false, 30.0, false), (true, 0.0, false)]
+		arguments: [(true, true, true), (false, true, false), (true, false, false)]
 	)
-	func swipeNeedsBothSwitches(systemAllows: Bool, setting: Double, isEnabled: Bool) {
+	func swipeNeedsBothSwitches(systemAllows: Bool, setting: Bool, isEnabled: Bool) {
 		#expect(MainWindowSwipePolicy.isEnabled(
 			systemAllowsSwipeTracking: systemAllows,
 			swipeSetting: setting
 		) == isEnabled)
+	}
+
+	/// The setting is stored under a name that once held a length, so a store
+	/// can carry a number in place of a switch.
+	@Test("A stored length reads as a switch: zero is off, anything else is on", arguments: [(0.0, false), (30.0, true)])
+	func storedLengthReadsAsASwitch(stored: Double, isOn: Bool) {
+		let key = SettingsKeys.Input.swipeBetweenConversations
+		let container = GlasstualUserDefaults.container
+		let original = container.persistedObject(forKey: key.name)
+		defer { container.set(original, forKey: key.name) }
+
+		container.set(stored, forKey: key.name)
+
+		#expect(key.name == "Input -> Swipe Minimum Length")
+		#expect(key.value == isOn)
 	}
 
 	@Test("Only a sideways gesture starts a swipe, and only at its first event")

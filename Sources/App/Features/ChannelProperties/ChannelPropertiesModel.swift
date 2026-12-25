@@ -56,7 +56,29 @@ final class ChannelPropertiesModel {
 		return channelNameIsDuplicate ? String(localized: .ChannelProperties.channelNameAlreadyExists) : nil
 	}
 
+	/// What stops the channel from being saved: its name, or a key typed here
+	/// that is longer, in bytes, than the server accepts.
+	var validationFault: (section: ChannelPropertiesSection, message: String)? {
+		if let channelNameFault {
+			return (.general, channelNameFault)
+		}
+		if secretKeyWasEdited, secretKeyIsTooLong, let secretKeyLengthCaption {
+			return (.general, secretKeyLengthCaption)
+		}
+		return nil
+	}
+
+	/// Whether Save is off. The key's message shows while it is typed, so Save
+	/// goes with it; the name's waits for a refused save.
+	var saveIsDisabled: Bool {
+		channelNameValidationMessage != nil || (channelNameFault == nil && validationFault != nil)
+	}
+
 	private var submission = SubmissionGate()
+
+	/// The configuration the sheet last loaded, which edits are measured
+	/// against.
+	private var baseline: ConversationConfig
 
 	/// The names of the server's other channels.
 	private let siblingNames: [String]
@@ -78,7 +100,7 @@ final class ChannelPropertiesModel {
 	var secretKey: String {
 		get { secretKeyText }
 		set {
-			guard newValue != secretKeyText else { return }
+			guard newValue != secretKeyText, secretKeyReadError == nil else { return }
 			secretKeyText = newValue
 			secretKeyWasEdited = true
 		}
@@ -87,24 +109,55 @@ final class ChannelPropertiesModel {
 	private var secretKeyText: String
 	private var secretKeyWasEdited = false
 
+	/// Reads secrets from the keychain, off the main actor.
+	@ObservationIgnored var readSecrets: KeychainSecretLoader.Read = { await KeychainSecretLoader.read($0) }
+
+	/// Why the stored key could not be read. The field is off until it is.
+	private(set) var secretKeyReadError: KeychainReadError?
+
 	/// Changes whenever the stored key has to be read again, which the view
 	/// keys its loading task on.
 	private(set) var secretKeyLoadGeneration = 0
 
 	init(config: ConversationConfig, session: ServerSession? = nil, siblingNames: [String] = []) {
 		self.config = config
+		baseline = config
 		self.session = session
 		self.siblingNames = siblingNames
 		channelNameIsEditable = config.name.isEmpty
 		secretKeyText = config.pendingSecretKey.value(orStored: nil) ?? ""
 	}
 
-	/** Whether this conversation is silenced.
+	// MARK: - Changes made elsewhere
 
-	 The setting is stored the other way round, as whether notifications are
-	 shown, and the key that holds it is what earlier releases wrote. The
-	 switch reads as Messages' does, so the model is what inverts it rather
-	 than every reader of the configuration. */
+	var hasUnsavedChanges: Bool {
+		config != baseline || secretKeyWasEdited
+	}
+
+	/// What the sheet does about the channel being reconfigured elsewhere.
+	enum OutsideChange: Equatable {
+		/// Nothing the sheet shows changed.
+		case ignore
+		/// There are no edits to lose, so the sheet shows the new settings.
+		case follow
+		/// There are edits, so the person decides.
+		case ask
+	}
+
+	func outsideChange(to config: ConversationConfig) -> OutsideChange {
+		guard config != baseline else { return .ignore }
+		return hasUnsavedChanges ? .ask : .follow
+	}
+
+	/// Keeps the edits over `config`, which is what they are measured against
+	/// from here on. A name the server changed is not an edit's to keep.
+	func keepEdits(over config: ConversationConfig) {
+		baseline = config
+		if channelNameIsEditable == false {
+			self.config.name = config.name
+		}
+	}
+
 	/// What the channel set about itself on the server, read-only and shown
 	/// only while profiles are shown. `nil` when it set nothing.
 	var serverProfile: UserProfile? {
@@ -116,6 +169,8 @@ final class ChannelPropertiesModel {
 		return channel.channelProfile
 	}
 
+	/// Whether this conversation is silenced. The setting is stored the other
+	/// way round, as whether notifications are shown.
 	var isMuted: Bool {
 		get { config.pushNotifications == false }
 		set { config.pushNotifications = newValue == false }
@@ -153,11 +208,9 @@ final class ChannelPropertiesModel {
 	@discardableResult
 	func validateForSubmission() -> Bool {
 		submission.attempt()
-		guard channelNameIsValid, channelNameIsDuplicate == false else {
-			selection = .general
-			return false
-		}
-		return true
+		guard let fault = validationFault else { return true }
+		selection = fault.section
+		return false
 	}
 
 	var submittedConfig: ConversationConfig {
@@ -174,36 +227,32 @@ final class ChannelPropertiesModel {
 
 	func replace(with config: ConversationConfig) {
 		self.config = config
+		baseline = config
 		submission.reset()
 		/* The replacement is what the channel now stores, and saving it may have
 		 rewritten the keychain item, so the field starts over and reads it
 		 again rather than trusting the last read. */
 		secretKeyWasEdited = false
 		secretKeyText = config.pendingSecretKey.value(orStored: nil) ?? ""
+		readSecretKeyAgain()
+	}
+
+	func readSecretKeyAgain() {
 		secretKeyLoadGeneration += 1
 	}
 
 	/** Reads the stored channel key off the main actor and shows it, unless
 	 the field has been typed into — an emptied field included — or the
-	 configuration already carries an edit of its own.
-
-	 `SecItemCopyMatching` is synchronous: the field's binding and the length
-	 caption used to call it from the view body, several times per redraw. */
+	 configuration already carries an edit of its own. */
 	func loadSecretKey() async {
-		guard case .unchanged = config.pendingSecretKey else { return }
-
 		let item = config.keychainItem
-		let stored = await KeychainSecretLoader.passwords(for: [item])[item]
+		let secrets = await readSecrets([item])
 
-		guard Task.isCancelled == false,
-		      item == config.keychainItem,
-		      secretKeyWasEdited == false,
-		      case .unchanged = config.pendingSecretKey
-		else {
-			return
-		}
+		guard Task.isCancelled == false, item == config.keychainItem else { return }
 
-		secretKeyText = stored ?? ""
+		secretKeyReadError = secrets.readError(for: item)
+		guard secretKeyWasEdited == false, case .unchanged = config.pendingSecretKey else { return }
+		secretKeyText = secrets.values[item] ?? ""
 	}
 
 	/** The server's limit on a channel key against what is used of it. `nil`
@@ -215,12 +264,8 @@ final class ChannelPropertiesModel {
 		return ServerLengthLimit(using: secretKey.firstToken, maximum: session.supportInfo.maximumKeyLength)
 	}
 
-	/** What to say under the password field about the server's key length.
-
-	 A modal alert used to interrupt the person mid-keystroke — once per sheet,
-	 suppressible, and gone the moment it was dismissed. The counter is there
-	 the whole time the field is, and becomes the warning as soon as the key is
-	 longer than the server accepts. */
+	/// What to say under the password field about the server's key length: the
+	/// bytes used, or a warning once the key is longer than the server accepts.
 	var secretKeyLengthCaption: String? {
 		guard let session, let limit = secretKeyLimit else { return nil }
 		guard limit.isExceeded else {

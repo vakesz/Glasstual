@@ -78,8 +78,8 @@ struct SlashCommandCatalogTests {
 	func syntaxExplainsLocallyHandledSubcommandsAndOptionalArguments() throws {
 		let timer = try #require(suggestions("/timer").first)
 		let query = try #require(suggestions("/query").first)
-		#expect(timer.syntax == "/timer " + String(localized: .SlashCommands.syntaxSecondsRepeatCommand))
-		#expect(query.syntax == "/query " + String(localized: .SlashCommands.syntaxNicknameMessage))
+		#expect(timer.syntax == "/timer " + String(localized: .CommandSyntax.syntaxSecondsRepeatCommand))
+		#expect(query.syntax == "/query " + String(localized: .CommandSyntax.syntaxNicknameMessage))
 		#expect(timer.argumentHint == String(localized: .SlashCommands.hintSecondsRepeatManagement))
 	}
 

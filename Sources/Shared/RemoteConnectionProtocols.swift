@@ -1,11 +1,15 @@
 // Copyright (c) 2017, 2020 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 import Security
 
 typealias SecureConnectionInformationReceiver = @Sendable (SecureConnectionInformation) -> Void
+
+/** `@Sendable` because the connection host calls this from its own XPC queue
+ while the answer is decided on the main actor, and the closure is what carries
+ the decision back across. */
+typealias TrustDecisionHandler = @Sendable (Bool) -> Void
 
 /** Commands the application sends to the isolated connection host.
 
@@ -44,15 +48,6 @@ nonisolated protocol RemoteConnectionServerProtocol: AnyObject, Sendable { // no
 
 	@objc(remoteConnectionClearSendQueue)
 	func clearSendQueue()
-
-	/// Held until the connection ends: the host balances it when the
-	/// application detaches, so there is no enabling half to call.
-	@objc(remoteConnectionDisableAppNap)
-	func disableAppNap()
-
-	/// Held until the connection ends, balanced the same way as ``disableAppNap()``.
-	@objc(remoteConnectionDisableSuddenTermination)
-	func disableSuddenTermination()
 }
 
 /// Events the isolated connection host sends back to the application.
@@ -65,12 +60,14 @@ nonisolated protocol RemoteConnectionClientProtocol: AnyObject, Sendable { // no
 	func didConnect(toHost host: String?)
 
 	/// `leafCertificate` is the DER of the certificate the server presented,
-	/// or nil when the handshake exposed none.
-	@objc(remoteConnectionDidSecureConnectionWithProtocolType:cipherSuite:leafCertificate:)
+	/// or nil when the handshake exposed none. `assurance` is why the host let
+	/// it stand.
+	@objc(remoteConnectionDidSecureConnectionWithProtocolType:cipherSuite:leafCertificate:assurance:)
 	func didSecureConnection(
 		withProtocolType protocolType: tls_protocol_version_t,
 		cipherSuite: tls_ciphersuite_t,
-		leafCertificate: Data?
+		leafCertificate: Data?,
+		assurance: PeerCertificateAssurance
 	)
 
 	@objc(remoteConnectionDidCloseReadStream)

@@ -279,9 +279,9 @@ final class TextFormattingMenu: NSObject, NSMenuItemValidation {
 
 	/** One rule per command instead of six near-identical branches.
 
-	 Each character effect is ticked while it is in force and untouched
-	 otherwise; the two colour commands are a set/unset pair, so only the half
-	 that applies is shown. */
+	 Each character effect is ticked while it is in force, and dashed while it
+	 covers part of the selection; the two colour commands are a set/unset pair,
+	 so only the half that applies is shown. */
 	func validateMenuItem(_ item: NSMenuItem) -> Bool {
 		guard let editor else {
 			return false
@@ -292,29 +292,33 @@ final class TextFormattingMenu: NSObject, NSMenuItemValidation {
 		switch command {
 		case .bold, .italics, .monospace, .spoiler, .strikethrough, .underline:
 			guard let effect = command?.effect else { return true }
-			item.state = editor.isSet(effect) ? .on : .off
+			item.state = editor.state(of: effect)
 			return true
 
+		/* A spoiler owns both colours; changing one of them, even over part of
+		 the selection, would show what the spoiler is hiding. */
 		case .foregroundColorMissing:
 			item.isHidden = editor.isSet(.foregroundColor)
-			return true
+			return editor.state(of: .spoiler) == .off
 
 		case .foregroundColorSet:
 			item.isHidden = editor.isSet(.foregroundColor) == false
-			/* A spoiler owns both colours; changing one of them would show what
-			 the spoiler is hiding. */
-			return editor.isSet(.spoiler) == false
+			return editor.state(of: .spoiler) == .off
 
 		case .backgroundColorMissing:
 			item.isHidden = editor.isSet(.backgroundColor)
 			/* A background colour is only meaningful over a foreground one. */
-			return editor.isSet(.foregroundColor)
+			return editor.isSet(.foregroundColor) && editor.state(of: .spoiler) == .off
 
 		case .backgroundColorSet:
 			item.isHidden = editor.isSet(.backgroundColor) == false
-			return editor.isSet(.spoiler) == false
+			return editor.state(of: .spoiler) == .off
 
-		case .rainbowColor, .hexColor, nil:
+		case .rainbowColor:
+			/* One colour per character needs the characters. */
+			return editor.hasSelection
+
+		case .hexColor, nil:
 			return true
 		}
 	}
@@ -330,6 +334,12 @@ final class TextFormattingMenu: NSObject, NSMenuItemValidation {
 	func isSet(_ command: TextFormatterCommand?) -> Bool {
 		guard let effect = command?.effect, let editor else { return false }
 		return editor.isSet(effect)
+	}
+
+	/// Whether any of the selection is hidden by a spoiler, whose colours must
+	/// not be changed on their own.
+	var selectionTouchesSpoiler: Bool {
+		editor.map { $0.state(of: .spoiler) != .off } ?? false
 	}
 
 	/// Turns a character effect on or off across the selection.

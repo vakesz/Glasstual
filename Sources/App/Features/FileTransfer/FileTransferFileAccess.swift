@@ -37,11 +37,17 @@ final class FileTransferFileAccess {
 
 	private var previewLeases: [FileTransferAccessLease] = []
 
-	@ObservationIgnored private var shareLeases: [FileTransferAccessLease] = []
+	/// One lease for each place a shared file is in.
+	@ObservationIgnored private var shareLeases: [URL: FileTransferAccessLease] = [:]
+	private let lease: @MainActor (URL) -> FileTransferAccessLease
+
+	init(lease: @escaping @MainActor (URL) -> FileTransferAccessLease = { FileTransferAccessLease(url: $0) }) {
+		self.lease = lease
+	}
 
 	/// Opens Quick Look on `files`, starting with the first.
 	func presentPreview(of files: [FileTransferLocalFile]) {
-		previewLeases = files.map { FileTransferAccessLease(url: $0.accessURL) }
+		previewLeases = files.map { lease($0.accessURL) }
 		previewSelection = files.first?.url
 	}
 
@@ -53,7 +59,7 @@ final class FileTransferFileAccess {
 	func previewSelectionChanged(to files: [FileTransferLocalFile]) {
 		guard previewSelection != nil else { return }
 
-		previewLeases = files.map { FileTransferAccessLease(url: $0.accessURL) }
+		previewLeases = files.map { lease($0.accessURL) }
 		let items = files.map(\.url)
 		if let previewSelection, items.contains(previewSelection) {
 			return
@@ -61,15 +67,20 @@ final class FileTransferFileAccess {
 		previewSelection = items.first
 	}
 
-	/// The URLs a share of `files` puts in front of the user, with their access
-	/// held for as long as the share can still read them.
+	/** The URLs a share of `files` puts in front of the user, with their access
+	 held for as long as a share can still read them.
+
+	 A row's menu asks each time it is built, while an earlier share may still be
+	 reading, so access only ever grows until the window closes. */
 	func share(_ files: [FileTransferLocalFile]) -> [URL] {
-		shareLeases = files.map { FileTransferAccessLease(url: $0.accessURL) }
+		for file in files where shareLeases[file.accessURL] == nil {
+			shareLeases[file.accessURL] = lease(file.accessURL)
+		}
 		return files.map(\.url)
 	}
 
-	/// Ends the access the last share was offered. Nothing can reach the rows the
-	/// share came from once the window is gone.
+	/// Ends the access every share was offered. Nothing can reach the rows they
+	/// came from once the window is gone.
 	func releaseShareAccess() {
 		shareLeases.removeAll()
 	}

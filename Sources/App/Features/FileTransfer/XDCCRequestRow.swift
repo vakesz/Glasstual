@@ -6,7 +6,7 @@ import SwiftUI
 /// What one waiting XDCC request says in the File Transfers window.
 struct XDCCRequestPresentation: Equatable {
 	let title: String
-	let filename: String?
+	let packDescription: String?
 	let status: String
 
 	init(request: XDCCRequest) {
@@ -14,7 +14,7 @@ struct XDCCRequestPresentation: Equatable {
 		case let .pack(pack): String(localized: .FileTransfer.xdccRequestTitle(String(pack), request.bot))
 		case .list: String(localized: .FileTransfer.xdccListRequestTitle(request.bot))
 		}
-		filename = request.filename
+		packDescription = request.packDescription
 		status = switch request.status {
 		case .sent: String(localized: .FileTransfer.xdccRequestWaiting)
 		case let .queued(position?): String(localized: .FileTransfer.xdccRequestPosition(String(position)))
@@ -42,8 +42,8 @@ struct XDCCRequestRow: View {
 			VStack(alignment: .leading, spacing: UISpacing.tight) {
 				Text(verbatim: presentation.title)
 					.lineLimit(1)
-				if let filename = presentation.filename {
-					Text(verbatim: filename)
+				if let packDescription = presentation.packDescription {
+					Text(verbatim: packDescription)
 						.font(.caption)
 						.foregroundStyle(.secondary)
 						.lineLimit(1)

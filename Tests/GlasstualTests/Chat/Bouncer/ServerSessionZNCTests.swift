@@ -387,7 +387,7 @@ struct ServerSessionZNCTests {
 	@Test("The chain stops growing once it reaches its ceiling")
 	func certificateInfoChainStopsAtItsCeiling() throws {
 		let session = certificateInfoSession()
-		let ceiling = InboundEventPolicy.maximumCertificateChainLength
+		let ceiling = CertificateInfoPolicy.maximumChainLength
 		let chunk = makeChunk(ofLength: 65)
 
 		try feed([Self.certificateInfoOpening], to: session)
@@ -408,7 +408,7 @@ struct ServerSessionZNCTests {
 	@Test("A chain sent past the ceiling in one batch is cut off at it")
 	func oversizedCertificateInfoBatchIsCutOff() throws {
 		let session = certificateInfoSession()
-		let ceiling = InboundEventPolicy.maximumCertificateChainLength
+		let ceiling = CertificateInfoPolicy.maximumChainLength
 
 		try feedCertificateInfo(Array(repeating: makeChunk(ofLength: 65), count: 1100), to: session)
 

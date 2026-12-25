@@ -2401,6 +2401,54 @@
         }
       }
     },
+    "controls-swipe-between-conversations": {
+      "comment": "Checkbox in the Controls pane, under the mouse and trackpad. A sideways swipe on the trackpad selects the previous or next conversation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe between conversations"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váltás a beszélgetések között legyintéssel"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Streichgesten zwischen Unterhaltungen wechseln"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslizar para cambiar de conversación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balayer pour changer de conversation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スワイプで会話を切り替える"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslizar para alternar entre conversas"
+          }
+        }
+      }
+    },
     "controls-tab-key-complete": {
       "comment": "The Tab key completes the word being typed.",
       "extractionState": "manual",
@@ -4413,6 +4461,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Endereço IP inserido manualmente"
+          }
+        }
+      }
+    },
+    "file-transfers-manual-address-rejected": {
+      "comment": "Message under the manually entered address field in the File Transfers pane when the text is not an IP address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter an IPv4 or IPv6 address. The saved address has not changed."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Adj meg egy IPv4- vagy IPv6-címet. A mentett cím nem változott."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gib eine IPv4- oder IPv6-Adresse ein. Die gesicherte Adresse wurde nicht geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce una dirección IPv4 o IPv6. La dirección guardada no ha cambiado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez une adresse IPv4 ou IPv6. L’adresse enregistrée n’a pas changé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPv4またはIPv6アドレスを入力してください。保存されているアドレスは変更されていません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insira um endereço IPv4 ou IPv6. O endereço salvo não foi alterado."
           }
         }
       }
@@ -15752,43 +15848,427 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A requested pack then downloads on its own only when file transfer requests are set to download automatically, the bot answers from the host it was known by, and the pack is no larger than 512 MB."
+            "value": "A requested pack then downloads on its own only when file transfer requests are set to download automatically and the bot answers from the host it was known by."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A kért csomag ekkor is csak akkor töltődik le magától, ha a fájlátviteli kérések automatikus letöltésre vannak állítva, a bot az ismert gazdagépéről válaszol, és a csomag legfeljebb 512 MB."
+            "value": "A kért csomag ekkor is csak akkor töltődik le magától, ha a fájlátviteli kérések automatikus letöltésre vannak állítva, és a bot az ismert gazdagépéről válaszol."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein angefordertes Paket wird dann nur von selbst geladen, wenn Dateiübertragungsanfragen automatisch geladen werden, der Bot von seinem bekannten Host antwortet und das Paket höchstens 512 MB groß ist."
+            "value": "Ein angefordertes Paket wird dann nur von selbst geladen, wenn Dateiübertragungsanfragen automatisch geladen werden und der Bot von seinem bekannten Host antwortet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un paquete solicitado solo se descarga solo cuando las solicitudes de transferencia están configuradas para descargarse automáticamente, el bot responde desde su host conocido y el paquete no supera los 512 MB."
+            "value": "Un paquete solicitado solo se descarga solo cuando las solicitudes de transferencia están configuradas para descargarse automáticamente y el bot responde desde su host conocido."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un pack demandé n’est alors téléchargé tout seul que si les demandes de transfert sont réglées sur le téléchargement automatique, que le bot répond depuis son hôte connu et que le pack ne dépasse pas 512 Mo."
+            "value": "Un pack demandé n’est alors téléchargé tout seul que si les demandes de transfert sont réglées sur le téléchargement automatique et que le bot répond depuis son hôte connu."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "リクエストしたパックが自動でダウンロードされるのは、ファイル転送のリクエストが自動ダウンロードに設定され、ボットが既知のホストから応答し、パックが512 MB以下の場合だけです。"
+            "value": "リクエストしたパックが自動でダウンロードされるのは、ファイル転送のリクエストが自動ダウンロードに設定され、ボットが既知のホストから応答した場合だけです。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um pacote solicitado só é baixado sozinho quando as solicitações de transferência estão definidas para baixar automaticamente, o bot responde do host conhecido e o pacote tem até 512 MB."
+            "value": "Um pacote solicitado só é baixado sozinho quando as solicitações de transferência estão definidas para baixar automaticamente e o bot responde do host conhecido."
+          }
+        }
+      }
+    },
+    "file-transfers-allow-private-networks": {
+      "comment": "Toggle in the File Transfers pane, Network section: whether offers that name an address on a private network or VPN are accepted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow connections to addresses on a private network or VPN"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kapcsolódás engedélyezése magánhálózati vagy VPN-címekhez"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verbindungen zu Adressen in einem privaten Netzwerk oder VPN erlauben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir conexiones a direcciones de una red privada o VPN"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser les connexions aux adresses d’un réseau privé ou d’un VPN"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライベートネットワークまたはVPN上のアドレスへの接続を許可"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir conexões a endereços em uma rede privada ou VPN"
+          }
+        }
+      }
+    },
+    "file-transfers-allow-private-networks-note": {
+      "comment": "Explanation under the toggle that allows connections to a private network or VPN in the File Transfers pane.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Someone who sends you an offer can then make this Mac connect to a device on your own network."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aki ajánlatot küld neked, így elérheti, hogy ez a Mac a saját hálózatod egyik eszközéhez kapcsolódjon."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wer dir ein Angebot sendet, kann diesen Mac dann dazu bringen, sich mit einem Gerät in deinem eigenen Netzwerk zu verbinden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quien te envíe una oferta podrá hacer que este Mac se conecte a un dispositivo de tu propia red."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une personne qui vous envoie une offre peut alors amener ce Mac à se connecter à un appareil de votre propre réseau."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効にすると、申し出を送ってきた相手が、このMacをあなたのネットワーク上のデバイスに接続させることができます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quem enviar uma oferta a você poderá fazer este Mac se conectar a um dispositivo da sua própria rede."
+          }
+        }
+      }
+    },
+    "file-transfers-limit-upload-speed": {
+      "comment": "Toggle in the File Transfers pane that turns the upload speed limit on or off.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit upload speed"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Feltöltési sebesség korlátozása"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Upload-Geschwindigkeit begrenzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limitar la velocidad de subida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limiter la vitesse d’envoi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップロード速度を制限"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limitar a velocidade de envio"
+          }
+        }
+      }
+    },
+    "file-transfers-limit-upload-speed-field": {
+      "comment": "Label of the number field for the upload speed limit in the File Transfers pane. KB is kilobytes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KB per second"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "KB másodpercenként"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "KB pro Sekunde"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KB por segundo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ko par seconde"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KB/秒"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KB por segundo"
+          }
+        }
+      }
+    },
+    "file-transfers-limit-upload-speed-note": {
+      "comment": "Explanation under the upload speed limit in the File Transfers pane.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies to each file you send, from the next transfer on."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Minden elküldött fájlra külön érvényes, a következő átviteltől kezdve."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gilt für jede Datei, die du sendest, ab der nächsten Übertragung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplica a cada archivo que envíes, a partir de la próxima transferencia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’applique à chaque fichier que vous envoyez, à partir du prochain transfert."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信するファイルごとに、次の転送から適用されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplica-se a cada arquivo que você enviar, a partir da próxima transferência."
+          }
+        }
+      }
+    },
+    "file-transfers-interface-label": {
+      "comment": "Label of the popup in the File Transfers pane choosing the network interface outgoing connections use. It does not affect connections other people make to this Mac.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network interface for outgoing connections"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hálózati csatoló a kimenő kapcsolatokhoz"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Netzwerkschnittstelle für ausgehende Verbindungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interfaz de red para conexiones salientes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interface réseau pour les connexions sortantes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "発信接続に使うネットワークインターフェイス"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interface de rede para conexões de saída"
+          }
+        }
+      }
+    },
+    "file-transfers-interface-automatic": {
+      "comment": "Choice in the network interface popup of the File Transfers pane: macOS picks the interface. An automatic choice.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Automatikus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Automatisch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automática"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automática"
+          }
+        }
+      }
+    },
+    "file-transfers-interface-unavailable": {
+      "comment": "Choice in the network interface popup of the File Transfers pane for the stored interface when it is not available now. The argument is the interface name, such as utun3.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (not available)"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ (nem érhető el)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ (nicht verfügbar)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (no disponible)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (non disponible)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（利用できません）"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (não disponível)"
           }
         }
       }

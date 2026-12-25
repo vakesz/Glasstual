@@ -10,40 +10,17 @@ import Foundation
  are. */
 nonisolated enum UserNotificationEvent: UInt, CaseIterable, Sendable {
 	case highlight = 1000
-	case newPrivateMessage
-	case channelMessage
-	case channelNotice
-	case privateMessage
-	case privateNotice
-	case kick
-	case invite
-	case connect
-	case disconnect
-	case addressBookMatch
-	case fileTransferSendSuccessful
-	case fileTransferReceiveSuccessful
-	case fileTransferSendFailed
-	case fileTransferReceiveFailed
-	case fileTransferReceiveRequested
-	case userJoined
-	case userParted
-	case userDisconnected
-
-	/** Whether the event is addressed to the person rather than to the room.
-
-	 Only these notify. A channel filling up with messages, someone joining it
-	 and a connection coming back are what the transcript and the unread badge
-	 are for; interrupting for them is what nineteen switches used to be needed
-	 to turn off. */
-	var isAddressedToLocalUser: Bool {
-		switch self {
-		case .highlight, .newPrivateMessage, .privateMessage, .privateNotice,
-		     .kick, .invite, .addressBookMatch:
-			true
-		default:
-			false
-		}
-	}
+	case newPrivateMessage = 1001
+	case privateMessage = 1004
+	case privateNotice = 1005
+	case kick = 1006
+	case invite = 1007
+	case addressBookMatch = 1010
+	case fileTransferSendSuccessful = 1011
+	case fileTransferReceiveSuccessful = 1012
+	case fileTransferSendFailed = 1013
+	case fileTransferReceiveFailed = 1014
+	case fileTransferReceiveRequested = 1015
 
 	/// A file transfer asks a question only a notification can put in front of
 	/// the person, so it notifies whatever else is switched off.
@@ -59,16 +36,10 @@ nonisolated enum UserNotificationEvent: UInt, CaseIterable, Sendable {
 
 	/** What the event is called.
 
-	 A notification that is not someone speaking carries this as its title.
-	 Titles used to be a second family of "<Category>: <subject>" strings that
-	 said in the title what the subtitle already said. */
+	 A notification that is not someone speaking carries this as its title. */
 	var title: LocalizedStringResource {
 		switch self {
 		case .addressBookMatch: .ChatNotifications.typeAddressBook
-		case .channelMessage: .ChatNotifications.typeChannelMessage
-		case .channelNotice: .ChatNotifications.typeChannelNotice
-		case .connect: .ChatNotifications.typeConnected
-		case .disconnect: .ChatNotifications.typeDisconnected
 		case .invite: .ChatNotifications.typeChannelInvitation
 		case .kick: .ChatNotifications.typeKicked
 		case .newPrivateMessage: .ChatNotifications.typeNewPrivateMessage
@@ -80,9 +51,6 @@ nonisolated enum UserNotificationEvent: UInt, CaseIterable, Sendable {
 		case .fileTransferSendFailed: .ChatNotifications.typeFileTransferSendFailed
 		case .fileTransferReceiveFailed: .ChatNotifications.typeFileTransferReceiveFailed
 		case .fileTransferReceiveRequested: .ChatNotifications.typeFileTransferRequest
-		case .userJoined: .ChatNotifications.typeUserJoined
-		case .userParted: .ChatNotifications.typeUserParted
-		case .userDisconnected: .ChatNotifications.typeUserDisconnected
 		}
 	}
 

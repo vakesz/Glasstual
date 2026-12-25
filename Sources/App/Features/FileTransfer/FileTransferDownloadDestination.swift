@@ -30,7 +30,7 @@ extension FileTransferStore {
 			)
 		} catch {
 			let reason = error.localizedDescription
-			fileTransferLogger.error("Error resolving download bookmark: \(reason, privacy: .public)")
+			DirectConnectionLog.transfer.error("Error resolving download bookmark: \(reason, privacy: .public)")
 			return
 		}
 
@@ -40,7 +40,7 @@ extension FileTransferStore {
 		}
 
 		guard resolvedURL.startAccessingSecurityScopedResource() else {
-			fileTransferLogger.error("Failed to access download bookmark")
+			DirectConnectionLog.transfer.error("Failed to access download bookmark")
 			return
 		}
 
@@ -63,7 +63,7 @@ extension FileTransferStore {
 
 	private func refreshDownloadDestinationBookmark(for resolvedURL: URL) {
 		guard resolvedURL.startAccessingSecurityScopedResource() else {
-			fileTransferLogger.error("Failed to access stale download bookmark")
+			DirectConnectionLog.transfer.error("Failed to access stale download bookmark")
 			return
 		}
 
@@ -78,7 +78,7 @@ extension FileTransferStore {
 			setDownloadDestinationURL(refreshed)
 		} catch {
 			let reason = error.localizedDescription
-			fileTransferLogger.error("Failed to refresh stale download bookmark: \(reason, privacy: .public)")
+			DirectConnectionLog.transfer.error("Failed to refresh stale download bookmark: \(reason, privacy: .public)")
 		}
 	}
 }

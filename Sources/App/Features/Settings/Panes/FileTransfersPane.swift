@@ -8,9 +8,15 @@ import SwiftUI
 struct FileTransfersPane: View {
 	/// Wide enough for five digits at the body size.
 	private static let portFieldWidth = 64.0
+	/// Wide enough for the largest upload limit.
+	private static let speedFieldWidth = 72.0
+	/// What turning the upload limit on starts from, in KB per second.
+	private static let initialUploadSpeedLimit: UInt = 1024
 
 	let model: SettingsModel
 	@State private var showsKnownCertificates = false
+	/// The interfaces that are up, read when the pane appears.
+	@State private var interfaceNames: [String] = []
 
 	private var usesManualAddress: Bool {
 		model.settings[SettingsKeys.FileTransfers.ipAddressDetectionMethod] == .manual
@@ -31,6 +37,13 @@ struct FileTransfersPane: View {
 			detectionPicker
 			manualAddressField
 			portRange
+			interfacePicker
+			SettingsToggle(
+				title: .Settings.fileTransfersAllowPrivateNetworks,
+				note: .Settings.fileTransfersAllowPrivateNetworksNote,
+				isOn: model.settings.binding(for: SettingsKeys.FileTransfers.allowsPrivateNetworkPeers)
+			)
+			uploadLimit
 		} header: {
 			Text(.Settings.fileTransfersHeadingNetwork)
 		}
@@ -120,9 +133,9 @@ struct FileTransfersPane: View {
 			Text(.Settings.fileTransfersDetectionRouterOnly)
 				.tag(FileTransferIPAddressSource.routerOnly)
 			Text(.Settings.fileTransfersDetectionRouterFirstParty)
-				.tag(FileTransferIPAddressSource.routerAndFirstParty)
+				.tag(FileTransferIPAddressSource.routerThenIpify)
 			Text(.Settings.fileTransfersDetectionRouterThirdParty)
-				.tag(FileTransferIPAddressSource.routerAndThirdParty)
+				.tag(FileTransferIPAddressSource.routerThenRandomService)
 			Text(.Settings.fileTransfersDetectionManual)
 				.tag(FileTransferIPAddressSource.manual)
 		} label: {
@@ -132,14 +145,81 @@ struct FileTransfersPane: View {
 	}
 
 	private var manualAddressField: some View {
-		TextField(
-			text: model.settings.binding(for: SettingsKeys.FileTransfers.manuallyEnteredIPAddress),
-			prompt: Text(verbatim: "127.0.0.1")
-		) {
+		LabeledContent {
+			SettingsCommittedField(
+				title: .Settings.fileTransfersManualAddressAccessibility,
+				value: Self.manualAddress(in: model.settings),
+				rejectionMessage: .Settings.fileTransfersManualAddressRejected
+			)
+		} label: {
 			Text(.Settings.fileTransfersManualAddressLabel)
 		}
 		.disabled(usesManualAddress == false)
-		.accessibilityLabel(Text(.Settings.fileTransfersManualAddressAccessibility))
+	}
+
+	/// The address the user enters. One that is no address leaves the stored one
+	/// alone, and an empty field clears it.
+	static func manualAddress(in settings: ObservableSettings) -> SettingsFieldValue {
+		let key = SettingsKeys.FileTransfers.manuallyEnteredIPAddress
+		return SettingsFieldValue(
+			text: { settings[key] },
+			write: { entered in
+				let address = entered.trimmingCharacters(in: .whitespacesAndNewlines)
+				guard key.accepts(address) else { return false }
+				settings[key] = address
+				return true
+			}
+		)
+	}
+
+	/// Which interface connections this Mac makes leave by. A stored one that is
+	/// gone stays listed, so that it can be seen and changed.
+	private var interfacePicker: some View {
+		let key = SettingsKeys.FileTransfers.ipAddressInterfaceName
+		let stored = model.settings[key]
+		return Picker(selection: model.settings.binding(for: key)) {
+			Text(.Settings.fileTransfersInterfaceAutomatic)
+				.tag("")
+			ForEach(interfaceNames, id: \.self) { name in
+				Text(verbatim: name)
+					.tag(name)
+			}
+			if stored.isEmpty == false, interfaceNames.contains(stored) == false {
+				Text(.Settings.fileTransfersInterfaceUnavailable(stored))
+					.tag(stored)
+			}
+		} label: {
+			Text(.Settings.fileTransfersInterfaceLabel)
+		}
+		.onAppear { interfaceNames = DCCTransport.interfaceNames() }
+	}
+
+	@ViewBuilder
+	private var uploadLimit: some View {
+		let key = SettingsKeys.FileTransfers.uploadSpeedLimit
+		let isLimited = model.settings[key] != 0
+		SettingsToggle(
+			title: .Settings.fileTransfersLimitUploadSpeed,
+			note: .Settings.fileTransfersLimitUploadSpeedNote,
+			isOn: Binding(
+				get: { model.settings[key] != 0 },
+				set: { model.settings[key] = $0 ? Self.initialUploadSpeedLimit : 0 }
+			)
+		)
+		if isLimited {
+			LabeledContent {
+				SettingsCommittedField(
+					title: .Settings.fileTransfersLimitUploadSpeedField,
+					value: model.settings.numberField(for: key),
+					rejectionMessage: .SettingsTransfer.enterAValidWholeNumber
+				)
+				.monospacedDigit()
+				.frame(idealWidth: Self.speedFieldWidth)
+				.fixedSize()
+			} label: {
+				Text(.Settings.fileTransfersLimitUploadSpeedField)
+			}
+		}
 	}
 
 	private var portRange: some View {

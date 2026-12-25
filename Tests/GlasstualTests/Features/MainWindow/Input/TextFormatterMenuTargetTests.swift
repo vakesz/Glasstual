@@ -74,6 +74,46 @@ struct TextFormatterMenuTargetTests {
 		#expect(menu.validateMenuItem(boldItem()))
 	}
 
+	@Test("The rainbow needs a selection, and a partly formatted one is ticked as mixed")
+	func validationFollowsTheSelection() {
+		let menu = TextFormattingMenu()
+		let (window, field) = makeWindow()
+		menu.attach(to: window)
+		let rainbow = NSMenuItem(title: "Rainbow", action: nil, keyEquivalent: "")
+		rainbow.tag = TextFormatterCommand.rainbowColor.rawValue
+		field.string = "partly bold"
+		field.setSelectedRange(NSRange(location: 0, length: 0))
+		#expect(menu.validateMenuItem(rainbow) == false)
+
+		field.setSelectedRange(NSRange(location: 0, length: 6))
+		#expect(menu.validateMenuItem(rainbow))
+		menu.setEffect(.bold, enabled: true)
+		field.setSelectedRange(NSRange(location: 0, length: 11))
+		let bold = boldItem()
+		#expect(menu.validateMenuItem(bold))
+		#expect(bold.state == .mixed)
+
+		menu.toggleFormatting(bold)
+		#expect(menu.validateMenuItem(bold))
+		#expect(bold.state == .on)
+	}
+
+	@Test("A colour item over part of a spoiler is refused")
+	func colourOverPartOfASpoilerIsRefused() {
+		let menu = TextFormattingMenu()
+		let (window, field) = makeWindow()
+		menu.attach(to: window)
+		field.string = "seen hidden"
+		field.setSelectedRange(NSRange(location: 5, length: 6))
+		menu.setEffect(.spoiler, enabled: true)
+		field.setSelectedRange(NSRange(location: 0, length: 11))
+		let colour = NSMenuItem(title: "Text Color", action: nil, keyEquivalent: "")
+		colour.tag = TextFormatterCommand.foregroundColorMissing.rawValue
+
+		#expect(menu.selectionTouchesSpoiler)
+		#expect(menu.validateMenuItem(colour) == false)
+	}
+
 	@Test("A window whose responder is not a formatting field is no target")
 	func nonFormattingResponderIsNoTarget() {
 		let menu = TextFormattingMenu()

@@ -113,6 +113,33 @@ struct ServiceNoticeOriginTests {
 		#expect(action == .identificationWithheld)
 	}
 
+	@Test("Shown in the selected conversation, a ChanServ notice keeps the channel it names")
+	func chanServNoticeInSelectedConversationKeepsItsChannel() throws {
+		var settings = ChatSettings()
+		settings.locationToSendNotices = .selectedConversation
+		let session = TestServerSession(
+			configDictionary: ["nickname": "alice"],
+			nicknamePassword: nil,
+			fixture: ChatEnvironmentFixture(settings: settings)
+		)
+		session.setConnectionTransportForTesting(.connected)
+		session.supportInfo.serverAddress = "irc.example.net"
+		_ = try #require(session.findConversationOrCreate("#swift", as: .channel))
+		let selected = try #require(session.findConversationOrCreate("#other", as: .channel))
+		session.recordedOutput.selectedSession = session
+		session.recordedOutput.selectedConversation = selected
+		let message = try #require(Message(
+			line: ":ChanServ!ChanServ@services.example.net NOTICE alice :[#swift] Welcome",
+			on: session
+		))
+
+		session.receivePrivmsgAndNotice(message)
+
+		let printed = try #require(session.printedLines.lastObject as? [String: Any])
+		#expect(printed["channel"] as? Conversation === selected)
+		#expect(printed["messageBody"] as? String == "[#swift] Welcome")
+	}
+
 	/// Filing a `[#channel]` notice into that channel is a claim only services
 	/// may make, so an impostor's notice stays where it arrived.
 	@Test("A ChanServ notice from an ordinary user is not filed into the channel it names", arguments: [true, false])

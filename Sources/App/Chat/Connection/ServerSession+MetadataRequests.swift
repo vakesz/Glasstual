@@ -77,9 +77,9 @@ extension ServerSession {
 		printsOutput: Bool,
 		completion: (@MainActor (MetadataFailure?) -> Void)? = nil
 	) {
-		if metadata.queries.count >= MetadataSession.maximumQueries {
-			metadata.queries.removeFirst()
-		}
+		let evicted = metadata.queries.count >= MetadataSession.maximumQueries
+			? metadata.queries.removeFirst()
+			: nil
 		metadata.queries.append(MetadataQuery(
 			subcommand: subcommand,
 			target: subcommand == .subs ? "*" : metadataTargetKey(target),
@@ -90,6 +90,10 @@ extension ServerSession {
 			printDebugInformation(toConsole: String(localized: .Metadata.queryHeader(target, subcommand.wireName)))
 		}
 		send(.metadata, arguments: [target, subcommand.wireName] + arguments)
+
+		/* The query pushed out of the table still owes its caller an answer. It
+		 comes last because the caller may start another query from it. */
+		evicted?.completion?(.rateLimitExhausted)
 	}
 
 	/// Asks for everything a target holds, as the server's sync answer.

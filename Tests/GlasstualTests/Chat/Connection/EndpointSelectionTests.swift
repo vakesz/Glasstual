@@ -69,6 +69,24 @@ struct EndpointSelectionTests {
 		#expect(selection.lastIndex == nil)
 	}
 
+	@Test("Following a redirect is remembered through an STS upgrade and forgotten by the next attempt")
+	func redirectIsRememberedForOneAttempt() {
+		var selection = EndpointSelection()
+		_ = selection.take(from: servers, retrying: nil)
+		#expect(selection.followedRedirect == false)
+
+		selection.pending = explicit("other.example.org", reason: .serverRedirect)
+		_ = selection.take(from: servers, retrying: nil)
+		#expect(selection.followedRedirect)
+
+		selection.pending = explicit("other.example.org", reason: .stsUpgrade)
+		_ = selection.take(from: servers, retrying: nil)
+		#expect(selection.followedRedirect)
+
+		_ = selection.take(from: servers, retrying: nil)
+		#expect(selection.followedRedirect == false)
+	}
+
 	@Test("An invalid explicit host falls back to the rotation and keeps its reason")
 	func invalidExplicitHostFallsBack() {
 		var selection = EndpointSelection()

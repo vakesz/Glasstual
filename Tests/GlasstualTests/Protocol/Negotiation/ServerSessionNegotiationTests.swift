@@ -27,7 +27,7 @@ struct ServerSessionNegotiationTests {
 			on: session
 		))
 		#expect(capabilityCommands(of: session) == ["END"])
-		#expect(session.sasl.mechanism == nil)
+		#expect(session.sasl.exchange?.mechanism == nil)
 		#expect(session.config.pendingNicknamePassword == .set("secret"))
 	}
 

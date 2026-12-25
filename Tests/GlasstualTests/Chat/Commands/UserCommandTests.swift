@@ -6,8 +6,8 @@ import Foundation
 import Testing
 
 /// The command line the user types is parsed once, into a command index entry
-/// and a cursor over the arguments. These pin the parsing, the arity the index
-/// declares, and the developer-mode flag that gates dispatch.
+/// and a cursor over the arguments. These pin the parsing and the
+/// developer-mode flag that gates dispatch.
 @MainActor
 struct UserCommandTests {
 	/** A QUIT typed before registration finishes has to unwind the session, not
@@ -168,24 +168,6 @@ struct CommandArgumentsTests {
 	}
 
 	@Test
-	func readsAQuotedTokenAsOneArgument() {
-		var arguments = CommandArguments("\"two words\" tail")
-
-		#expect(arguments.nextQuoted() == "two words")
-		#expect(arguments.rest == "tail")
-	}
-
-	/// The cursor stays put when the line does not start with a quote, so the
-	/// caller can fall back to a plain token.
-	@Test
-	func leavesTheCursorAloneWhenThereIsNoQuotedToken() {
-		var arguments = CommandArguments("plain tail")
-
-		#expect(arguments.nextQuoted() == "")
-		#expect(arguments.next() == "plain")
-	}
-
-	@Test
 	func countsTheTokensThatAreLeft() {
 		var arguments = CommandArguments("a b c")
 
@@ -215,76 +197,55 @@ struct CommandArgumentsTests {
 
 		#expect(arguments.attributedRest.length == 0)
 	}
-}
 
-struct CommandArityTests {
-	struct SyntaxCase: Sendable {
-		let syntax: String
-		let arity: CommandArity
-	}
-
-	@Test(arguments: [
-		SyntaxCase(syntax: "<message>", arity: CommandArity(required: 1, optional: 0)),
-		SyntaxCase(syntax: "[comment]", arity: CommandArity(required: 0, optional: 1)),
-		SyntaxCase(syntax: "[channel] <nickname> [comment]", arity: CommandArity(required: 1, optional: 2)),
-		SyntaxCase(syntax: "<subcommand> <target> [arguments]", arity: CommandArity(required: 2, optional: 1)),
-		SyntaxCase(syntax: "<channel[,channel]]> [key[,key]]", arity: CommandArity(required: 1, optional: 1)),
+	@Test("A command line is long enough once it holds the fewest arguments its command takes", arguments: [
+		("/ctcp bob version", true), ("/ctcp bob", false), ("/ctcp", false), ("/away", true),
 	])
-	func countsTheGroupsTheSyntaxStringDeclares(testCase: SyntaxCase) {
-		#expect(CommandArity(syntax: testCase.syntax) == testCase.arity)
-	}
-
-	@Test
-	func treatsACommandWithNoSyntaxAsTakingNothing() {
-		#expect(CommandArity(syntax: nil) == .none)
-	}
-
-	@MainActor
-	@Test
-	func carriesTheDeclaredArityOntoTheParsedArguments() throws {
-		let command = try #require(ParsedUserCommand("/ctcp bob version"))
-
-		#expect(command.arguments.arity.required == 2)
-		#expect(command.arguments.satisfiesDeclaredArity)
-	}
-
-	@MainActor
-	@Test
-	func failsTheDeclaredArityWhenTooFewArgumentsAreGiven() throws {
-		let command = try #require(ParsedUserCommand("/ctcp bob"))
-
-		#expect(command.arguments.satisfiesDeclaredArity == false)
+	func minimumArguments(line: String, isSatisfied: Bool) throws {
+		#expect(try #require(ParsedUserCommand(line)).arguments.satisfiesMinimum == isSatisfied)
 	}
 }
 
 @MainActor
-@Suite("Defaults command parsing")
-struct DefaultsCommandRequestTests {
-	@Test("An action, an optional bare -a and a feature name make a change", arguments: [
-		(line: #"enable "Send WHO Command Requests to Channels""#, enabled: true, all: false),
-		(line: #"disable -a "Send WHO Command Requests to Channels""#, enabled: false, all: true),
-		(line: #"ENABLE "-a" "Send WHO Command Requests to Channels""#, enabled: true, all: true),
-		(line: "enable -a Send WHO Command Requests to Channels", enabled: true, all: true),
-	])
-	func readsAChange(line: String, enabled: Bool, all: Bool) throws {
-		let request = try #require(DefaultsCommandRequest(CommandArguments(line)))
-
-		#expect(request == .change(
-			featureName: "Send WHO Command Requests to Channels",
-			enabled: enabled,
-			appliesToAllSessions: all
-		))
+@Suite("Commands with a channel or a target")
+struct TargetedCommandTests {
+	private func session() throws -> TestServerSession {
+		let session = TestServerSession()
+		session.markAsLoggedIn()
+		_ = try #require(session.findConversationOrCreate("#room"))
+		_ = try #require(session.findConversationOrCreate("alice", isDirect: true))
+		return session
 	}
 
-	@Test("Help is its own request")
-	func readsHelp() {
-		#expect(DefaultsCommandRequest(CommandArguments("help")) == .help)
+	private func printed(by session: TestServerSession) -> [String] {
+		session.printedLines.compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
 	}
 
-	@Test("An unknown action or a missing feature is a syntax error, not a disable", arguments: [
-		"", #"toggle "Send WHO Command Requests to Channels""#, "enable", "disable -a",
-	])
-	func rejectsInvalidSyntax(line: String) {
-		#expect(DefaultsCommandRequest(CommandArguments(line)) == nil)
+	@Test("CTCP goes to the nickname on the line, whatever conversation it is typed in", arguments: ["alice", "#room", nil])
+	func ctcpTarget(conversation: String?) throws {
+		let session = try session()
+		session.recordedOutput.selectedItem = session.findConversation("#room")
+
+		session.sendCommand("ctcp bob version please", completeTarget: conversation != nil, target: conversation)
+
+		#expect(session.sentLines as? [String] == ["PRIVMSG bob :\u{1}VERSION please\u{1}"])
+	}
+
+	@Test("TOPIC outside a channel says where it can be used")
+	func topicNeedsAChannel() throws {
+		let session = try session()
+		session.sendCommand("topic hello", target: "alice")
+
+		#expect(session.sentLines.count == 0)
+		#expect(printed(by: session) == [String(localized: .IRC.thisCommandCanOnlyBeUsed)])
+	}
+
+	@Test("INVITE names an invalid nickname once and still invites the others")
+	func inviteReportsInvalidNicknames() throws {
+		let session = try session()
+		session.sendCommand("invite bob #bad! 1!2 carol #room", target: "#room")
+
+		#expect(session.sentLines as? [String] == ["INVITE bob #room", "INVITE carol #room"])
+		#expect(printed(by: session) == [String(localized: .IRC.oneOrMoreArgumentsAreNot)])
 	}
 }

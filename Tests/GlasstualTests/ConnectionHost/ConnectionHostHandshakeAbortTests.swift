@@ -1,4 +1,6 @@
-import CocoaExtensions
+// Copyright (c) 2026 Codeux Software, LLC & respective contributors.
+// SPDX-License-Identifier: BSD-3-Clause
+
 import Foundation
 @testable import Glasstual
 import Network
@@ -44,46 +46,6 @@ private actor AbortingLoopbackServer {
 	}
 }
 
-private enum HostEvent: Sendable {
-	case didConnect
-	case didDisconnect(Error?)
-}
-
-private final class AbortSessionShim: NSObject, RemoteConnectionClientProtocol {
-	private let events: AsyncStream<HostEvent>.Continuation
-
-	init(events: AsyncStream<HostEvent>.Continuation) {
-		self.events = events
-		super.init()
-	}
-
-	func willConnect(toProxy _: String, port _: UInt16) {}
-	func didConnect(toHost _: String?) {
-		events.yield(.didConnect)
-	}
-
-	func didSecureConnection(withProtocolType _: tls_protocol_version_t,
-	                         cipherSuite _: tls_ciphersuite_t,
-	                         leafCertificate _: Data?) {}
-	func didCloseReadStream() {}
-	func didDisconnect(withError error: Error?) {
-		events.yield(.didDisconnect(error))
-	}
-
-	func didReceive(_: [Data], acknowledge: @escaping @Sendable () -> Void) {
-		acknowledge()
-	}
-
-	func requestInsecureCertificateTrust(_ trustBlock: @escaping TrustDecisionHandler) {
-		trustBlock(false)
-	}
-
-	func willSend(_: Data) {}
-	func didSendData() {}
-
-	func didNegotiateWebSocketSubprotocol(_: String?) {}
-}
-
 /** A server that hangs up during the TLS handshake must be reported as a
  failure right away.
 
@@ -100,51 +62,19 @@ nonisolated struct ConnectionHostHandshakeAbortTests {
 	func handshakeAbortIsReportedPromptly() async throws {
 		let server = AbortingLoopbackServer()
 		let port = try await server.start()
+		defer { Task { await server.stop() } }
 
-		var config = ConnectionConfig()
-		config.serverAddress = "localhost"
-		config.serverPort = port
-		config.connectionPrefersSecuredConnection = true
+		let config = ConnectionHostHarness.config(port: port, secure: true, address: "localhost")
+		try await ConnectionHostHarness.run(config, timeout: .seconds(8)) { harness in
+			let started = ContinuousClock.now
+			let outcome = try await harness.untilDisconnected()
+			let elapsed = ContinuousClock.now - started
 
-		let (events, continuation) = AsyncStream<HostEvent>.makeStream()
-		let service = NSXPCConnection(serviceName: "com.vakesz.glasstual.IRCConnectionHost")
-		service.remoteObjectInterface = RemoteConnectionInterface.server()
-		service.exportedInterface = RemoteConnectionInterface.client()
-		service.exportedObject = AbortSessionShim(events: continuation)
-		service.resume()
-
-		let deadline = Task {
-			try? await Task.sleep(for: .seconds(8), clock: .continuous)
-			continuation.finish()
+			#expect(harness.log.contains(where: \.isConnect) == false)
+			#expect(elapsed < .seconds(5), "the aborted handshake took \(elapsed) to surface")
+			let error = try #require(outcome.error, "the abort was reported without its error")
+			#expect(error.localizedDescription.localizedCaseInsensitiveContains("timed out") == false,
+			        "the server's hang-up was reported as a timeout: \(error)")
 		}
-		defer {
-			deadline.cancel()
-			service.invalidate()
-			Task { await server.stop() }
-		}
-
-		let host = try #require(service.remoteObjectProxy as? RemoteConnectionServerProtocol)
-		let started = ContinuousClock.now
-		host.open(with: ConnectionConfigEnvelope(config: config))
-
-		var disconnectError: Error?
-		var disconnected = false
-		for await event in events {
-			switch event {
-			case .didConnect:
-				Issue.record("A connection the server closed mid-handshake was reported connected")
-			case let .didDisconnect(error):
-				disconnected = true
-				disconnectError = error
-				continuation.finish()
-			}
-		}
-		let elapsed = ContinuousClock.now - started
-
-		#expect(disconnected, "the host never reported the aborted handshake; elapsed \(elapsed)")
-		#expect(elapsed < .seconds(5), "the aborted handshake took \(elapsed) to surface")
-		let error = try #require(disconnectError as NSError?, "the abort was reported without its error")
-		#expect(error.localizedDescription.localizedCaseInsensitiveContains("timed out") == false,
-		        "the server's hang-up was reported as a timeout: \(error)")
 	}
 }

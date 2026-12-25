@@ -79,6 +79,12 @@ extension ServerSession {
 	func updateConfig(_ newConfig: ServerConfig, for reason: ConfigUpdate = .edit) {
 		let preservingLocalData = reason.preservesLocalData
 		let preservingUnmatchedConversations = reason.preservesUnmatchedConversations
+		var newConfig = newConfig
+		if reason == .edit {
+			/* The sidebar owns the disclosure and no editor offers it, so the
+			 value an edit carries is the one from when its window opened. */
+			newConfig.sidebarItemExpanded = config.sidebarItemExpanded
+		}
 
 		// A restore also removes live conversations its configuration left out.
 		guard isTerminating == false, config != newConfig || !preservingUnmatchedConversations else { return }
@@ -121,7 +127,6 @@ extension ServerSession {
 		guard configurationIsStale else { return }
 
 		config.lastMessageServerTime = lastMessageServerTime
-		config.sidebarItemExpanded = sidebarItemIsExpanded
 	}
 
 	func updateStoredConversationList() {
@@ -202,7 +207,7 @@ extension ServerSession {
 
 	func closeDialogs() {
 		channelListPresentation?.closeChannelList(for: self)
-		output?.closeSheets(for: self)
+		sessionWindows?.closeSheets(for: self)
 		prompts?.withdrawPrompts(inSession: uniqueIdentifier, connectionBoundOnly: false)
 	}
 

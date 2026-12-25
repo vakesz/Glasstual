@@ -27,26 +27,19 @@ struct STSUpgradeState {
 	}
 
 	/// The socket closed. Returns the upgrade attempt to report as failed: one
-	/// that closed with an error before it was secured. A secured close forgets
-	/// the attempt.
-	mutating func noteDisconnect(withError: Bool, secured: Bool) -> PendingIRCEndpoint? {
-		if let attempt = lastAttempt, withError, secured == false {
-			lastAttempt = nil
-			return attempt
-		}
-		if secured {
-			lastAttempt = nil
-		}
-		return nil
+	/// that closed with an error before it was secured. Securing has already
+	/// forgotten the attempt.
+	mutating func noteDisconnect(withError: Bool) -> PendingIRCEndpoint? {
+		guard withError else { return nil }
+		defer { lastAttempt = nil }
+		return lastAttempt
 	}
 
 	/** Teardown: clears the upgrade flag and hands back the policy to persist.
 
-	 The flag exists to stop one connection attempt from upgrading twice.
-	 Clearing it only on a successful TLS handshake meant an upgrade that failed
-	 to connect left it set for the life of the session object, and every later
-	 STS offer from that server was ignored. The attempt it guards ends here.
-	 The last attempt survives, so the disconnect that follows can report it. */
+	 The flag guards one connection attempt, and that attempt ends here whether
+	 or not TLS came up, so the server's next offer is read again. The last
+	 attempt survives, so the disconnect that follows can report it. */
 	mutating func resetForTeardown() -> STSConnectionPolicy? {
 		performedUpgrade = false
 		defer { activePolicy = nil }

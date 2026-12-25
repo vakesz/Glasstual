@@ -7,7 +7,7 @@ import AppKit
 /// A window that records what the connection code asked it to draw instead of
 /// drawing anything.
 @MainActor
-final class RecordingSessionOutput: ServerSessionPresenting {
+final class RecordingSessionOutput: ServerSessionPresenting, SessionWindowPresenting {
 	private(set) var selectedItems: [ChatItem] = []
 	/// How many coalesced sidebar refreshes were asked for. The port carries
 	/// no item, so there is no identity to record.

@@ -1,13 +1,12 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 
 extension ServerSession {
 	/// Whether a private message can carry the `channel-context` tag here.
 	var canSendChannelContext: Bool {
-		isCapabilityEnabled(.messageTags) && isClientTagPermitted(ChannelContextTag.outboundName)
+		isCapabilityEnabled(.messageTags) && ChannelContextTag.names.contains(where: isClientTagPermitted)
 	}
 
 	/** Sends `text` privately to `peer`, tagged as belonging to `channel`, and
@@ -43,25 +42,15 @@ extension ServerSession {
 			guard let message = cursor.next(for: peer, on: session, as: policy.lineType) else {
 				return false
 			}
-			let lineReplyIdentifier = replyIdentifier
-			replyIdentifier = nil
-			session.replies.nextPrintedLine = lineReplyIdentifier
-			let deliveryLabel = session.printLocallyIfNeeded(
-				message,
-				in: channel,
+			let tags = session.printOutgoing(OutgoingLine(
+				text: message,
+				conversation: channel,
 				policy: policy,
+				replyIdentifier: replyIdentifier,
 				channelContext: channel.name,
 				privatePeer: peer
-			)
-			session.replies.nextPrintedLine = nil
-
-			var tags = [ChannelContextTag.outboundName: channel.name]
-			if let deliveryLabel {
-				tags["label"] = deliveryLabel
-			}
-			if let lineReplyIdentifier {
-				tags["+draft/reply"] = lineReplyIdentifier
-			}
+			))
+			replyIdentifier = nil
 			let wireMessage = policy.lineType == .action ? CTCPPayload.action(message) : message
 			session.sendCommand(policy.remoteCommand, arguments: [peer, wireMessage], tags: tags)
 			return true

@@ -16,8 +16,8 @@ private enum DirectChatSessionPolicy {
 	static let writeTimeout: Duration = .seconds(30)
 }
 
-enum DirectChatSessionState: UInt {
-	case idle = 0
+enum DirectChatSessionState {
+	case idle
 	case listening
 	case connecting
 	case connected
@@ -28,24 +28,18 @@ enum DirectChatSessionState: UInt {
 
  The socket itself belongs to a ``DirectChatSocket`` actor, which does the
  framing and hands whole lines back through its event stream. Everything here —
- the state machine, the port mapping and the encoding — belongs to
+ the state machine, the port advertisement and the encoding — belongs to
  the main actor, and the event loop below is the one seam between the two. */
 final class DirectChatSession {
 	private(set) weak var session: ServerSession?
 	private(set) var peerNickname: String
-	/** Only the connecting variant has an address; the listening variant learns its
-	 port from the socket. Modelling it this way removes the unreachable dead-end
-	 `openConnection()` used to hit when the address was nil. */
+	/// Only a chat that dials has an address; one that listens learns its port
+	/// from the socket.
 	private enum Role {
 		/// `expectedPeerAddress` is the only address the listener takes a
 		/// connection from; empty takes the first to arrive.
 		case listening(expectedPeerAddress: String)
 		case connecting(address: String)
-	}
-
-	var hostAddress: String? {
-		guard case let .connecting(address) = role else { return nil }
-		return address
 	}
 
 	private(set) var hostPort: UInt16 = 0
@@ -72,8 +66,10 @@ final class DirectChatSession {
 	/** The hop that starts the socket. Closing waits for it, so the actor sees
 	 `start` before `close` rather than whichever task the scheduler runs first. */
 	private var startTask: Task<Void, Never>?
-	private var portMapping: PortMapper?
-	private let portMappingNotifications = NotificationSubscriptions()
+	private var advertisement: DCCPortAdvertisement?
+	/// Waits for the port and address to offer.
+	private var offerTask: Task<Void, Never>?
+	private var peerNicknameObservation: NotificationCenter.ObservationToken?
 
 	var isConnected: Bool {
 		state == .connected
@@ -90,6 +86,19 @@ final class DirectChatSession {
 		self.role = role
 		isSecure = secure
 		self.session = session
+		/* The offer and every line the peer sends name them as they are called
+		 now, so a NICK applies before anything else runs. */
+		peerNicknameObservation = NotificationCenter.default
+			.addObserver(of: session, for: ServerSessionNicknameChanged.self) { [weak self] change in
+				self?.peerNicknameChanged(from: change.oldNickname, to: change.newNickname)
+			}
+	}
+
+	private func peerNicknameChanged(from oldNickname: String, to newNickname: String) {
+		guard let session,
+		      session.supportInfo.casefoldString(peerNickname) == session.supportInfo.casefoldString(oldNickname)
+		else { return }
+		peerNickname = newNickname
 	}
 
 	isolated deinit {
@@ -130,10 +139,9 @@ final class DirectChatSession {
 		secure: Bool = false,
 		onSession session: ServerSession
 	) -> DirectChatSession {
-		let expectedPeerAddress = offeredAddress.flatMap { DCCWireFormat.isDialableAddress($0) ? $0 : nil } ?? ""
 		let object = DirectChatSession(
 			peer: nickname,
-			role: .listening(expectedPeerAddress: expectedPeerAddress),
+			role: .listening(expectedPeerAddress: DCCWireFormat.pinnedPeerAddress(offered: offeredAddress)),
 			secure: secure,
 			onSession: session
 		)
@@ -278,7 +286,7 @@ final class DirectChatSession {
 		tearDown()
 	}
 
-	private func close(with error: Error?) {
+	private func close(with error: DCCTransferError?) {
 		guard state != .closed else {
 			return
 		}
@@ -294,10 +302,14 @@ final class DirectChatSession {
 		outboundTask?.cancel()
 		outboundTask = nil
 
-		if let portMapping {
-			portMappingNotifications.cancelAll()
-			self.portMapping = nil
-			portMapping.close()
+		offerTask?.cancel()
+		offerTask = nil
+		advertisement?.close()
+		advertisement = nil
+
+		if let peerNicknameObservation {
+			NotificationCenter.default.removeObserver(peerNicknameObservation)
+			self.peerNicknameObservation = nil
 		}
 
 		if let chat {
@@ -312,47 +324,19 @@ final class DirectChatSession {
 		}
 	}
 
-	/** Mirrors the file transfer behaviour: try to map the port through the
-	 router, but advertise the listener either way. */
-	private func mapListeningPort(_ port: UInt16) {
-		let portMapping = PortMapper(port: port)
-		portMapping.mapTCP = true
-		portMapping.mapUDP = false
-		portMapping.desiredPublicPort = port
-		self.portMapping = portMapping
-
-		portMappingNotifications.observe(.portMapperDidChange, object: portMapping) { [weak self] _ in
-			self?.portMapperDidFinishWork()
+	/// Offers the chat once it is known which port and address the peer can
+	/// reach the listener at.
+	private func advertise(port: UInt16) {
+		guard let session else { return }
+		let advertisement = DCCPortAdvertisement(port: port, addresses: session.environment.services.dccAddresses)
+		self.advertisement = advertisement
+		offerTask = Task { [weak self] in
+			let endpoint = await advertisement.endpoint()
+			// The wait can be long, and the chat may be closed or connected by now.
+			guard let self, Task.isCancelled == false, state == .listening else { return }
+			hostPort = endpoint?.port ?? port
+			self.session?.directChatConnection(self, isReachableAt: endpoint?.address)
 		}
-
-		if portMapping.open() == false {
-			portMapperDidFinishWork()
-		}
-	}
-
-	private func portMapperDidFinishWork() {
-		guard state == .listening, let portMapping else {
-			return
-		}
-
-		portMappingNotifications.cancelAll()
-
-		/* The router decides the public port, and it need not be the one asked
-		 for: the offer has to name the port and address the peer can reach,
-		 not the listener's own. */
-		var mappedAddress: String?
-		if portMapping.isMapped, portMapping.publicPort != 0 {
-			hostPort = portMapping.publicPort
-			mappedAddress = portMapping.publicAddress
-			let port = hostPort
-			DirectConnectionLog.chat.info("Direct chat: mapped to public port \(port, privacy: .public)")
-		} else {
-			DirectConnectionLog.chat.error(
-				"Direct chat: port mapping failed with error code \(portMapping.error, privacy: .public)"
-			)
-		}
-
-		session?.directChatConnection(self, didStartListeningOnPort: hostPort, mappedAddress: mappedAddress)
 	}
 
 	// MARK: - Sending
@@ -382,7 +366,7 @@ final class DirectChatSession {
 			do {
 				try await chat.send(encoded)
 			} catch {
-				self?.close(with: error)
+				self?.close(with: DCCTransferError(mapping: error))
 			}
 		}
 	}
@@ -395,7 +379,7 @@ final class DirectChatSession {
 			guard state == .listening else { return }
 
 			hostPort = port
-			mapListeningPort(port)
+			advertise(port: port)
 		case let .connected(secureSession):
 			guard state == .listening || state == .connecting else { return }
 

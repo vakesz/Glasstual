@@ -1,14 +1,17 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 
 /// Text a server or a session produced, made fit for a text frame or a sentence.
 public nonisolated enum WebSocketText {
 	/** `bytes` as UTF-8, with U+FFFD in place of each invalid sequence: the
 	 replacement the IRCv3 WebSocket specification allows a server, applied by
-	 the client to text it cannot otherwise send or show. */
+	 the client to text it cannot otherwise send or show.
+
+	 The standard library's `String(decoding:as:)` gives the same result, and
+	 the lint rules refuse it because it hides that bytes were replaced. Here
+	 replacing them is the point, and the name says so. */
 	public static func repairingUTF8(_ bytes: some Sequence<UInt8>) -> String {
 		var scalars = String.UnicodeScalarView()
 		var input = bytes.makeIterator()
@@ -45,17 +48,6 @@ public nonisolated enum WebSocketFramingError: Error, Sendable, Equatable {
 	/// A line passed the ceiling. The lines before it in the same message are
 	/// the server's and are delivered first.
 	case lineTooLong(completedLines: [Data])
-}
-
-/// One message to send, already in the frame kind the framing calls for.
-public nonisolated struct WebSocketOutboundMessage: Sendable, Equatable {
-	public let kind: WebSocketFrameKind
-	public let payload: Data
-
-	public init(kind: WebSocketFrameKind, payload: Data) {
-		self.kind = kind
-		self.payload = payload
-	}
 }
 
 /** The line policy for one WebSocket connection, in both directions.
@@ -130,30 +122,24 @@ public nonisolated struct WebSocketLineCodec: Sendable {
 	public func frames(fromQueued data: Data, afterClose closeSent: Bool) -> Data {
 		guard closeSent == false else { return Data() }
 
-		return messages(fromQueued: data).reduce(into: Data()) { frames, message in
-			frames.append(WebSocketFrameEncoder.frame(
-				message.kind == .text ? .text : .binary,
-				payload: message.payload,
-				maskingKey: .random(in: .min ... .max)
-			))
-		}
-	}
+		let opcode: WebSocketOpcode = framing == .negotiated(.binary) ? .binary : .text
+		var frames = Data()
 
-	/// The messages one queued write becomes, in order.
-	public func messages(fromQueued data: Data) -> [WebSocketOutboundMessage] {
-		let kind: WebSocketFrameKind = framing == .negotiated(.binary) ? .binary : .text
-
-		return data.split(separator: 0x0A, omittingEmptySubsequences: true).compactMap { line in
+		for line in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
 			var trimmed = line
 			while trimmed.last == 0x0D {
 				trimmed = trimmed.dropLast()
 			}
 
-			guard trimmed.isEmpty == false else { return nil }
+			guard trimmed.isEmpty == false else { continue }
 
-			let payload = kind == .text ? Data(WebSocketText.repairingUTF8(trimmed).utf8) : Data(trimmed)
-
-			return WebSocketOutboundMessage(kind: kind, payload: payload)
+			frames.append(WebSocketFrameEncoder.frame(
+				opcode,
+				payload: opcode == .text ? Data(WebSocketText.repairingUTF8(trimmed).utf8) : Data(trimmed),
+				maskingKey: .random(in: .min ... .max)
+			))
 		}
+
+		return frames
 	}
 }

@@ -6,18 +6,17 @@ import SwiftUI
 /** The Bouncer Networks pane.
 
  For an account connection it holds the two switches that belong to the saved
- configuration and, below them, the live list of the bouncer's networks. For a
- network connection it only says where the connection comes from. */
+ configuration and, once the connection exists, the live list of the bouncer's
+ networks. For a network connection it only says where the connection comes
+ from. */
 struct ServerPropertiesBouncerPane: View {
 	@Bindable var model: ServerPropertiesModel
 
 	var body: some View {
-		if let networks = model.bouncerNetworks {
-			if model.isBouncerNetwork {
-				BouncerNetworkConnectionNote(networks: networks)
-			} else {
-				BouncerAccountForm(model: model, networks: networks)
-			}
+		if model.isBouncerNetwork == false {
+			BouncerAccountForm(model: model)
+		} else if let networks = model.bouncerNetworks {
+			BouncerNetworkConnectionNote(networks: networks)
 		}
 	}
 }
@@ -42,14 +41,6 @@ private struct BouncerNetworkConnectionNote: View {
 
 private struct BouncerAccountForm: View {
 	@Bindable var model: ServerPropertiesModel
-	let networks: BouncerNetworksModel
-	@State private var selection: String?
-	@State private var draft: BouncerNetworkDraft?
-	@State private var pendingDeletion: BouncerNetwork?
-
-	private var selectedNetwork: BouncerNetwork? {
-		networks.networks.first { $0.id == selection }
-	}
 
 	var body: some View {
 		Form {
@@ -61,22 +52,39 @@ private struct BouncerAccountForm: View {
 				Text(.ServerProperties.bouncerNetworksFooter)
 			}
 
-			Section(.ServerProperties.bouncerNetworksSection) {
-				if networks.canManage {
-					list
-					buttons
-				} else {
-					Text(.ServerProperties.bouncerNetworksUnavailable)
-						.foregroundStyle(.secondary)
-				}
-				if let failure = networks.failure {
-					ValidationMessageLabel(
-						String(localized: .ServerProperties.bouncerNetworkFailure(failure.description, failure.code))
-					)
-				}
+			if let networks = model.bouncerNetworks {
+				BouncerNetworksSection(networks: networks)
 			}
 		}
 		.formStyle(.grouped)
+	}
+}
+
+private struct BouncerNetworksSection: View {
+	let networks: BouncerNetworksModel
+	@State private var selection: String?
+	@State private var draft: BouncerNetworkDraft?
+	@State private var pendingDeletion: BouncerNetwork?
+
+	private var selectedNetwork: BouncerNetwork? {
+		networks.networks.first { $0.id == selection }
+	}
+
+	var body: some View {
+		Section(.ServerProperties.bouncerNetworksSection) {
+			if networks.canManage {
+				list
+				buttons
+			} else {
+				Text(.ServerProperties.bouncerNetworksUnavailable)
+					.foregroundStyle(.secondary)
+			}
+			if let failure = networks.failure {
+				ValidationMessageLabel(
+					String(localized: .ServerProperties.bouncerNetworkFailure(failure.description, failure.code))
+				)
+			}
+		}
 		.sheet(item: $draft) { current in
 			BouncerNetworkEditorView(draft: current) { finished in
 				if let original = finished.original {

@@ -1,71 +1,107 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
 @testable import Glasstual
 import Testing
 
 /// The connection host receives its configuration as a value inside an
 /// `NSSecureCoding` envelope, so everything it needs has to survive the
-/// archive-and-unarchive that `NSXPCConnection` performs.
+/// archive-and-unarchive that `NSXPCConnection` performs, and what it cannot act
+/// on has to be refused whole.
 @Suite("Connection configuration XPC envelope")
-struct ConnectionConfigEnvelopeTests {
+nonisolated struct ConnectionConfigEnvelopeTests {
 	private func sampleConfig() -> ConnectionConfig {
 		var config = ConnectionConfig()
+		config.diagnostics = ConnectionDiagnostics()
 		config.serverAddress = "irc.example.test"
 		config.serverPort = 6697
 		config.addressType = .v6
 		config.connectionPrefersSecuredConnection = true
 		config.cipherSuites = .intermediate
-		config.connectionShouldValidateCertificateChain = true
+		config.connectionShouldValidateCertificateChain = false
 		config.connectionRequiresTrustedCertificate = true
+		config.acceptedCertificateFingerprint = Data(repeating: 7, count: 32)
+		config.allowsLegacyCipherSuites = true
 		config.identityClientSideCertificate = Data([0x01, 0x02, 0x03])
 		config.proxyType = .socks5
 		config.proxyAddress = "proxy.example.test"
 		config.proxyPort = 1081
 		config.proxyUsername = "user"
 		config.proxyPassword = "hunter2"
+		config.keepsAppAwake = true
 		config.setFloodControl(delayInterval: 5, maximumMessages: 3)
 
 		return config
 	}
 
-	private func roundTrip(_ config: ConnectionConfig) throws -> ConnectionConfig {
-		let archived = try NSKeyedArchiver.archivedData(
-			withRootObject: ConnectionConfigEnvelope(config: config),
-			requiringSecureCoding: true
-		)
-		let unarchived = try NSKeyedUnarchiver.unarchivedObject(
-			ofClass: ConnectionConfigEnvelope.self,
-			from: archived
-		)
+	/// What the host decodes, or nil when it refuses the envelope.
+	private func roundTrip(_ config: ConnectionConfig) -> ConnectionConfig? {
+		ConnectionConfigEnvelope.roundTrip(ConnectionConfigEnvelope(config: config))
+	}
 
-		return try #require(unarchived).config
+	/// What the host decodes when the configuration's property list was changed
+	/// on the way.
+	private func decoded(changing change: (inout [String: Any]) -> Void) throws -> ConnectionConfig? {
+		let data = try PropertyListEncoder().encode(sampleConfig())
+		let plist = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
+		var encoded = try #require(plist as? [String: Any])
+		change(&encoded)
+		let crafted = try PropertyListSerialization.data(fromPropertyList: encoded, format: .binary, options: 0)
+
+		let archiver = NSKeyedArchiver(requiringSecureCoding: true)
+		archiver.encode(crafted as NSData, forKey: "config")
+		archiver.finishEncoding()
+		let unarchiver = try NSKeyedUnarchiver(forReadingFrom: archiver.encodedData)
+		unarchiver.requiresSecureCoding = true
+
+		return ConnectionConfigEnvelope(coder: unarchiver)?.config
 	}
 
 	@Test("Every setting survives the envelope")
-	func envelopeRoundTrips() throws {
+	func envelopeRoundTrips() {
 		let config = sampleConfig()
-		let restored = try roundTrip(config)
 
-		#expect(restored == config)
+		#expect(roundTrip(config) == config)
 	}
 
-	@Test("A zero port means the sender left it out, not a port of zero")
-	func absentPortsFallBackToTheDefault() throws {
-		var config = ConnectionConfig()
-		config.serverAddress = "irc.example.test"
-
-		let restored = try roundTrip(config)
-
-		#expect(restored.serverPort == ConnectionDefaults.serverPort)
-		#expect(restored.proxyPort == ConnectionDefaults.proxyPort)
+	@Test("An unchanged property list is accepted, so each refusal below is about its change")
+	func unchangedPropertyListIsAccepted() throws {
+		#expect(try decoded { _ in } != nil)
 	}
 
-	/// Out-of-range flood-control values used to trip a `precondition` in a
-	/// setter that an XPC peer could reach.
-	@Test("An out-of-range flood-control value is refused rather than fatal")
+	@Test("A new configuration checks certificates and has nothing approved")
+	func defaultsAreSecure() {
+		let config = ConnectionConfig()
+
+		#expect(config.connectionShouldValidateCertificateChain)
+		#expect(config.acceptedCertificateFingerprint == nil)
+		#expect(config.allowsLegacyCipherSuites == false)
+		#expect(roundTrip(config) == config)
+	}
+
+	@Test(
+		"A configuration that lost a setting is refused rather than completed",
+		arguments: [
+			"connectionShouldValidateCertificateChain", "connectionRequiresTrustedCertificate",
+			"connectionPrefersSecuredConnection", "allowsLegacyCipherSuites", "proxyType", "serverPort", "transport",
+		]
+	)
+	func missingSettingIsRefused(key: String) throws {
+		var wasPresent = false
+		let config = try decoded { wasPresent = $0.removeValue(forKey: key) != nil }
+
+		#expect(wasPresent)
+		#expect(config == nil)
+	}
+
+	@Test("A value this build does not know is refused", arguments: ["proxyType", "addressType", "cipherSuites"])
+	func unknownValueIsRefused(key: String) throws {
+		#expect(try decoded { $0[key] = 200 } == nil)
+	}
+
+	@Test("An out-of-range flood-control value leaves the setting as it was")
 	func floodControlValuesAreClamped() {
 		var config = ConnectionConfig()
 		config.setFloodControl(delayInterval: 5, maximumMessages: 4)
@@ -75,81 +111,51 @@ struct ConnectionConfigEnvelopeTests {
 		#expect(config.floodControlMaximumMessages == 4)
 	}
 
-	/// Decoding writes the two settings directly, so whatever the envelope
-	/// carried reaches `repairDecodedValues` and is put back in range there.
+	/// Decoding writes the two settings directly, and the host narrows the
+	/// message count to an `Int`: a property list can carry one no `Int` holds.
 	@Test(
-		"A decoded flood-control value outside the supported range comes back as the default",
-		arguments: [0, 900, UInt(Int.max) + 1, UInt.max] as [UInt]
+		"A decoded flood-control value outside the supported range is refused",
+		arguments: ["floodControlDelayInterval", "floodControlMaximumMessages"], [0, 61, UInt64(Int.max) + 1, .max]
 	)
-	func decodedFloodControlValuesOutsideTheRangeFallBackToTheDefault(_ stored: UInt) throws {
-		/* A property list holds an unsigned 64-bit integer, so a crafted
-		 envelope reaches the host with a message count no `Int` can name. The
-		 dictionary is built and serialized directly because
-		 `PropertyListValue.integer` carries an `Int` and could not express it. */
-		let data = try PropertyListEncoder().encode(sampleConfig())
-		let plist = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
-		var encoded = try #require(plist as? [String: Any])
-		encoded["floodControlDelayInterval"] = NSNumber(value: UInt64(stored))
-		encoded["floodControlMaximumMessages"] = NSNumber(value: UInt64(stored))
-		let crafted = try PropertyListSerialization.data(
-			fromPropertyList: encoded,
-			format: .binary,
-			options: 0
-		)
+	func floodControlOutsideTheRangeIsRefused(key: String, stored: UInt64) throws {
+		#expect(try decoded { $0[key] = NSNumber(value: stored) } == nil)
+	}
 
-		let config = try PropertyListDecoder().decode(ConnectionConfig.self, from: crafted)
-
-		#expect(config.floodControlDelayInterval == ConnectionDefaults.floodControlDelayInterval)
-		#expect(config.floodControlMaximumMessages == ConnectionDefaults.floodControlMaximumMessages)
-		/* The host narrows the message count on every write, which is what an
-		 unbounded decoded value would trap on. */
-		#expect(Int(exactly: config.floodControlMaximumMessages) != nil)
+	@Test("A port of zero is refused", arguments: ["serverPort", "proxyPort"])
+	func zeroPortIsRefused(key: String) throws {
+		#expect(try decoded { $0[key] = 0 } == nil)
 	}
 
 	// MARK: - Transport
 
-	private func encodedSample(transport: Any?) throws -> Data {
-		let data = try PropertyListEncoder().encode(sampleConfig())
-		let plist = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
-		var encoded = try #require(plist as? [String: Any])
-		encoded["transport"] = transport
+	private func roundTrip(path: String, subprotocols: [WebSocketSubprotocol] = [.text]) -> ConnectionConfig? {
+		var config = sampleConfig()
+		config.transport = .webSocket(WebSocketTransportOptions(path: path, subprotocols: subprotocols))
 
-		return try PropertyListSerialization.data(fromPropertyList: encoded, format: .binary, options: 0)
+		return roundTrip(config)
 	}
 
 	@Test("A WebSocket transport survives the envelope")
-	func webSocketTransportRoundTrips() throws {
+	func webSocketTransportRoundTrips() {
 		var config = sampleConfig()
 		config.transport = .webSocket(WebSocketTransportOptions(path: "/irc?token=a%20b", subprotocols: [.binary, .text]))
 
-		#expect(try roundTrip(config) == config)
+		#expect(roundTrip(config) == config)
 	}
 
-	@Test("A configuration without a transport is a stream")
-	func absentTransportIsAStream() throws {
-		let config = try PropertyListDecoder().decode(ConnectionConfig.self, from: encodedSample(transport: nil))
-
-		#expect(config.transport == .stream)
-	}
-
-	@Test(
-		"A transport this build cannot read becomes a stream",
-		arguments: ["a bare string", "an unknown kind", "a WebSocket with no options"]
-	)
-	func unreadableTransportIsAStream(_ shape: String) throws {
+	@Test("A transport this build cannot read is refused", arguments: ["a bare string", "an unknown kind", "no options"])
+	func unreadableTransportIsRefused(_ shape: String) throws {
 		let stored: Any = switch shape {
 		case "a bare string": "webSocket"
-		case "an unknown kind": ["kind": "carrierPigeon"]
-		default: ["kind": "webSocket"]
+		case "an unknown kind": ["carrierPigeon": [String: Any]()]
+		default: ["webSocket": [String: Any]()]
 		}
-		let config = try PropertyListDecoder().decode(ConnectionConfig.self, from: encodedSample(transport: stored))
 
-		#expect(config.transport == .stream)
-		#expect(config.serverAddress == sampleConfig().serverAddress)
+		#expect(try decoded { $0["transport"] = stored } == nil)
 	}
 
 	@Test(
-		"A WebSocket path outside the rules is repaired to the root",
+		"A WebSocket path outside the rules is refused",
 		arguments: [
 			"",
 			"irc",
@@ -164,60 +170,25 @@ struct ConnectionConfigEnvelopeTests {
 			"/" + String(repeating: "a", count: WebSocketTransportOptions.maximumPathLength),
 		]
 	)
-	func invalidPathsAreRepaired(path: String) throws {
-		let stored: [String: Any] = ["kind": "webSocket", "webSocket": ["path": path, "subprotocols": ["text.ircv3.net"]]]
-		let config = try PropertyListDecoder().decode(ConnectionConfig.self, from: encodedSample(transport: stored))
-
-		#expect(config.transport == .webSocket(WebSocketTransportOptions(path: "/", subprotocols: [.text])))
+	func invalidPathsAreRefused(path: String) {
+		#expect(roundTrip(path: path) == nil)
 	}
 
 	@Test(
 		"A valid WebSocket path is kept as written",
 		arguments: ["/", "/irc", "/irc?x=1", "/webirc/kiwiirc/?a=b&c=%20", "/" + String(repeating: "a", count: 1023)]
 	)
-	func validPathsAreKept(path: String) {
-		#expect(WebSocketTransportOptions.isValidPath(path))
-		#expect(WebSocketTransportOptions(path: path).repaired().path == path)
-	}
+	func validPathsAreKept(path: String) throws {
+		let config = try #require(roundTrip(path: path))
 
-	@Test("An empty or unknown subprotocol offer becomes both, text first, without duplicates")
-	func subprotocolOfferIsRepaired() throws {
-		for offer in [[], ["chat"], ["binary.ircv3.net", "binary.ircv3.net", "text.ircv3.net"]] {
-			let stored: [String: Any] = ["kind": "webSocket", "webSocket": ["path": "/", "subprotocols": offer]]
-			let config = try PropertyListDecoder().decode(ConnectionConfig.self, from: encodedSample(transport: stored))
-			let expected: [WebSocketSubprotocol] = offer.count == 3 ? [.binary, .text] : [.text, .binary]
-
-			#expect(config.transport == .webSocket(WebSocketTransportOptions(path: "/", subprotocols: expected)))
-		}
+		#expect(config.transport == .webSocket(WebSocketTransportOptions(path: path, subprotocols: [.text])))
 	}
 
 	@Test(
-		"A zero port becomes the transport's default",
-		arguments: [
-			(ConnectionTransport.stream, false, ConnectionDefaults.serverPort),
-			(.webSocket(WebSocketTransportOptions()), false, ConnectionDefaults.webSocketPort),
-			(.webSocket(WebSocketTransportOptions()), true, ConnectionDefaults.webSocketPortSecure),
-		]
+		"A subprotocol offer that is empty or repeats itself is refused",
+		arguments: [[], [.binary, .binary, .text]] as [[WebSocketSubprotocol]]
 	)
-	func zeroPortGetsTheTransportDefault(transport: ConnectionTransport, secure: Bool, expected: UInt16) throws {
-		var config = ConnectionConfig()
-		config.serverAddress = "irc.example.test"
-		config.serverPort = 0
-		config.connectionPrefersSecuredConnection = secure
-		config.transport = transport
-
-		#expect(try roundTrip(config).serverPort == expected)
-	}
-
-	@Test("A proxy type this build does not know becomes no proxy")
-	func unsupportedProxyTypeIsRefused() throws {
-		let data = try PropertyListEncoder().encode(sampleConfig())
-		let plist = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
-		var encoded = try #require([String: PropertyListValue](propertyList: plist))
-		encoded["proxyType"] = 4
-
-		let config = try #require(PropertyListModel.decode(ConnectionConfig.self, from: encoded))
-
-		#expect(config.proxyType == .none)
+	func invalidOfferIsRefused(offer: [WebSocketSubprotocol]) {
+		#expect(roundTrip(path: "/", subprotocols: offer) == nil)
 	}
 }

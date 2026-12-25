@@ -4,10 +4,6 @@
 
 Copyright (c) 2024 Codeux Software, LLC
 
-`SystemInformation.xcstrings` retains the following attribution:
-
-Copyright (c) 2015 - 2018 Codeux Software, LLC
-
 Please see [ACKNOWLEDGEMENT.txt](ACKNOWLEDGEMENT.txt) for additional information.
 
 Redistribution and use in source and binary forms, with or without

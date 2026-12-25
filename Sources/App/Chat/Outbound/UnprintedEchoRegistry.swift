@@ -168,13 +168,9 @@ extension ServerSession {
 		      message.remoteCommand == .privmsg || message.remoteCommand == .notice,
 		      message.params.count > 1
 		else { return }
-		var target = message.params[0]
-		if supportInfo.extractStatusMessagePrefix(fromTargetNamed: target).count == 1 {
-			target.removeFirst()
-		}
 		let content = InboundTextPolicy.classify(command: message.remoteCommand, payload: message.params[1])
 		unprintedEchoes.noteWritten(
-			target: target,
+			target: MessageTarget(message.params[0], support: supportInfo).name,
 			text: content.text,
 			lineType: content.lineType,
 			caseMapping: supportInfo.caseMapping

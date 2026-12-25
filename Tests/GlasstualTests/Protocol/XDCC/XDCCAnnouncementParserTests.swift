@@ -5,17 +5,11 @@ import Foundation
 @testable import Glasstual
 import Testing
 
-/// What a corpus line should read as.
+/// The pack a corpus line should read as.
 nonisolated struct XDCCCorpusExpectation: Decodable {
-	let kind: String
-	let bot: String?
-	let pack: Int?
+	let bot: String
+	let pack: Int
 	let filename: String?
-	let size: String?
-	let gets: Int?
-	let packs: Int?
-	let open: Int?
-	let total: Int?
 }
 
 /// One line of `Fixtures/XDCC/announcements.json`.
@@ -44,33 +38,18 @@ struct XDCCAnnouncementParserTests {
 		return corpus.cases
 	}()
 
-	private static func expected(_ expectation: XDCCCorpusExpectation?) -> XDCCLine? {
-		guard let expectation else { return nil }
-		switch expectation.kind {
-		case "pack":
-			return .pack(XDCCPackReference(
-				bot: expectation.bot ?? "", pack: expectation.pack ?? 0, filename: expectation.filename,
-				sizeText: expectation.size, gets: expectation.gets
-			))
-		case "header":
-			return .listingHeader(packs: expectation.packs, slotsOpen: expectation.open, slotsTotal: expectation.total)
-		default:
-			return .instruction(bot: expectation.bot ?? "")
-		}
-	}
-
-	@Test("The corpus is present and covers every kind of line")
+	@Test("The corpus is present and covers lines with and without a pack")
 	func corpusLoads() {
-		let kinds = Set(Self.corpus.compactMap { $0.expect?.kind })
 		#expect(Self.corpus.count > 20)
-		#expect(kinds == ["pack", "header", "instruction"])
+		#expect(Self.corpus.contains { $0.expect != nil })
 		#expect(Self.corpus.contains { $0.expect == nil })
 	}
 
 	@Test("Each corpus line reads as expected", arguments: corpus)
 	func corpusLine(_ line: XDCCCorpusLine) {
 		let sender = line.sender.isEmpty ? nil : line.sender
-		#expect(XDCCAnnouncementParser.parse(line.text.stripIRCEffects, sender: sender) == Self.expected(line.expect))
+		let expected = line.expect.map { XDCCPackReference(bot: $0.bot, pack: $0.pack, filename: $0.filename) }
+		#expect(XDCCAnnouncementParser.parse(line.text.stripIRCEffects, sender: sender) == expected)
 	}
 
 	@Test("A line past the length cap is not read")

@@ -44,20 +44,30 @@ final class NicknameCompletion {
 		let selection = textView.selectedRange()
 		let text = textView.string
 
-		if session?.canContinue(text: text, selection: selection) != true {
-			guard let request = CompletionRequest(textValue: text, selection: selection) else {
+		let conversationIdentifier = window?.selectedConversation?.uniqueIdentifier
+
+		if session?.canContinue(text: text, selection: selection, in: conversationIdentifier) != true {
+			let channelPrefixes = window?.selectedSession?.supportInfo.channelNamePrefixes ?? ["#"]
+			guard let request = CompletionRequest(
+				textValue: text, selection: selection, channelPrefixes: channelPrefixes
+			) else {
 				clear()
 				return
 			}
 
-			session = CompletionSession(request: request, currentText: text)
+			session = CompletionSession(
+				request: request,
+				candidates: candidates(for: request),
+				conversationIdentifier: conversationIdentifier,
+				currentText: text
+			)
 		}
 
-		guard var session,
-		      let completedValue = completedValue(for: &session, movingForward: movingForward)
-		else {
+		guard var session, let candidate = session.selectCandidate(movingForward: movingForward) else {
+			clear()
 			return
 		}
+		let completedValue = session.request.prefix + candidate
 
 		NSSpellChecker.shared.ignoreWord(completedValue, inSpellDocumentWithTag: textView.spellCheckerDocumentTag)
 		apply(completedValue, in: textView, session: &session)
@@ -68,45 +78,25 @@ final class NicknameCompletion {
 		session = nil
 	}
 
-	private func completedValue(for session: inout CompletionSession, movingForward: Bool) -> String? {
-		let request = session.request
-		let searchPatternIsEmpty = request.searchPattern.isEmpty
-
-		guard searchPatternIsEmpty == false || request.kind == .nickname else {
-			return nil
+	/// The names that complete `request`, in the order Tab offers them, each
+	/// once: a service that is also a member of the channel is one name.
+	private func candidates(for request: CompletionRequest) -> [String] {
+		guard request.searchPattern.isEmpty == false || request.kind == .nickname else {
+			return []
 		}
 
 		let caseMapping = caseMapping
-		var candidates = completionCandidates(for: request, caseMapping: caseMapping)
-
-		switch request.kind {
-		case .command:
-			candidates = candidates.map {
-				Candidate(displayValue: $0.displayValue, comparisonValue: $0.displayValue.lowercased())
-			}
-		case .channelName:
-			candidates = candidates.map {
-				Candidate(
-					displayValue: $0.displayValue,
-					comparisonValue: IRCCaseFolding.fold($0.displayValue, using: caseMapping)
-				)
-			}
-		default:
-			break
+		let fold: (String) -> String = switch request.kind {
+		case .command: { $0.lowercased() }
+		case .channelName, .nickname: { IRCCaseFolding.fold($0, using: caseMapping) }
 		}
-		if !searchPatternIsEmpty {
-			let searchPattern = request.kind == .command
-				? request.searchPattern.lowercased()
-				: IRCCaseFolding.fold(request.searchPattern, using: caseMapping)
-			candidates = candidates.filter { $0.comparisonValue.hasPrefix(searchPattern) }
-		}
+		let searchPattern = fold(request.searchPattern)
+		var offered: Set<String> = []
 
-		guard !candidates.isEmpty else {
-			return nil
-		}
-
-		let index = session.selectCandidate(count: candidates.count, movingForward: movingForward)
-		return request.prefix + candidates[index].displayValue
+		return completionCandidates(for: request, caseMapping: caseMapping)
+			.filter { searchPattern.isEmpty || $0.comparisonValue.hasPrefix(searchPattern) }
+			.map(\.displayValue)
+			.filter { offered.insert(fold($0)).inserted }
 	}
 
 	private func completionCandidates(for request: CompletionRequest, caseMapping: ISupportCaseMapping) -> [Candidate] {
@@ -117,7 +107,7 @@ final class NicknameCompletion {
 			).map(\.name)
 			commands.sort { $0.localizedCompare($1) == .orderedAscending }
 
-			return commands.map { Candidate(displayValue: $0, comparisonValue: $0) }
+			return commands.map { Candidate(displayValue: $0, comparisonValue: $0.lowercased()) }
 		}
 
 		guard let session = window?.selectedSession else {
@@ -136,7 +126,9 @@ final class NicknameCompletion {
 				names.append(channel.name)
 			}
 
-			return names.map { Candidate(displayValue: $0, comparisonValue: $0) }
+			return names.map {
+				Candidate(displayValue: $0, comparisonValue: IRCCaseFolding.fold($0, using: caseMapping))
+			}
 		}
 
 		guard request.kind == .nickname, let channel = window?.selectedConversation else {
@@ -362,31 +354,46 @@ final class NicknameCompletion {
 	}
 }
 
+/** One word being completed by repeated presses of Tab.
+
+ The candidates are settled when the session starts. A join, a part or a
+ message between two presses then cannot change which name comes next. */
 struct CompletionSession {
 	var request: CompletionRequest
+	let candidates: [String]
+	/// The conversation whose members the candidates are.
+	let conversationIdentifier: String?
 	var currentText: String
 	var selectionAfterCompletion: NSRange?
-	var selectedCandidateIndex: Int?
+	private var selectedCandidateIndex: Int?
 
-	func canContinue(text: String, selection: NSRange) -> Bool {
+	init(request: CompletionRequest, candidates: [String], conversationIdentifier: String?, currentText: String) {
+		self.request = request
+		self.candidates = candidates
+		self.conversationIdentifier = conversationIdentifier
+		self.currentText = currentText
+	}
+
+	func canContinue(text: String, selection: NSRange, in conversationIdentifier: String?) -> Bool {
 		selectedCandidateIndex != nil &&
+			self.conversationIdentifier == conversationIdentifier &&
 			selectionAfterCompletion == selection &&
 			currentText.isEmpty == false &&
 			currentText == text
 	}
 
-	mutating func selectCandidate(count: Int, movingForward: Bool) -> Int {
-		let selectedIndex: Int = if let previous = selectedCandidateIndex, previous < count {
-			if movingForward {
-				(previous + 1) % count
-			} else {
-				previous == 0 ? count - 1 : previous - 1
-			}
+	/// Moves to the next or previous candidate, or to the first one. `nil` when
+	/// nothing completes the word.
+	mutating func selectCandidate(movingForward: Bool) -> String? {
+		guard candidates.isEmpty == false else { return nil }
+
+		let index = if let previous = selectedCandidateIndex {
+			(previous + (movingForward ? 1 : candidates.count - 1)) % candidates.count
 		} else {
 			0
 		}
 
-		selectedCandidateIndex = selectedIndex
-		return selectedIndex
+		selectedCandidateIndex = index
+		return candidates[index]
 	}
 }

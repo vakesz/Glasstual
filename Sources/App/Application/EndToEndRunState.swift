@@ -34,7 +34,7 @@ enum EndToEndRunState {
 			if ApplicationPaths.removeUIReviewDirectories() == false {
 				logger.error("Could not remove the end-to-end run's review directories")
 			}
-			if KeychainItem.deleteIsolatedItems() == false {
+			if KeychainStore.deleteIsolatedItems() == false {
 				logger.error("Could not remove the end-to-end run's keychain items")
 			}
 		#endif

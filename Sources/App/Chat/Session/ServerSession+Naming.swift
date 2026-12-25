@@ -118,13 +118,6 @@ extension String {
 	}
 
 	func isChannelName(on session: ServerSession) -> Bool {
-		guard isEmpty == false else {
-			return false
-		}
-
-		let channelNamePrefixes = session.supportInfo.channelNamePrefixes
-		let firstCharacter = String(prefix(1))
-
-		return hasPrefix("~#") || channelNamePrefixes.contains(firstCharacter)
+		session.supportInfo.isChannelName(self)
 	}
 }

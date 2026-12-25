@@ -25,8 +25,10 @@ struct DCCSecureChangedScenario: Scenario {
 		guard dcc.outcomes.last == DCCFixturePeer.refused, dcc.acknowledged == nil else {
 			throw HarnessFailure.assertion("Declining the changed certificate did not stop the transfer")
 		}
-		let second = context.sandbox.downloads.appendingPathComponent(dcc.filenames[1])
-		let kept = (try? FileManager.default.attributesOfItem(atPath: second.path))?[.size] as? Int ?? 0
+		let kept = [dcc.filenames[1], dcc.filenames[1] + ".part"].reduce(0) { total, name in
+			let file = context.sandbox.downloads.appendingPathComponent(name)
+			return total + ((try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? Int ?? 0)
+		}
 		guard kept == 0 else {
 			throw HarnessFailure.assertion("\(kept) bytes of the refused transfer were written to Downloads")
 		}

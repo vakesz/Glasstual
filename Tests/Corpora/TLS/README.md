@@ -22,6 +22,32 @@ openssl pkcs12 -export -legacy -out LoopbackTestIdentity.p12 \
 
 `-legacy` selects PKCS#12 encryption supported by `SecPKCS12Import`.
 
+## Server name checks
+
+`NameMatchTestIdentity.p12` is a self-signed server identity for `localhost`
+and `127.0.0.1`, and `NameMismatchTestIdentity.p12` one for
+`other.glasstual.test` and `192.0.2.1`. `ServerTrustEvaluationTests` makes each
+the only anchor in turn, so the name is all that can be wrong with it. Both keep
+to the system's rules for server certificates, which the 100-year identity above
+does not. They are valid from 25 December 2026 to 4 March 2029; the tests
+evaluate them as of a fixed date in between, so expiry does not break them.
+
+```sh
+server_identity() {
+    openssl req -x509 -newkey rsa:2048 -nodes -days 800 \
+        -keyout key.pem -out cert.pem -subj "/CN=$2" \
+        -addext "subjectAltName=$3" -addext "extendedKeyUsage=serverAuth"
+    openssl pkcs12 -export -legacy -out "$1.p12" \
+        -inkey key.pem -in cert.pem -passout pass:glasstual -name "$2"
+}
+server_identity NameMatchTestIdentity 'Glasstual Name Match Test' \
+    'DNS:localhost,IP:127.0.0.1'
+server_identity NameMismatchTestIdentity 'Glasstual Name Mismatch Test' \
+    'DNS:other.glasstual.test,IP:192.0.2.1'
+```
+
+After regenerating, update the verification date in the tests.
+
 ## Client certificate chain
 
 `ClientChainTestIdentity.p12` contains a generated RSA-2048 client identity

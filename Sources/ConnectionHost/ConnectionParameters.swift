@@ -1,10 +1,21 @@
 // Copyright (c) 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
 import Network
+import os
 import Security
+
+/// Where a connection dials when a proxy stands in front of the server.
+struct ProxyEndpoint: Sendable, Equatable {
+	let host: String
+	let port: UInt16
+
+	static let torAddress = "127.0.0.1"
+	/// Tor Browser's port, then the one a Tor service of its own listens on.
+	static let torPorts: [UInt16] = [9150, 9050]
+}
 
 /** The Network.framework parameters a configuration asks for.
 
@@ -12,35 +23,14 @@ import Security
  and cipher suites the handshake offers, and which proxy routes the connection.
  A configured client identity is resolved from the keychain during construction;
  an unavailable identity fails the connection before any traffic is sent. */
-nonisolated enum ConnectionParameters {
-	private static let torProxyAddress = "127.0.0.1"
-	private static let torProxyPort: UInt16 = 9150
-
-	/// Where the connection actually dials, when it is not the server itself.
-	static func proxyEndpoint(for config: ConnectionConfig) -> (host: String, port: UInt16)? {
-		switch config.proxyType {
-		case .socks5, .HTTP:
-			guard let host = config.proxyAddress, host.isEmpty == false else {
-				return nil
-			}
-
-			return (host: host, port: config.proxyPort)
-		case .tor:
-			return (host: torProxyAddress, port: torProxyPort)
-		case .none, .automatic:
-			return nil
-		@unknown default:
-			return nil
-		}
-	}
-
+enum ConnectionParameters {
 	static func tcp(for config: ConnectionConfig) -> TCP {
 		switch config.addressType {
 		case .v4:
 			TCP { IP().version(.v4) }
 		case .v6:
 			TCP { IP().version(.v6) }
-		default:
+		case .default:
 			TCP()
 		}
 	}
@@ -96,55 +86,50 @@ nonisolated enum ConnectionParameters {
 		suites.compactMap { tls_ciphersuite_t(rawValue: $0.uint16Value) }
 	}
 
+	/// Routes the connection through `proxy`, or without one the way the
+	/// configuration asks: around every proxy, or by the system's settings.
 	static func applyProxy(
 		_ config: ConnectionConfig,
+		through proxy: ProxyEndpoint?,
 		to parameters: NWParameters,
 		uniqueIdentifier: String
-	) throws {
-		switch config.proxyType {
-		case .none:
-			parameters.preferNoProxies = true
-		case .automatic:
+	) {
+		guard let proxy else {
 			/* The default privacy context consults the system proxy settings
-			 (including PAC) so there is nothing to configure. */
-			parameters.preferNoProxies = false
-		case .socks5, .HTTP, .tor:
-			guard let endpoint = proxyEndpoint(for: config) else {
-				throw ConnectionError.other(message: String(localized: .ConnectionErrors.proxyAddressMissing))
-			}
+			 (including PAC), so automatic needs nothing configured. */
+			parameters.preferNoProxies = config.proxyType != .automatic
 
-			let nwEndpoint = NWEndpoint.hostPort(
-				host: NWEndpoint.Host(endpoint.host),
-				port: NWEndpoint.Port(integerLiteral: endpoint.port)
-			)
-
-			var proxyConfiguration = if config.proxyType == .HTTP {
-				ProxyConfiguration(httpCONNECTProxy: nwEndpoint)
-			} else {
-				ProxyConfiguration(socksv5Proxy: nwEndpoint)
-			}
-
-			/* A proxy the user asked for must be used; never fall back to a
-			 direct connection. */
-			proxyConfiguration.allowFailover = false
-
-			if config.proxyType != .tor,
-			   let username = config.proxyUsername, username.isEmpty == false,
-			   let password = config.proxyPassword, password.isEmpty == false
-			{
-				proxyConfiguration.applyCredential(username: username, password: password)
-			}
-
-			let privacyContext = NWParameters.PrivacyContext(description: "Glasstual.IRCConnection.\(uniqueIdentifier)")
-
-			privacyContext.proxyConfigurations = [proxyConfiguration]
-
-			parameters.setPrivacyContext(privacyContext)
-
-			parameters.preferNoProxies = false
-		@unknown default:
-			throw ConnectionError.other(message: String(localized: .ConnectionErrors.unsupportedProxyType))
+			return
 		}
+
+		let endpoint = NWEndpoint.hostPort(
+			host: NWEndpoint.Host(proxy.host),
+			port: NWEndpoint.Port(integerLiteral: proxy.port)
+		)
+
+		var proxyConfiguration = if config.proxyType == .HTTP {
+			ProxyConfiguration(httpCONNECTProxy: endpoint)
+		} else {
+			ProxyConfiguration(socksv5Proxy: endpoint)
+		}
+
+		/* A proxy the user asked for must be used; never fall back to a
+		 direct connection. */
+		proxyConfiguration.allowFailover = false
+
+		/* A user name alone is a credential too: the proxy is offered an empty
+		 password and decides. */
+		if config.proxyType != .tor, let username = config.proxyUsername, username.isEmpty == false {
+			proxyConfiguration.applyCredential(username: username, password: config.proxyPassword ?? "")
+		}
+
+		let privacyContext = NWParameters.PrivacyContext(description: "Glasstual.IRCConnection.\(uniqueIdentifier)")
+
+		privacyContext.proxyConfigurations = [proxyConfiguration]
+
+		parameters.setPrivacyContext(privacyContext)
+
+		parameters.preferNoProxies = false
 	}
 
 	/** The client-side identity this connection presents, when one is configured.

@@ -1,7 +1,6 @@
 // Copyright (c) 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import ConnectionCore
 import Foundation
 import Network
@@ -158,10 +157,12 @@ private extension ConnectionError {
 }
 
 private enum ConnectionErrorLocalization {
+	/// `resource` with `arguments` put in without a locale, so an error code
+	/// keeps its digits ungrouped and can be looked up as it stands.
 	static func formatted(_ resource: LocalizedStringResource, _ arguments: CVarArg...) -> String {
-		Bundle(for: ConnectionErrorLocalizationBundleToken.self)
-			.localizedString(for: resource, arguments: arguments)
+		String(
+			format: Bundle.main.localizedString(forKey: resource.key, value: nil, table: resource.table),
+			arguments: arguments
+		)
 	}
 }
-
-private final class ConnectionErrorLocalizationBundleToken {}

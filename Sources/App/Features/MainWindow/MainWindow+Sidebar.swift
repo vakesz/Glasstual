@@ -15,41 +15,33 @@ extension MainWindow {
 		stateStore.saveSelection(itemIdentifier: selectedItem?.uniqueIdentifier)
 	}
 
-	private func restoreExpandedSessions() {
-		for session in chatSession?.sessions ?? []
-			where session.config.sidebarItemExpanded
+	/// Opens the item that was open at the last quit. One that is gone, or has
+	/// no place in the sidebar any more, gives way to the best choice there is.
+	func restoreSelectionDuringSetup() {
+		if let identifier = stateStore.loadSelectionItemIdentifier(),
+		   let item = sidebar.item(withID: identifier)
 		{
-			expandSession(session)
+			select(item)
 		}
-	}
-
-	private func restoreSelectionDuringSetup() {
-		guard let identifier = stateStore.loadSelectionItemIdentifier(),
-		      let item = chatSession?.findItem(withId: identifier)
-		else {
+		if selectedItem == nil {
 			selectBestChoiceDuringSetup()
-			return
 		}
-		select(item)
 	}
 
 	/// The first connection that comes up on its own, opened at its first
 	/// conversation; failing that, whatever the sidebar's first row is.
 	private func selectBestChoiceDuringSetup() {
-		guard let first = chatSession?.sessions
-			.first(where: { $0.config.autoConnect && $0.config.sidebarItemExpanded })
-		else {
-			sidebar.select(sidebar.selectableItems.first)
-			return
+		if let first = sidebar.sessions.first(where: { $0.config.autoConnect && $0.config.sidebarItemExpanded }) {
+			sidebar.select(first.conversationList.first ?? first)
 		}
-		sidebar.select(first.conversationList.first ?? first)
+		if selectedItem == nil {
+			sidebar.select(sidebar.selectableItems.first)
+		}
 	}
 
-	/// Restores expansion and selection after the application has loaded its sessions.
+	/// Restores the selection after the application has loaded its sessions.
 	func restoreSessionSelection() {
-		restoreExpandedSessions()
 		restoreSelectionDuringSetup()
-		sidebarSelectionDidChange()
 		menuController.populateNavigationConversationList()
 	}
 
@@ -89,14 +81,5 @@ extension MainWindow {
 			}
 			expandSession(session)
 		}
-	}
-
-	func sidebarSelectionDidChangeFromView() {
-		sidebarSelectionDidChange()
-	}
-
-	private func sidebarSelectionDidChange() {
-		guard ignoreSidebarSelectionChanges == false else { return }
-		selectionDidChange()
 	}
 }

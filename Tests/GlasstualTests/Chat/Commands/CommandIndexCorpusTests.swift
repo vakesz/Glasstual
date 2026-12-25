@@ -8,8 +8,8 @@ import Testing
 /// Behaviour corpus for the command catalog.
 ///
 /// Every fact a command carries — its wire name, its documented syntax, the
-/// arity that syntax implies and where its trailing parameter starts — is
-/// declared on the case itself, so these tests pin the catalog against the
+/// fewest arguments it takes and where its trailing parameter starts — is
+/// declared once, so these tests pin the catalog against the
 /// lines it produces rather than against a second copy of the table.
 @MainActor
 struct CommandIndexCorpusTests {
@@ -36,28 +36,23 @@ struct CommandIndexCorpusTests {
 		#expect(RemoteCommand.privmsgAction.rawValue.contains(" "))
 	}
 
-	@Test
-	func aCommandWithoutArgumentsIsItsOwnSyntaxLine() {
-		for command in LocalCommand.allCases where command.arguments == nil {
-			#expect(command.syntax == command.displayName)
-			#expect(command.arity == .none)
+	@Test("Usage is the typed name, followed by the arguments the descriptor names")
+	func usageFollowsTheDescriptor() {
+		for command in LocalCommand.allCases {
+			guard let syntax = command.descriptor.syntax else {
+				#expect(command.usage == "/" + command.rawValue)
+				#expect(command.descriptor.minimumArguments == 0, "\(command.rawValue)")
+				continue
+			}
+			#expect(command.usage == "/\(command.rawValue) \(String(localized: syntax))")
 		}
 	}
 
-	/// The arity is read off the documented syntax, so a command that declares
-	/// arguments declares at least one group.
-	@Test
-	func argumentSyntaxImpliesTheArity() {
-		for command in LocalCommand.allCases {
-			guard let arguments = command.arguments else { continue }
-
-			#expect(command.syntax == "\(command.displayName) \(arguments)")
-			#expect(command.arity.required + command.arity.optional > 0, "\(command.rawValue)")
-		}
-
-		#expect(LocalCommand.kick.arity == CommandArity(required: 1, optional: 2))
-		#expect(LocalCommand.away.arity == CommandArity(required: 0, optional: 1))
-		#expect(LocalCommand.msg.arity == CommandArity(required: 2, optional: 0))
+	@Test("The fewest arguments follow the documented syntax", arguments: [
+		(LocalCommand.kick, 1), (.away, 0), (.msg, 2), (.ctcp, 2), (.join, 0), (.monitor, 1), (.unignore, 0),
+	])
+	func minimumArguments(command: LocalCommand, minimum: Int) {
+		#expect(command.descriptor.minimumArguments == minimum)
 	}
 
 	/// The developer-mode commands are hidden from completion, but still
@@ -84,13 +79,12 @@ struct CommandIndexCorpusTests {
 		#expect(offered == expected)
 	}
 
-	/// A name the session has a handler for names its group; the rest are
-	/// forwarded to a user script or to the server as the user typed them.
+	/// Commands with a handler name its group; the rest are forwarded to a user
+	/// script or to the server as the user typed them.
 	@Test
 	func everyHandledCommandNamesItsGroup() {
 		#expect(LocalCommand.dcc.group == .directChat)
 		#expect(LocalCommand.msg.group == .message)
-		#expect(LocalCommand.defaults.group == .configuration)
 		#expect(LocalCommand.unignore.group == .configuration)
 		#expect(LocalCommand.timer.group == .timer)
 		#expect(LocalCommand.kickban.group == .moderation)
@@ -103,9 +97,9 @@ struct CommandIndexCorpusTests {
 		#expect(LocalCommand.raw.group == .raw)
 		#expect(LocalCommand.mylag.group == .information)
 
-		let forwarded = LocalCommand.allCases.filter { $0.group == nil }.map(\.rawValue)
+		let forwarded = LocalCommand.allCases.filter { $0.group == .forwarded }.map(\.rawValue)
 
-		#expect(forwarded.sorted() == ["adchat", "chatops", "globops", "locops", "nachat", "pass", "whowas"])
+		#expect(forwarded.sorted() == ["pass", "whowas"])
 	}
 
 	// MARK: - Trailing parameters

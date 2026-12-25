@@ -35,7 +35,7 @@ extension ServerSession {
 			cachedHighlights.removeFirst(cachedHighlights.count - Self.maximumCachedHighlights)
 		}
 
-		output?.highlightWasLogged(newEntry)
+		sessionWindows?.highlightWasLogged(newEntry)
 	}
 
 	/// The keyword lists a printed line carries: the user's, plus whatever the

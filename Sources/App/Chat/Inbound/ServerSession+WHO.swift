@@ -79,11 +79,9 @@ extension ServerSession {
 
 	/** The membership modes a WHO reply leaves a member holding.
 
-	 A WHO reply's flag field carries the person's channel status, and it used to
-	 reach a member only on the way in: someone opped or devoiced while the session
-	 was already in the channel kept whatever mark they had when they joined,
-	 because the reply that says otherwise arrives for a member that already
-	 exists.
+	 A WHO reply's flag field carries the person's channel status. It is applied
+	 to a member already in the list too, so a change the session missed is
+	 corrected.
 
 	 How much of that field to believe depends on `multi-prefix`. With it the
 	 server lists every prefix the person holds, so the reply is the whole answer

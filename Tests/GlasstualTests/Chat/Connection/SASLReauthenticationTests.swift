@@ -61,7 +61,7 @@ struct SASLReauthenticationTests {
 
 		#expect(sent(by: session).last == "AUTHENTICATE SCRAM-SHA-256")
 		#expect(session.capabilityNegotiation.isPaused == false)
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation))
+		#expect(session.sasl.isNegotiating)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL) == false)
 		#expect(session.sasl.status == .inProgress(.scramSHA256))
 	}
@@ -80,7 +80,7 @@ struct SASLReauthenticationTests {
 		#expect(session.identity.account == "new")
 		#expect(session.sasl.lastAuthenticatedMechanism == .plain)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL))
-		#expect(session.sasl.phase == .registration)
+		#expect(session.sasl.exchange == nil)
 		#expect(session.sasl.status == .succeeded(account: "new", mechanism: .plain))
 		#expect(printed(by: session).last == String(localized: .IRC.saslReauthenticationSucceeded("new", "PLAIN")))
 	}
@@ -95,7 +95,7 @@ struct SASLReauthenticationTests {
 
 		#expect(sent(by: session).contains("AUTHENTICATE PLAIN") == false)
 		#expect(session.isQuitting == false)
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL))
 		#expect(printed(by: session).last == String(localized: .IRC.saslReauthenticationFailedKeptAccount("old")))
 	}
@@ -275,11 +275,11 @@ struct SASLCapabilityNotifyTests {
 		session.capabilityNegotiation.offer("sasl", values: ["PLAIN"])
 		session.config.disconnectOnSASLFailure = true
 		session.beginSASLReauthentication(using: nil)
-		try #require(session.isCapabilityEnabled(.isInSASLNegotiation))
+		try #require(session.sasl.isNegotiating)
 
 		try receive(":irc.example.net CAP me DEL :sasl", on: session)
 
-		#expect(session.isCapabilityEnabled(.isInSASLNegotiation) == false)
+		#expect(session.sasl.isNegotiating == false)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL))
 		#expect(session.isQuitting == false)
 	}

@@ -1,7 +1,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import SwiftUI
 
 /* The vendor and advanced panes of the connection sheet: the bouncer, the session
@@ -20,6 +20,10 @@ struct ServerPropertiesZNCBouncerPane: View {
 				Toggle(
 					.ServerProperties.zncIgnorePlaybackNotifications,
 					isOn: $model.config.zncIgnorePlaybackNotifications
+				)
+				Toggle(
+					.ServerProperties.ignoreNotificationsFromZncUsers,
+					isOn: $model.config.zncIgnoreUserNotifications
 				)
 				Toggle(
 					.ServerProperties.zncOnlyPlaybackLatest,
@@ -124,6 +128,7 @@ struct ServerPropertiesNetworkSocketPane: View {
 					.ServerProperties.disconnectOnPongTimer,
 					isOn: $model.config.performDisconnectOnPongTimer
 				)
+				.disabled(model.config.performPongTimer == false)
 				Toggle(
 					.ServerProperties.disconnectOnReachabilityChange,
 					isOn: $model.config.performDisconnectOnReachabilityChange
@@ -146,6 +151,8 @@ struct ServerPropertiesNetworkSocketPane: View {
 					))
 				}
 			}
+
+			ServerApprovalsSection(servers: model.config.serverList, store: .applicationStore)
 		}
 		.formStyle(.grouped)
 	}
@@ -196,7 +203,9 @@ struct ServerPropertiesProxyServerPane: View {
 					TextField(.ServerProperties.proxyAddress, text: $model.proxyAddress)
 					TextField(.ServerProperties.proxyPort, text: $model.proxyPort)
 					TextField(.ServerProperties.proxyUsername, text: $model.proxyUsername)
-					SecureField(.ServerProperties.proxyPassword, text: model.secretBinding(.proxyPassword))
+					ServerPropertiesSecretField(
+						title: .ServerProperties.proxyPassword, model: model, field: .proxyPassword
+					)
 				} footer: {
 					Text(.ServerProperties.proxyPasswordHelp)
 				}
@@ -228,11 +237,13 @@ struct ServerPropertiesFloodControlPane: View {
 				slider(
 					.ServerProperties.floodControlMessageCount,
 					value: binding(\.floodControlMaximumMessages),
+					range: ServerConfigDefaults.floodMessagesRange,
 					current: Int(model.config.floodControlMaximumMessages)
 				)
 				slider(
 					.ServerProperties.floodControlInterval,
 					value: binding(\.floodControlDelayTimerInterval),
+					range: ServerConfigDefaults.floodDelayRange,
 					current: Int(model.config.floodControlDelayTimerInterval)
 				)
 			}
@@ -243,11 +254,12 @@ struct ServerPropertiesFloodControlPane: View {
 	private func slider(
 		_ label: LocalizedStringResource,
 		value: Binding<Double>,
+		range: ClosedRange<Int>,
 		current: Int
 	) -> some View {
 		LabeledContent(label) {
 			HStack {
-				Slider(value: value, in: 1 ... 60, step: 1)
+				Slider(value: value, in: Double(range.lowerBound) ... Double(range.upperBound), step: 1)
 					.accessibilityLabel(label)
 				Text(current, format: .number)
 					.monospacedDigit()

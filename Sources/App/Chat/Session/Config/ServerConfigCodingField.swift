@@ -125,7 +125,6 @@ nonisolated extension ServerConfigCodingField {
 
 	private static let connection: [ServerConfigCodingField] = [
 		.rawValue(.addressType, \.addressType),
-		.setting(.connectionPrefersIPv4, \.connectionPrefersIPv4),
 		.rawValue(.proxyType, \.proxyType),
 		.optional(.proxyAddress, \.proxyAddress),
 		.setting(.proxyPort, \.proxyPort),
@@ -153,7 +152,6 @@ nonisolated extension ServerConfigCodingField {
 			ServerConfigDefaults.autojoinConnectCommandDelay(clamping: $0)
 		},
 		.setting(.hideAutojoinDelayedWarnings, \.hideAutojoinDelayedWarnings),
-		.setting(.hideNetworkUnavailabilityNotices, \.hideNetworkUnavailabilityNotices),
 		.setting(.sendWhoCommandRequestsToChannels, \.sendWhoCommandRequestsToChannels),
 		.setting(.setInvisibleModeOnConnect, \.setInvisibleModeOnConnect),
 		.setting(.runConnectCommandsSilently, \.runConnectCommandsSilently),

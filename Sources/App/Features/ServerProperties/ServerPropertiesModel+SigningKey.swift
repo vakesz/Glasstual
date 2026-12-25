@@ -12,7 +12,13 @@ extension ServerPropertiesModel {
 	/// The key as the keychain stores it: an unflushed edit if there is one, and
 	/// otherwise what the one keychain read found.
 	private var storedSigningKey: String? {
-		config.pendingSASLSigningKey.value(orStored: loadedSecrets[config.saslSigningKeyKeychainItem])
+		config.pendingSASLSigningKey.value(orStored: loadedSecrets.values[config.saslSigningKeyKeychainItem])
+	}
+
+	/// Why the stored key could not be read. Until it is, there may be a key
+	/// nobody can see, so it is neither replaced nor removed.
+	var signingKeyReadError: KeychainReadError? {
+		loadedSecrets.readError(for: config.saslSigningKeyKeychainItem)
 	}
 
 	var signingKey: P256.Signing.PrivateKey? {
@@ -33,8 +39,7 @@ extension ServerPropertiesModel {
 	}
 
 	func removeSigningKey() {
-		signingKeyError = nil
-		config.pendingSASLSigningKey = .cleared
+		editSigningKey(.cleared)
 	}
 
 	/// Replaces the key with the one in `data`, reporting why it could not.
@@ -75,7 +80,12 @@ extension ServerPropertiesModel {
 	}
 
 	private func installSigningKey(_ key: P256.Signing.PrivateKey) {
+		editSigningKey(.set(ECDSASigningKey.storedRepresentation(of: key)))
+	}
+
+	private func editSigningKey(_ edit: PendingKeychainSecret) {
+		guard signingKeyReadError == nil else { return }
 		signingKeyError = nil
-		config.pendingSASLSigningKey = .set(ECDSASigningKey.storedRepresentation(of: key))
+		config.pendingSASLSigningKey = edit
 	}
 }

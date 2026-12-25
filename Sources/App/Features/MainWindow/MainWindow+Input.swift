@@ -12,7 +12,7 @@ import SwiftUI
 extension MainWindow {
 	private enum TextZoomPolicy {
 		static let step = 1.2
-		static let allowedRange = 0.5 ... 3.0
+		static let allowedRange = SettingsKeys.MainWindow.textSizeMultiplierRange
 	}
 
 	func changeTextSize(_ bigger: Bool) {
@@ -48,7 +48,13 @@ extension MainWindow {
 				if setUnreadMarker {
 					conversation.transcriptController?.mark()
 				}
+				/* Other clients of the account hear only about a conversation
+				 this reads: one with nothing unread has no news for them. */
+				let hadUnreadLines = conversation.isUnread || conversation.nicknameHighlightCount > 0
 				conversation.resetState()
+				if hadUnreadLines {
+					session.markConversation(asRead: conversation)
+				}
 			}
 		}
 		DockIcon.updateDockIcon()
@@ -174,7 +180,7 @@ extension MainWindow {
 	}
 
 	func textFormattingForegroundColor(_: NSEvent) {
-		guard formattingMenu.isSet(.spoiler) == false else { return }
+		guard formattingMenu.selectionTouchesSpoiler == false else { return }
 		if formattingMenu.isSet(.foregroundColorSet) {
 			formattingMenu.setEffect(.foregroundColorSet, enabled: false)
 			return
@@ -183,7 +189,7 @@ extension MainWindow {
 	}
 
 	func textFormattingBackgroundColor(_: NSEvent) {
-		guard formattingMenu.isSet(.spoiler) == false, formattingMenu.isSet(.foregroundColorSet) else { return }
+		guard formattingMenu.selectionTouchesSpoiler == false, formattingMenu.isSet(.foregroundColorSet) else { return }
 		if formattingMenu.isSet(.backgroundColorSet) {
 			formattingMenu.setEffect(.backgroundColorSet, enabled: false)
 			return
@@ -214,7 +220,7 @@ extension MainWindow {
 	 what typing replaces; without one the caret goes to the end. */
 	func prefillInput(_ command: String, selecting selection: NSRange?) {
 		let draft = NSAttributedString(attributedString: inputTextField.attributedStringValue)
-		if draft.length > 0, draft.string != command, LocalCommand.lineCarriesSecret(draft.string) == false {
+		if draft.length > 0, draft.string != command {
 			inputHistory.add(draft)
 		}
 		nicknameCompletionStatus.clear()
@@ -243,32 +249,61 @@ extension MainWindow {
 			return
 		}
 		AppServices.promptRegistry.feedback = nil
-		if LocalCommand.lineCarriesSecret(value.string) == false {
-			inputHistory.add(value)
-		}
-		if value.string.hasPrefix("/") == false || value.string.hasPrefix("//") {
+		inputHistory.add(value)
+		let isMessage = Self.isMessage(value.string)
+		if isMessage {
 			dismissNotices(in: selectedItem)
 		}
-		let privateRecipient = inputTextField.privateReplyRecipient
-		let privateReplyIdentifier = inputTextField.replyMessageIdentifier
-		inputTextField.consumeReply(into: selectedSession)
+		let reply = inputTextField.reply
+		inputTextField.cancelReply()
 		guard let destination = selectedItem, let session = destination.associatedSession else { return }
 		/* A private reply from a channel goes to the member, tagged with the
 		 channel, unless the line is a command. */
-		if let privateRecipient, let channel = destination as? Conversation, channel.isChannel,
-		   value.string.hasPrefix("/") == false || value.string.hasPrefix("//")
+		if isMessage, case let .privately(recipient, messageIdentifier, _) = reply,
+		   let channel = destination as? Conversation, channel.isChannel
 		{
 			session.replies.nextMessage = nil
 			let text = value.string.hasPrefix("//") ? value.attributedSubstring(fromIndex: 1) : value
 			session.sendPrivateReply(
 				text,
 				as: command,
-				to: privateRecipient,
+				to: recipient,
 				in: channel,
-				replyIdentifier: session.isCapabilityEnabled(.messageTags) ? privateReplyIdentifier : nil
+				replyIdentifier: session.isCapabilityEnabled(.messageTags) ? messageIdentifier : nil
 			)
 			return
 		}
+		if let messageIdentifier = reply?.messageIdentifier {
+			session.replies.nextMessage = messageIdentifier
+		}
 		session.inputText(value, as: command, destination: destination)
+	}
+
+	/// Whether a line is something to say rather than a command. A second slash
+	/// escapes the first.
+	private static func isMessage(_ line: String) -> Bool {
+		line.hasPrefix("/") == false || line.hasPrefix("//")
+	}
+
+	// MARK: - Replies left behind
+
+	/// Puts a reply away with the item it was started in, and empties the field:
+	/// what was meant for one person does not wait in another conversation.
+	func stashReply(leaving item: ChatItem?) {
+		guard let reply = inputTextField.reply else { return }
+		if let item {
+			replyDrafts.keep(reply, text: inputTextField.attributedStringValue, forItem: item.uniqueIdentifier)
+		}
+		inputTextField.cancelReply()
+		inputTextField.stringValue = ""
+	}
+
+	/// Brings back the reply left in `item`. Text the reader carried in from
+	/// another conversation gives way to it and stays reachable with Up.
+	func restoreReply(entering item: ChatItem) {
+		guard let draft = replyDrafts.take(forItem: item.uniqueIdentifier) else { return }
+		inputHistory.add(NSAttributedString(attributedString: inputTextField.attributedStringValue))
+		inputTextField.attributedStringValue = draft.text
+		inputTextField.reply = draft.reply
 	}
 }

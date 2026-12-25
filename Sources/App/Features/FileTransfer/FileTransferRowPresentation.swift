@@ -5,6 +5,34 @@
 import CocoaExtensions
 import Foundation
 
+/// Which way a transfer runs.
+nonisolated enum FileTransferDirection: Sendable {
+	case incoming
+	case outgoing
+
+	/// The line under a running transfer's progress bar.
+	func progressNotice(
+		processedSize: String,
+		totalSize: String,
+		speed: String,
+		peerNickname: String,
+		timeRemaining: String?
+	) -> String {
+		let resource: LocalizedStringResource = switch (self, timeRemaining) {
+		case let (.incoming, timeRemaining?):
+			.FileTransfer.ofSReceivedFromRemaining(processedSize, totalSize, speed, peerNickname, timeRemaining)
+		case (.incoming, nil):
+			.FileTransfer.ofSReceived(processedSize, totalSize, speed, peerNickname)
+		case let (.outgoing, timeRemaining?):
+			.FileTransfer.ofSSentToRemaining(processedSize, totalSize, speed, peerNickname, timeRemaining)
+		case (.outgoing, nil):
+			.FileTransfer.ofSSent(processedSize, totalSize, speed, peerNickname)
+		}
+
+		return String(localized: resource)
+	}
+}
+
 /** Everything one row of the transfer list draws, settled once per redraw.
 
  A row shows sizes, a speed and a time remaining, all of which are the same
@@ -69,27 +97,16 @@ struct FileTransferRowPresentation {
 		}
 		totalSize = LocalizedByteCount.formatted(transfer.totalFilesize)
 		processedSize = LocalizedByteCount.formatted(transfer.processedFilesize)
-		progress = switch transfer.transferStatus {
-		case .connecting:
+		progress = switch transfer.phase {
+		case .negotiating(.connecting):
 			.indeterminate
-		case .receiving, .sending:
+		case .transferring:
 			.determinate(value: transfer.processedFilesize, total: transfer.totalFilesize)
-		default:
+		case .stopped, .negotiating, .awaitingCertificate, .failed, .complete:
 			.hidden
 		}
-
-		if transfer.transferStatus == .complete, case .unacknowledged? = transfer.completion {
-			status = String(localized: .FileTransfer.sentToWithoutAPeerAcknowledgement(transfer.peerNickname))
-		} else if [.fatalError, .recoverableError].contains(transfer.transferStatus) {
-			status = transfer.errorMessageDescription ?? ""
-		} else if transfer.transferStatus.isActive {
-			status = Self.activeStatus(for: transfer, processedSize: processedSize, totalSize: totalSize)
-		} else {
-			status = transfer.transferStatus.notice(
-				direction: transfer.isSender ? .outgoing : .incoming,
-				peerNickname: transfer.peerNickname
-			) ?? ""
-		}
+		status = transfer.phase.notice(role: transfer.role, peerNickname: transfer.peerNickname)
+			?? Self.activeStatus(for: transfer, processedSize: processedSize, totalSize: totalSize)
 	}
 
 	private static func activeStatus(
@@ -109,9 +126,7 @@ struct FileTransferRowPresentation {
 			nil
 		}
 
-		let direction: FileTransferDirection = transfer.isSender ? .outgoing : .incoming
-
-		return direction.progressNotice(
+		return transfer.role.direction.progressNotice(
 			processedSize: processedSize,
 			totalSize: totalSize,
 			speed: speed,
@@ -122,12 +137,7 @@ struct FileTransferRowPresentation {
 
 	private static func averageSpeed(_ records: [UInt64]) -> UInt64 {
 		guard records.isEmpty == false else { return 0 }
-		var total: UInt64 = 0
-		for record in records {
-			let (sum, overflow) = total.addingReportingOverflow(record)
-			total = overflow ? .max : sum
-		}
-		return total / UInt64(records.count)
+		return records.reduce(0) { $0.addingSaturating($1) } / UInt64(records.count)
 	}
 
 	private static func timeRemainingDescription(for interval: TimeInterval) -> String? {

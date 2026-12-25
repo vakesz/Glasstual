@@ -27,6 +27,24 @@ nonisolated struct KeychainReadError: LocalizedError, Equatable {
 }
 
 extension KeychainReadError {
+	/** Why `edits` must not be written: the keychain cannot say what one of them
+	 would replace. `nil` when every item was read or does not exist.
+
+	 Editors ask right before they write, because an edit may have been made
+	 before the read that fills the fields answered. */
+	static func blocking(
+		_ edits: KeychainPersistence.Edits,
+		read: KeychainSecretLoader.Read
+	) async -> KeychainReadError? {
+		guard edits.isEmpty == false else { return nil }
+		return await KeychainReadError(read(Array(edits.keys)))
+	}
+
+	/// What to say when edited settings were not saved because of this.
+	var saveFailureMessage: String {
+		String(localized: .KeychainCredentials.keychainReadFailedSaveBody(localizedDescription))
+	}
+
 	/// Asks whether to read the keychain again. `body` says what did not happen.
 	/// Return tries again and Escape gives up.
 	func alert(body: String) -> AlertRequest {

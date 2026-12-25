@@ -6,7 +6,7 @@
 		<key>name</key>
 		<string>2600net</string>
 		<key>serverAddress</key>
-		<string>irc.2600.net</string>
+		<string>irc.scuttled.net</string>
 		<key>serverPort</key>
 		<integer>6697</integer>
 		<key>prefersSecuredConnection</key>
@@ -14,7 +14,7 @@
 		<key>description</key>
 		<string>Chat for the 2600 hacker community and local meeting groups.</string>
 		<key>website</key>
-		<string>https://www.2600.net/</string>
+		<string>https://scuttled.net/</string>
 		<key>saslSupported</key>
 		<false/>
 		<key>registration</key>
@@ -38,13 +38,38 @@
 		<key>description</key>
 		<string>A community network for everyday conversation and personal channels.</string>
 		<key>website</key>
-		<string>https://www.accessirc.net/</string>
+		<string>http://www.accessirc.net/</string>
 		<key>saslSupported</key>
 		<false/>
 		<key>registration</key>
 		<string>optional</string>
 		<key>registrationNote</key>
 		<string>Register with NickServ: /msg NickServ REGISTER &lt;password&gt; &lt;email&gt;</string>
+	</dict>
+	<dict>
+		<key>name</key>
+		<string>AfterNET</string>
+		<key>serverAddress</key>
+		<string>irc.afternet.org</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>A community network for everyday conversation, online since 1996. Accounts use AuthServ.</string>
+		<key>website</key>
+		<string>https://www.afternet.org/</string>
+		<key>saslSupported</key>
+		<true/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>registrationNote</key>
+		<string>Register with AuthServ: /msg AuthServ REGISTER &lt;account&gt; &lt;password&gt; &lt;email&gt;</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#afternet</string>
+			<string>#Help</string>
+		</array>
 	</dict>
 	<dict>
 		<key>name</key>
@@ -145,30 +170,6 @@
 	</dict>
 	<dict>
 		<key>name</key>
-		<string>Chatspike</string>
-		<key>serverAddress</key>
-		<string>irc.chatspike.net</string>
-		<key>serverPort</key>
-		<integer>6667</integer>
-		<key>prefersSecuredConnection</key>
-		<false/>
-		<key>description</key>
-		<string>Social and gaming communities, including the InspIRCd server project.</string>
-		<key>website</key>
-		<string>https://www.chatspike.net/</string>
-		<key>saslSupported</key>
-		<false/>
-		<key>registration</key>
-		<string>optional</string>
-		<key>registrationNote</key>
-		<string>Register with NickServ: /msg NickServ REGISTER &lt;password&gt; &lt;email&gt;</string>
-		<key>suggestedChannels</key>
-		<array>
-			<string>#chatspike</string>
-		</array>
-	</dict>
-	<dict>
-		<key>name</key>
 		<string>DALnet</string>
 		<key>serverAddress</key>
 		<string>irc.dal.net</string>
@@ -191,31 +192,6 @@
 			<string>#Help</string>
 			<string>#OperHelp</string>
 			<string>#Macintosh</string>
-		</array>
-	</dict>
-	<dict>
-		<key>name</key>
-		<string>DareNET</string>
-		<key>serverAddress</key>
-		<string>irc.darenet.org</string>
-		<key>serverPort</key>
-		<integer>6697</integer>
-		<key>prefersSecuredConnection</key>
-		<true/>
-		<key>description</key>
-		<string>A community network for conversation and making friends. Accounts use the N service.</string>
-		<key>website</key>
-		<string>https://www.darenet.org/</string>
-		<key>saslSupported</key>
-		<true/>
-		<key>registration</key>
-		<string>optional</string>
-		<key>registrationNote</key>
-		<string>Create an account at https://www.darenet.org/signup then sign in with /msg N AUTH &lt;account&gt; &lt;password&gt;</string>
-		<key>suggestedChannels</key>
-		<array>
-			<string>#darenet</string>
-			<string>#help</string>
 		</array>
 	</dict>
 	<dict>
@@ -272,9 +248,9 @@
 		<key>serverAddress</key>
 		<string>irc.efnet.org</string>
 		<key>serverPort</key>
-		<integer>6697</integer>
+		<integer>6667</integer>
 		<key>prefersSecuredConnection</key>
-		<true/>
+		<false/>
 		<key>description</key>
 		<string>One of the original IRC networks, with social and computing channels. Nicknames cannot be registered.</string>
 		<key>website</key>
@@ -290,6 +266,32 @@
 			<string>#efnet</string>
 			<string>#irc</string>
 			<string>#computers</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
+		<string>EpiKnet</string>
+		<key>serverAddress</key>
+		<string>irc.epiknet.org</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>A French-language chat network with channels for conversation, computing and music.</string>
+		<key>website</key>
+		<string>https://www.epiknet.org/</string>
+		<key>saslSupported</key>
+		<true/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>registrationNote</key>
+		<string>Register with Themis: /msg Themis REGISTER &lt;password&gt; &lt;email&gt;</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#EpiKnet</string>
+			<string>#dialogues</string>
+			<string>#Informatique</string>
 		</array>
 	</dict>
 	<dict>
@@ -367,6 +369,32 @@
 	</dict>
 	<dict>
 		<key>name</key>
+		<string>euIRC</string>
+		<key>serverAddress</key>
+		<string>irc.euirc.net</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>A European chat network with German and English communities.</string>
+		<key>website</key>
+		<string>https://www.euirc.net/</string>
+		<key>saslSupported</key>
+		<false/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>registrationNote</key>
+		<string>Register with NickServ: /msg NickServ REGISTER &lt;password&gt; &lt;email&gt;</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#euirc</string>
+			<string>#lobby</string>
+			<string>#linux</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
 		<string>Fuel Rats</string>
 		<key>serverAddress</key>
 		<string>irc.fuelrats.com</string>
@@ -415,6 +443,30 @@
 	</dict>
 	<dict>
 		<key>name</key>
+		<string>GeekNode</string>
+		<key>serverAddress</key>
+		<string>irc.geeknode.org</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>A French-language network run by a non-profit that promotes free software.</string>
+		<key>website</key>
+		<string>https://www.geeknode.org/</string>
+		<key>saslSupported</key>
+		<true/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>registrationNote</key>
+		<string>Register with C: /msg C nick register &lt;password&gt; &lt;email&gt;</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#geeknode</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
 		<string>GeekShed</string>
 		<key>serverAddress</key>
 		<string>irc.geekshed.net</string>
@@ -452,7 +504,7 @@
 		<key>website</key>
 		<string>https://www.german-elite.net/</string>
 		<key>saslSupported</key>
-		<false/>
+		<true/>
 		<key>registration</key>
 		<string>optional</string>
 		<key>registrationNote</key>
@@ -473,8 +525,6 @@
 		<false/>
 		<key>description</key>
 		<string>A meeting place for gamers and their communities.</string>
-		<key>website</key>
-		<string>https://www.globalgamers.net/</string>
 		<key>saslSupported</key>
 		<false/>
 		<key>registration</key>
@@ -556,6 +606,31 @@
 		<key>suggestedChannels</key>
 		<array>
 			<string>#interlinked</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
+		<string>IRC4Fun</string>
+		<key>serverAddress</key>
+		<string>irc.irc4fun.net</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>A general chat network for meeting people, with games and SASL sign-in.</string>
+		<key>website</key>
+		<string>https://irc4fun.net/</string>
+		<key>saslSupported</key>
+		<true/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>registrationNote</key>
+		<string>Register with NickServ: /msg NickServ REGISTER &lt;password&gt; &lt;email&gt;</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#irc4fun</string>
+			<string>#Help</string>
 		</array>
 	</dict>
 	<dict>
@@ -643,8 +718,6 @@
 		<true/>
 		<key>description</key>
 		<string>A community for gaming, programming and casual conversation, with a dedicated help channel.</string>
-		<key>website</key>
-		<string>https://www.lizardirc.org/</string>
 		<key>saslSupported</key>
 		<true/>
 		<key>registration</key>
@@ -684,6 +757,29 @@
 	</dict>
 	<dict>
 		<key>name</key>
+		<string>NewNet</string>
+		<key>serverAddress</key>
+		<string>irc.newnet.net</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>A community network linked with the tildeverse, with casual chat and an IdleRPG game.</string>
+		<key>website</key>
+		<string>https://www.newnet.net/</string>
+		<key>saslSupported</key>
+		<true/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#meta</string>
+			<string>#newnet</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
 		<string>OFTC</string>
 		<key>serverAddress</key>
 		<string>irc.oftc.net</string>
@@ -696,7 +792,7 @@
 		<key>website</key>
 		<string>https://www.oftc.net/</string>
 		<key>saslSupported</key>
-		<true/>
+		<false/>
 		<key>registration</key>
 		<string>optional</string>
 		<key>registrationNote</key>
@@ -705,6 +801,79 @@
 		<array>
 			<string>#oftc</string>
 			<string>#debian</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
+		<string>PIRC.pl</string>
+		<key>serverAddress</key>
+		<string>irc.pirc.pl</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>A Polish-language chat network for general conversation, technology and music.</string>
+		<key>website</key>
+		<string>https://pirc.pl/</string>
+		<key>saslSupported</key>
+		<true/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>registrationNote</key>
+		<string>Register with NickServ: /msg NickServ REGISTER &lt;password&gt; &lt;email&gt;</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#knajpa</string>
+			<string>#linux</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
+		<string>PTirc</string>
+		<key>serverAddress</key>
+		<string>irc.ptirc.org</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>A Portuguese-language chat network focused on privacy. Encrypted connections only.</string>
+		<key>website</key>
+		<string>https://ptirc.org/</string>
+		<key>saslSupported</key>
+		<true/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#Portugal</string>
+			<string>#PTirc</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
+		<string>PTnet</string>
+		<key>serverAddress</key>
+		<string>irc.ptnet.org</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>A long-running Portuguese chat network, online since 1997.</string>
+		<key>website</key>
+		<string>https://www.ptnet.org/</string>
+		<key>saslSupported</key>
+		<false/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>registrationNote</key>
+		<string>Register with NickServ: /msg NickServ REGISTER &lt;password&gt; &lt;email&gt;</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#portugal</string>
+			<string>#pthelp</string>
 		</array>
 	</dict>
 	<dict>
@@ -746,7 +915,7 @@
 		<key>website</key>
 		<string>https://rizon.net/</string>
 		<key>saslSupported</key>
-		<false/>
+		<true/>
 		<key>registration</key>
 		<string>optional</string>
 		<key>registrationNote</key>
@@ -755,6 +924,31 @@
 		<array>
 			<string>#chat</string>
 			<string>#help</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
+		<string>SimosNap</string>
+		<key>serverAddress</key>
+		<string>irc.simosnap.com</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>An Italian-language chat network for conversation and making friends.</string>
+		<key>website</key>
+		<string>https://www.simosnap.org/</string>
+		<key>saslSupported</key>
+		<true/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>registrationNote</key>
+		<string>Create an account at https://www.simosnap.org/register then enable SASL to sign in.</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#chatitaly</string>
+			<string>#amicizia</string>
 		</array>
 	</dict>
 	<dict>
@@ -768,8 +962,6 @@
 		<true/>
 		<key>description</key>
 		<string>An independent network for community channels and everyday conversation.</string>
-		<key>website</key>
-		<string>https://www.slashnet.org/</string>
 		<key>saslSupported</key>
 		<false/>
 		<key>registration</key>
@@ -818,10 +1010,8 @@
 		<true/>
 		<key>description</key>
 		<string>A network for Linux and open-source communities, including Linux Mint support and chat.</string>
-		<key>website</key>
-		<string>https://spotchat.org/</string>
 		<key>saslSupported</key>
-		<false/>
+		<true/>
 		<key>registration</key>
 		<string>optional</string>
 		<key>registrationNote</key>
@@ -847,7 +1037,7 @@
 		<key>website</key>
 		<string>https://www.swiftirc.net/</string>
 		<key>saslSupported</key>
-		<false/>
+		<true/>
 		<key>registration</key>
 		<string>optional</string>
 		<key>registrationNote</key>
@@ -880,6 +1070,32 @@
 		<key>suggestedChannels</key>
 		<array>
 			<string>#help</string>
+		</array>
+	</dict>
+	<dict>
+		<key>name</key>
+		<string>Teranova</string>
+		<key>serverAddress</key>
+		<string>irc.teranova.net</string>
+		<key>serverPort</key>
+		<integer>6697</integer>
+		<key>prefersSecuredConnection</key>
+		<true/>
+		<key>description</key>
+		<string>Home of the InspIRCd and Anope IRC software projects. Encrypted connections only.</string>
+		<key>website</key>
+		<string>https://www.teranova.net/</string>
+		<key>saslSupported</key>
+		<true/>
+		<key>registration</key>
+		<string>optional</string>
+		<key>registrationNote</key>
+		<string>Register with NickServ: /msg NickServ REGISTER &lt;password&gt; &lt;email&gt;</string>
+		<key>suggestedChannels</key>
+		<array>
+			<string>#Teranova</string>
+			<string>#inspircd</string>
+			<string>#anope</string>
 		</array>
 	</dict>
 	<dict>

@@ -60,7 +60,7 @@ struct MainWindowColumnAlignmentTests {
 		let memberList = MemberList()
 		let host = NSHostingController(rootView: HStack(spacing: 0) {
 			TranscriptViewRepresentable(transcriptView: transcriptView)
-			MemberListView(model: memberList, redirectTyping: { _ in })
+			MemberListView(model: memberList)
 				.frame(width: 200)
 		})
 		host.preferredContentSize = NSSize(width: 800, height: 600)

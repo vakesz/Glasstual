@@ -64,7 +64,7 @@ struct HelpBookCommandReferenceTests {
 
 	private static func row(for entry: Entry) -> String {
 		let (primary, aliases, help) = (entry.primary, entry.aliases, entry.help)
-		let syntax = help.arguments.map {
+		let syntax = primary.descriptor.syntax.map {
 			english(.SlashCommands.syntaxWithArguments(primary.rawValue, english($0)))
 		} ?? "/" + primary.rawValue
 		let aliasList = aliases.isEmpty ? "" :

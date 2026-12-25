@@ -5,274 +5,112 @@ import Foundation
 @testable import Glasstual
 import Testing
 
+private nonisolated let start = Date(timeIntervalSince1970: 1_793_260_800)
+
+/// The message `name`, `seconds` after the start of the test's history.
+private nonisolated func position( // nonisolated: pure
+	_ name: String,
+	_ seconds: TimeInterval = 0
+) -> ChatHistoryPosition {
+	ChatHistoryPosition(messageIdentifier: name, time: start.addingTimeInterval(seconds))
+}
+
+private nonisolated func page( // nonisolated: pure
+	_ positions: ChatHistoryPosition...,
+	isEnd: Bool = false
+) -> ChatHistoryPage {
+	ChatHistoryPage(positions: positions, isEnd: isEnd)
+}
+
 @Suite("Chat history catch-up and gap fill")
 struct ChatHistoryCatchUpTests {
-	private let date = Date(timeIntervalSince1970: 1_793_260_800)
+	private let everything = ChatHistoryReferenceSupport(timestamps: true, messageIdentifiers: true)
+	private let timesOnly = ChatHistoryReferenceSupport(timestamps: true, messageIdentifiers: false)
 
-	@Test("With nothing known the latest page is asked for")
-	func nothingKnownAsksLatest() {
-		var catchUp = ChatHistoryCatchUp(target: "#c", known: nil, limit: 100)
-		#expect(catchUp.start() == .send(.latest(target: "#c", after: .unbounded, limit: 100)))
-		#expect(catchUp.receivedPage(count: 100, first: nil, last: .messageIdentifier("x")) == .finished)
-	}
-
-	@Test("A message identifier pages forward from itself; a timestamp from five seconds earlier")
+	@Test("A request names its position by identifier where the server takes those, and otherwise by a time five seconds early")
 	func knownReferences() {
-		var byIdentifier = ChatHistoryCatchUp(target: "#c", known: .messageIdentifier("abc"), limit: 100)
-		#expect(byIdentifier.start() == .send(.after(target: "#c", .messageIdentifier("abc"), limit: 100)))
+		let request = ChatHistoryCatchUp(known: position("abc")).start()
 
-		var byTime = ChatHistoryCatchUp(target: "#c", known: .timestamp(date), limit: 100)
-		#expect(byTime.start() == .send(.after(target: "#c", .timestamp(date.addingTimeInterval(-5)), limit: 100)))
+		#expect(request.command(target: "#c", limit: 100, support: everything)
+			== .after(target: "#c", .messageIdentifier("abc"), limit: 100))
+		#expect(request.command(target: "#c", limit: 100, support: timesOnly)
+			== .after(target: "#c", .timestamp(start.addingTimeInterval(-5)), limit: 100))
 	}
 
-	@Test("A full page asks for the next one from its newest line; a short page finishes")
-	func fullAndShortPages() {
-		var catchUp = ChatHistoryCatchUp(target: "#c", known: .messageIdentifier("a"), limit: 2)
-		_ = catchUp.start()
-		#expect(catchUp.receivedPage(count: 2, first: .messageIdentifier("b"), last: .messageIdentifier("c"))
-			== .send(.after(target: "#c", .messageIdentifier("c"), limit: 2)))
-		#expect(catchUp.receivedPage(count: 1, first: .messageIdentifier("d"), last: .messageIdentifier("d")) == .finished)
+	@Test("A page of any size asks for the next one; an empty page finishes")
+	func emptyPageFinishes() {
+		var catchUp = ChatHistoryCatchUp(known: position("a"))
+		#expect(catchUp.receivedPage(page(position("b", 1), position("c", 2))) == .send(.after(position("c", 2))))
+		#expect(catchUp.receivedPage(page(position("d", 3))) == .send(.after(position("d", 3))))
+		#expect(catchUp.receivedPage(page()) == .finished)
+	}
+
+	@Test("A page the server marks as the last one finishes at once")
+	func endTagFinishes() {
+		var catchUp = ChatHistoryCatchUp(known: position("a"))
+		#expect(catchUp.receivedPage(page(position("b", 1), isEnd: true)) == .finished)
+	}
+
+	@Test("A server that repeats its page is not asked again")
+	func repeatedPageFinishes() {
+		var catchUp = ChatHistoryCatchUp(known: position("a"))
+		#expect(catchUp.receivedPage(page(position("b", 1))) == .send(.after(position("b", 1))))
+		#expect(catchUp.receivedPage(page(position("b", 1))) == .finished)
 	}
 
 	@Test("After the page cap the live end is fetched and what lies between becomes a gap")
 	func capRecordsAGap() {
-		var catchUp = ChatHistoryCatchUp(target: "#c", known: .messageIdentifier("a"), limit: 1, maximumPages: 2)
-		_ = catchUp.start()
-		#expect(catchUp.receivedPage(count: 1, first: .messageIdentifier("b"), last: .messageIdentifier("b"))
-			== .send(.after(target: "#c", .messageIdentifier("b"), limit: 1)))
-		#expect(catchUp.receivedPage(count: 1, first: .messageIdentifier("c"), last: .messageIdentifier("c"))
-			== .send(.latest(target: "#c", after: .unbounded, limit: 1)))
-		#expect(catchUp.receivedPage(count: 1, first: .messageIdentifier("z"), last: .messageIdentifier("z"))
-			== .finishedWithGap(ChatHistoryGap(after: .messageIdentifier("c"), before: .messageIdentifier("z"))))
+		var catchUp = ChatHistoryCatchUp(known: position("a"), maximumPages: 2)
+		#expect(catchUp.receivedPage(page(position("b", 1))) == .send(.after(position("b", 1))))
+		#expect(catchUp.receivedPage(page(position("c", 2))) == .send(.latest))
+		#expect(catchUp.receivedPage(page(position("y", 8), position("z", 9)))
+			== .finishedWithGap(ChatHistoryGap(after: position("c", 2), before: position("y", 8))))
 	}
 
-	@Test("A gap fill pages BETWEEN its bounds and stops on a short page")
+	@Test("A live end that reaches back to the last page leaves no gap", arguments: [
+		page(position("c", 2), position("z", 9)),
+		page(position("older", 1), position("z", 9)),
+		page(),
+	])
+	func liveEndThatOverlapsLeavesNoGap(_ liveEnd: ChatHistoryPage) {
+		var catchUp = ChatHistoryCatchUp(known: position("a"), maximumPages: 1)
+		#expect(catchUp.receivedPage(page(position("c", 2))) == .send(.latest))
+		#expect(catchUp.receivedPage(liveEnd) == .finished)
+	}
+
+	@Test("A gap fill pages between its bounds and stops where a catch-up does, or at the gap's end")
 	func gapFillPaging() {
-		let gap = ChatHistoryGap(after: .messageIdentifier("a"), before: .messageIdentifier("z"))
-		var fill = ChatHistoryGapFill(target: "#c", gap: gap, limit: 2)
-		#expect(fill.start() == .send(.between(target: "#c", .messageIdentifier("a"), .messageIdentifier("z"), limit: 2)))
-		#expect(fill.receivedPage(count: 2, last: .messageIdentifier("m"))
-			== .send(.between(target: "#c", .messageIdentifier("m"), .messageIdentifier("z"), limit: 2)))
-		#expect(fill.receivedPage(count: 1, last: .messageIdentifier("n")) == .finished)
+		var fill = ChatHistoryGapFill(gap: ChatHistoryGap(after: position("a"), before: position("z", 9)))
+		#expect(fill.start() == .between(position("a"), position("z", 9)))
+		#expect(fill.receivedPage(page(position("m", 4))) == .send(.between(position("m", 4), position("z", 9))))
+		var reached = fill
+		#expect(reached.receivedPage(page(position("z", 9))) == .finished)
+		#expect(fill.receivedPage(page()) == .finished)
+	}
+
+	@Test("A gap that reaches the live end is filled with AFTER")
+	func openEndedGapFill() {
+		var fill = ChatHistoryGapFill(gap: ChatHistoryGap(after: position("a"), before: nil))
+		#expect(fill.start() == .after(position("a")))
+		#expect(fill.receivedPage(page(position("m", 4))) == .send(.after(position("m", 4))))
 	}
 
 	@Test("A gap fill that reaches its cap hands back what is left")
 	func gapFillCap() {
-		let gap = ChatHistoryGap(after: .messageIdentifier("a"), before: .messageIdentifier("z"))
-		var fill = ChatHistoryGapFill(target: "#c", gap: gap, limit: 1, maximumPages: 1)
-		_ = fill.start()
-		#expect(fill.receivedPage(count: 1, last: .messageIdentifier("b"))
-			== .finishedWithGap(ChatHistoryGap(after: .messageIdentifier("b"), before: .messageIdentifier("z"))))
-	}
-}
-
-@MainActor
-private final class MissingHistoryRecordingPresentation: ChatItemPresenting {
-	private(set) var states: [MissingServerHistoryState] = []
-	private(set) var archived: [ChatLine] = []
-	private(set) var printed: [ChatLine] = []
-	var newestIdentifier: String?
-
-	let presentationIdentifier = "missing-history-recording-presentation"
-
-	func print(_ line: ChatLine, completionBlock _: PrintedLineCompletion?) {
-		printed.append(line)
+		var fill = ChatHistoryGapFill(gap: ChatHistoryGap(after: position("a"), before: position("z", 9)), maximumPages: 1)
+		#expect(fill.receivedPage(page(position("b", 1)))
+			== .finishedWithGap(ChatHistoryGap(after: position("b", 1), before: position("z", 9))))
 	}
 
-	func lastPrintedLine() -> ChatLine? {
-		nil
-	}
+	@Test("Two gaps join into one from the older start to the newer end, and no end wins")
+	func gapsMerge() {
+		let first = ChatHistoryGap(after: position("a", 1), before: position("c", 3))
+		let second = ChatHistoryGap(after: position("e", 5), before: position("g", 7))
+		let open = ChatHistoryGap(after: position("i", 9), before: nil)
 
-	func newestMessageIdentifier(sentBy _: (String) -> Bool) -> String? {
-		newestIdentifier
-	}
-
-	nonisolated func setTopic(_: String?) {} // nonisolated: pure
-	func mark() {}
-	func mark(before _: String) {}
-	func mark(at _: Date) {}
-	func noteReaction(_: String, fromNickname _: String, toMessageIdentifier _: String) {}
-	func replacePendingLine(_: ChatLine, reason _: String?) {}
-	func prependEarlierChatLines(_: [ChatLine]) {}
-	func archiveRecoveredChatLines(_ lines: [ChatLine]) {
-		archived += lines
-	}
-
-	func noteMissingServerHistory(_ state: MissingServerHistoryState) {
-		states.append(state)
-	}
-
-	func tearDown(_: ChatItemTeardown) {}
-}
-
-/// Catch-up on join, the gap it may leave, and filling that gap.
-@MainActor
-@Suite("Chat history catch-up on a session")
-struct ServerSessionChatHistoryCatchUpTests {
-	private struct Fixture {
-		let session: TestServerSession
-		let channel: Conversation
-		let presentation: MissingHistoryRecordingPresentation
-	}
-
-	private func makeFixture(limit: UInt = 2) throws -> Fixture {
-		let session = TestServerSession()
-		session.enableCapability(.batch)
-		session.enableCapability(.serverTime)
-		session.enableCapability(.messageTags)
-		session.enableCapability(.labeledResponse)
-		session.supportInfo.processConfigurationData("CHATHISTORY=\(limit)")
-		session.isLoggedIn = true
-		session.forwardsProcessedMessages = true
-		let channel = try #require(session.findConversationOrCreate("#chat"))
-		// Joined before history is on, so joining asks for nothing yet.
-		channel.activate()
-		session.enableCapability(.chatHistory)
-		let presentation = MissingHistoryRecordingPresentation()
-		presentation.newestIdentifier = "known"
-		channel.presentation = presentation
-		return Fixture(session: session, channel: channel, presentation: presentation)
-	}
-
-	private func sent(by session: TestServerSession) -> [String] {
-		(session.sentLines as NSArray).compactMap { $0 as? String }
-	}
-
-	private func label(of line: String) throws -> String {
-		try #require(line.split(separator: " ").first.map { String($0.dropFirst("@label=".count)) })
-	}
-
-	private func feed(_ lines: [String], to session: TestServerSession) throws {
-		for line in lines {
-			let message = try #require(Message(line: line, on: session))
-			if session.filterBatchCommandIncomingData(message) {
-				continue
-			}
-			if message.command == "BATCH" {
-				session.receiveBatch(message)
-			} else {
-				session.processIncomingMessage(message)
-			}
-		}
-	}
-
-	/// A labelled page of `identifiers`, as the server answers one.
-	private func page(_ identifiers: [String], label: String, token: String) -> [String] {
-		[":irc.example.net BATCH +\(token) chathistory #chat"].map { "@label=\(label) " + $0 }
-			+ identifiers.map { "@batch=\(token);msgid=\($0);time=2026-11-01T00:00:00.000Z :a!u@h PRIVMSG #chat :\($0)" }
-			+ [":irc.example.net BATCH -\(token)"]
-	}
-
-	@Test("Joining asks AFTER the newest known message, labelled, and a full page asks for the next")
-	func catchUpPagesForward() throws {
-		let fixture = try makeFixture()
-		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
-		defer { withExtendedLifetime(presentation) {} }
-		defer { session.stopAllTimers() }
-
-		session.requestChatHistory(for: channel)
-		let first = try #require(sent(by: session).last)
-		#expect(first.hasPrefix("@label=paging-"))
-		#expect(first.hasSuffix("CHATHISTORY AFTER #chat msgid=known 2"))
-
-		try feed(page(["m1", "m2"], label: label(of: first), token: "p1"), to: session)
-		let second = try #require(sent(by: session).last)
-		#expect(second.hasSuffix("CHATHISTORY AFTER #chat msgid=m2 2"))
-
-		try feed(page(["m3"], label: label(of: second), token: "p2"), to: session)
-		#expect(session.chatHistory.paging.isEmpty)
-		#expect(session.chatHistory.gaps.isEmpty)
-	}
-
-	@Test("A scroll-back page is refused while a catch-up runs")
-	func scrollBackWaits() throws {
-		let fixture = try makeFixture()
-		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
-		defer { withExtendedLifetime(presentation) {} }
-		defer { session.stopAllTimers() }
-
-		session.requestChatHistory(for: channel)
-		let request = ServerHistoryRequest(id: UUID(), before: Date(), oldestLineNumber: nil)
-
-		#expect(session.requestServerHistory(request, in: channel) == false)
-	}
-
-	@Test("A FAIL ends the catch-up and leaves no gap")
-	func failureEndsCatchUp() throws {
-		let fixture = try makeFixture()
-		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
-		defer { withExtendedLifetime(presentation) {} }
-		defer { session.stopAllTimers() }
-
-		session.requestChatHistory(for: channel)
-		let request = try label(of: #require(sent(by: session).last))
-		try feed(["@label=\(request) :irc.example.net FAIL CHATHISTORY MESSAGE_ERROR AFTER #chat :Nope"], to: session)
-
-		#expect(session.chatHistory.paging.isEmpty)
-		#expect(session.chatHistory.gaps.isEmpty)
-	}
-
-	@Test("Reaching the page cap records a gap, and filling it archives the lines instead of drawing them")
-	func gapIsRecordedAndFilled() throws {
-		let fixture = try makeFixture(limit: 1)
-		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
-		defer { session.stopAllTimers() }
-
-		session.requestChatHistory(for: channel)
-		for index in 1 ... ChatHistoryPolicy.maximumPagingPages {
-			try feed(page(["m\(index)"], label: label(of: #require(sent(by: session).last)), token: "p\(index)"), to: session)
-		}
-		let latest = try #require(sent(by: session).last)
-		#expect(latest.hasSuffix("CHATHISTORY LATEST #chat * 1"))
-		try feed(page(["live"], label: label(of: latest), token: "live"), to: session)
-
-		#expect(session.chatHistory.gaps[channel.uniqueIdentifier]
-			== ChatHistoryGap(after: .messageIdentifier("m10"), before: .messageIdentifier("live")))
-		#expect(presentation.states.last == .missing)
-
-		let printedBeforeFill = presentation.printed.count
-		#expect(session.fillChatHistoryGap(in: channel))
-		let fill = try #require(sent(by: session).last)
-		#expect(fill.hasSuffix("CHATHISTORY BETWEEN #chat msgid=m10 msgid=live 1"))
-		#expect(presentation.states.last == .loading)
-
-		try feed([
-			"@label=\(label(of: fill)) :irc.example.net BATCH +f chathistory #chat",
-			":irc.example.net BATCH -f",
-		], to: session)
-
-		#expect(session.chatHistory.gaps.isEmpty)
-		#expect(presentation.states.last == MissingServerHistoryState.none)
-		#expect(presentation.printed.count == printedBeforeFill)
-	}
-
-	@Test("A gap-fill page goes to the archive, not to the end of the transcript")
-	func gapFillLinesAreArchived() throws {
-		let fixture = try makeFixture(limit: 5)
-		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
-		defer { session.stopAllTimers() }
-		session.chatHistory.gaps[channel.uniqueIdentifier] = ChatHistoryGap(after: .messageIdentifier("a"), before: .messageIdentifier("z"))
-		// Lines take the real printing path, which is where a fill collects them.
-		session.linePrintObserver = nil
-
-		#expect(session.fillChatHistoryGap(in: channel))
-		let fill = try #require(sent(by: session).last)
-		try feed(page(["g1", "g2"], label: label(of: fill), token: "g"), to: session)
-
-		#expect(presentation.archived.map(\.messageIdentifier) == ["g1", "g2"])
-		#expect(presentation.printed.isEmpty)
-		#expect(session.chatHistory.gaps.isEmpty)
-	}
-
-	@Test("/chathistory fill with nothing missing says so")
-	func fillWithNothingMissing() throws {
-		let fixture = try makeFixture()
-		let (session, presentation) = (fixture.session, fixture.presentation)
-		defer { withExtendedLifetime(presentation) {} }
-
-		session.sendCommand("chathistory fill", completeTarget: true, target: "#chat")
-
-		let printed = (session.printedLines as NSArray).compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
-		#expect(printed.last == String(localized: .ChatHistory.chatHistoryNothingMissing("#chat")))
+		#expect(first.merged(with: second) == ChatHistoryGap(after: position("a", 1), before: position("g", 7)))
+		#expect(second.merged(with: first) == first.merged(with: second))
+		#expect(first.merged(with: open) == ChatHistoryGap(after: position("a", 1), before: nil))
+		#expect(open.merged(with: first) == ChatHistoryGap(after: position("a", 1), before: nil))
 	}
 }

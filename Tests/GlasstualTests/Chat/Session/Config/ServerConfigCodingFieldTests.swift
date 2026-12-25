@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 @testable import Glasstual
 import Testing
@@ -33,7 +34,6 @@ struct ServerConfigCodingFieldTests {
 
 	private static let connection: [String: PropertyListValue] = [
 		"addressType": 1,
-		"connectionPrefersIPv4": true,
 		"proxyType": 5,
 		"proxyAddress": "proxy.example.test",
 		"proxyPort": 9050,
@@ -56,7 +56,6 @@ struct ServerConfigCodingFieldTests {
 		"autojoinWaitsForConnectCommands": true,
 		"autojoinDelayAfterConnectCommands": 12.0,
 		"hideAutojoinDelayedWarnings": true,
-		"hideNetworkUnavailabilityNotices": true,
 		"sendWhoCommandRequestsToChannels": false,
 		"setInvisibleModeOnConnect": true,
 		"runConnectCommandsSilently": false,
@@ -143,7 +142,6 @@ struct ServerConfigCodingFieldTests {
 
 	private static func setConnection(of config: inout ServerConfig) {
 		config.addressType = .v4
-		config.connectionPrefersIPv4 = true
 		config.proxyType = .socks5
 		config.proxyAddress = "proxy.example.test"
 		config.proxyPort = 9050
@@ -166,7 +164,6 @@ struct ServerConfigCodingFieldTests {
 		config.autojoinWaitsForConnectCommands = true
 		config.autojoinDelayAfterConnectCommands = 12
 		config.hideAutojoinDelayedWarnings = true
-		config.hideNetworkUnavailabilityNotices = true
 		config.sendWhoCommandRequestsToChannels = false
 		config.setInvisibleModeOnConnect = true
 		config.runConnectCommandsSilently = false

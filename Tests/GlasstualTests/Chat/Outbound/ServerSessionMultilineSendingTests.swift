@@ -295,7 +295,7 @@ struct ServerSessionMultilineSendingTests {
 		await drain(session)
 
 		let opening = try #require(sentLines(of: session).first)
-		#expect(opening.hasPrefix("@+draft/reply=abc123;label=g1 BATCH +ml"))
+		#expect(opening.hasPrefix("@+draft/reply=abc123;+reply=abc123;label=g1 BATCH +ml"))
 		#expect(sentLines(of: session).dropFirst().allSatisfy { $0.hasPrefix("@batch=") || $0.hasPrefix("BATCH -") })
 	}
 

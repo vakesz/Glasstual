@@ -8,12 +8,13 @@ import Testing
 
 @MainActor
 struct ServerSessionSASLPayloadLimitTests {
-	/// `sasl.incomingPayload` grew 400 characters per AUTHENTICATE with no
-	/// ceiling, so a server could grow it until the process died.
+	/// The payload grows 400 characters per AUTHENTICATE, and only this ceiling
+	/// keeps a server from growing it without end.
 	@Test
 	func oversizedSASLPayloadsAbortNegotiation() throws {
 		let session = TestServerSession()
-		session.enableCapability(.isInSASLNegotiation)
+		session.sasl.begin(.plain, phase: .registration)
+		session.sasl.exchange?.isRunning = true
 
 		let chunk = String(repeating: "A", count: 400)
 		let chunksBeforeOverflow = SASLPolicy.maximumPayloadLength / 400
@@ -23,11 +24,11 @@ struct ServerSessionSASLPayloadLimitTests {
 			session.handleCapabilityOrAuthenticationRequest(message)
 		}
 
-		#expect(session.sasl.incomingPayload?.count == chunksBeforeOverflow * 400)
+		#expect(session.sasl.exchange?.incomingPayload?.count == chunksBeforeOverflow * 400)
 
 		let overflow = try #require(Message(line: "AUTHENTICATE \(chunk)", on: session))
 		session.handleCapabilityOrAuthenticationRequest(overflow)
 
-		#expect(session.sasl.incomingPayload == nil)
+		#expect(session.sasl.exchange == nil)
 	}
 }

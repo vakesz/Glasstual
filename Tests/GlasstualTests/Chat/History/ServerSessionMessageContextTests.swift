@@ -66,7 +66,7 @@ struct ServerSessionMessageContextTests {
 		], to: session)
 
 		#expect(await request.value)
-		#expect(session.chatHistory.paging.isEmpty)
+		#expect(session.chatHistory.requests.isEmpty)
 	}
 
 	@Test("A FAIL reports the message as not found")

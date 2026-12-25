@@ -64,7 +64,7 @@ extension ServerSession {
 	/// Whether the Sign In Again command can act now.
 	var canBeginSASLReauthentication: Bool {
 		isLoggedIn && offeredSASLMechanisms != nil
-			&& isCapabilityEnabled(.isInSASLNegotiation) == false && sasl.pendingReauthentication == nil
+			&& sasl.isNegotiating == false && sasl.pendingReauthentication == nil
 	}
 
 	/** Starts signing in again, or says why it cannot.
@@ -75,7 +75,7 @@ extension ServerSession {
 	@discardableResult
 	func beginSASLReauthentication(using explicit: SASLMechanism?) -> SASLReauthenticationRefusal? {
 		guard isLoggedIn else { return .notRegistered }
-		guard isCapabilityEnabled(.isInSASLNegotiation) == false, sasl.pendingReauthentication == nil else {
+		guard sasl.isNegotiating == false, sasl.pendingReauthentication == nil else {
 			return .exchangeInProgress
 		}
 		guard let offered = offeredSASLMechanisms else { return .saslNotOffered }
@@ -126,7 +126,7 @@ extension ServerSession {
 	 the first sign-in. One that is signed in only hears that a stronger
 	 mechanism is now available. */
 	func noteSASLMechanismsChanged(from old: [String]?, to new: [String]) {
-		guard isLoggedIn, isCapabilityEnabled(.isInSASLNegotiation) == false else { return }
+		guard isLoggedIn, sasl.isNegotiating == false else { return }
 		let previous = Set(SASLPolicy.knownMechanisms(in: old ?? []))
 		let added = SASLPolicy.knownMechanisms(in: new).filter { previous.contains($0) == false }
 
@@ -165,25 +165,18 @@ extension ServerSession {
 		let wasIdentified = isCapabilityEnabled(.isIdentifiedWithSASL)
 		sasl.triedMechanisms = []
 		sasl.offeredMechanisms = offered
-		sasl.scramSession = nil
-		sasl.ecdsaExchange = nil
-		sasl.oauthExchange = nil
-		sasl.incomingPayload = nil
-		sasl.phase = .reauthentication(wasIdentified: wasIdentified, explicit: explicit)
-		sasl.mechanism = mechanism
+		sasl.begin(mechanism, phase: .reauthentication(wasIdentified: wasIdentified, explicit: explicit))
 		/* Off while the exchange runs, so the SCRAM check asks for a verified
 		 server signature again instead of trusting the earlier sign-in. */
 		disableCapability(.isIdentifiedWithSASL)
-		enableCapability(.isInSASLNegotiation)
-		startSASLTimeoutTimer()
-		sendCapabilityAuthenticate(mechanism.wireName)
+		startSASLExchange()
 		printDebugInformation(toConsole: String(localized: .IRC.saslReauthenticationStarted(mechanism.wireName)))
 		setSASLExchangeStatus(.inProgress(mechanism))
 		return nil
 	}
 
 	/// The re-authentication half of ``finishSASLNegotiation(failed:)``.
-	func finishSASLReauthentication(failed: Bool, wasIdentified: Bool, mechanism: SASLMechanism?) {
+	func finishSASLReauthentication(failed: Bool, wasIdentified: Bool, mechanism: SASLMechanism) {
 		if failed {
 			if wasIdentified {
 				enableCapability(.isIdentifiedWithSASL)
@@ -195,7 +188,7 @@ extension ServerSession {
 			}
 			printDebugInformation(toConsole: text)
 			setSASLExchangeStatus(.failed(reason: text))
-		} else if let mechanism {
+		} else {
 			let account = identity.account ?? userNickname
 			printDebugInformation(toConsole: String(localized: .IRC.saslReauthenticationSucceeded(account, mechanism.wireName)))
 			setSASLExchangeStatus(.succeeded(account: identity.account, mechanism: mechanism))

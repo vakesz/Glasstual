@@ -93,6 +93,26 @@ struct DirectChatSessionTests {
 		}
 	}
 
+	@Test("A peer who changes their nickname keeps their chat, under the new name")
+	func peerNicknameIsFollowed() async throws {
+		try await withPeer { peer, session in
+			let conversation = try #require(session.directChatConversation(forNickname: "alice"))
+			let chat = try #require(conversation.directChatConnection)
+			session.forwardsProcessedMessages = true
+
+			try session.processIncomingMessage(#require(Message(line: ":mallory!m@example.org NICK :eve", on: session)))
+			#expect(chat.peerNickname == "alice")
+			try session.processIncomingMessage(#require(Message(line: ":Alice!a@example.org NICK :bob", on: session)))
+			#expect(chat.peerNickname == "bob")
+
+			try await peer.send(Data("hello\n".utf8))
+			try await Eventually.until("the line to be printed") { !chatLines(on: session).isEmpty }
+			let line = session.printedLines.compactMap { $0 as? [String: Any] }
+				.last { $0["messageBody"] as? String == "hello" }
+			#expect(line?["nickname"] as? String == "bob")
+		}
+	}
+
 	/// A second `open()` while the first is under way must not dial again. The
 	/// listener hands over connections in arrival order, so a barrier dial from
 	/// the test, made after the session's own, shows whether anything came

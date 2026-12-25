@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import CryptoKit
 import Foundation
 @testable import Glasstual
@@ -38,7 +38,8 @@ struct ServerSessionCredentialConsentTests {
 		connection.callbackReceiver.didSecureConnection(
 			withProtocolType: .TLSv12,
 			cipherSuite: tlsCipherSuiteUnknown,
-			leafCertificate: Self.certificate
+			leafCertificate: Self.certificate,
+			assurance: validatingChain ? .validated : .unverified
 		)
 		try await Eventually.until("TLS to come up") { connection.isSecured }
 		return session
@@ -100,9 +101,9 @@ struct ServerSessionCredentialConsentTests {
 		let session = try await securedSession(validatingChain: false)
 
 		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN"]))
-		#expect(session.sasl.mechanism == .plain)
+		#expect(session.sasl.exchange?.mechanism == .plain)
 		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
-		#expect(session.sasl.mechanism == .scramSHA256)
+		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
 
 		session.sessionCredentials.reportedWithheldCredentials = true
 
@@ -167,15 +168,20 @@ struct ServerSessionCredentialConsentTests {
 	private func registeringSession(
 		endpointWantsTLS: Bool,
 		validatingChain: Bool = true,
-		serverWantsTLS: Bool = false
+		serverWantsTLS: Bool = false,
+		password: String? = "bouncer-secret",
+		clock: ManualTimerClock? = nil
 	) async throws -> (TestServerSession, Connection) {
 		let session = TestServerSession(configDictionary: ["nickname": "Guest"], nicknamePassword: nil)
+		if let clock {
+			session.startupClock = clock.timerClock
+		}
 		session.forwardsProcessedMessages = true
 		session.setConnectionTransportForTesting(.connected)
 		session.endpoints.current = ServerEndpoint(
 			serverAddress: "bouncer.example.test",
 			prefersSecuredConnection: serverWantsTLS,
-			pendingServerPassword: .set("bouncer-secret")
+			pendingServerPassword: password.map(PendingKeychainSecret.set) ?? .unchanged
 		)
 		var config = ConnectionConfig()
 		config.serverAddress = "bouncer.example.test"
@@ -193,7 +199,8 @@ struct ServerSessionCredentialConsentTests {
 		connection.callbackReceiver.didSecureConnection(
 			withProtocolType: .TLSv13,
 			cipherSuite: tlsCipherSuiteUnknown,
-			leafCertificate: certificate
+			leafCertificate: certificate,
+			assurance: connection.config.connectionShouldValidateCertificateChain ? .validated : .unverified
 		)
 		try await Eventually.until("TLS to come up") { connection.isSecured }
 	}
@@ -321,15 +328,109 @@ struct ServerSessionCredentialConsentTests {
 		#expect(passLines(of: session).isEmpty)
 	}
 
-	@Test("Plaintext where nothing asked for TLS sends PASS at connect")
-	func plaintextSendsPassword() async throws {
-		let (session, _) = try await registeringSession(endpointWantsTLS: false)
+	// MARK: - Waiting for the capability listing
+
+	/** A plaintext connection holds the password until the listing, which is
+	 where a server asks for TLS instead. A partial listing decides nothing. */
+	@Test("Plaintext holds PASS, NICK and USER until the whole listing is here")
+	func plaintextHoldsPasswordForTheListing() async throws {
+		let clock = ManualTimerClock()
+		defer { clock.finish() }
+		let (session, _) = try await registeringSession(endpointWantsTLS: false, clock: clock)
 		defer { session.stopAllTimers() }
 
 		#expect(session.recordedOutput.responseRequests.isEmpty)
 		#expect(capabilityCommands(of: session) == ["LS 302"])
+		#expect(session.registration.gate == .awaitingCapabilityListing)
+
+		try session.receive(":bouncer.example.test CAP * LS * :server-time")
+		#expect(registrationCommands(of: session).isEmpty)
+
+		session.forwardsSentLines = true
+		try session.receive(":bouncer.example.test CAP * LS :multi-prefix")
+
+		let pass = try SendingMessage.string(command: .pass, arguments: ["bouncer-secret"])
+		#expect(session.wireLines.first == pass)
+		#expect(session.wireLines.map { $0.prefix { $0 != " " } } == ["PASS", "NICK", "USER", "CAP"])
+		#expect(session.registration.gate == .sent)
+
+		await clock.advance(by: ServerSession.capabilityListingTimeout * 2)
+		#expect(passLines(of: session) == [pass], "The timeout sends nothing once the listing has")
+	}
+
+	@Test("A server that never lists its capabilities gets the password after the timeout")
+	func silentServerGetsPasswordAfterTimeout() async throws {
+		let clock = ManualTimerClock()
+		defer { clock.finish() }
+		let (session, _) = try await registeringSession(endpointWantsTLS: false, clock: clock)
+		defer { session.stopAllTimers() }
+
+		await clock.advance(by: ServerSession.capabilityListingTimeout - 1)
+		#expect(registrationCommands(of: session).isEmpty)
+
+		await clock.advance(by: 1)
 		#expect(registrationCommands(of: session) == ["PASS", "NICK", "USER"])
-		try #expect(passLines(of: session) == [SendingMessage.string(command: .pass, arguments: ["bouncer-secret"])])
+	}
+
+	@Test("A server without CAP gets the password as soon as it says so", arguments: [
+		":bouncer.example.test 421 * CAP :Unknown command",
+		":bouncer.example.test 451 * :You have not registered",
+	])
+	func refusedListingReleasesPassword(_ refusal: String) async throws {
+		let clock = ManualTimerClock()
+		defer { clock.finish() }
+		let (session, _) = try await registeringSession(endpointWantsTLS: false, clock: clock)
+		defer { session.stopAllTimers() }
+
+		try session.receive(":bouncer.example.test 421 * WHATEVER :Unknown command")
+		#expect(registrationCommands(of: session).isEmpty)
+
+		try session.receive(refusal)
+		#expect(registrationCommands(of: session) == ["PASS", "NICK", "USER"])
+	}
+
+	@Test("Plaintext without a server password registers at once")
+	func nothingToHoldWithoutPassword() async throws {
+		let clock = ManualTimerClock()
+		defer { clock.finish() }
+		let (session, _) = try await registeringSession(endpointWantsTLS: false, password: nil, clock: clock)
+		defer { session.stopAllTimers() }
+
+		#expect(capabilityCommands(of: session) == ["LS 302"])
+		#expect(registrationCommands(of: session) == ["NICK", "USER"])
+		#expect(session.registration.gate == .sent)
+	}
+
+	@Test("A disconnect while the password waits sends nothing later")
+	func disconnectDuringTheWaitSendsNothing() async throws {
+		let clock = ManualTimerClock()
+		defer { clock.finish() }
+		let (session, _) = try await registeringSession(endpointWantsTLS: false, clock: clock)
+		defer { session.stopAllTimers() }
+
+		session.disconnect()
+		await clock.advance(by: ServerSession.capabilityListingTimeout * 2)
+
+		#expect(registrationCommands(of: session).isEmpty)
+	}
+
+	/// The upgrade failed a moment ago, so the offer is not followed again. The
+	/// user is told, and the connection registers as it is.
+	@Test("After a failed upgrade the console warns and the password still goes out")
+	func withheldUpgradeWarnsAndRegisters() async throws {
+		let clock = ManualTimerClock()
+		defer { clock.finish() }
+		let (session, _) = try await registeringSession(endpointWantsTLS: false, clock: clock)
+		defer { session.stopAllTimers() }
+		session.environment.services.stsPolicies.noteUpgradeFailed(host: "bouncer.example.test", port: 6697)
+
+		try session.receive(":bouncer.example.test CAP * LS :sts=port=6697")
+
+		#expect(printedBodies(of: session).contains(
+			String(localized: .TransportSecurity.encryptedConnectionUpgradeFailed("bouncer.example.test", "6697"))
+		))
+		#expect(session.isDisconnecting == false)
+		#expect(registrationCommands(of: session) == ["PASS", "NICK", "USER"])
 	}
 
 	@Test("Plaintext where the server entry wanted TLS withholds PASS and still registers")

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 
 /// Archive validation is stricter than launch-time migration, which deliberately
@@ -258,12 +259,10 @@ nonisolated enum SettingsSessionArchive {
 		case .usesSASL, .saslUsesOnlyPreferredMechanism, .saslReauthenticatesAutomatically,
 		     .saslAuthenticationDisableExternalMechanism,
 		     .sendAuthenticationRequestsToUserServ,
-		     .connectionPrefersIPv4,
 		     .validateServerCertificateChain, .autoConnect, .autoReconnect, .autoSleepModeDisconnect,
 		     .performDisconnectOnReachabilityChange, .performPongTimer, .performDisconnectOnPongTimer,
 		     .disconnectOnSASLFailure,
 		     .autojoinWaitsForNickServ, .autojoinWaitsForConnectCommands, .hideAutojoinDelayedWarnings,
-		     .hideNetworkUnavailabilityNotices,
 		     .sendWhoCommandRequestsToChannels, .setInvisibleModeOnConnect, .runConnectCommandsSilently,
 		     .sidebarItemExpanded,
 		     .zncIgnoreConfiguredAutojoin, .zncIgnorePlaybackNotifications, .zncIgnoreUserNotifications,

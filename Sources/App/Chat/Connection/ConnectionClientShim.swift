@@ -2,9 +2,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
-import os
 import Security
 
 /** The object NSXPC exports for the host's callbacks.
@@ -37,9 +35,15 @@ final class ConnectionClientShim: NSObject, RemoteConnectionClientProtocol {
 	func didSecureConnection(
 		withProtocolType protocolType: tls_protocol_version_t,
 		cipherSuite: tls_ciphersuite_t,
-		leafCertificate: Data?
+		leafCertificate: Data?,
+		assurance: PeerCertificateAssurance
 	) {
-		events.yield(.didSecure(protocolType: protocolType, cipherSuite: cipherSuite, leafCertificate: leafCertificate))
+		events.yield(.didSecure(
+			protocolType: protocolType,
+			cipherSuite: cipherSuite,
+			leafCertificate: leafCertificate,
+			assurance: assurance
+		))
 	}
 
 	func didCloseReadStream() {

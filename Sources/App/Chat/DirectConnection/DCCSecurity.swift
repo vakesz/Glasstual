@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 import Network
 import Security
@@ -40,12 +41,6 @@ nonisolated struct DCCTLSConfiguration: Sendable {
 		self.verifier = verifier
 		self.decisionTimeout = decisionTimeout
 		self.handshakeTimeout = handshakeTimeout
-	}
-
-	/// The most a secure connection may take to become usable once the peer
-	/// is reached: the handshake and the decision about the peer.
-	var establishmentTimeout: Duration {
-		handshakeTimeout + decisionTimeout
 	}
 }
 

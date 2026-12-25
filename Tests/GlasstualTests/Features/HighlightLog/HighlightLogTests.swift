@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import Foundation
+import AppKit
 @testable import Glasstual
 import Testing
 
@@ -100,6 +100,77 @@ struct HighlightLogTests {
 		window.addEntry(entry(body: "later", receivedAt: Date(timeIntervalSince1970: 200)))
 
 		#expect(window.model.rows.count == 2)
+	}
+
+	@Test("Opening a message that cannot be found says so, and one that can does not")
+	func failedRevealIsReported() async throws {
+		let session = TestServerSession()
+		session.cachedHighlights = [entry(body: "message", receivedAt: .now)]
+		var isFound = false
+		var asked: [String] = []
+		let window = HighlightLogWindow(session: session) { highlight in
+			asked.append(highlight.lineNumber)
+			return isFound
+		}
+		let row = try #require(window.model.rows.first)
+
+		await window.activateHighlight(withID: row.id)
+		#expect(asked == [row.entry.lineNumber])
+		#expect(window.model.revealFailed)
+
+		isFound = true
+		await window.activateHighlight(withID: row.id)
+		#expect(window.model.revealFailed == false)
+	}
+
+	@Test("A highlight in a conversation that was never on screen selects it and shows the message", .timeLimit(.minutes(1)))
+	func revealMakesTheTranscript() async {
+		let fixture = ChatEnvironmentFixture()
+		let session = TestServerSession(configDictionary: [:], nicknamePassword: nil, fixture: fixture)
+		let conversation = Conversation(config: ConversationConfig(name: "#highlights"))
+		conversation.associatedSession = session
+		session.conversationList = [conversation]
+		let chatSession = fixture.chatSession
+		chatSession.sessions = [session]
+
+		let window = MainWindow(
+			contentRect: NSRect(x: -4000, y: -4000, width: 600, height: 400),
+			styleMask: .borderless, backing: .buffered, defer: false
+		)
+		window.isReleasedWhenClosed = false
+		window.order(.below, relativeTo: 0)
+		window.sidebar.chatSessionSource = { chatSession }
+		window.sidebar.filterText = ""
+		let controller = TranscriptController(
+			item: conversation, in: window, settings: AppServices.transcriptSettings, scrollback: Scrollback.shared
+		)
+		conversation.presentation = controller
+		controller.loadsHistoryLazily = { false }
+		defer {
+			controller.tearDown(.preservingRemoval)
+			session.stopAllTimers()
+			window.close()
+		}
+
+		var highlight = entry(body: "alice: ping", receivedAt: Date(timeIntervalSince1970: 1_700_000_000))
+		highlight.sessionId = session.uniqueIdentifier
+		highlight.conversationId = conversation.uniqueIdentifier
+		highlight.lineLogged.messageIdentifier = "highlight-1"
+		let stored = highlight.lineLogged.scrollbackEntry(forView: conversation.uniqueIdentifier)
+		controller.historyPageFetcher = { request in
+			if case .messageWindow = request.kind {
+				return .page([stored])
+			}
+			return .page([])
+		}
+		#expect(controller.backingView == nil)
+
+		#expect(await HighlightLogReveal.show(highlight, of: chatSession, in: window))
+		#expect(window.selectedItem === conversation)
+		#expect(controller.backingView?.firstDisplayedLineNumber(forMessageIdentifier: "highlight-1") != nil)
+
+		highlight.lineLogged = ChatLine()
+		#expect(await HighlightLogReveal.show(highlight, of: chatSession, in: window) == false)
 	}
 
 	/// Clearing the window clears the session's log with it: the list is a view of

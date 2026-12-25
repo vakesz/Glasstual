@@ -62,21 +62,14 @@ struct ServerSessionExtendedMonitorTests {
 		#expect(session.trackedUsers.status(ofUser: "alice") == .notAvailable)
 	}
 
-	@Test("An AWAY report is recorded as the tracker's away status")
-	func awayStatusIsReported() throws {
+	@Test("An AWAY report shows a tracked person as online, away or not")
+	func awayReportMeansOnline() throws {
 		let session = session()
-		var reported: [AddressBookUserTrackingStatus] = []
-		let token = NotificationCenter.default.addObserver(
-			of: session.trackedUsers,
-			for: AddressBookTrackingStatusChanged.self
-		) { message in
-			reported.append(message.status)
-		}
-		defer { NotificationCenter.default.removeObserver(token) }
 
 		try receive(":alice!a@h AWAY :gone", on: session)
-		try receive(":alice!a@h AWAY", on: session)
+		#expect(session.trackedUsers.status(ofUser: "alice") == .available)
 
-		#expect(reported == [.available, .away, .notAway])
+		try receive(":alice!a@h AWAY", on: session)
+		#expect(session.trackedUsers.status(ofUser: "alice") == .available)
 	}
 }

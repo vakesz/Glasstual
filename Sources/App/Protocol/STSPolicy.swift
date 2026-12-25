@@ -11,6 +11,10 @@ nonisolated enum STSPolicyAction: Sendable, Equatable {
 	/// The connection should be reopened, secured, on this port.
 	case upgrade(port: UInt16)
 
+	/// The server asks for this port, but the last attempt to use it failed a
+	/// moment ago, so the connection stays unencrypted.
+	case upgradeWithheld(port: UInt16)
+
 	/// A policy with this scope was stored.
 	case stored(STSPolicyScope)
 

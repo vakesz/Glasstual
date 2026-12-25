@@ -202,10 +202,13 @@ extension ServerSession {
 	/// Offers a file, or answers a reverse offer, under the verb its security
 	/// calls for. A secure transfer never goes out as a plain `SEND`.
 	func sendFile(
-		_ nickname: String, port: UInt16, filename: String, filesize: UInt64, token: String?,
+		_ nickname: String, address: String, port: UInt16, filename: String, filesize: UInt64, token: String?,
 		security: DCCOfferSecurity = .plain
 	) {
-		guard let address = DCCTransferAddress else { return }
+		guard let address = DCCWireFormat.wireAddress(address) else {
+			DirectConnectionLog.transfer.error("The address to offer a file at is invalid")
+			return
+		}
 		let arguments = DCCFileTransferRequestParser.sendArguments(
 			filename: filename, address: address, port: port, filesize: filesize, token: token
 		)
@@ -221,19 +224,6 @@ extension ServerSession {
 		)
 	}
 
-	var DCCTransferAddress: String? {
-		guard let fileTransfers, let address = fileTransfers.ipAddress else { return nil }
-		return DCCFormattedAddress(address)
-	}
-
-	func DCCFormattedAddress(_ address: String) -> String? {
-		let formattedAddress = DCCWireFormat.wireAddress(address)
-		if formattedAddress == nil {
-			DirectConnectionLog.transfer.error("The configured file-transfer address is invalid")
-		}
-		return formattedAddress
-	}
-
 	private func processFileTransferRequest(
 		_ request: DCCFileTransferRequest, sender: String, hostmask: String?, account: String?
 	) {
@@ -246,12 +236,14 @@ extension ServerSession {
 			      as: .dccFileTransfer, command: ChatLineFormat.defaultCommand)
 		case let .send(filename, address, port, filesize, token, security):
 			/* An active offer decides which host the session dials, so a peer
-			 must not be able to point it at loopback or a private network. A
-			 passive one — port zero — is dialled by the peer instead, and a
-			 peer behind NAT names the private address it knows itself by. */
-			guard port == 0 || DCCWireFormat.isDialableAddress(address) else {
-				DirectConnectionLog.transfer.error("Refused a DCC SEND offer for a non-routable address")
-				printInvalidDCCRequest(from: sender)
+			 must not be able to point it at loopback, nor at a private network
+			 the user has not allowed. A passive one, with port zero, is dialled
+			 by the peer instead, and a peer behind NAT names the private address
+			 it knows itself by. */
+			guard port == 0 || DCCWireFormat.accepts(
+				address, allowingPrivateNetworks: environment.settings.fileTransferAllowsPrivateNetworkPeers
+			) else {
+				refuseFileTransferOffer(from: sender, address: address)
 				return
 			}
 			guard let token else {
@@ -300,6 +292,17 @@ extension ServerSession {
 				return
 			}
 		}
+	}
+
+	/// Says which address was refused, and how to allow it when that is up to
+	/// the user. Each refusal is a line, so it counts against the throttle.
+	private func refuseFileTransferOffer(from sender: String, address: String) {
+		DirectConnectionLog.transfer.error("Refused a DCC SEND offer for an address that is not dialled")
+		guard admitsDCCOffer(from: sender) else { return }
+		let notice = DCCWireFormat.scope(of: address) == .privateNetwork
+			? ConnectionSafetyStrings.FileTransfer.refusedPrivateAddress(sender: sender, address: address)
+			: ConnectionSafetyStrings.FileTransfer.refusedAddress(sender: sender, address: address)
+		print(notice, by: nil, in: nil, as: .dccFileTransfer, command: ChatLineFormat.defaultCommand)
 	}
 
 	private func printInvalidDCCRequest(from sender: String) {

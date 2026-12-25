@@ -30,7 +30,7 @@ struct MainWindowRootView: View {
 
 	var body: some View {
 		NavigationSplitView(columnVisibility: sidebarVisibility) {
-			MainWindowSidebar(sidebar: sidebar, redirectTyping: redirectTyping, addServer: addServer)
+			MainWindowSidebar(sidebar: sidebar, addServer: addServer)
 				/* The width modifiers have to stay outermost: wrapped in
 				 `onGeometryChange`, the split view no longer sees them and the
 				 columns open at SwiftUI's own default widths. */
@@ -65,7 +65,7 @@ struct MainWindowRootView: View {
 				 transcript rather than over a band of their own. */
 				.background(columns.conversationBackground.ignoresSafeArea(.container, edges: .top))
 				.inspector(isPresented: memberListVisibility) {
-					MemberListView(model: memberList, redirectTyping: redirectTyping)
+					MemberListView(model: memberList)
 						.onGeometryChange(for: CGFloat.self) { geometry in
 							geometry.size.width.rounded()
 						} action: { width in
@@ -246,11 +246,5 @@ struct MainWindowRootView: View {
 
 	private func addServer() {
 		commands?.addServer(nil)
-	}
-
-	private func redirectTyping(_ text: String) {
-		let textView = inputContentView.textView
-		textView.focus()
-		textView.insertText(text, replacementRange: textView.selectedRange())
 	}
 }

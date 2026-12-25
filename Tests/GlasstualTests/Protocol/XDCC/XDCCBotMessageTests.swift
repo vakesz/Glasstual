@@ -10,20 +10,40 @@ struct XDCCBotMessageTests {
 	@Test("Bot notices are read in iroffer's wording", arguments: [
 		(
 			"** Sending you pack #5 (\"file.mkv\"), which is 700MB. (resume supported)",
-			XDCCBotMessage.sending(pack: 5, filename: "file.mkv", sizeText: "700MB")
+			XDCCBotMessage.sending(pack: 5, description: "file.mkv", sizeText: "700MB")
 		),
 		(
 			"** Sending you pack #12 (\"name with spaces.zip\"), which is 1.2GB.",
-			.sending(pack: 12, filename: "name with spaces.zip", sizeText: "1.2GB")
+			.sending(pack: 12, description: "name with spaces.zip", sizeText: "1.2GB")
+		),
+		(
+			"** Sending you queued pack #5 (\"Some Title\")",
+			.sending(pack: 5, description: "Some Title", sizeText: nil)
 		),
 		(
 			"** All Slots Full, Added you to the main queue for pack 5 (\"file.mkv\") in position 3. "
 				+ "To Remove yourself at a later time type \"/MSG Bot XDCC REMOVE 5\".",
-			.queued(pack: 5, filename: "file.mkv", position: 3)
+			.queued(pack: 5, description: "file.mkv", position: 3)
 		),
 		(
 			"** Added you to the idle queue for pack 9.",
-			.queued(pack: 9, filename: nil, position: nil)
+			.queued(pack: 9, description: nil, position: nil)
+		),
+		(
+			"Main queue of size 10 is Full, Try Again Later",
+			.denied("Main queue of size 10 is Full, Try Again Later")
+		),
+		(
+			"Idle queue of size 10 is Full, Try Again Later",
+			.denied("Idle queue of size 10 is Full, Try Again Later")
+		),
+		(
+			"** Sorry, This Pack is over download limit for today.  Try again tomorrow.",
+			.denied("Sorry, This Pack is over download limit for today.  Try again tomorrow.")
+		),
+		(
+			"** The Owner Has Requested That No New Connections Are Made In The Next 5 Minutes",
+			.denied("The Owner Has Requested That No New Connections Are Made In The Next 5 Minutes")
 		),
 		("** You already requested that pack", .alreadyRequested),
 		("** All Slots Full, Denied, You already have that item queued.", .alreadyRequested),
@@ -55,7 +75,7 @@ struct XDCCBotMessageTests {
 		let dotted = String(repeating: "\u{0130}", count: 8)
 		#expect(XDCCBotMessage.parse("** \(dotted) XDCC SEND denied, nope") == .denied("nope"))
 		#expect(XDCCBotMessage.parse("** \(dotted) Added you to the main queue for pack 4 in position 2.")
-			== .queued(pack: 4, filename: nil, position: 2))
+			== .queued(pack: 4, description: nil, position: 2))
 	}
 
 	@Test("A notice past the length cap is not read")

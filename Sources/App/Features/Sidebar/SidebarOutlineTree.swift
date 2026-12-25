@@ -62,6 +62,15 @@ final class SidebarOutlineNode: NSObject {
 	enum Content: Equatable {
 		case server(ServerRow)
 		case conversation(ConversationRow)
+
+		/// The second line under the row's name: how a bouncer network is
+		/// doing, or the network a favorite is on. A row with one is taller.
+		var subtitle: String? {
+			switch self {
+			case let .server(server): server.bouncerStatus?.text
+			case let .conversation(conversation): conversation.networkTitle
+			}
+		}
 	}
 
 	let identity: SidebarNodeID

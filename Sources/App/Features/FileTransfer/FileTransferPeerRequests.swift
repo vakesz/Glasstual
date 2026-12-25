@@ -33,13 +33,13 @@ extension FileTransferStore: FileTransferPresenting {
 			matchingToken: token, session: session, peerNickname: peerNickname, filename: filename
 		),
 			transfer.security == security,
-			transfer.transferStatus == .waitingForReceiverToAccept,
+			transfer.phase == .negotiating(.waitingForPeer),
 			transfer.totalFilesize == filesize
 		else {
 			return false
 		}
 
-		transfer.didReceiveSendRequest(address, hostPort: port)
+		transfer.didReceiveSendRequest(address, port: port)
 
 		return true
 	}
@@ -53,12 +53,9 @@ extension FileTransferStore: FileTransferPresenting {
 		token: String?
 	) -> Bool {
 		guard let transfer = fileTransfer(
-			matchingPort: port, token: token, session: session,
-			peerNickname: peerNickname, filename: filename, isSender: true
-		),
-			transfer.transferStatus == .waitingForReceiverToAccept
-			|| transfer.transferStatus == .isListeningAsSender
-		else {
+			matchingPort: port, token: token, session: session, peerNickname: peerNickname, filename: filename,
+			where: { $0.role.isSender && $0.phase == .negotiating(.waitingForPeer) }
+		) else {
 			return false
 		}
 
@@ -76,11 +73,9 @@ extension FileTransferStore: FileTransferPresenting {
 		token: String?
 	) -> Bool {
 		guard let transfer = fileTransfer(
-			matchingPort: port, token: token, session: session,
-			peerNickname: peerNickname, filename: filename, isSender: false
-		),
-			transfer.transferStatus == .waitingForResumeAccept
-		else {
+			matchingPort: port, token: token, session: session, peerNickname: peerNickname, filename: filename,
+			where: { !$0.role.isSender && $0.phase == .negotiating(.awaitingResumeAccept) }
+		) else {
 			return false
 		}
 
@@ -89,103 +84,67 @@ extension FileTransferStore: FileTransferPresenting {
 		return true
 	}
 
-	/// The transfer a `RESUME` or `ACCEPT` is about. A reverse transfer is named
-	/// by its token and carries no port; a plain one by the port it negotiated. A
-	/// request that names both, or neither, names nothing.
+	/** The transfer a `RESUME` or `ACCEPT` is about, among those that can answer.
+
+	 A reverse transfer is named by its token and carries no port; a plain one by
+	 the port it negotiated. A request that names both, or neither, names nothing.
+
+	 A port on its own identifies nothing: it is unique to neither a network nor
+	 a peer, so the session and the peer's nickname have to agree as well. The
+	 filename does not: several clients, mIRC among them, write `file.ext`
+	 whatever the file is called. It only decides between transfers that agree on
+	 everything else. */
 	private func fileTransfer(
 		matchingPort port: UInt16,
 		token: String?,
 		session: ServerSession,
 		peerNickname: String,
 		filename: String,
-		isSender: Bool
+		where isWaiting: (FileTransfer) -> Bool
 	) -> FileTransfer? {
-		if let token, port == 0 {
-			return fileTransfer(
-				matchingToken: token, session: session, peerNickname: peerNickname,
-				filename: filename, isSender: isSender
-			)
+		guard (token == nil) == (port > 0) else { return nil }
+
+		let candidates = model.transfers.filter { transfer in
+			let isNamed = if let token {
+				transfer.token == token
+			} else {
+				transfer.negotiatedPort == port
+			}
+			return isNamed && isWaiting(transfer) && Self.isTransfer(transfer, with: peerNickname, on: session)
 		}
-		if token == nil, port > 0 {
-			return fileTransfer(
-				matchingPort: port, session: session, peerNickname: peerNickname,
-				filename: filename, isSender: isSender
-			)
-		}
-		return nil
+
+		return candidates.count > 1 ? candidates.first { $0.wireFilename == filename } : candidates.first
 	}
 }
 
 // MARK: - Which listed transfer a request is about
 
 extension FileTransferStore {
-	/// Locates the transfer a DCC `RESUME`/`ACCEPT` refers to.
-	///
-	/// A port on its own identifies nothing: it is unique to neither a network
-	/// nor a peer, so matching on it alone lets any user on any connected
-	/// network move the resume offset of somebody else's transfer. The session,
-	/// the peer nickname and the filename all have to agree.
-	func fileTransfer(
-		matchingPort port: UInt16,
-		session: ServerSession,
-		peerNickname: String,
-		filename: String,
-		isSender: Bool
-	) -> FileTransfer? {
-		model.transfers.first {
-			$0.hostPort == port && !$0.isReversed && $0.isSender == isSender
-				&& Self.transfer($0, belongsTo: session, peerNickname: peerNickname, filename: filename)
-		}
-	}
-
-	static func transfer(
-		_ transfer: FileTransfer,
-		belongsTo session: ServerSession,
-		peerNickname: String,
-		filename: String
-	) -> Bool {
-		let ourPeer = session.supportInfo.casefoldString(transfer.peerNickname)
-		let theirPeer = session.supportInfo.casefoldString(peerNickname)
-
-		guard transfer.sessionId == session.uniqueIdentifier, ourPeer == theirPeer else {
-			return false
-		}
-
-		/* The peer echoes back the name we sent it, which crossed the wire in
-		 its sanitised form, so compare the sanitised forms. */
-		return transfer.wireFilename == filename
+	/// Whether `transfer` is with the person called `nickname` on `session`.
+	private static func isTransfer(_ transfer: FileTransfer, with nickname: String, on session: ServerSession) -> Bool {
+		transfer.sessionId == session.uniqueIdentifier
+			&& session.supportInfo.casefoldString(transfer.peerNickname) == session.supportInfo.casefoldString(nickname)
 	}
 
 	func fileTransfer(withUniqueIdentifier identifier: String) -> FileTransfer? {
 		model.transfers.first { $0.uniqueIdentifier == identifier }
 	}
 
-	func fileTransferExists(withToken transferToken: String) -> Bool {
-		model.transfers.contains { $0.transferToken == transferToken }
+	func fileTransferExists(withToken token: String) -> Bool {
+		model.transfers.contains { $0.token == token }
 	}
 
-	func fileTransferSender(
-		matchingToken transferToken: String,
+	/// The reverse offer of ours a `SEND` answers. The answer echoes the name we
+	/// sent, which crossed the wire in its sanitised form.
+	private func fileTransferSender(
+		matchingToken token: String,
 		session: ServerSession,
 		peerNickname: String,
 		filename: String
 	) -> FileTransfer? {
 		model.transfers.first {
-			$0.transferToken == transferToken && $0.isSender
-				&& Self.transfer($0, belongsTo: session, peerNickname: peerNickname, filename: filename)
-		}
-	}
-
-	func fileTransfer(
-		matchingToken token: String,
-		session: ServerSession,
-		peerNickname: String,
-		filename: String,
-		isSender: Bool
-	) -> FileTransfer? {
-		model.transfers.first {
-			$0.isReversed && $0.transferToken == token && $0.isSender == isSender
-				&& Self.transfer($0, belongsTo: session, peerNickname: peerNickname, filename: filename)
+			$0.token == token && $0.role.isSender && $0.wireFilename == filename
+				&& Self.isTransfer($0, with: peerNickname, on: session)
 		}
 	}
 }

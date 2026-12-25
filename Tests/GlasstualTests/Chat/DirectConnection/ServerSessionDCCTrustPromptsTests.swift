@@ -422,7 +422,8 @@ struct ServerSessionDCCTrustPromptsTests {
 	@Test("A weak key is refused without a question")
 	func weakKey() async throws {
 		let session = makeSession()
-		let weak = try #require(DCCPeerCertificate(der: PeerCertificateFixture.rsa(bits: 1024)))
+		let der = try await PeerCertificateFixture.rsa(bits: 1024)
+		let weak = try #require(DCCPeerCertificate(der: der))
 
 		#expect(await session.decideDCCPeer(weak, context: context()) == false)
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)

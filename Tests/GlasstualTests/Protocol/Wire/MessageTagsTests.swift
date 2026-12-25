@@ -163,17 +163,15 @@ struct MessageTagsTests {
 	func replyTagIsSentOnFirstLineOnly() throws {
 		let session = makeMessageTagsSession()
 		let channel = try addChannel(named: "#chat", to: session)
-		session.replies.nextMessage = "abc123"
 
-		session.sendText(NSAttributedString(string: "first\nsecond"), as: .privmsg, to: channel)
+		session.sendText(NSAttributedString(string: "first\nsecond"), as: .privmsg, to: channel, replyIdentifier: "abc123")
 
 		let privateMessages = sentLines(of: session).filter { $0.contains("PRIVMSG") }
 
 		#expect(privateMessages == [
-			"@+draft/reply=abc123 PRIVMSG #chat :first",
+			"@+draft/reply=abc123;+reply=abc123 PRIVMSG #chat :first",
 			"PRIVMSG #chat :second",
 		])
-		#expect(session.replies.nextMessage == nil)
 
 		let firstPrinted = session.printedLines.firstObject as? [String: Any]
 
@@ -204,10 +202,38 @@ struct MessageTagsTests {
 			await Task.yield()
 		}
 		#expect(sentLines(of: session) == [
-			"@+draft/reply=first-reply PRIVMSG #chat :first",
-			"@+draft/reply=second-reply PRIVMSG #chat :second",
+			"@+draft/reply=first-reply;+reply=first-reply PRIVMSG #chat :first",
+			"@+draft/reply=second-reply;+reply=second-reply PRIVMSG #chat :second",
 		])
 		#expect(session.replies.nextMessage == nil)
+	}
+
+	@Test("A command typed before the text leaves the reply to the text")
+	func commandLeavesTheReplyToTheText() throws {
+		let session = makeMessageTagsSession()
+		let channel = try addChannel(named: "#chat", to: session)
+		session.replies.nextMessage = "abc123"
+
+		session.inputText("/me waves\nhello\nagain", destination: channel)
+
+		#expect(sentLines(of: session) == [
+			"PRIVMSG #chat :\u{1}ACTION waves\u{1}",
+			"@+draft/reply=abc123;+reply=abc123 PRIVMSG #chat :hello",
+			"PRIVMSG #chat :again",
+		])
+		#expect(session.replies.nextMessage == nil)
+	}
+
+	@Test("Text sent by something other than the input field leaves the reply being written alone")
+	func otherSendersLeaveTheReplyAlone() throws {
+		let session = makeMessageTagsSession()
+		let channel = try addChannel(named: "#chat", to: session)
+		session.replies.nextMessage = "abc123"
+
+		session.sendText(NSAttributedString(string: "from a shortcut"), as: .privmsg, to: channel)
+
+		#expect(sentLines(of: session) == ["PRIVMSG #chat :from a shortcut"])
+		#expect(session.replies.nextMessage == "abc123")
 	}
 
 	@Test("Without message-tags the reply tag is dropped from the wire")
@@ -215,9 +241,8 @@ struct MessageTagsTests {
 		let session = TestServerSession()
 		session.markAsLoggedIn()
 		let channel = try addChannel(named: "#chat", to: session)
-		session.replies.nextMessage = "abc123"
 
-		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, to: channel)
+		session.sendText(NSAttributedString(string: "hello"), as: .privmsg, to: channel, replyIdentifier: "abc123")
 
 		#expect(sentLines(of: session).last == "PRIVMSG #chat :hello")
 	}
@@ -228,7 +253,22 @@ struct MessageTagsTests {
 		let channel = try addChannel(named: "#chat", to: session)
 
 		#expect(session.sendReaction("👍", toMessageIdentifier: "abc123", in: channel))
-		#expect(sentLines(of: session) == ["@+draft/react=👍;+draft/reply=abc123 TAGMSG #chat"])
+		#expect(sentLines(of: session) == ["@+draft/react=👍;+draft/reply=abc123;+reply=abc123 TAGMSG #chat"])
+	}
+
+	@Test("A reaction goes out with the reply spelling the server permits", arguments: [
+		("CLIENTTAGDENY=reply", "@+draft/react=👍;+draft/reply=abc123 TAGMSG #chat"),
+		("CLIENTTAGDENY=draft/reply", "@+draft/react=👍;+reply=abc123 TAGMSG #chat"),
+		("CLIENTTAGDENY=reply,draft/reply", nil),
+		("CLIENTTAGDENY=draft/react", nil),
+	] as [(String, String?)])
+	func reactionFollowsClientTagDeny(_ denied: String, _ sent: String?) throws {
+		let session = makeMessageTagsSession()
+		let channel = try addChannel(named: "#chat", to: session)
+		session.supportInfo.processConfigurationData(denied)
+
+		#expect(session.sendReaction("👍", toMessageIdentifier: "abc123", in: channel) == (sent != nil))
+		#expect(sentLines(of: session) == (sent.map { [$0] } ?? []))
 	}
 
 	@Test("A reaction is refused when the server has no message-tags")

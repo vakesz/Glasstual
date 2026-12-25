@@ -273,7 +273,7 @@ nonisolated enum ApplicationPaths {
 			)
 		} catch {
 			logger.error("Error resolving bookmark for URL: \(error.localizedDescription, privacy: .public)")
-			warnUserAboutStaleTranscriptFolderURL()
+			FileLogAlerts.report(.folderUnavailable)
 
 			return
 		}
@@ -281,7 +281,7 @@ nonisolated enum ApplicationPaths {
 		if resolvedBookmarkIsStale {
 			/* A refreshed bookmark that also resolves stale must not recurse. */
 			guard refreshingStaleBookmark else {
-				warnUserAboutStaleTranscriptFolderURL()
+				FileLogAlerts.report(.folderUnavailable)
 
 				return
 			}
@@ -298,7 +298,7 @@ nonisolated enum ApplicationPaths {
 			}
 
 			guard let newBookmark else {
-				warnUserAboutStaleTranscriptFolderURL()
+				FileLogAlerts.report(.folderUnavailable)
 
 				return
 			}
@@ -312,6 +312,7 @@ nonisolated enum ApplicationPaths {
 		/* Record the URL only once access succeeded so that a later stop stays balanced. */
 		guard resolvedBookmark.startAccessingSecurityScopedResource() else {
 			logger.error("Failed to access bookmark")
+			FileLogAlerts.report(.folderUnavailable)
 
 			return
 		}
@@ -320,19 +321,6 @@ nonisolated enum ApplicationPaths {
 	}
 
 	// MARK: - Helpers
-
-	@MainActor
-	private static func warnUserAboutStaleTranscriptFolderURL() {
-		guard SettingsKeys.Logging.logToDisk.value else {
-			return
-		}
-
-		Alerts.present(AlertRequest(
-			title: PromptStrings.Logging.staleLocationTitle,
-			body: PromptStrings.Logging.staleLocationBody,
-			defaultButton: PromptStrings.Action.confirmation
-		), on: .anyVisibleWindow)
-	}
 
 	private static func firstSearchPath(
 		for directory: FileManager.SearchPathDirectory,

@@ -9,14 +9,13 @@ import SwiftUI
 
 /** What the window has selected, and everything that moves the selection.
 
- One file for the whole of it: which row is selected, what that row means to
- the rest of the window, and what happens when a row is chosen, closed or taken
- away. Reading and writing the selection used to be two files, so following a
- closed conversation to the row that replaced it meant reading both. */
+ One file for the whole of it: which item is open, what that means to the rest
+ of the window, and what happens when an item is chosen, closed or taken away.
+ ``MainWindowSelection`` holds the item; everything here reads it or asks it to
+ choose. */
 extension MainWindow {
-	var previouslySelectedItem: ChatItem? {
-		guard let previousSelectedItemId else { return nil }
-		return chatSession?.findItem(withId: previousSelectedItemId)
+	var selectedItem: ChatItem? {
+		selection.item
 	}
 
 	var selectedSession: ServerSession? {
@@ -43,42 +42,35 @@ extension MainWindow {
 		item != nil && selectedItem === item
 	}
 
-	/// Remembers the row the next selection comes back to.
-	func storePreviousSelection() {
-		previousSelectedItemId = selectedItem?.uniqueIdentifier
-	}
-
-	/// Remembers which conversation the selected connection was last showing.
-	func storeLastSelectedConversation() {
-		selectedSession?.lastSelectedConversation = selectedConversation
-	}
-
 	// MARK: - Moving the selection
 
+	/// Opens something else when the open item has left the sidebar. One that is
+	/// still listed stays as it is, its server's disclosure included.
 	func adjustSelection() {
-		guard let selectedItem, sidebar.row(forItem: selectedItem) >= 0 else {
-			selectReplacement(excluding: [])
-			return
-		}
-		select(selectedItem)
+		guard sidebar.row(forItem: selectedItem) < 0 else { return }
+		selectReplacement(excluding: [])
 	}
 
 	func selectPreviousItem() {
-		guard let previous = previouslySelectedItem else { return }
+		guard let identifier = selection.previousItemIdentifier,
+		      let previous = sidebar.item(withID: identifier) else { return }
 		select(previous)
 	}
 
+	/** Opens `item`, disclosing the servers it is listed under.
+
+	 A conversation of a hidden bouncer account has no row to disclose and opens
+	 without one. */
 	func select(_ item: ChatItem?) {
 		guard let item else {
 			selectReplacement(excluding: [])
 			return
 		}
-		if item.isSession == false {
-			sidebar.expandItem(item.associatedSession)
-		}
-		guard sidebar.row(forItem: item) >= 0 else { return }
-		sidebar.select(item)
-		selectionDidChange()
+		sidebar.reveal(item)
+		let isListed = sidebar.row(forItem: item) >= 0
+		let isOpenableWithoutRow = item.isSession == false && sidebar.item(withID: item.uniqueIdentifier) === item
+		guard isListed || isOpenableWithoutRow else { return }
+		selection.choose(item)
 	}
 
 	func deselect(_ item: ChatItem) {
@@ -93,55 +85,27 @@ extension MainWindow {
 		selectReplacement(excluding: Set(([session] as [ChatItem] + session.conversationList).map(ObjectIdentifier.init)))
 	}
 
-	/** Moves the selection off the rows that are going away.
-
-	 The nearest row at or after the one that was selected, or the last row
-	 before it; the rows are compared by identity rather than by index, so a
-	 group that is being closed takes its own conversations out of the running
-	 without the caller having to turn them into row numbers first. */
+	/// Moves the selection off the rows that are going away.
 	private func selectReplacement(excluding excluded: Set<ObjectIdentifier>) {
-		let currentRow = max(sidebar.selectedRow, 0)
-		let candidates = sidebar.selectableItems.enumerated()
-			.filter { excluded.contains(ObjectIdentifier($0.element)) == false }
-		guard let replacement = candidates.first(where: { $0.offset >= currentRow })?.element
-			?? candidates.last?.element
-		else {
-			storePreviousSelection()
-			selectedItem = nil
-			columnModel.transcript = nil
-			selectionDidChangePostflight()
-			return
-		}
-		sidebar.select(replacement)
-		selectionDidChange()
+		selection.choose(MainWindowSelection.replacement(
+			atRow: max(sidebar.selectedRow, 0), in: sidebar.selectableItems, excluding: excluded
+		))
 	}
 
 	// MARK: - What a changed selection changes
 
-	func selectionDidChange() {
-		let newItem = sidebar.selectedItem
-		guard selectedItem !== newItem else { return }
-		storePreviousSelection()
+	/// Brings the rest of the window to the item now open. The order is part of
+	/// the contract: each step may read what the ones before it settled.
+	func selectionDidChange(from changedFrom: ChatItem?, to changedTo: ChatItem?) {
 		AppServices.promptRegistry.discardTypedSecrets()
-		selectedItem = newItem
-		columnModel.transcript = newItem?.transcriptController?.ensureBackingView()
-		newItem?.transcriptController?.notifyDidBecomeVisible()
-		selectionDidChangePostflight()
-	}
-
-	func selectionDidChangePostflight() {
+		columnModel.transcript = changedTo?.transcriptController?.ensureBackingView()
+		changedTo?.transcriptController?.notifyDidBecomeVisible()
 		/* The old conversation hears that typing stopped before the field is
 		 refilled for the new one, in the same turn. A later notification found
 		 the new conversation already recorded as the one being typed in. */
 		inputTextField.typingNotice.finish(unlessIn: selectedConversation)
-		let changedTo = selectedItem
-		let changedFrom = previouslySelectedItem
-		guard changedTo !== changedFrom else { return }
+		stashReply(leaving: changedFrom)
 		changedFrom?.resetState()
-		if let changedTo {
-			changedTo.resetState()
-			noteItemWasViewed(changedTo)
-		}
 
 		guard let changedTo else {
 			memberList.assign(to: nil)
@@ -150,6 +114,8 @@ extension MainWindow {
 			return
 		}
 
+		changedTo.resetState()
+		noteItemWasViewed(changedTo)
 		memberList.assign(to: changedTo.isChannel ? changedTo as? Conversation : nil)
 		if SettingsKeys.Input.focusTextViewOnSelectionChange.value,
 		   NSWorkspace.shared.isVoiceOverEnabled == false
@@ -157,9 +123,10 @@ extension MainWindow {
 			inputTextField.focus()
 		}
 		inputHistory.moveFocus(to: changedTo)
+		restoreReply(entering: changedTo)
 		inputTextField.resetSpellingIgnores()
 		updateMemberListVisibilityForSelection()
-		storeLastSelectedConversation()
+		selectedSession?.lastSelectedConversation = selectedConversation
 		MainWindowSelectionChanged(subject: self).post()
 		DockIcon.updateDockIcon()
 		updateTitle()

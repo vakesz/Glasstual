@@ -120,17 +120,15 @@ struct ServerConfigCodableTests {
 		#expect(config.pendingNicknamePassword == .set("nick-secret"))
 	}
 
-	/// Asking for IPv4 twice over is what the server-properties sheet warns
-	/// about, and the warning is read off the stored pair.
-	@Test("A configuration pinned to IPv4 twice over asks for the warning")
-	func doublePinnedIPv4AsksForTheWarning() throws {
-		let config = try #require(PropertyListModel.decode(ServerConfig.self, from: [
-			"addressType": .integer(Int(ConnectionAddressKind.v4.rawValue)),
-			"connectionPrefersIPv4": true,
-		]))
+	@Test("A stored key this build does not know is ignored and not written again")
+	func unknownStoredKeysAreIgnored() throws {
+		var stored = Self.storedFixture
+		stored["connectionPrefersIPv4"] = true
+		stored["hideNetworkUnavailabilityNotices"] = true
 
-		#expect(config.addressType == .v4)
-		#expect(config.showConnectionPrefersIPv4Warning)
+		let config = try #require(PropertyListModel.decode(ServerConfig.self, from: stored))
+
+		#expect(PropertyListModel.encode(config) == Self.storedFixture)
 	}
 
 	@Test("A malformed highlight condition is dropped rather than loaded")

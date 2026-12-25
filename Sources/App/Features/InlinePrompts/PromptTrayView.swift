@@ -30,9 +30,15 @@ struct PromptTrayView: View {
 
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-	private var here: [PendingPrompt] {
+	private var shown: [PendingPrompt] {
 		guard let itemID else { return [] }
-		return registry.inlinePrompts(inItem: itemID)
+		return registry.visiblePrompts(inItem: itemID, limit: Self.visibleLimit)
+	}
+
+	/// How many questions here have no card.
+	private var hiddenCount: Int {
+		guard let itemID else { return 0 }
+		return registry.inlinePrompts(inItem: itemID).count - shown.count
 	}
 
 	private var elsewhere: [PendingPrompt] {
@@ -43,8 +49,8 @@ struct PromptTrayView: View {
 	}
 
 	var body: some View {
-		let here = here
-		let shown = Array(here.prefix(Self.visibleLimit))
+		let shown = shown
+		let hiddenCount = hiddenCount
 		VStack(alignment: .leading, spacing: UISpacing.tight) {
 			if let feedback {
 				Label {
@@ -63,8 +69,8 @@ struct PromptTrayView: View {
 				}
 				.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
 			}
-			if here.count > shown.count {
-				Text(.InlinePrompts.moreHere(here.count - shown.count))
+			if hiddenCount > 0 {
+				Text(.InlinePrompts.moreHere(hiddenCount))
 					.font(.caption)
 					.foregroundStyle(.secondary)
 					.padding(.horizontal, UISpacing.wide)

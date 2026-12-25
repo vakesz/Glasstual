@@ -145,6 +145,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 	private func installSessionServices() {
 		let services = ChatServices.shared
 		services.output = mainWindow
+		services.sessionWindows = AppServices.sessionWindows
 		services.prompts = AppServices.prompts
 		services.configurationCommands = AppServices.configurationCommands
 		installPromptRouting()

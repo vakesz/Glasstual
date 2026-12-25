@@ -4,17 +4,6 @@
 import CocoaExtensions
 import Foundation
 
-/** What the network's nickname service has made of the credentials this session
- sent it. Two answers, not one: a session can be waiting on a service that never
- replies, and it can be identified without having waited, because a connect
- command or a bouncer identified for it. */
-struct NickServIdentification {
-	/// An `IDENTIFY` has gone out, or is expected, and no answer has arrived.
-	var isWaiting = false
-	/// The service has confirmed the nickname.
-	var isConfirmed = false
-}
-
 extension ServerSession {
 	/// Resolves the current pending edit over the session's stored snapshot.
 	var sessionNicknamePassword: String? {

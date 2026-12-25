@@ -1,16 +1,11 @@
 // Copyright (c) 2010 - 2019 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
 import Network
 
 /// What the connection host knows about the TLS session it negotiated.
-///
-/// This used to reach the app as five positional arguments of one reply block,
-/// where a `nil` policy name in the first position was the only signal that
-/// the other four meant nothing. As one value the "nothing negotiated" case is
-/// a single `nil`, and the array no longer crosses the boundary loose.
 ///
 /// The explicit Objective-C name is the archive's: `Sources/Shared` is compiled
 /// into each target, so without one the class is `Glasstual.…` on one side of
@@ -20,8 +15,9 @@ import Network
 final nonisolated class SecureConnectionInformation: // nonisolated: immutable
 	NSObject, NSSecureCoding, Sendable
 {
-	/// The name the certificate chain was evaluated against.
-	let policyName: String?
+	/// The name the certificate chain was evaluated against, or nil when no
+	/// chain has been.
+	let serverName: String?
 
 	/// Why the chain failed to validate, when it did.
 	let trustFailureDescription: String?
@@ -41,13 +37,13 @@ final nonisolated class SecureConnectionInformation: // nonisolated: immutable
 	}
 
 	init(
-		policyName: String?,
+		serverName: String?,
 		protocolVersion: tls_protocol_version_t,
 		cipherSuite: tls_ciphersuite_t,
 		certificateChain: [Data],
 		trustFailureDescription: String?
 	) {
-		self.policyName = policyName
+		self.serverName = serverName
 		protocolVersionRawValue = protocolVersion.rawValue
 		cipherSuiteRawValue = cipherSuite.rawValue
 		self.certificateChain = certificateChain
@@ -59,7 +55,7 @@ final nonisolated class SecureConnectionInformation: // nonisolated: immutable
 	/// The answer for a connection that never negotiated TLS.
 	static var none: SecureConnectionInformation {
 		SecureConnectionInformation(
-			policyName: nil,
+			serverName: nil,
 			protocolVersion: tlsProtocolVersionUnknown,
 			cipherSuite: tlsCipherSuiteUnknown,
 			certificateChain: [],
@@ -74,7 +70,7 @@ final nonisolated class SecureConnectionInformation: // nonisolated: immutable
 	}
 
 	private enum CodingKey {
-		static let policyName = "policyName"
+		static let serverName = "serverName"
 		static let protocolVersion = "protocolVersion"
 		static let cipherSuite = "cipherSuite"
 		static let certificateChain = "certificateChain"
@@ -82,7 +78,7 @@ final nonisolated class SecureConnectionInformation: // nonisolated: immutable
 	}
 
 	init?(coder: NSCoder) {
-		policyName = coder.decodeObject(of: NSString.self, forKey: CodingKey.policyName) as String?
+		serverName = coder.decodeObject(of: NSString.self, forKey: CodingKey.serverName) as String?
 		trustFailureDescription = coder.decodeObject(
 			of: NSString.self,
 			forKey: CodingKey.trustFailureDescription
@@ -101,7 +97,7 @@ final nonisolated class SecureConnectionInformation: // nonisolated: immutable
 	}
 
 	func encode(with coder: NSCoder) {
-		coder.encode(policyName as NSString?, forKey: CodingKey.policyName)
+		coder.encode(serverName as NSString?, forKey: CodingKey.serverName)
 		coder.encode(trustFailureDescription as NSString?, forKey: CodingKey.trustFailureDescription)
 		coder.encode(certificateChain as NSArray, forKey: CodingKey.certificateChain)
 		coder.encode(Int(protocolVersionRawValue), forKey: CodingKey.protocolVersion)

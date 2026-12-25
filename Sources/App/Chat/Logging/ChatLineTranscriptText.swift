@@ -9,44 +9,13 @@ import Foundation
  The transcript log is what this exists for: a line written to disk carries its
  own clock and nickname decoration because nothing replays a theme over it
  later. It sits beside the logger rather than on ``ChatLine`` so that the stored
- value stays a value — these are the only members that would give it a theme, a
- conversation and the main actor. */
-nonisolated extension ChatLine {
-	@MainActor
-	func formattedNickname(in conversation: Conversation?) -> String? {
-		formattedNickname(in: conversation, with: nil)
-	}
-
-	@MainActor
-	func formattedNickname(in conversation: Conversation?, with format: String?) -> String? {
-		guard let nickname else {
-			return nil
-		}
-
-		if format == nil, let decorated = decoratedNicknameForLineType(nickname) {
-			return decorated
-		}
-
-		return conversation?.associatedSession?.formatNickname(nickname, in: conversation, withFormat: format)
-	}
-
-	/// Actions and notices carry their own decoration instead of the theme format.
-	private func decoratedNicknameForLineType(_ nickname: String) -> String? {
-		switch lineType {
-		case .action:
-			String(format: ChatLineFormat.actionNickname, nickname)
-		case .notice:
-			String(format: ChatLineFormat.noticeNickname, nickname)
-		default:
-			nil
-		}
-	}
-
-	@MainActor var renderedBodyForTranscriptLog: String {
+ value stays a value, without a conversation or the main actor. */
+@MainActor
+extension ChatLine {
+	var renderedBodyForTranscriptLog: String {
 		renderedBodyForTranscriptLog(in: nil)
 	}
 
-	@MainActor
 	func renderedBodyForTranscriptLog(in conversation: Conversation?) -> String {
 		/* The transcript log writes its own clock, not the theme's: a line on
 		 disk is read without one. */

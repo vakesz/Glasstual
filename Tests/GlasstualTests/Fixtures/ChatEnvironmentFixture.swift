@@ -90,15 +90,26 @@ final class ChatEnvironmentFixture {
 	/// Secure DCC pins, in memory so no test touches the user's file.
 	let dccPeerCertificates = DCCPeerCertificateStore(fileURL: nil)
 
-	init(settings: ChatSettings = .current()) {
+	/// Server approvals, in memory so no test touches the user's settings.
+	let serverApprovals = ServerApprovalStore(userDefaults: nil)
+
+	/// `dccAddresses` finds no address unless a test supplies one, so no test
+	/// asks a public service.
+	init(
+		settings: ChatSettings = .current(),
+		dccAddresses: DCCAddressResolver = DCCAddressResolver(source: { nil })
+	) {
 		let services = ChatServices(
 			output: output,
+			sessionWindows: output,
 			prompts: output,
 			menu: menu,
 			applicationState: applicationState,
 			notifications: notifications,
+			serverApprovals: serverApprovals,
 			dccIdentities: DCCLocalIdentityStore(storage: InMemoryDCCIdentityStorage()),
-			dccPeerCertificates: dccPeerCertificates
+			dccPeerCertificates: dccPeerCertificates,
+			dccAddresses: dccAddresses
 		)
 		environment = ChatEnvironment(settings: settings, services: services)
 		/* The directory installs itself in the services it is given. */

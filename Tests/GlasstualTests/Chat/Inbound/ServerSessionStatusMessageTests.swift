@@ -53,6 +53,19 @@ struct ServerSessionStatusMessageTests {
 		#expect(line["statusMessageTarget"] == nil)
 	}
 
+	@Test("Typing sent to @#staff shows in #staff, not in a query with the sender")
+	func statusTypingBelongsToTheChannel() throws {
+		let (session, channel) = try makeSession()
+		session.enableCapability(.messageTags)
+		session.environment.settings.displayTypingNotifications = true
+		let query = try #require(session.findConversationOrCreate("alice", isDirect: true))
+
+		try receive("@+typing=active :alice!u@h TAGMSG @#staff", on: session)
+
+		#expect(session.typingTracker.typingNicknames(in: channel) == ["alice"])
+		#expect(session.typingTracker.typingNicknames(in: query) == [])
+	}
+
 	@Test("A local /omsg print carries the prefixed target")
 	func operatorMessagePrintCarriesTarget() throws {
 		let (session, channel) = try makeSession()

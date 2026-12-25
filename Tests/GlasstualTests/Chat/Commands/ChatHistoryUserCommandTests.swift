@@ -76,16 +76,19 @@ struct ChatHistoryUserCommandTests {
 		#expect(sent(by: session) == ["CHATHISTORY AFTER #chat msgid=abc 10"])
 	}
 
-	@Test("before goes out as a labelled scroll-back page")
-	func beforeIsLabelled() throws {
+	@Test("before goes out as a labelled scroll-back page of the size asked for", arguments: [
+		("", 100), (" 20", 20), (" 500", 200),
+	])
+	func beforeIsLabelled(_ limit: String, _ expected: Int) throws {
 		let (session, _) = try session()
 		defer { session.stopAllTimers() }
+		session.supportInfo.processConfigurationData("CHATHISTORY=200")
 
-		session.sendCommand("chathistory before msgid=abc", completeTarget: true, target: "#chat")
+		session.sendCommand("chathistory before msgid=abc\(limit)", completeTarget: true, target: "#chat")
 
 		let line = try #require(sent(by: session).first)
 		#expect(line.hasPrefix("@label=history-"))
-		#expect(line.hasSuffix("CHATHISTORY BEFORE #chat msgid=abc 100"))
+		#expect(line.hasSuffix("CHATHISTORY BEFORE #chat msgid=abc \(expected)"))
 	}
 
 	@Test("INVALID_MSGREFTYPE asks for the same page by time, once")

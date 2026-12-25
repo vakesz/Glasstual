@@ -109,6 +109,7 @@ nonisolated struct ChatSettings: Sendable, Equatable {
 	var fileTransferAcceptsSecureOffers = true
 	var fileTransferOffersAreSecure = false
 	var fileTransferRequiresPeerCertificate = false
+	var fileTransferAllowsPrivateNetworkPeers = false
 	var xdccRequestsAreKnownPeers = false
 
 	init() {}

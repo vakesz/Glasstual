@@ -87,7 +87,11 @@ struct MemberListProfilePopover: View {
 					isIRCOperator: member.user.isIRCop,
 					channelRank: member.rank
 				)),
-				profile: MemberRowProfile(member.user, presentation: model.profilePresentation)
+				profile: MemberRowProfile(
+					member.user,
+					presentation: model.profilePresentation,
+					pixelSize: ServerProfilePresentation.profilePixelSize
+				)
 			))
 		}
 	}

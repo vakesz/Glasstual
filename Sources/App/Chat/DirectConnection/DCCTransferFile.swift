@@ -4,8 +4,14 @@
 import Darwin
 import Foundation
 
-/// The descriptor, not its display path, is the authority for transfer I/O.
+/** The file a transfer reads from, or the one it writes into.
+
+ The descriptor, not a path, is the authority for transfer I/O. A download is
+ written under a staged name, the wanted one followed by `.part`, and takes the
+ wanted name in ``finish()``, so an unfinished file never looks like a whole
+ one. */
 actor DCCTransferFile {
+	/// Where the file was opened. For a download that is its staged name.
 	nonisolated let path: String
 	nonisolated let initialSize: UInt64
 	nonisolated let accessURL: URL
@@ -13,6 +19,10 @@ actor DCCTransferFile {
 	private let device: dev_t
 	private let inode: ino_t
 	private let writable: Bool
+	/// The name a download takes once it is complete.
+	private let wanted: URL
+	/// Where the file is now.
+	private var currentPath: String
 	private var accessLease: FileTransferAccessLease?
 	private var closed = false
 
@@ -33,6 +43,8 @@ actor DCCTransferFile {
 		device = reservation.device
 		inode = reservation.inode
 		writable = receiving
+		wanted = url
+		currentPath = reservation.path
 		accessLease = lease
 	}
 
@@ -57,36 +69,46 @@ actor DCCTransferFile {
 		let inode: ino_t
 	}
 
+	/// The end of a staged download's name.
+	static let stagedSuffix = ".part"
+
+	/** `url`, or its `number`th alternative, with `suffix` at the end.
+
+	 The stem is trimmed so that the whole name still fits a filename. */
+	private static func alternative(_ number: Int, to url: URL, suffix: String = "") -> URL {
+		let ext = url.pathExtension.utf8.count <= 200 ? url.pathExtension : ""
+		var stem = ext.isEmpty ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent
+		let ending = (number == 0 ? "" : "_\(number)") + (ext.isEmpty ? "" : ".\(ext)") + suffix
+		while stem.utf8.count + ending.utf8.count > Int(NAME_MAX), !stem.isEmpty {
+			stem.removeLast()
+		}
+		return url.deletingLastPathComponent().appendingPathComponent(stem + ending)
+	}
+
 	/// Opens the file this transfer owns, once and exclusively.
 	///
 	/// A receiver never writes over a file that is already there: `O_EXCL`
-	/// refuses the name and the reservation takes the next free `name_N`
-	/// instead, trimming the stem so the result still fits a filename.
+	/// refuses the name and the reservation takes the next free one.
 	private static func reserve(url: URL, receiving: Bool) throws -> Reservation {
-		let directory = url.deletingLastPathComponent()
-		let ext = url.pathExtension.utf8.count <= 240 ? url.pathExtension : ""
-		var stem = ext.isEmpty ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent
 		var candidate = url
-		var suffix = 0
+		var number = 0
 		var descriptor: Int32
 
 		repeat {
 			try Task.checkCancellation()
-			descriptor = Darwin.open(candidate.path, receiving
-				? O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC
-				: O_RDONLY | O_NONBLOCK | O_CLOEXEC, S_IRUSR | S_IWUSR)
+			if receiving {
+				candidate = alternative(number, to: url, suffix: stagedSuffix)
+				descriptor = createExclusively(at: candidate)
+			} else {
+				descriptor = Darwin.open(candidate.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
+			}
 			if descriptor >= 0 {
 				break
 			}
 			guard receiving, errno == EEXIST else {
 				throw receiving ? DCCTransferError.fileUnwritable : .fileUnreadable
 			}
-			suffix += 1
-			let ending = ext.isEmpty ? "_\(suffix)" : "_\(suffix).\(ext)"
-			while stem.utf8.count + ending.utf8.count > 255, !stem.isEmpty {
-				stem.removeLast()
-			}
-			candidate = directory.appendingPathComponent(stem + ending)
+			number += 1
 		} while true
 
 		var info = stat()
@@ -105,15 +127,73 @@ actor DCCTransferFile {
 		)
 	}
 
+	private static func createExclusively(at url: URL) -> Int32 {
+		Darwin.open(url.path, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, S_IRUSR | S_IWUSR)
+	}
+
 	deinit {
 		try? handle.close()
 	}
 
+	/** Gives a complete download the name it was sent under, or the next free
+	 one, and answers with its path.
+
+	 It never replaces a file. When it fails the bytes stay under the staged
+	 name. */
+	func finish() throws -> String {
+		guard writable else { throw DCCTransferError.fileUnwritable }
+		_ = try size()
+		guard currentPath == path else { return currentPath }
+
+		var number = 0
+		while true {
+			let target = Self.alternative(number, to: wanted)
+			if try move(to: target) {
+				currentPath = target.path
+				return currentPath
+			}
+			number += 1
+		}
+	}
+
+	/// Renames the file to `target`, or answers `false` when that name is taken.
+	private func move(to target: URL) throws -> Bool {
+		if renamex_np(currentPath, target.path, UInt32(RENAME_EXCL)) == 0 {
+			return true
+		}
+		switch errno {
+		case EEXIST:
+			return false
+		case ENOTSUP, EINVAL:
+			/* The volume cannot refuse to replace a file, so the name is taken
+			 with an empty one first and only that one is replaced. */
+			let reservation = Self.createExclusively(at: target)
+			guard reservation >= 0 else {
+				if errno == EEXIST {
+					return false
+				}
+				throw DCCTransferError.fileUnwritable
+			}
+			Darwin.close(reservation)
+			guard rename(currentPath, target.path) == 0 else { throw DCCTransferError.fileUnwritable }
+			return true
+		default:
+			throw DCCTransferError.fileUnwritable
+		}
+	}
+
+	/// Empties a download that starts over.
+	func truncate() throws {
+		guard writable, try size() > 0 else { return }
+		guard ftruncate(handle.fileDescriptor, 0) == 0 else { throw DCCTransferError.fileUnwritable }
+	}
+
+	/// The file's size, provided that it is still where it was put.
 	func size() throws -> UInt64 {
 		var info = stat()
 		var named = stat()
 		guard !closed, fstat(handle.fileDescriptor, &info) == 0,
-		      lstat(path, &named) == 0, named.st_dev == device, named.st_ino == inode,
+		      lstat(currentPath, &named) == 0, named.st_dev == device, named.st_ino == inode,
 		      named.st_mode & S_IFMT == S_IFREG, info.st_size >= 0
 		else { throw writable ? DCCTransferError.fileUnwritable : .fileUnreadable }
 		return UInt64(info.st_size)

@@ -1,4 +1,4 @@
-import CocoaExtensions
+import ConnectionCore
 import Foundation
 @testable import Glasstual
 import Security

@@ -32,6 +32,14 @@ struct MainWindowStateDefaults {
 		)
 	}
 
+	func saveFavoritesExpanded(_ isExpanded: Bool) {
+		defaults[SettingsKeys.MainWindow.favoritesExpanded] = isExpanded
+	}
+
+	func loadFavoritesExpanded() -> Bool {
+		defaults[SettingsKeys.MainWindow.favoritesExpanded]
+	}
+
 	func saveTextSizeMultiplier(_ multiplier: Double) {
 		defaults[SettingsKeys.MainWindow.textSizeMultiplier] = multiplier
 	}

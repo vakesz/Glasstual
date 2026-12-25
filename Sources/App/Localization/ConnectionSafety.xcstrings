@@ -625,6 +625,54 @@
         }
       }
     },
+    "dcc-offer-refused-private-address" : {
+      "comment" : "Console notice when a file transfer or direct chat offer names an address on a private network and the setting that allows those is off. %1$@ is the sender's nickname, %2$@ the address the offer named.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refused an offer from %1$@: %2$@ is on a private network. You can allow this in File Transfer settings."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ ajánlata elutasítva: %2$@ magánhálózati cím. Ezt a Fájlátvitel beállításaiban engedélyezheted."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Angebot von %1$@ abgelehnt: %2$@ liegt in einem privaten Netzwerk. Du kannst dies in den Dateiübertragungseinstellungen erlauben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se rechazó una oferta de %1$@: %2$@ está en una red privada. Puedes permitirlo en los ajustes de Transferencia de archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offre de %1$@ refusée : %2$@ se trouve sur un réseau privé. Vous pouvez l’autoriser dans les réglages Transfert de fichiers."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@からの申し出を拒否しました。%2$@はプライベートネットワークのアドレスです。「ファイル転送」設定で許可できます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oferta de %1$@ recusada: %2$@ está em uma rede privada. Você pode permitir isso nos ajustes de Transferência de arquivos."
+          }
+        }
+      }
+    },
     "direct-chat-request-with-address" : {
       "comment" : "Body of the alert that asks whether to accept a DCC CHAT offer that names the address the client would dial. %1$@ is the sender's nickname, %2$@ the address. The sibling wants-to-start-a-direct-chat in Prompts.xcstrings is used for a passive offer, which names no address.",
       "extractionState" : "manual",
@@ -717,6 +765,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oferta de transferência de arquivo de %@ ignorada: já há downloads demais na lista. Limpe os concluídos e peça para a pessoa enviar novamente."
+          }
+        }
+      }
+    },
+    "file-transfer-offer-refused-address" : {
+      "comment" : "Console notice when a file transfer offer names an address the client never connects to (loopback, a documentation range). %1$@ is the sender's nickname, %2$@ the address the offer named.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refused a file transfer offer from %1$@: %2$@ is not an address Glasstual will connect to."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ fájlátviteli ajánlata elutasítva: a Glasstual nem kapcsolódik ehhez a címhez: %2$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dateiangebot von %1$@ abgelehnt: Glasstual stellt keine Verbindung zu %2$@ her."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se rechazó una oferta de transferencia de archivos de %1$@: %2$@ no es una dirección a la que se conectará Glasstual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offre de transfert de fichier de %1$@ refusée : %2$@ n’est pas une adresse à laquelle Glasstual se connectera."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@からのファイル転送の申し出を拒否しました。%2$@は、Glasstualが接続するアドレスではありません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oferta de transferência de arquivo de %1$@ recusada: %2$@ não é um endereço ao qual o Glasstual se conectará."
+          }
+        }
+      }
+    },
+    "file-transfer-not-started-no-space" : {
+      "comment" : "Console notice when an incoming file was set to download automatically but the destination volume has no room for it. The offer stays in the File Transfers window. %1$@ is the filename, %2$@ the sender's nickname. Accept is the button in that window.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” from %2$@ was not downloaded automatically because there is not enough free space. Free some space, then choose Accept."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„%1$@” (küldő: %2$@) nem töltődött le automatikusan, mert nincs elég szabad hely. Szabadíts fel helyet, majd válaszd az Elfogadás lehetőséget."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„%1$@“ von %2$@ wurde nicht automatisch geladen, weil nicht genug Speicherplatz frei ist. Schaffe Platz und wähle dann „Annehmen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» de %2$@ no se descargó automáticamente porque no hay suficiente espacio libre. Libera espacio y elige Aceptar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » de %2$@ n’a pas été téléchargé automatiquement, car l’espace libre est insuffisant. Libérez de l’espace, puis choisissez Accepter."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空き容量が足りないため、%2$@からの“%1$@”は自動でダウンロードされませんでした。空き容量を増やしてから「許可」を選択してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” de %2$@ não foi baixado automaticamente porque não há espaço livre suficiente. Libere espaço e escolha Aceitar."
           }
         }
       }

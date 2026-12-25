@@ -53,6 +53,23 @@ struct CapabilitySpellingTests {
 		#expect(registry.capabilities.filter { $0.identifier == .preAway && $0.aliasOf == nil }.count == 1)
 	}
 
+	@Test("no-implicit-names is requested once, under a spelling the server offers", arguments: [
+		["draft/no-implicit-names"], ["no-implicit-names"], ["draft/no-implicit-names", "no-implicit-names"],
+	])
+	func noImplicitNamesHasTwoSpellings(_ offered: [String]) throws {
+		let registry = CapabilityRegistry.defaultRegistry
+		let requested = registry.capabilitiesToRequest(
+			fromOffered: Dictionary(uniqueKeysWithValues: offered.map { ($0, [String]()) }),
+			settings: ChatSettings()
+		)
+
+		#expect(requested.count == 1)
+		#expect(try offered.contains(#require(requested.first).name))
+		for name in offered {
+			#expect(registry.capability(named: name)?.identifier == .noImplicitNames)
+		}
+	}
+
 	@Test("A switch-off stored under the bare name also turns off the draft spelling")
 	func bareSwitchOffCoversTheDraftName() {
 		let registry = CapabilityRegistry.defaultRegistry

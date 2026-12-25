@@ -16,7 +16,7 @@ struct TranscriptNativeCommandTests {
 		let controller = window.transcriptControllers.controller(for: session)
 		let transcript = controller.ensureBackingView()
 		window.contentView = transcript
-		window.selectedItem = session
+		window.selection.adopt(session)
 		let event = try #require(NSEvent.keyEvent(
 			with: .keyDown, location: .zero, modifierFlags: [.control, .command],
 			timestamp: 0, windowNumber: window.windowNumber, context: nil,

@@ -22,16 +22,45 @@ struct TextFormatterEditor {
 	/// selected.
 	private static let spoilerColorCode = 14
 
-	/// Whether the effect is set across the selection.
-	func isSet(_ effect: TextFormatterEffectKind) -> Bool {
-		field.attributedString().ircFormatterAttributeSet(
-			inRange: effect,
-			range: field.selectedRange()
-		)
+	/// Whether there is text for a command to change, rather than only the
+	/// style of what is typed next.
+	var hasSelection: Bool {
+		field.selectedRange().length > 0
 	}
 
-	/// Turns a character effect on or off across the selection. A spoiler
-	/// carries the two colours that hide the text with it.
+	/// Whether the effect covers all of the selection, some of it or none.
+	/// With nothing selected, whether the next character typed will have it.
+	func state(of effect: TextFormatterEffectKind) -> NSControl.StateValue {
+		guard hasSelection else {
+			return typingSample.ircFormatterAttributeSet(inRange: effect, range: NSRange(location: 0, length: 1)) ? .on : .off
+		}
+
+		let text = field.attributedString()
+		var hasFormattedRun = false
+		var hasPlainRun = false
+		text.enumerateAttributes(in: field.selectedRange(), options: []) { _, range, _ in
+			if text.ircFormatterAttributeSet(inRange: effect, range: range) {
+				hasFormattedRun = true
+			} else {
+				hasPlainRun = true
+			}
+		}
+
+		return switch (hasFormattedRun, hasPlainRun) {
+		case (true, true): .mixed
+		case (true, false): .on
+		case (false, _): .off
+		}
+	}
+
+	/// Whether the effect is set across the whole selection.
+	func isSet(_ effect: TextFormatterEffectKind) -> Bool {
+		state(of: effect) == .on
+	}
+
+	/// Turns a character effect on or off across the selection, or for the
+	/// text typed next when nothing is selected. A spoiler carries the two
+	/// colours that hide the text with it.
 	func setEffect(_ effect: TextFormatterEffectKind, enabled: Bool) {
 		let range = field.selectedRange()
 		let value: Any? = enabled ? true : nil
@@ -52,8 +81,14 @@ struct TextFormatterEditor {
 		}
 	}
 
-	/// Sets or clears one attribute over a range of the field's own text.
+	/// Sets or clears one attribute over a range of the field's own text, or
+	/// for the text typed next where the range is the caret.
 	func apply(_ effect: TextFormatterEffectKind, value: Any?, in limitRange: NSRange) {
+		guard limitRange.length > 0 else {
+			applyToTyping(effect, value: value)
+			return
+		}
+
 		guard let copy = mutableString(at: limitRange) else {
 			return
 		}
@@ -68,6 +103,30 @@ struct TextFormatterEditor {
 		if effect == .monospace, value == nil {
 			field.resetFont(in: limitRange)
 		}
+	}
+
+	/// One character in the style the field types in. The formatting attributes
+	/// are read and written on text, and typing attributes are not text.
+	private var typingSample: NSMutableAttributedString {
+		var attributes = field.typingAttributes
+		attributes[.font] = attributes[.font] ?? field.preferredFont
+		return NSMutableAttributedString(string: " ", attributes: attributes)
+	}
+
+	/// Sets or clears one attribute for the text typed next.
+	private func applyToTyping(_ effect: TextFormatterEffectKind, value: Any?) {
+		let sample = typingSample
+		let range = NSRange(location: 0, length: sample.length)
+		write(effect, value: value, in: range, to: sample)
+
+		if value == nil, effect == .foregroundColor || effect == .spoiler {
+			sample.addAttribute(.foregroundColor, value: field.preferredFontColor, range: range)
+		}
+		if value == nil, effect == .monospace {
+			sample.setIRCBaseFont(field.preferredFont, range: range)
+		}
+
+		field.typingAttributes = sample.attributes(at: 0, effectiveRange: nil)
 	}
 
 	/// Sets or clears one attribute over a range of a copy that is not in the

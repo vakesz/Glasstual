@@ -92,7 +92,7 @@ struct ChannelMaskListSessionTests {
 
 		#expect(sentModeLines(session).contains { $0.contains("-b") && $0.hasSuffix("*!*@gone.example") })
 		#expect(list.model.entries.count == 2)
-		list.cancelPendingRefresh()
+		list.close()
 	}
 
 	@Test("Someone who is not an operator cannot change the list")
@@ -132,7 +132,7 @@ struct ChannelMaskListSessionTests {
 		#expect(sentModeLines(session).contains { $0.contains("+b") && $0.hasSuffix("troll!*@*") })
 		#expect(list.model.draft.isEmpty)
 		#expect(list.model.issue == nil)
-		list.cancelPendingRefresh()
+		list.close()
 	}
 
 	@Test("The list's own letter is used for exceptions")
@@ -143,7 +143,7 @@ struct ChannelMaskListSessionTests {
 		list.submitDraft()
 
 		#expect(sentModeLines(session).contains { $0.contains("+e") && $0.hasSuffix("friend!*@trusted.example") })
-		list.cancelPendingRefresh()
+		list.close()
 	}
 
 	@Test("An entry already in the list is refused without sending anything")
@@ -169,25 +169,215 @@ struct ChannelMaskListSessionTests {
 		#expect(sentModeLines(session).isEmpty)
 	}
 
-	@Test("Editing the selected entry replaces it in one mode change")
-	func editingReplacesInOneChange() throws {
-		let (session, list) = try makeList(modes: "o", channelName: "#edit")
-		list.receiveEntry(mask: "old!*@*", setBy: "alice", creationDate: nil)
-		list.model.selection = Set(list.model.entries.map(\.id))
+	/// Delivers a whole reply holding `masks`.
+	private func reply(_ masks: [(mask: String, author: String?)], to list: ChannelMaskListSession) {
+		for entry in masks {
+			list.receiveEntry(mask: entry.mask, setBy: entry.author, creationDate: nil)
+		}
+		list.finishReceiving()
+	}
 
+	/// A loaded list holding `old!*@*`, with the edit to `new!*@*` submitted.
+	private func submitEdit(channelName: String) throws -> (TestServerSession, ChannelMaskListSession) {
+		let (session, list) = try makeList(modes: "o", channelName: channelName)
+		reply([("old!*@*", "alice")], to: list)
+		list.model.selection = Set(list.model.entries.map(\.id))
 		list.beginEditingSelectedEntry()
 		#expect(list.model.editingMask == "old!*@*")
 		#expect(list.model.draft == "old!*@*")
-
 		list.model.draft = "new!*@*"
 		list.submitDraft()
+		return (session, list)
+	}
 
-		let lines = sentModeLines(session)
-		#expect(lines.count == 1)
-		#expect(lines.first?.contains("-b+b") == true)
-		#expect(lines.first?.hasSuffix("old!*@* new!*@*") == true)
+	@Test("Editing adds the new entry first and removes the old one once the list shows it")
+	func editingAddsThenRemoves() throws {
+		let (session, list) = try submitEdit(channelName: "#edit")
+		defer { list.close() }
+		#expect(sentModeLines(session).count == 1)
+		#expect(sentModeLines(session).last?.hasSuffix("+b new!*@*") == true)
 		#expect(list.model.editingMask == nil)
-		list.cancelPendingRefresh()
+
+		list.refreshAfterChange()
+		reply([("old!*@*", "alice"), ("NEW!*@*", "local")], to: list)
+
+		#expect(sentModeLines(session).last?.hasSuffix("-b old!*@*") == true)
+		#expect(list.model.issue == nil)
+	}
+
+	@Test("A new entry the server rewrote still replaces the old one")
+	func rewrittenEntryReplacesTheOld() throws {
+		let (session, list) = try submitEdit(channelName: "#rewritten")
+		defer { list.close() }
+
+		list.refreshAfterChange()
+		reply([("old!*@*", "alice"), ("new!*@*.cut", "local!ident@host")], to: list)
+
+		#expect(sentModeLines(session).last?.hasSuffix("-b old!*@*") == true)
+	}
+
+	@Test("An entry another operator added meanwhile does not stand in for the new one")
+	func anotherOperatorsEntryIsNotTheReplacement() throws {
+		let (session, list) = try submitEdit(channelName: "#busy")
+		defer { list.close() }
+
+		list.refreshAfterChange()
+		reply([("old!*@*", "alice"), ("other!*@*", "bob!ident@host")], to: list)
+
+		#expect(sentModeLines(session).contains { $0.contains("-b") } == false)
+		#expect(list.model.issue == .notAdded)
+	}
+
+	@Test("A new entry the server ignored leaves the old one and returns the edit to the field")
+	func ignoredEditKeepsTheOldEntry() throws {
+		let (session, list) = try submitEdit(channelName: "#ignored")
+		defer { list.close() }
+
+		list.refreshAfterChange()
+		reply([("old!*@*", "alice")], to: list)
+
+		#expect(sentModeLines(session).contains { $0.contains("-b") } == false)
+		#expect(list.model.issue == .notAdded)
+		#expect(list.model.editingMask == "old!*@*")
+		#expect(list.model.draft == "new!*@*")
+	}
+
+	@Test("A refused edit leaves the old entry and returns the edit to the field")
+	func refusedEditKeepsTheOldEntry() throws {
+		let (session, list) = try submitEdit(channelName: "#full")
+		defer { list.close() }
+
+		#expect(list.receiveRefusal(
+			session: session, channelName: "#full", numeric: ChannelMaskListRefusal.banListFull, text: "Full"
+		))
+		list.refreshAfterChange()
+		reply([("old!*@*", "alice")], to: list)
+
+		#expect(sentModeLines(session).contains { $0.contains("-b") } == false)
+		#expect(list.model.issue == .listFull)
+		#expect(list.model.draft == "new!*@*")
+	}
+
+	@Test("A list asked for before the edit does not decide it")
+	func earlierReplyDoesNotDecideTheEdit() throws {
+		let (session, list) = try makeList(modes: "o", channelName: "#early")
+		defer { list.close() }
+		reply([("old!*@*", "alice")], to: list)
+		list.model.selection = Set(list.model.entries.map(\.id))
+		list.beginEditingSelectedEntry()
+		list.updateList()
+		list.model.draft = "new!*@*"
+		list.submitDraft()
+		list.refreshAfterChange()
+
+		reply([("old!*@*", "alice")], to: list)
+		#expect(list.model.issue == nil)
+
+		reply([("old!*@*", "alice"), ("new!*@*", "local")], to: list)
+		#expect(sentModeLines(session).last?.hasSuffix("-b old!*@*") == true)
+	}
+
+	@Test("Spellings the server's casemapping treats as one are a duplicate")
+	func duplicateByCasemapping() throws {
+		let (session, list) = try makeList(modes: "o", channelName: "#mapping")
+		reply([("nick[a]!*@*", "alice")], to: list)
+		list.model.draft = "NICK{A}"
+
+		list.submitDraft()
+
+		#expect(list.model.issue == .duplicate)
+		#expect(sentModeLines(session).isEmpty)
+	}
+
+	@Test("A refusal is the list's until a whole list has followed the change")
+	func refusalAfterTheRefreshStarted() throws {
+		let (session, list) = try makeList(modes: "o", channelName: "#late")
+		defer { list.close() }
+		func refuse() -> Bool {
+			list.receiveRefusal(
+				session: session, channelName: "#late", numeric: ChannelMaskListRefusal.chanOpPrivsNeeded, text: ""
+			)
+		}
+		list.model.draft = "troll"
+		list.submitDraft()
+		list.refreshAfterChange()
+
+		#expect(refuse())
+		#expect(list.model.issue == .notOperator)
+
+		list.refreshAfterChange()
+		list.finishReceiving()
+		list.finishReceiving()
+		#expect(refuse() == false)
+	}
+
+	@Test("A refused listing ends the wait and still prints in the transcript")
+	func refusedListingFails() throws {
+		let (session, list) = try makeList(modes: "o", channelName: "#hidden", kind: .banException)
+		defer { list.close() }
+		list.updateList()
+
+		#expect(list.receiveRefusal(
+			session: session, channelName: "#hidden", numeric: ChannelMaskListRefusal.chanOpPrivsNeeded, text: ""
+		) == false)
+
+		#expect(list.model.isRefreshing == false)
+		#expect(list.model.shownIssue == .listingRefused)
+	}
+
+	@Test("Silence fails the list, each row extends the wait, and a late reply still fills it")
+	func silenceFailsTheList() async throws {
+		let clock = ManualTimerClock()
+		defer { clock.finish() }
+		let (_, seed) = try makeList(modes: "o", channelName: "#silent")
+		seed.close()
+		let list = try #require(ChannelMaskListSession(
+			maskKind: .ban, in: seed.channel, replyTimeout: 60, clock: clock.timerClock
+		))
+		defer { list.close() }
+		list.updateList()
+
+		await clock.advance(by: 40)
+		list.receiveEntry(mask: "a!*@*", setBy: nil, creationDate: nil)
+		await clock.advance(by: 40)
+		#expect(list.model.isRefreshing)
+
+		await clock.advance(by: 20)
+		#expect(list.model.shownIssue == .serverDidNotAnswer)
+		#expect(list.model.isRefreshing == false)
+
+		list.receiveEntry(mask: "b!*@*", setBy: nil, creationDate: nil)
+		list.finishReceiving()
+		#expect(Set(list.model.entries.map(\.entryMask)) == ["a!*@*", "b!*@*"])
+		#expect(list.model.request == .loaded)
+	}
+
+	@Test("A connection that closes ends the wait")
+	func disconnectingFailsTheList() async throws {
+		let (session, list) = try makeList(modes: "o", channelName: "#gone")
+		defer { list.close() }
+		list.updateList()
+
+		session.isLoggedIn = false
+		for await refreshing in Observations({ list.model.isRefreshing }) where refreshing == false {
+			break
+		}
+
+		#expect(list.model.shownIssue == .connectionClosed)
+	}
+
+	@Test("Opening the window asks for the list once")
+	func openingRequestsTheList() throws {
+		let (session, list) = try makeList(modes: "o", channelName: "#open")
+		list.close()
+		let window = ChannelMaskListWindow(scenes: ApplicationScenes())
+		defer { window.didClose() }
+
+		window.open(maskKind: .ban, in: list.channel)
+
+		#expect(sentModeLines(session).count == 1)
+		#expect(sentModeLines(session).first?.hasSuffix("+b") == true)
+		#expect(window.current?.model.isRefreshing == true)
 	}
 
 	@Test("Submitting an edit that changes nothing sends nothing")
@@ -238,7 +428,7 @@ struct ChannelMaskListSessionTests {
 			numeric: ChannelMaskListRefusal.banListFull,
 			text: "Channel list is full"
 		) == false)
-		list.cancelPendingRefresh()
+		list.close()
 	}
 
 	/** A server can withdraw an ISUPPORT token mid-session with a `-` prefixed

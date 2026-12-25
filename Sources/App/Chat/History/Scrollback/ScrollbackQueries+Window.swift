@@ -118,7 +118,7 @@ nonisolated extension ScrollbackQueries {
 	) -> Result<ScrollbackEntry, ScrollbackFetchFailure> {
 		do {
 			guard let uri = URL(string: cursor.rowURI),
-			      let coordinator = context.persistentStoreCoordinator ?? context.parent?.persistentStoreCoordinator,
+			      let coordinator = context.persistentStoreCoordinator,
 			      let objectID = coordinator.managedObjectID(forURIRepresentation: uri)
 			else { return .failure(.missingCursor) }
 			let request = NSFetchRequest<NSManagedObject>(entityName: entityName)
@@ -157,7 +157,7 @@ nonisolated extension ScrollbackQueries {
 		let dateKey = ScrollbackAttribute.createdAt.rawValue
 		let entryKey = ScrollbackAttribute.entryID.rawValue
 		let lineKey = ScrollbackAttribute.lineID.rawValue
-		let view = NSPredicate(format: "%K == %@", ScrollbackAttribute.viewID.rawValue, viewIdentifier)
+		let view = readableRows(inView: viewIdentifier)
 		func bucket(_ position: ScrollbackRowCursor) -> NSPredicate {
 			NSCompoundPredicate(andPredicateWithSubpredicates: [view, rowBucket(position)])
 		}

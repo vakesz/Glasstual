@@ -25,6 +25,17 @@ struct NetworkListTests {
 		}
 	}
 
+	/// The loader drops an entry it cannot read, so the count is compared with
+	/// the property list itself.
+	@Test("No entry of the property list is dropped, and no name is used twice")
+	func everyRawEntryParses() throws {
+		let entries = try #require(BundleResources.array(fromResources: "IRCNetworks", cacheValue: false))
+		let networks = NetworkList().listOfNetworks
+
+		#expect(networks.count == entries.count)
+		#expect(Set(networks.map { $0.networkName.lowercased() }).count == networks.count)
+	}
+
 	@Test("The bundled list is sorted alphabetically, ignoring case")
 	func bundledListIsSortedAlphabetically() {
 		let list = NetworkList()
@@ -61,7 +72,6 @@ struct NetworkListTests {
 			"DumaNet",
 			"EsperNet",
 			"synIRC",
-			"DareNET",
 			"Ergo",
 		]
 		var actual: [String] = []
@@ -74,7 +84,9 @@ struct NetworkListTests {
 		#expect(actual == expected)
 	}
 
-	@Test("A network that has shut down is no longer offered", arguments: [
+	@Test("A network that has shut down or cannot be reached is not offered", arguments: [
+		"Chatspike",
+		"DareNET",
 		"freenode",
 		"PonyChat",
 		"IdleChat",
@@ -89,7 +101,7 @@ struct NetworkListTests {
 		"Ewnix",
 		"TinyCrab",
 	])
-	func deadNetworksAreGone(_ name: String) {
+	func unavailableNetworksAreGone(_ name: String) {
 		#expect(NetworkList().network(named: name) == nil, "\(name) should have been removed")
 	}
 

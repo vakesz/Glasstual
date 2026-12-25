@@ -1,16 +1,16 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import ConnectionCore
 import Foundation
 @testable import Glasstual
 import Security
 import Testing
 
-@MainActor
 @Suite("Remote connection protocol")
-struct RemoteConnectionProtocolTests {
-	/// The configuration is a value type now, so it crosses the connection
-	/// inside an `NSSecureCoding` envelope.
+nonisolated struct RemoteConnectionProtocolTests {
+	/// The configuration is a value type, so it crosses the connection inside
+	/// an `NSSecureCoding` envelope.
 	@Test("Opening a connection allows the configuration envelope across XPC")
 	func openAllowsTheConnectionConfigurationEnvelope() {
 		let interface = NSXPCInterface(with: RemoteConnectionServerProtocol.self)
@@ -59,6 +59,8 @@ struct RemoteConnectionProtocolTests {
 	/// The host builds its requirement from its own signature, and the
 	/// application it ships in is signed with the same certificate — which the
 	/// test host is too. It has to admit that application and nothing else.
+	/// Security checks a signature by reading the bundle, so the suite is off
+	/// the main actor.
 	@Test("The requirement built from this process's signature admits this application only", arguments: [true, false])
 	func peerRequirementMatchesTheSigningApplication(_ namesThisApplication: Bool) throws {
 		let identifier = try #require(Bundle.main.bundleIdentifier)

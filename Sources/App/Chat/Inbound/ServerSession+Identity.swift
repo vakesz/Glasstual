@@ -4,6 +4,12 @@
 
 import CocoaExtensions
 import Foundation
+import os
+
+private let identityLogger = Logger(
+	subsystem: LogSubsystem.current,
+	category: "Identity"
+)
 
 enum IdentityPolicy {
 	static func account(fromWireValue value: String?) -> String? {
@@ -30,10 +36,38 @@ extension ServerSession {
 		recordMonitoredActivity(of: nickname, away: nil)
 	}
 
+	func receiveAwayNotifyCapability(_ message: Message) {
+		guard isCapabilityEnabled(.awayNotify), let nickname = message.senderNickname else { return }
+		let isAway = !message.sequence.isEmpty
+		modifyUser(withNickname: nickname, asAway: isAway)
+		recordMonitoredActivity(of: nickname, away: isAway)
+	}
+
 	/// IRCv3 `setname`, gated the same way `account-notify` is.
 	func receiveSetName(_ message: Message) {
 		guard isCapabilityEnabled(.setName), let realName = message.params.first, let nickname = message.senderNickname else { return }
 		modifyUser(withNickname: nickname) { $0.realName = realName }
+	}
+
+	/// IRCv3 `chghost`, gated the same way `account-notify` is: a hostmask
+	/// rewrite nobody negotiated is not one to believe.
+	func receiveChangeHost(_ message: Message) {
+		guard isCapabilityEnabled(.changeHost), message.params.count == 2, let nickname = message.senderNickname else { return }
+		let username = message.params[0]
+		guard username.isHostmaskUsername else {
+			identityLogger.error("CHGHOST contains an improperly formatted username")
+			return
+		}
+		let address = message.params[1]
+		guard address.isHostmaskAddress else {
+			identityLogger.error("CHGHOST contains an improperly formatted address")
+			return
+		}
+		modifyUser(withNickname: nickname) {
+			$0.username = username
+			$0.address = address
+		}
+		recordMonitoredActivity(of: nickname, away: nil)
 	}
 
 	/** IRCv3 `account-tag` and the ISUPPORT `BOT` token's `bot` tag.
@@ -57,79 +91,5 @@ extension ServerSession {
 				mutableUser.isBot = true
 			}
 		}
-	}
-
-	@MainActor
-	func receiveTagMessage(_ message: Message) {
-		guard let target = message.params.first else { return }
-		updateUserIdentity(fromMessageTags: message)
-
-		let sender = message.senderNickname ?? ""
-		let clientTags = IdentityPolicy.clientTags(from: message.messageTags ?? [:])
-		if clientTags["typing"] == nil {
-			clearTyping(for: message)
-		}
-		guard !clientTags.isEmpty else { return }
-
-		if let ignore = message.senderHostmask.flatMap(findAddressBookEntry(forHostmask:)) {
-			if stringIsChannelName(target), ignore.ignorePublicMessages {
-				return
-			}
-			if !stringIsChannelName(target), ignore.ignorePrivateMessages {
-				return
-			}
-		}
-
-		/* Folded the way the server folds nicknames: comparing the raw strings
-		 read our own TAGMSG echoed back under a different casing as somebody
-		 else's and filed it in a direct conversation with ourselves. */
-		let senderIsMyself = sender.isEmpty == false && nicknameIsMyself(sender)
-		let conversation: Conversation? = if stringIsChannelName(target) {
-			findConversation(target)
-		} else if !sender.isEmpty, !senderIsMyself {
-			findConversation(sender)
-		} else if !target.isEmpty {
-			findConversation(target)
-		} else {
-			nil
-		}
-
-		// Typing state expires against the local clock, so it is stamped with
-		// the local clock too: message.receivedAt carries the server's
-		// server-time tag, and any skew there makes indicators vanish
-		// instantly or linger forever. Replayed history must not resurrect a
-		// typing indicator at all.
-		if let typing = clientTags["typing"],
-		   let conversation,
-		   !senderIsMyself,
-		   environment.settings.displayTypingNotifications,
-		   message.isReplayed == false
-		{
-			typingTracker.noteTypingState(
-				TypingTracker.state(forTagValue: typing),
-				fromNickname: sender,
-				in: conversation,
-				at: Date()
-			)
-		}
-
-		/* A TAGMSG has no presentation destination until the conversation it is
-		 addressed to exists. In particular, typing tags must not create UI
-		 implicitly. */
-		guard let conversation else { return }
-		deliverTags(clientTags, fromSender: sender, in: conversation)
-		_ = shouldPrintReceivedMessage(message)
-	}
-
-	/// Hands the one client tag pair that has a destination — a reaction — to
-	/// the view drawing `item`.
-	@MainActor
-	func deliverTags(_ clientTags: [String: String], fromSender sender: String, in item: ChatItem) {
-		guard let reaction = clientTags["draft/react"], !reaction.isEmpty,
-		      let reactedTo = clientTags["draft/reply"], !reactedTo.isEmpty,
-		      !sender.isEmpty
-		else { return }
-
-		item.presentation?.noteReaction(reaction, fromNickname: sender, toMessageIdentifier: reactedTo)
 	}
 }

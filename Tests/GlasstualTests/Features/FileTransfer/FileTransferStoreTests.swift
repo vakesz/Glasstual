@@ -8,7 +8,7 @@ import Testing
 @Suite("File transfer dialog")
 @MainActor
 struct FileTransferStoreTests {
-	private let center = FileTransferStore(addressSource: { nil })
+	private let center = FileTransferStore()
 
 	private struct Transfer: Equatable {
 		let name: String
@@ -55,17 +55,16 @@ struct FileTransferStoreTests {
 	func filterReadsRealTransfers() throws {
 		let session = TestServerSession()
 		let incoming = try transfer(on: session, filename: "photo.jpg")
-		let outgoing = try transfer(on: session, filename: "notes.txt")
-		outgoing.isSender = true
+		let outgoing = sender(on: session, filename: "notes.txt")
 
 		let all = [incoming, outgoing]
 
 		#expect(
-			FileTransferDirectionFilter.sending.transfers(in: all, isSender: \.isSender)
+			FileTransferDirectionFilter.sending.transfers(in: all, isSender: \.role.isSender)
 				.map(\.uniqueIdentifier) == [outgoing.uniqueIdentifier]
 		)
 		#expect(
-			FileTransferDirectionFilter.receiving.transfers(in: all, isSender: \.isSender)
+			FileTransferDirectionFilter.receiving.transfers(in: all, isSender: \.role.isSender)
 				.map(\.uniqueIdentifier) == [incoming.uniqueIdentifier]
 		)
 	}
@@ -106,8 +105,7 @@ struct FileTransferStoreTests {
 	func modelOwnsListState() throws {
 		let session = TestServerSession()
 		let incoming = try transfer(on: session, filename: "incoming.jpg")
-		let outgoing = try transfer(on: session, filename: "outgoing.jpg")
-		outgoing.isSender = true
+		let outgoing = sender(on: session, filename: "outgoing.jpg")
 
 		let model = FileTransferList()
 		model.add(incoming)
@@ -140,27 +138,18 @@ struct FileTransferStoreTests {
 		#expect(presentation.progress == .hidden)
 	}
 
-	/// The status groups used to be spelled out as a set literal at every place
-	/// that asked, so a new status could be left out of one of them.
-	@Test("Every status belongs to exactly one of running, finished and idle")
-	func statusPredicatesPartitionTheEnum() {
-		let statuses: [FileTransferStatus] = [
-			.complete, .connecting, .fatalError, .initializing, .isListeningAsReceiver,
-			.isListeningAsSender, .mappingListeningPort, .receiving, .recoverableError, .sending,
-			.stopped, .waitingForLocalIPAddress, .waitingForReceiverToAccept, .waitingForResumeAccept,
-		]
-		for status in statuses {
-			#expect(!(status.isActive && status.isNegotiating), "\(status) is both active and negotiating")
-			#expect(status.isRunning == (status.isActive || status.isNegotiating))
-			#expect(!(status.isRunning && status.isFinished), "\(status) is both running and finished")
-		}
-		#expect(statuses.filter(\.isActive) == [.receiving, .sending])
-		#expect(statuses.filter(\.isFinished) == [.complete, .fatalError, .recoverableError])
-		#expect(statuses.filter(\.canRetry) == [.recoverableError, .stopped])
-		#expect(
-			statuses.filter(\.isAwaitingAddress)
-				== [.initializing, .mappingListeningPort, .waitingForLocalIPAddress]
-		)
+	@Test("Each phase is idle, running or finished, and only an idle or failed one starts")
+	func phasePredicates() {
+		let failed = FileTransferPhase.failed(.transport(.stalled), retry: .restart)
+		let complete = FileTransferPhase.complete(.acknowledged)
+		let negotiating: [FileTransferPhase] = [.negotiating(.preparing), .awaitingCertificate(during: .connecting)]
+		let phases = [.stopped, .transferring, failed, complete] + negotiating
+
+		#expect(phases.filter(\.isActive) == [.transferring])
+		#expect(phases.filter(\.isNegotiating) == negotiating)
+		#expect(phases.filter(\.isRunning) == [.transferring] + negotiating)
+		#expect(phases.filter(\.isFinished) == [failed, complete])
+		#expect(phases.filter(\.canStart) == [.stopped, failed])
 	}
 
 	@Test("The start button says what starting the selection would actually do")
@@ -168,7 +157,7 @@ struct FileTransferStoreTests {
 		let session = TestServerSession()
 		let offered = try transfer(on: session, filename: "offered.jpg")
 		let failed = try transfer(on: session, filename: "failed.jpg")
-		failed.transferStatus = .recoverableError
+		failed.enter(.failed(.transport(.stalled), retry: .resume))
 		let model = FileTransferList()
 		model.add(offered)
 		model.add(failed)
@@ -181,8 +170,16 @@ struct FileTransferStoreTests {
 				== String(localized: .FileTransfer.startTransfer)
 		)
 		/* An outgoing offer is started, never "accepted". */
-		offered.isSender = true
-		#expect(model.startActionTitle(for: [offered.uniqueIdentifier]) == String(localized: .FileTransfer.startTransfer))
+		let outgoing = sender(on: session, filename: "outgoing.jpg")
+		model.add(outgoing)
+		#expect(model.startActionTitle(for: [outgoing.uniqueIdentifier]) == String(localized: .FileTransfer.startTransfer))
+	}
+
+	private func sender(on session: ServerSession, filename: String) -> FileTransfer {
+		FileTransfer(
+			session: session, center: center, role: .sendListening, peerNickname: "alice",
+			filename: filename, totalFilesize: 1024
+		)
 	}
 
 	private func transfer(

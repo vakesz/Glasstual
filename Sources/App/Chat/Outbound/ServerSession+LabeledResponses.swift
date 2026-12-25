@@ -53,10 +53,10 @@ extension ServerSession {
 
 	/** Keeps one task waiting for the earliest pending deadline.
 
-	 One sleeping task per labelled message meant up to 512 of them, each woken
-	 to find, almost always, that its delivery had resolved long ago. This one
-	 sleeps until the oldest unanswered delivery is due, fails whatever has come
-	 due by then, and waits again for the next. Nothing to wait for ends it. */
+	 It sleeps until the oldest unanswered delivery is due, fails whatever has
+	 come due by then, and waits again for the next. Nothing to wait for ends
+	 it. One task per message would be up to 512 of them, nearly all woken after
+	 their delivery had resolved. */
 	private func scheduleDeliveryDeadlineSweep() {
 		guard labeledResponses.deadlineTask == nil,
 		      let earliest = labeledResponses.pending.values.lazy.map(\.deadline).min()
@@ -253,15 +253,12 @@ extension ServerSession {
 		guard message.parentBatchMessage == nil,
 		      LabeledResponsePolicy.responseKind(command: message.remoteCommand, numeric: message.commandNumeric) == .echo,
 		      let sender = message.senderNickname, nicknameIsMyself(sender),
-		      var target = message.params.first
+		      let target = message.params.first,
+		      let entry = labeledResponses.timedOut.take(
+		      	label: label,
+		      	target: supportInfo.casefoldString(MessageTarget(target, support: supportInfo).name)
+		      )
 		else { return false }
-		if supportInfo.extractStatusMessagePrefix(fromTargetNamed: target).count == 1 {
-			target.removeFirst()
-		}
-		guard let entry = labeledResponses.timedOut.take(
-			label: label,
-			target: IRCCaseFolding.fold(target, using: supportInfo.caseMapping)
-		) else { return false }
 		entry.delivery.state = .delivered
 		applyDeliveryOutcome(
 			to: entry.delivery,

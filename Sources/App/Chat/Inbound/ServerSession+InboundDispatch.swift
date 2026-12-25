@@ -2,7 +2,6 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 
 extension ServerSession {
@@ -52,7 +51,7 @@ extension ServerSession {
 	func receiveNumericReply(_ message: Message) {
 		let rawNumeric = message.commandNumeric
 		let numeric = ServerNumeric(rawValue: rawNumeric)
-		let shouldPrint = numeric?.requiresSpecialFiltering == true || shouldPrintReceivedMessage(message)
+		let shouldPrint = numeric?.requiresSpecialFiltering == true || applyMessageRules(to: message)
 
 		if numeric?.isRateLimitRefusal == true {
 			/* A refusal closes no reply of its own, so the requests it answers
@@ -62,7 +61,7 @@ extension ServerSession {
 		}
 
 		if ServerNumeric.isErrorReply(rawNumeric) {
-			receiveErrorNumericReply(message)
+			receiveErrorNumericReply(message, shouldPrint: shouldPrint)
 			return
 		}
 
@@ -97,7 +96,7 @@ extension ServerSession {
 private extension ServerSession {
 	func receiveIncomingLine(_ data: String) {
 		guard isConnected, !isTerminating else { return }
-		liveness.lastMessageReceived = Date().timeIntervalSince1970
+		liveness.lastMessageUptime = ProcessInfo.processInfo.systemUptime
 		rawDataLogIncomingTraffic(data)
 
 		/* The line is parsed as it arrived. "Remove formatting" is about what the
@@ -208,57 +207,10 @@ private extension ServerSession {
 
 extension ServerSession {
 	func conversation(forTargetedMessage message: Message) -> Conversation? {
-		guard var target = message.params.first else { return nil }
-		if !stringIsChannelName(target), nicknameIsMyself(target) {
-			target = message.senderNickname ?? ""
-		}
-		guard !target.isEmpty else { return nil }
-		return findConversation(target)
-	}
-
-	func receiveStandardReply(_ message: Message) {
-		guard message.params.count >= 3 else { return }
-		let command = message.params[0]
-		let code = message.params[1]
-		let description = message.params.last ?? ""
-		if message.remoteCommand == .fail, RemoteCommand(wireName: command) == .chathistory,
-		   !noteChatHistoryFailure(message)
-		{
-			return
-		}
-
-		if message.remoteCommand == .fail, RemoteCommand(wireName: command) == .bouncer {
-			receiveBouncerFailure(message)
-		}
-
-		if receiveAccountRegistrationFailure(message) || receiveMetadataFailure(message) {
-			return
-		}
-
-		if message.remoteCommand == .fail, RemoteCommand(wireName: command) == .redact {
-			receiveRedactionFailure(message)
-			return
-		}
-
-		let channel: Conversation? = if message.params.count > 3, stringIsChannelName(message.params[2]) {
-			findConversation(message.params[2])
-		} else {
-			nil
-		}
-		let text: String
-		let lineType: ChatLineKind
-		switch message.remoteCommand {
-		case .fail:
-			text = String(localized: .IRC.standardRepliesFailWarn(command, code, description))
-			lineType = .debug
-		case .warn:
-			text = String(localized: .IRC.warn(command, code, description))
-			lineType = .notice
-		default:
-			text = String(localized: .IRC.standardRepliesFailWarnNote(command, code, description))
-			lineType = .notice
-		}
-		guard shouldPrintReceivedMessage(message, withText: text, destinedFor: channel) else { return }
-		print(text, by: nil, in: channel, as: lineType, command: message.command, receivedAt: message.receivedAt)
+		guard let wireTarget = message.params.first else { return nil }
+		let target = MessageTarget(wireTarget, support: supportInfo)
+		let name = target.isChannel == false && nicknameIsMyself(target.name) ? message.senderNickname ?? "" : target.name
+		guard !name.isEmpty else { return nil }
+		return findConversation(name)
 	}
 }

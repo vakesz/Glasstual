@@ -27,7 +27,6 @@ nonisolated struct NetworkList: Sendable {
 		"DumaNet",
 		"EsperNet",
 		"synIRC",
-		"DareNET",
 		"Ergo",
 	]
 

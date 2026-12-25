@@ -91,7 +91,7 @@ struct ChannelMaskListView: View {
 				.width(min: 120, ideal: 160)
 			}
 			.overlay {
-				if model.entries.isEmpty, model.isRefreshing == false {
+				if model.entries.isEmpty, model.request == .loaded {
 					ContentUnavailableView(
 						String(localized: session.maskKind.emptyTitle),
 						systemImage: "checkmark.shield",
@@ -226,7 +226,7 @@ struct ChannelMaskListView: View {
 					.foregroundStyle(.secondary)
 			}
 
-			if let issue = model.issue {
+			if let issue = model.shownIssue {
 				ValidationMessageLabel(issue.message)
 			}
 		}

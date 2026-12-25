@@ -13,6 +13,19 @@ nonisolated struct KeychainSecrets: Sendable, Equatable {
 	var values: [KeychainItem: String] = [:]
 	/// The items the keychain refused to read, and why.
 	var failures: [KeychainItem: OSStatus] = [:]
+
+	/// Why `item` could not be read, or `nil` when it was read or is missing.
+	func readError(for item: KeychainItem) -> KeychainReadError? {
+		failures[item].flatMap { KeychainReadError(KeychainSecrets(failures: [item: $0])) }
+	}
+
+	/// Takes in edits that were written to the keychain.
+	mutating func apply(_ edits: KeychainPersistence.Edits) {
+		for (item, edit) in edits where edit != .unchanged {
+			values[item] = edit.value(orStored: nil)
+			failures[item] = nil
+		}
+	}
 }
 
 /** Reads keychain secrets away from the main actor.
@@ -21,6 +34,8 @@ nonisolated struct KeychainSecrets: Sendable, Equatable {
  request their secrets together, off the main actor, and own the resulting
  snapshot for their session. */
 nonisolated enum KeychainSecretLoader {
+	typealias Read = @Sendable ([KeychainItem]) async -> KeychainSecrets
+
 	/// Reads `items`. An item a cancelled task did not get to is a failure, so a
 	/// partial read does not pass for an empty keychain.
 	@concurrent
@@ -42,20 +57,13 @@ nonisolated enum KeychainSecretLoader {
 		return secrets
 	}
 
-	/// The secrets of `items` an editor can show. One that could not be read is
-	/// left out: an editor writes only the fields that were edited, so showing it
-	/// as empty does not change it.
-	static func passwords(for items: [KeychainItem]) async -> [KeychainItem: String] {
-		await read(items).values
-	}
-
 	/** A duplicate of `config` that carries its secrets.
 
 	 Throws ``KeychainReadError`` when a secret the duplicate needs could not be
 	 read, because the duplicate would be saved without it. */
 	static func duplicate(
 		_ config: ServerConfig,
-		load: @Sendable ([KeychainItem]) async -> KeychainSecrets = { await read($0) }
+		load: Read = { await read($0) }
 	) async throws -> ServerConfig {
 		let secrets = await load(config.keychainItems)
 		try Task.checkCancellation()

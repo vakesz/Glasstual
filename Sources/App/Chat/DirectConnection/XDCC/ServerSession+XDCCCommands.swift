@@ -106,7 +106,7 @@ extension ServerSession {
 		sendXDCCLine(pack.map { "XDCC REMOVE #\($0)" } ?? "XDCC REMOVE", to: bot)
 		_ = xdccRequests.remove(bot: bot, pack: pack, casefold: supportInfo.casefoldString)
 		printDebugInformation(pack.map {
-			String(localized: .IRC.xdccRemovedPack(Self.xdccLabel(pack: $0, filename: nil), bot))
+			String(localized: .IRC.xdccRemovedPack(Self.xdccLabel(pack: $0, description: nil), bot))
 		} ?? String(localized: .IRC.xdccRemovedQueue(bot)))
 	}
 

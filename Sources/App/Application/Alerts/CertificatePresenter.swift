@@ -3,38 +3,72 @@
 
 import AppKit
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 
-/// Presents native certificate panels. The requesting connection owns the decision.
+/// Presents native certificate panels, one at a time. The requesting connection
+/// owns the decision.
 @MainActor
 final class CertificatePresenter: CertificatePresenting {
-	private weak var activeRequest: CertificateTrustRequest?
+	/// A request's place in the queue, which its owner keeps alive.
+	private struct Reservation {
+		let identifier: UUID
+		weak var request: CertificateTrustRequest?
+	}
 
-	func beginTrustRequest(decided: @escaping (Bool) -> Void) -> CertificateTrustRequest? {
-		guard activeRequest == nil else { return nil }
-		let request = CertificateTrustRequest(present: Self.presentTrustPrompt) { [weak self] trusted in
-			self?.activeRequest = nil
-			decided(trusted)
-		}
-		activeRequest = request
+	/// The first is being asked, or waits for its certificate.
+	private var reservations: [Reservation] = []
+
+	func beginTrustRequest(
+		retention: CertificateTrustRetention,
+		decided: @escaping (Bool) -> Void
+	) -> CertificateTrustRequest {
+		let identifier = UUID()
+		let request = CertificateTrustRequest(
+			waitsForTurn: reservations.isEmpty == false,
+			present: { information, answer in
+				Self.presentTrustPrompt(information, retention: retention, decided: answer)
+			},
+			decided: { [weak self] trusted in
+				decided(trusted)
+				self?.endReservation(identifier)
+			}
+		)
+		reservations.append(Reservation(identifier: identifier, request: request))
 		return request
+	}
+
+	private func endReservation(_ identifier: UUID) {
+		reservations.removeAll { $0.identifier == identifier }
+		reservations.first?.request?.takeTurn()
+	}
+
+	/// The body of the trust panel, ending in what continuing stores.
+	static func trustPromptBody(serverName: String, retention: CertificateTrustRetention) -> String {
+		let body = PromptStrings.TransportSecurity.certificateFailureBody(serverName: serverName)
+		return switch retention {
+		case .connectionOnly: body
+		case .remembered: body + "\n\n" + String(localized: .ServerApprovals.certificateIsRemembered)
+		case .replacesRemembered: body + "\n\n" + String(localized: .ServerApprovals.certificateReplacesRemembered)
+		}
 	}
 
 	private static func presentTrustPrompt(
 		_ information: SecureConnectionInformation,
+		retention: CertificateTrustRetention,
 		decided: @escaping (Bool) -> Void
 	) -> (() -> Void)? {
 		guard
-			let policyName = information.policyName,
+			let serverName = information.serverName,
 			let trust = SecureTransportSupport.trust(
 				fromCertificateChain: information.certificateChain,
-				policyName: policyName
+				policyName: ServerTrustEvaluation.policyName(forServerAddress: serverName)
 			)
 		else { return nil }
 		let panel = TrustPanelPresenter.present(
 			in: nil,
-			body: PromptStrings.TransportSecurity.certificateFailureBody(serverName: policyName),
-			title: PromptStrings.TransportSecurity.certificateFailureTitle(serverName: policyName),
+			body: trustPromptBody(serverName: serverName, retention: retention),
+			title: PromptStrings.TransportSecurity.certificateFailureTitle(serverName: serverName),
 			defaultButton: PromptStrings.Action.continueAction,
 			alternateButton: PromptStrings.Action.cancel,
 			trust: trust,
@@ -99,10 +133,10 @@ final class CertificatePresenter: CertificatePresenting {
 		let cipherSuite = information.cipherSuite
 
 		guard
-			let policyName = information.policyName,
+			let serverName = information.serverName,
 			let trust = SecureTransportSupport.trust(
 				fromCertificateChain: information.certificateChain,
-				policyName: policyName
+				policyName: ServerTrustEvaluation.policyName(forServerAddress: serverName)
 			)
 		else { return }
 
@@ -115,7 +149,7 @@ final class CertificatePresenter: CertificatePresenting {
 			status: cipherStatus
 		)
 		var body = PromptStrings.TransportSecurity.certificateSummary(
-			policyName: policyName,
+			policyName: serverName,
 			cipherSummary: summary
 		)
 
@@ -124,7 +158,7 @@ final class CertificatePresenter: CertificatePresenting {
 		}
 
 		show(
-			title: PromptStrings.TransportSecurity.encryptedConnectionTitle(policyName: policyName),
+			title: PromptStrings.TransportSecurity.encryptedConnectionTitle(policyName: serverName),
 			body: body,
 			closeButton: PromptStrings.Action.close,
 			trust: trust

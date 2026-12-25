@@ -50,8 +50,9 @@ struct DCCPeerTrustTests {
 	}
 
 	@Test("A weak key is refused even when it is pinned")
-	func weakKey() throws {
-		let weak = try #require(DCCPeerCertificate(der: PeerCertificateFixture.rsa(bits: 1024)))
+	func weakKey() async throws {
+		let der = try await PeerCertificateFixture.rsa(bits: 1024)
+		let weak = try #require(DCCPeerCertificate(der: der))
 		let verdict = DCCPeerTrust.evaluate(presented: weak, pins: [Self.pin(weak)], requirePeerCertificate: false)
 		#expect(verdict == .weakKey(.rsa, bits: 1024))
 	}

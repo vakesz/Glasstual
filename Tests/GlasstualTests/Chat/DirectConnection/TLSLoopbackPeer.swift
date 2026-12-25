@@ -22,8 +22,9 @@ actor VerifierLog {
  It stands in for other clients: a server presenting a certificate, a client
  that presents one or — like KVIrc by default — none, and either one capped at
  an older TLS version. Its own validator accepts whatever it is shown and
- counts the calls, which is how the tests observe when Network.framework asks. */
-enum TLSLoopbackPeer {
+ counts the calls, which is how the tests observe when Network.framework asks.
+ Nothing here is on the main actor, so neither is the validator. */
+nonisolated enum TLSLoopbackPeer {
 	struct Options: Sendable {
 		/// `nil` presents no certificate, which only a client can do.
 		var identity: DCCLocalIdentity?

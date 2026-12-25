@@ -27,8 +27,10 @@ nonisolated struct XDCCRequest: Identifiable, Equatable, Sendable {
 	/// host is not the bot's.
 	var botUserHost: String?
 	let kind: Kind
-	/// The file the request is for, once the announcement or the bot named it.
-	var filename: String?
+	/// What the announcement or the bot called the pack. Its operator writes
+	/// this, and the file the bot then offers can have another name, so it is
+	/// shown and used to choose between requests but never refuses an offer.
+	var packDescription: String?
 	/// The size in bytes, only when the bot stated it exactly.
 	var size: UInt64?
 	var status: Status
@@ -84,9 +86,10 @@ nonisolated struct XDCCOffer: Sendable {
 
  A request is what lets the bot's offer be told apart from any other: it is
  matched by nickname, by the bot's host when that was known, by the time
- since the request or the bot's last word about it, and by file name and size
- whenever the request knows them. The first matching request is consumed, so
- one request answers one offer.
+ since the request or the bot's last word about it, and by size when the bot
+ stated it exactly. When several requests to one bot match, the pack's
+ description and what the bot last said choose between them. The matching
+ request is consumed, so one request answers one offer.
 
  A match labels the offer; it never lists an offer the user's settings would
  refuse, and never lifts a check every offer goes through. */
@@ -114,13 +117,21 @@ nonisolated struct XDCCRequestLedger: Sendable {
 		return true
 	}
 
-	/// Takes the first request the offer answers out of the ledger.
+	/** Takes the request the offer answers out of the ledger.
+
+	 Of several that could be, it is the one whose pack is described by the
+	 offered name, then a list request, then the one the bot said it is
+	 sending, then the oldest. */
 	mutating func match(_ offer: XDCCOffer, now: Date, casefold: (String) -> String) -> XDCCRequest? {
 		let bot = casefold(offer.nickname)
-		guard let index = requests.firstIndex(where: {
-			Self.request($0, answers: offer, bot: bot, now: now, casefold: casefold)
-		}) else { return nil }
-		return requests.remove(at: index)
+		let candidates = requests.indices.filter {
+			Self.request(requests[$0], answers: offer, bot: bot, now: now, casefold: casefold)
+		}
+		let chosen = candidates.first { requests[$0].packDescription == offer.filename }
+			?? candidates.first { requests[$0].kind == .list }
+			?? candidates.first { requests[$0].status == .sending }
+			?? candidates.first
+		return chosen.map { requests.remove(at: $0) }
 	}
 
 	/** Applies what a bot said about a request to the request it is about.
@@ -152,14 +163,14 @@ nonisolated struct XDCCRequestLedger: Sendable {
 		 the bot answers from, so its offer has to come from there too. */
 		request.botUserHost = request.botUserHost ?? userHost
 		switch message {
-		case let .sending(_, filename, sizeText):
+		case let .sending(_, description, sizeText):
 			request.status = .sending
-			request.filename = filename.safeFilename
+			request.packDescription = description.safeFilename
 			request.size = sizeText.flatMap(Self.exactByteCount)
-		case let .queued(_, filename, position):
+		case let .queued(_, description, position):
 			request.status = .queued(position: position)
-			if let filename {
-				request.filename = filename.safeFilename
+			if let description {
+				request.packDescription = description.safeFilename
 			}
 		case .alreadyRequested:
 			break
@@ -229,13 +240,7 @@ nonisolated struct XDCCRequestLedger: Sendable {
 		case .list:
 			return offer.filename.lowercased().hasSuffix(".txt")
 		case .pack:
-			if let filename = request.filename, filename != offer.filename {
-				return false
-			}
-			if let size = request.size, size != offer.filesize {
-				return false
-			}
-			return true
+			return request.size.map { $0 == offer.filesize } ?? true
 		}
 	}
 

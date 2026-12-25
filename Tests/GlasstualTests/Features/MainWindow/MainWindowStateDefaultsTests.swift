@@ -15,6 +15,7 @@ struct MainWindowStateDefaultsTests {
 		SettingsKeys.MainWindow.sidebarWidth.name,
 		SettingsKeys.MainWindow.memberListWidth.name,
 		SettingsKeys.MainWindow.textSizeMultiplier.name,
+		SettingsKeys.MainWindow.favoritesExpanded.name,
 	]
 
 	/// Preference export/import reads these keys out of the group container, so
@@ -52,6 +53,20 @@ struct MainWindowStateDefaultsTests {
 		#expect(reloaded.isSidebarVisible == false)
 		#expect(reloaded.isMemberListVisible == false)
 		#expect(store.loadSelectionItemIdentifier() == "an-identifier")
+	}
+
+	@Test("The favorites are open until the reader closes them, and stay closed after a relaunch")
+	func favoritesDisclosureRoundTrips() {
+		let container = GlasstualUserDefaults.container
+		let key = SettingsKeys.MainWindow.favoritesExpanded.name
+		let previous = container.object(forKey: key)
+		container.removeObject(forKey: key)
+		defer { container.set(previous, forKey: key) }
+
+		let store = MainWindowStateDefaults()
+		#expect(store.loadFavoritesExpanded())
+		store.saveFavoritesExpanded(false)
+		#expect(MainWindowStateDefaults().loadFavoritesExpanded() == false)
 	}
 
 	/** The zoom used to live only in the window object, so Increase Font Size

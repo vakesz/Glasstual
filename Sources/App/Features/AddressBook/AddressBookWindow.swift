@@ -14,9 +14,8 @@ enum AddressBookEditRequest {
 	case edit(AddressBookEntry)
 }
 
-/** Where a command that used to open Server Properties at its address book
- opens the People window, and what it starts on there. `nil` for the
- destinations Server Properties still shows. */
+/** What the People window starts on when a command asks for an address book
+ destination. `nil` for the destinations Server Properties shows itself. */
 struct AddressBookDestination {
 	let editRequest: AddressBookEditRequest?
 
@@ -63,8 +62,8 @@ final class AddressBookWindowSessions {
 	func open(for session: ServerSession, request: AddressBookEditRequest? = nil) {
 		let sessionIdentifier = session.uniqueIdentifier
 		/* Beginning the request stays between making the book and opening its
-		 window, as it always has, so the window arrives already starting on
-		 what the command asked for. */
+		 window, so the window arrives already starting on what the command
+		 asked for. */
 		let book = windows.session(key: sessionIdentifier) { AddressBookWindow(session: session) }
 		if let request {
 			book.begin(request)
@@ -124,13 +123,11 @@ final class AddressBookWindow {
 		session.networkNameAlt
 	}
 
-	/// The one selected entry, which is what Edit works on.
-	var selectedEntry: AddressBookEntry? {
-		guard selection.count == 1, let id = selection.first else { return nil }
-		return entries.first { $0.uniqueIdentifier == id }
-	}
-
+	/// Opens the editor on `request`. An editor with unsaved changes stays up
+	/// instead: a command elsewhere must not throw away what was typed here.
 	func begin(_ request: AddressBookEditRequest) {
+		guard editor?.model.hasChanges != true else { return }
+
 		switch request {
 		case let .newEntry(kind):
 			editor = AddressBookEntryEditor(model: AddressBookEntryModel(entryType: kind))

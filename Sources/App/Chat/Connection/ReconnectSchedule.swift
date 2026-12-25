@@ -33,73 +33,7 @@ struct ReconnectSchedule {
 	}
 }
 
-enum ConnectionTimerPolicy {
-	static let pingInterval: TimeInterval = 270
-	static let pongCheckInterval: TimeInterval = 30
-	static let reconnectInterval: TimeInterval = 20
-	static let maximumReconnectInterval: TimeInterval = 300
-	static let stableRegistrationInterval: TimeInterval = 60
-	static let retryInterval: TimeInterval = 240
-	static let timeoutInterval: TimeInterval = 360
-
-	/** How long to wait before reconnection attempt number `attempt`.
-
-	 A fixed twenty seconds forever is a session that keeps knocking at the same
-	 rate whether the server bounced once or has been down since yesterday, and
-	 a network outage has every session on it knock in lockstep. The delay
-	 doubles from twenty seconds to a five-minute ceiling, and `jitter` — a
-	 fraction the caller draws at random — takes up to a quarter of it back off
-	 again so that the attempts spread out instead of arriving together. */
-	static func reconnectDelay(attempt: UInt, jitter: Double) -> TimeInterval {
-		// Capped before the shift so that a long-running session cannot overflow it.
-		let doublings = min(attempt, 8)
-		let backoff = min(reconnectInterval * TimeInterval(1 << doublings), maximumReconnectInterval)
-		let spread = backoff * 0.25 * min(max(jitter, 0), 1)
-
-		return max(1, backoff - spread)
-	}
-
-	enum PongAction: Equatable {
-		case none
-		case ping
-		case warnTimeout
-		case disconnect
-	}
-
-	static func pongAction(
-		elapsed: TimeInterval,
-		eofReceived: Bool,
-		disconnectOnTimeout: Bool,
-		pingEnabled: Bool,
-		warningAlreadyShown: Bool
-	) -> PongAction {
-		if elapsed >= timeoutInterval {
-			if eofReceived || disconnectOnTimeout {
-				return .disconnect
-			}
-			return warningAlreadyShown ? .none : .warnTimeout
-		}
-		if elapsed >= pingInterval, pingEnabled {
-			return .ping
-		}
-		return .none
-	}
-}
-
 extension ServerSession {
-	func stopAllTimers() {
-		stopAutojoinTimer()
-		stopAutojoinDelayedWarningTimer()
-		cancelPendingAutojoin()
-		stopISONTimer()
-		stopReconnectTimer()
-		stopRetryTimer()
-		stopPongTimer()
-		stopSASLTimeoutTimer()
-		stopWhoTimer()
-		readMarkers.timer.stop()
-	}
-
 	/** Schedules the next reconnection attempt.
 
 	 The run is one-shot rather than repeating because each attempt waits longer
@@ -111,7 +45,15 @@ extension ServerSession {
 		let enabled = reconnect.isEnabledForSleepMode
 			? !config.autoSleepModeDisconnect
 			: config.autoReconnect
-		guard enabled, !reconnect.timer.isActive else { return }
+		guard enabled else { return }
+		scheduleReconnect()
+	}
+
+	/// Arms the next attempt with the usual backoff, whatever the reconnect
+	/// settings say. A server redirect comes here directly: it finishes the
+	/// connection the user asked for, so it does not depend on them.
+	func scheduleReconnect() {
+		guard isTerminating == false, !reconnect.timer.isActive else { return }
 		reconnect.isEnabled = true
 		let delay = ConnectionTimerPolicy.reconnectDelay(
 			attempt: reconnect.attemptCount,
@@ -155,26 +97,6 @@ extension ServerSession {
 		addDisconnectCallback { [weak self] in
 			self?.connect(.retry)
 		}
-		disconnect()
-	}
-}
-
-extension ServerSession {
-	func noteReachabilityChanged(_ reachable: Bool) {
-		guard reachable == false else { return }
-		disconnectOnReachabilityChange()
-	}
-
-	/** Tears the session down when the network the user was on has gone.
-
-	 Only a logged-in session is worth disconnecting, and only when the user
-	 asked for it: a session still registering has nothing to quit, and one that
-	 stays connected across a network change is the default. */
-	func disconnectOnReachabilityChange() {
-		guard isLoggedIn, config.performDisconnectOnReachabilityChange else { return }
-
-		disconnectType = .reachabilityChange
-		reconnect.isEnabled = true
 		disconnect()
 	}
 }

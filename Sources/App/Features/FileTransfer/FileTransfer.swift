@@ -8,67 +8,79 @@ import Foundation
 import os
 
 enum FileTransferLimits {
+	static let receiverHardLimit = 120
+	/// The largest offer that downloads without being accepted, even from a
+	/// known peer. Anything larger waits for the user.
+	nonisolated static let automaticDownloadSizeLimit: UInt64 = 512 * 1024 * 1024
+	static let maintenanceInterval: TimeInterval = 1
 	static let speedRecordCount = 10
-	static let connectTimeout: TimeInterval = 30
-	static let sendTimeout: TimeInterval = 30
-	static let resumeAcceptTimeout: TimeInterval = 10
+	static let connectTimeout: Duration = .seconds(30)
+	static let sendTimeout: Duration = .seconds(30)
+	static let resumeAcceptTimeout: Duration = .seconds(10)
+	/// How long an offer keeps its port open for a person to accept it.
+	static let offerAcceptanceTimeout: Duration = .seconds(300)
 	static let reverseOfferTimeout: Duration = .seconds(120)
-}
 
-let fileTransferLogger = Logger(
-	subsystem: LogSubsystem.current,
-	category: "FileTransfer"
-)
+	/// The upload limit the user chose, or `nil` for none.
+	static var uploadBytesPerSecond: UInt64? {
+		let kilobytes = UInt64(SettingsKeys.FileTransfers.uploadSpeedLimit.value)
+		return kilobytes == 0 ? nil : kilobytes * 1024
+	}
+}
 
 /// Owns one DCC file transfer: what the user sees of it, and the negotiation
 /// that surrounds it.
 ///
-/// The bytes themselves belong to a ``DCCTransfer`` actor. The controller
-/// starts one, follows its `AsyncStream` of events on the main actor, and
-/// turns them into the status the dialog, ServerSession and the maintenance timer
-/// read -- all of which are main-actor too.
+/// The bytes themselves belong to a ``DCCTransfer`` actor. The transfer starts
+/// one, follows its `AsyncStream` of events on the main actor, and turns them
+/// into the phase the window, the session and the maintenance timer read.
 @MainActor
 @Observable
 final class FileTransfer: SessionScoped {
 	@ObservationIgnored var session: ServerSession?
-	@ObservationIgnored var sessionId: String?
+	@ObservationIgnored let sessionId: String?
 
 	/** The list this transfer is listed in.
 
-	 It owns the maintenance timer every running transfer is ticked by, the one
-	 address lookup they share, and the tokens already in use, none of which a
-	 single transfer can answer for itself. Weak because the list owns the
-	 transfer: this is the way back up, not a second owner. */
+	 It owns the maintenance timer every running transfer is ticked by and knows
+	 the tokens already in use, neither of which a single transfer can answer for
+	 itself. Weak because the list owns the transfer: this is the way back up,
+	 not a second owner. */
 	@ObservationIgnored weak var center: FileTransferStore?
 
-	/// Whether the bytes continue a partly transferred file, which is what
-	/// decides if a restart keeps ``processedFilesize`` or zeroes it.
-	@ObservationIgnored var isResume = false
-	@ObservationIgnored var isReversed = false
-	var isSender = false
-	var totalFilesize: UInt64 = 0
+	/// Where the transfer is. Changes through ``enter(_:)``.
+	private(set) var phase = FileTransferPhase.stopped
+	private(set) var role: FileTransferRole
+	private(set) var totalFilesize: UInt64
+	/// How much of the file has crossed, and so where the next connection
+	/// continues from.
 	var processedFilesize: UInt64 = 0
 	@ObservationIgnored var currentRecord: UInt64 = 0
-	var errorMessageDescription: String?
+	/// The folder the file is in, or goes to.
 	var path: String?
-	var filename = ""
-	@ObservationIgnored var wireFilename = ""
-	@ObservationIgnored var hostAddress = ""
-	var peerNickname = ""
-	@ObservationIgnored var transferToken: String?
+	/// What the file is called. A download may end up with another name than the
+	/// one it was offered under, when that one is taken.
+	var filename: String
+	/// The name both ends use for the file in the negotiation.
+	@ObservationIgnored let wireFilename: String
+	var peerNickname: String
+	/// Where the peer can be reached, or where a reverse sender says it is. Such
+	/// a sender has no port: it dials.
+	@ObservationIgnored var peerEndpoint: (address: String, port: UInt16)?
+	/// The port an offer of this side named, which the router may have chosen.
+	@ObservationIgnored var advertisedPort: UInt16?
+	/// The token of a reverse offer of this side, made anew for each one.
+	@ObservationIgnored var offerToken: String?
 	let uniqueIdentifier = UUID().uuidString
-	@ObservationIgnored var hostPort: UInt16 = 0
 
 	var speedRecords: [UInt64] = []
 	/// Offered or accepted as `DCC SSEND`. Fixed for the transfer's life, Try
 	/// Again and resume included: a secure transfer never falls back to plain.
-	private(set) var security: DCCOfferSecurity = .plain
-	/// What TLS negotiated on the current connection of a secure transfer.
+	let security: DCCOfferSecurity
+	/// What TLS negotiated on the last connection of a secure transfer.
 	var secureSession: DCCSecureSessionInfo?
 	/// Whether the offer answered an XDCC request of this user's.
-	var origin: FileTransferOrigin = .offer
-	var transferStatus: FileTransferStatus = .stopped
-	var completion: DCCTransfer.Completion?
+	private(set) var origin: FileTransferOrigin
 
 	/// The descriptor this transfer reads from or writes into, and the
 	/// authority for all byte I/O and resume validation.
@@ -88,18 +100,35 @@ final class FileTransfer: SessionScoped {
 	@ObservationIgnored var negotiation = FileTransferNegotiation()
 
 	@ObservationIgnored var stopTask: Task<Void, Never>?
-	@ObservationIgnored var transferProgressHandler: NSObjectProtocol?
-	@ObservationIgnored var lifecycleNotifications = NotificationSubscriptions()
+	/// Keeps the Mac working on the transfer while it runs.
+	@ObservationIgnored private var activity: NSObjectProtocol?
+	@ObservationIgnored private var lifecycleNotifications = NotificationSubscriptions()
 	@ObservationIgnored private var peerNicknameObservation: NotificationCenter.ObservationToken?
 
 	var canStart: Bool {
-		transferStatus.canRetry
+		phase.canStart
 	}
 
-	private init(session: ServerSession, center: FileTransferStore) {
+	init(
+		session: ServerSession,
+		center: FileTransferStore,
+		role: FileTransferRole,
+		peerNickname: String,
+		filename: String,
+		totalFilesize: UInt64,
+		security: DCCOfferSecurity = .plain,
+		origin: FileTransferOrigin = .offer
+	) {
 		self.session = session
 		self.center = center
 		sessionId = session.uniqueIdentifier
+		self.role = role
+		self.peerNickname = peerNickname
+		self.filename = filename
+		wireFilename = filename.safeFilename
+		self.totalFilesize = totalFilesize
+		self.security = security
+		self.origin = origin
 		lifecycleNotifications.observe(ServerSessionDidDisconnect.self, of: session) { [weak self] _ in
 			self?.sessionDisconnected()
 		}
@@ -111,19 +140,17 @@ final class FileTransfer: SessionScoped {
 			}
 	}
 
-	func stopObservingPeerNicknameChanges() {
+	private func stopObservingSession() {
+		lifecycleNotifications.cancelAll()
 		guard let peerNicknameObservation else { return }
 		NotificationCenter.default.removeObserver(peerNicknameObservation)
 		self.peerNicknameObservation = nil
 	}
 
 	isolated deinit {
-		lifecycleNotifications.cancelAll()
-		stopObservingPeerNicknameChanges()
+		stopObservingSession()
 		let transfer = negotiation.tearDown()
-		if let transferProgressHandler {
-			ProcessInfo.processInfo.endActivity(transferProgressHandler)
-		}
+		endActivity()
 		let file = ownedFile
 		let stopping = stopTask
 		Task {
@@ -137,45 +164,27 @@ final class FileTransfer: SessionScoped {
 		for session: ServerSession,
 		center: FileTransferStore,
 		nickname: String,
-		address hostAddress: String,
-		port hostPort: UInt16,
+		address: String,
+		port: UInt16,
 		filename: String,
-		filesize totalFilesize: UInt64,
-		token transferToken: String?,
-		security: DCCOfferSecurity = .plain
+		filesize: UInt64,
+		token: String?,
+		security: DCCOfferSecurity = .plain,
+		origin: FileTransferOrigin = .offer
 	) -> FileTransfer? {
-		let wireFilename = filename.safeFilename
-		guard !wireFilename.isEmpty else { return nil }
-		let controller = FileTransfer(session: session, center: center)
-		controller.security = security
-
-		if let transferToken, !transferToken.isEmpty {
-			controller.transferToken = transferToken
-			controller.isReversed = true
-		}
-
-		controller.peerNickname = nickname
-		controller.hostAddress = hostAddress
-		controller.hostPort = hostPort
-		controller.filename = filename
-		controller.wireFilename = wireFilename
-		controller.totalFilesize = totalFilesize
-		return controller
+		guard filename.safeFilename.isEmpty == false else { return nil }
+		let transfer = FileTransfer(
+			session: session, center: center, role: receivingRole(token: token), peerNickname: nickname,
+			filename: filename, totalFilesize: filesize, security: security, origin: origin
+		)
+		transfer.peerEndpoint = (address, port)
+		return transfer
 	}
 
-	static func sender(
-		for session: ServerSession,
-		center: FileTransferStore,
-		nickname: String,
-		path: String,
-		accessURL: URL? = nil,
-		security: DCCOfferSecurity = .plain
-	) async -> FileTransfer? {
-		await sender(
-			for: session, center: center, nickname: nickname, path: path, accessURL: accessURL, security: security
-		) { url, receiving, accessURL in
-			try await DCCTransferFile.open(url: url, receiving: receiving, accessURL: accessURL)
-		}
+	/// The part this side plays for an offer that carried `token`.
+	private static func receivingRole(token: String?) -> FileTransferRole {
+		guard let token, token.isEmpty == false else { return .receiveDialing }
+		return .receiveListening(token: token)
 	}
 
 	static func sender(
@@ -185,23 +194,26 @@ final class FileTransfer: SessionScoped {
 		path: String,
 		accessURL: URL? = nil,
 		security: DCCOfferSecurity = .plain,
-		fileFactory: @Sendable (URL, Bool, URL?) async throws -> DCCTransferFile
+		fileFactory: @Sendable (URL, Bool, URL?) async throws -> DCCTransferFile = { url, receiving, accessURL in
+			try await DCCTransferFile.open(url: url, receiving: receiving, accessURL: accessURL)
+		}
 	) async -> FileTransfer? {
-		let controller = FileTransfer(session: session, center: center)
-		controller.security = security
-		controller.isReversed = SettingsKeys.FileTransfers.requestsAreReversed.value
-		controller.isSender = true
-		controller.peerNickname = nickname
-		controller.path = (path as NSString).deletingLastPathComponent
-		controller.filename = (path as NSString).lastPathComponent
-		controller.wireFilename = controller.filename.safeFilename
+		/* Made before the file is opened, so that it follows the peer's NICK
+		 while that takes its time. */
+		let url = URL(fileURLWithPath: path)
+		let transfer = FileTransfer(
+			session: session, center: center,
+			role: SettingsKeys.FileTransfers.requestsAreReversed.value ? .sendReverse : .sendListening,
+			peerNickname: nickname, filename: url.lastPathComponent, totalFilesize: 0, security: security
+		)
+		transfer.path = url.deletingLastPathComponent().path
 
 		let file: DCCTransferFile
 		do {
-			file = try await fileFactory(URL(fileURLWithPath: path), false, accessURL)
+			file = try await fileFactory(url, false, accessURL)
 		} catch {
-			fileTransferLogger.error(
-				"Could not open \(controller.filename, privacy: .private) to send: \(error.localizedDescription, privacy: .public)"
+			DirectConnectionLog.transfer.error(
+				"Could not open \(url.lastPathComponent, privacy: .private) to send: \(error.localizedDescription, privacy: .public)"
 			)
 			return nil
 		}
@@ -209,9 +221,9 @@ final class FileTransfer: SessionScoped {
 			await file.close()
 			return nil
 		}
-		controller.takeOwnership(of: file)
-		controller.totalFilesize = file.initialSize
-		return controller
+		transfer.takeOwnership(of: file)
+		transfer.totalFilesize = file.initialSize
+		return transfer
 	}
 
 	/// Takes the descriptor, and the directory reservation that came with it.
@@ -219,22 +231,67 @@ final class FileTransfer: SessionScoped {
 		ownedFile = file
 		fileAccessURL = file.accessURL
 	}
+
+	/// Moves the transfer to `phase`, and has the list tick it while its bytes
+	/// are moving.
+	func enter(_ phase: FileTransferPhase) {
+		let wasActive = self.phase.isActive
+		self.phase = phase
+		if phase.isActive != wasActive {
+			center?.updateMaintenanceTimer()
+		}
+	}
+
+	// MARK: - Taking a new offer of the same file
+
+	/** Whether an offer is for the file this download has a part of, from the
+	 same person and just as well protected, and the download is idle. */
+	func canAdopt(
+		offerFrom nickname: String, on session: ServerSession, wireFilename: String, filesize: UInt64,
+		security: DCCOfferSecurity
+	) -> Bool {
+		role.isSender == false && ownedFile != nil && canStart && sessionId == session.uniqueIdentifier
+			&& self.wireFilename == wireFilename && totalFilesize == filesize && self.security == security
+			&& session.supportInfo.casefoldString(peerNickname) == session.supportInfo.casefoldString(nickname)
+	}
+
+	/// Goes on from `offer`, which the peer made for the file this download
+	/// already has a part of. The part stays, and starting asks to resume it.
+	func adopt(address: String, port: UInt16, token: String?, origin: FileTransferOrigin) {
+		role = Self.receivingRole(token: token)
+		peerEndpoint = (address, port)
+		self.origin = origin
+		enter(.stopped)
+	}
+}
+
+// MARK: - How the negotiation names the transfer
+
+extension FileTransfer {
+	/// The token of a reverse transfer, whichever side made the offer.
+	var token: String? {
+		switch role {
+		case let .receiveListening(token): token
+		case .sendReverse: offerToken
+		case .sendListening, .receiveDialing: nil
+		}
+	}
+
+	/// The port that names a transfer without a token in RESUME and ACCEPT.
+	var negotiatedPort: UInt16? {
+		switch role {
+		case .sendListening: advertisedPort
+		case .receiveDialing: peerEndpoint?.port
+		case .sendReverse, .receiveListening: nil
+		}
+	}
 }
 
 // MARK: - Where the transfer's file is
 
 extension FileTransfer {
-	var isActingAsServer: Bool {
-		isSender != isReversed
-	}
-
-	var filePath: String? {
-		guard let path else { return nil }
-		return (path as NSString).appendingPathComponent(filename)
-	}
-
 	var fileURL: URL? {
-		filePath.map { URL(fileURLWithPath: $0) }
+		path.map { URL(fileURLWithPath: $0).appendingPathComponent(filename) }
 	}
 
 	var localFile: FileTransferLocalFile? {
@@ -258,24 +315,28 @@ extension FileTransfer {
 		}
 	}
 
-	/** Whether a task started for `session` still speaks for this transfer.
+	/** Whether a task started for `run` still speaks for this transfer.
 
-	 A transfer that was stopped and started again is a new session, and the
+	 A transfer that was stopped and started again is a new run, and the
 	 timeouts and negotiation steps the old one left behind must not report into
-	 the transfer that replaced it. Cancellation is the other half of the same
+	 the one that replaced it. Cancellation is the other half of the same
 	 question, which is why both are asked here. */
 	func isCurrent(_ run: UUID) -> Bool {
-		Task.isCancelled == false && negotiation.sessionID == run
+		Task.isCancelled == false && negotiation.runID == run
 	}
 }
 
 // MARK: - Progress
 
 extension FileTransfer {
+	var remainingByteCount: UInt64 {
+		totalFilesize > processedFilesize ? totalFilesize - processedFilesize : 0
+	}
+
 	/// Folds the last second's bytes into the rolling average the row's speed
 	/// and time-remaining are read from.
 	func onMaintenanceTimer() {
-		guard transferStatus.isActive else {
+		guard phase.isActive else {
 			assertionFailure("Maintenance timer fired for an inactive transfer")
 			return
 		}
@@ -288,12 +349,27 @@ extension FileTransfer {
 	}
 }
 
+// MARK: - Runs
+
 extension FileTransfer {
+	/// Ends whatever run there was and clears what it measured. The offset
+	/// stays: it is where the new run continues from.
+	func beginRun() {
+		endRun()
+		currentRecord = 0
+		speedRecords.removeAll(keepingCapacity: true)
+		secureSession = nil
+	}
+
+	private func endRun() {
+		negotiation.cancelPendingWork()
+		stopTransfer()
+		endActivity()
+	}
+
 	func prepareForPermanentDestruction() {
 		closeAndPostNotification(false)
-		lifecycleNotifications.cancelAll()
-		stopObservingPeerNicknameChanges()
-		negotiation.portMapperNotifications.cancelAll()
+		stopObservingSession()
 		releaseOwnedFile()
 	}
 
@@ -302,41 +378,26 @@ extension FileTransfer {
 	}
 
 	func closeAndPostNotification(_ postNotification: Bool) {
-		negotiation.cancelPendingWork()
-		stopTransfer()
-		/* A recoverable failure keeps its descriptor and its partial bytes: that
-		 is the whole of what Start Transfer has left to resume from. */
-		if transferStatus.isFinished, transferStatus.canRetry == false {
+		endRun()
+		/* A failure keeps its descriptor and its partial bytes: that is the whole
+		 of what Try Again has left to resume from. */
+		if phase.isComplete {
 			releaseOwnedFile()
 		}
-		negotiation.closePortMapping()
-
-		if transferStatus.isFinished == false {
-			transferStatus = .stopped
+		if phase.isFinished == false {
+			enter(.stopped)
 		}
-
 		if postNotification {
 			postCompletionNotificationIfNeeded()
 		}
-
-		center?.updateMaintenanceTimer()
-		enableSystemSleep()
 	}
 
-	func close(
-		with failure: FileTransferFailure,
-		isFatalError: Bool = false
-	) {
-		errorMessageDescription = failure.message(peerNickname: peerNickname)
-		transferStatus = isFatalError ? .fatalError : .recoverableError
+	func close(with failure: FileTransferFailure, retry: FileTransferPhase.Retry = .resume) {
+		enter(.failed(failure, retry: retry))
 		close()
 	}
 
-	func closeWithSessionDisconnectedErrorImmediately() {
-		close(with: .notConnectedToIRC)
-	}
-
-	func peerNicknameChanged(from oldNickname: String, to newNickname: String) {
+	private func peerNicknameChanged(from oldNickname: String, to newNickname: String) {
 		guard let session,
 		      session.supportInfo.casefoldString(peerNickname) == session.supportInfo.casefoldString(oldNickname)
 		else {
@@ -347,16 +408,9 @@ extension FileTransfer {
 
 	/// A transfer still negotiating cannot finish without the connection it was
 	/// negotiated over; one already moving bytes is on its own socket.
-	func sessionDisconnected() {
-		guard transferStatus.isNegotiating else { return }
-		closeWithSessionDisconnectedErrorImmediately()
-	}
-
-	func disableSystemSleep() {
-		transferProgressHandler = ProcessInfo.processInfo.beginActivity(
-			options: .userInitiated,
-			reason: "Transferring file"
-		) as NSObjectProtocol
+	private func sessionDisconnected() {
+		guard phase.isNegotiating else { return }
+		close(with: .notConnectedToIRC)
 	}
 
 	func releaseOwnedFile() {
@@ -365,27 +419,38 @@ extension FileTransfer {
 		enqueueStop { await file.close() }
 	}
 
-	private func enableSystemSleep() {
-		guard let transferProgressHandler else { return }
+	/// What a running transfer asks of the system. An idle Mac only stays awake
+	/// for one when the user chose that.
+	static func activityOptions(preventingIdleSleep: Bool) -> ProcessInfo.ActivityOptions {
+		preventingIdleSleep ? .userInitiated : .userInitiatedAllowingIdleSystemSleep
+	}
 
-		ProcessInfo.processInfo.endActivity(transferProgressHandler)
-		self.transferProgressHandler = nil
+	func beginActivity() {
+		endActivity()
+		activity = ProcessInfo.processInfo.beginActivity(
+			options: Self.activityOptions(
+				preventingIdleSleep: SettingsKeys.FileTransfers.preventIdleSystemSleep.value
+			),
+			reason: "Transferring file"
+		)
+	}
+
+	private func endActivity() {
+		guard let activity else { return }
+		ProcessInfo.processInfo.endActivity(activity)
+		self.activity = nil
 	}
 
 	private func postCompletionNotificationIfNeeded() {
 		guard let session else { return }
 
 		let type: UserNotificationEvent
-		switch (transferStatus, isSender) {
-		case (.fatalError, true), (.recoverableError, true):
-			type = .fileTransferSendFailed
-		case (.fatalError, false), (.recoverableError, false):
-			type = .fileTransferReceiveFailed
-		case (.complete, true):
-			type = .fileTransferSendSuccessful
-		case (.complete, false):
-			type = .fileTransferReceiveSuccessful
-		default:
+		switch phase {
+		case .failed:
+			type = role.isSender ? .fileTransferSendFailed : .fileTransferReceiveFailed
+		case .complete:
+			type = role.isSender ? .fileTransferSendSuccessful : .fileTransferReceiveSuccessful
+		case .stopped, .negotiating, .awaitingCertificate, .transferring:
 			return
 		}
 

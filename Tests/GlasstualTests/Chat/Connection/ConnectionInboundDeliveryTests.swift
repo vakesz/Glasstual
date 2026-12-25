@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 @testable import Glasstual
 import Security
@@ -29,7 +30,8 @@ struct ConnectionInboundDeliveryTests {
 		connection.callbackReceiver.didSecureConnection(
 			withProtocolType: tlsProtocolVersionUnknown,
 			cipherSuite: tlsCipherSuiteUnknown,
-			leafCertificate: nil
+			leafCertificate: nil,
+			assurance: .validated
 		)
 		try await Eventually.until("the sidebar reload") { session.recordedOutput.sidebarRefreshCount > 0 }
 		#expect(connection.isSecured)
@@ -242,10 +244,10 @@ struct ConnectionInboundDeliveryTests {
 			plain.callbackReceiver.didConnect(toHost: origin.serverAddress)
 		}
 		try #require(plain.isConnected)
-		session.sentLines.removeAllObjects()
 		session.connectionDidReceive("CAP * LS :sts=port=6697")
 		try #require(session.isDisconnecting)
 		#expect(plain.isDisconnecting)
+		#expect(session.wireLines.contains { $0.hasPrefix("PASS ") } == false, "The password never crosses in clear")
 		// Invoke the actual registered action while connect is guarded. This
 		// exercises its captured origin without launching a network service.
 		session.invokeDisconnectCallbacks()
@@ -268,7 +270,9 @@ struct ConnectionInboundDeliveryTests {
 			secured.callbackReceiver.didConnect(toHost: endpoint.serverAddress)
 		}
 		#expect(session.sentLines.compactMap { $0 as? String }.contains { $0.hasPrefix("PASS ") } == false)
-		secured.callbackReceiver.didSecureConnection(withProtocolType: .TLSv13, cipherSuite: tlsCipherSuiteUnknown, leafCertificate: nil)
+		secured.callbackReceiver.didSecureConnection(
+			withProtocolType: .TLSv13, cipherSuite: tlsCipherSuiteUnknown, leafCertificate: nil, assurance: .validated
+		)
 		try await Eventually.until("TLS to come up") { secured.isSecured }
 		let passwords = session.sentLines.compactMap { $0 as? String }.filter { $0.hasPrefix("PASS ") }
 		let expectedPassword = try SendingMessage.string(command: .pass, arguments: ["endpoint-secret"])
@@ -297,6 +301,7 @@ struct ConnectionInboundDeliveryTests {
 			socket.callbackReceiver.didConnect(toHost: origin.serverAddress)
 		}
 		try #require(socket.isConnected)
+		session.connectionDidReceive("CAP * LS :")
 		#expect(session.sentLines.compactMap { $0 as? String }.contains { $0.hasPrefix("PASS ") })
 		session.sentLines.removeAllObjects()
 		session.connectionDidReceive(":server 010 me redirect.invalid 6668 :Try another server")

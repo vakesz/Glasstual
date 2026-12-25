@@ -46,4 +46,49 @@ struct IgnoreCommandTests {
 		session.performIgnoreCommand(.unignoreNumber(1))
 		#expect(session.config.ignoreList.isEmpty)
 	}
+
+	@Test("Ignoring a member by nickname saves the entry, and unignoring saves its removal")
+	func memberFormsSave() throws {
+		let key = SettingsKeys.Sessions.serverSessions
+		let original = key.propertyListValue
+		defer { key.propertyListValue = original }
+		key.propertyListValue = nil
+
+		let (session, channel) = try sessionWithAlice()
+		session.fixture.chatSession.sessions = [session]
+
+		session.sendCommand("ignore alice", target: channel.name)
+		let ignored = try SettingsSessionArchive.decode(#require(key.propertyListValue))
+		#expect(ignored.first?.ignoreList.count == 1)
+		#expect(ignored.first?.ignoreList.first?.ignorePublicMessages == true)
+
+		session.sendCommand("unignore alice", target: channel.name)
+		let restored = try SettingsSessionArchive.decode(#require(key.propertyListValue))
+		#expect(restored.first?.ignoreList.isEmpty == true)
+	}
+
+	@Test("Ignoring a muted member keeps the mute and starts ignoring")
+	func ignoringAMutedMember() throws {
+		let (session, channel) = try sessionWithAlice()
+		session.setUserMuted(true, nickname: "alice")
+
+		session.sendCommand("ignore alice", target: channel.name)
+
+		#expect(session.isUserMuted(nickname: "alice"))
+		#expect(session.findIgnores(forHostmask: "alice!user@example.test").count == 1)
+
+		session.sendCommand("unignore alice", target: channel.name)
+
+		#expect(session.findIgnores(forHostmask: "alice!user@example.test").isEmpty)
+	}
+
+	private func sessionWithAlice() throws -> (TestServerSession, Conversation) {
+		let session = TestServerSession()
+		session.markAsLoggedIn()
+		var user = User(nickname: "alice")
+		user.username = "user"
+		user.address = "example.test"
+		session.add(user)
+		return try (session, #require(session.findConversationOrCreate("#room")))
+	}
 }

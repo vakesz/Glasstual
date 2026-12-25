@@ -5,72 +5,6 @@
 import CocoaExtensions
 import Foundation
 
-enum InboundTextPolicy {
-	struct Classification {
-		let text: String
-		let lineType: ChatLineKind
-	}
-
-	static func classify(command: RemoteCommand?, payload: String) -> Classification {
-		let isPrivmsg = command == .privmsg
-		guard payload.hasPrefix("\u{1}") else {
-			return Classification(text: payload, lineType: isPrivmsg ? .privateMessage : .notice)
-		}
-		var text = String(payload.dropFirst())
-		if let close = text.firstIndex(of: "\u{1}") {
-			text = String(text[..<close])
-		}
-		if isPrivmsg, text.utf8.count == 6, hasActionPrefix(text + " ") {
-			return Classification(text: "", lineType: .action)
-		}
-		if isPrivmsg, hasActionPrefix(text) {
-			return Classification(text: String(text.dropFirst(actionPrefix.count)), lineType: .action)
-		}
-		return Classification(text: text, lineType: isPrivmsg ? .ctcpQuery : .ctcpReply)
-	}
-
-	/// The CTCP verb an emote is sent as, in the casing the tag is compared in.
-	private static let actionPrefix = "action "
-
-	/** Whether `text` opens with the ACTION verb, compared as ASCII.
-
-	 A CTCP verb is an ASCII token, so it folds as one. Folding the payload with
-	 `lowercased()` folded the whole message under Unicode rules — Turkish
-	 dotless I, Kelvin sign, ligatures — and could change its length, while the
-	 seven characters were then dropped from the *unfolded* text; a message
-	 whose fold was shorter kept part of the verb, and one whose fold was longer
-	 lost the first characters of what the person actually wrote. */
-	private static func hasActionPrefix(_ text: String) -> Bool {
-		var index = text.utf8.startIndex
-
-		for expected in actionPrefix.utf8 {
-			guard index < text.utf8.endIndex else {
-				return false
-			}
-
-			let byte = text.utf8[index]
-			let folded = (byte >= 0x41 && byte <= 0x5A) ? byte + 0x20 : byte
-
-			guard folded == expected else {
-				return false
-			}
-
-			index = text.utf8.index(after: index)
-		}
-
-		return true
-	}
-
-	static func lineType(_ lineType: ChatLineKind, suppressingHighlights: Bool) -> ChatLineKind {
-		guard suppressingHighlights else { return lineType }
-		switch lineType {
-		case .action: return .actionNoHighlight
-		case .privateMessage: return .privateMessageNoHighlight
-		default: return lineType
-		}
-	}
-}
-
 extension ServerSession {
 	func receiveWallops(_ message: Message) {
 		guard let payload = message.params.first else { return }
@@ -107,15 +41,9 @@ extension ServerSession {
 			guard originalLineType == .action || originalLineType == .actionNoHighlight else { return }
 			text = " "
 		}
-		var target = message.params[0]
-		guard !target.isEmpty else { return }
-		/* A message to `@#channel` reached only some of its members. It is still
-		 filed in the channel, and the line keeps the target it went to. */
-		var statusMessageTarget: String?
-		if supportInfo.extractStatusMessagePrefix(fromTargetNamed: target).count == 1 {
-			statusMessageTarget = target
-			target.removeFirst()
-		}
+		guard !message.params[0].isEmpty else { return }
+		let messageTarget = MessageTarget(message.params[0], support: supportInfo)
+		let target = messageTarget.name
 
 		if let sender = message.senderNickname, nicknameIsMyself(sender) {
 			/* The echo of a message sent without a local print stays unprinted,
@@ -125,7 +53,7 @@ extension ServerSession {
 			if consumeUnprintedEcho(message, target: target, text: text, lineType: originalLineType) {
 				return
 			}
-			if stringIsChannelName(target) == false {
+			if messageTarget.isChannel == false {
 				text = WireRedaction.redactedServiceMessage(text, sentTo: target)
 			}
 		}
@@ -138,23 +66,21 @@ extension ServerSession {
 			return
 		}
 
-		if stringIsChannelName(target) {
+		if messageTarget.isChannel {
 			guard ignore?.ignorePublicMessages != true else { return }
-			receivePublicText(
-				message, lineType: lineType, target: target, text: text, statusMessageTarget: statusMessageTarget
-			)
+			receivePublicText(message, lineType: lineType, target: messageTarget, text: text)
 		} else if !message.sender.isServer {
 			guard ignore?.ignorePrivateMessages != true else { return }
 			receivePrivateText(message, lineType: lineType, target: target, text: text)
 		} else {
-			receiveServerText(message, lineType: lineType, target: target, text: text)
+			receiveServerText(message, lineType: lineType, text: text)
 		}
 	}
 
-	private func receivePublicText(
-		_ message: Message, lineType: ChatLineKind, target: String, text: String, statusMessageTarget: String?
-	) {
-		guard let channel = findConversation(target) else { return }
+	/// A message to `@#channel` reached only some of its members. It is filed in
+	/// the channel like any other, and the line keeps the target it went to.
+	private func receivePublicText(_ message: Message, lineType: ChatLineKind, target: MessageTarget, text: String) {
+		guard let channel = findConversation(target.name) else { return }
 		let sender = message.senderNickname ?? ""
 		let isSelfMessage = nicknameIsMyself(sender)
 		let isNotice = lineType == .notice
@@ -179,10 +105,10 @@ extension ServerSession {
 			setUnreadState(for: channel, isHighlight: highlight)
 		}
 
-		if shouldPrintReceivedText(text, message: message, destination: channel, lineType: lineType) {
+		if applyMessageRules(to: message, as: .line(lineType), text: text, destination: channel) {
 			print(text, by: sender, in: channel, as: lineType, command: message.command,
 			      receivedAt: message.receivedAt, isEncrypted: false, referenceMessage: message,
-			      statusMessageTarget: statusMessageTarget, completionBlock: completion)
+			      statusMessageTarget: target.statusPrefix == nil ? nil : target.wireName, completionBlock: completion)
 		}
 		/* This weights the speaker. `TranscriptController` weights whoever the rendered
 		 line mentioned, which is a different subject; the two do not overlap. */
@@ -218,15 +144,17 @@ extension ServerSession {
 			channelContext = channel.name
 			filedInChannel = true
 		} else if isNotice {
-			if sender.caseInsensitiveCompare(ServerQuirks.Services.chanServ) == .orderedSame,
-			   noticeIsFromServices(message)
-			{
-				(destination, deliveredText) = channelServiceNoticeDestination(current: destination, text: text)
-			} else if sender.caseInsensitiveCompare(ServerQuirks.Services.nickServ) == .orderedSame {
+			if sender.caseInsensitiveCompare(ServerQuirks.Services.nickServ) == .orderedSame {
 				processNickServNotice(text, from: message)
 			}
+			/* Shown in the selected conversation, a ChanServ notice keeps the
+			 `[#channel]` it opens with, which is all that says what it is about. */
 			if environment.settings.locationToSendNotices == .selectedConversation {
 				destination = output?.selectedConversation(on: self)
+			} else if sender.caseInsensitiveCompare(ServerQuirks.Services.chanServ) == .orderedSame,
+			          noticeIsFromServices(message)
+			{
+				(destination, deliveredText) = channelServiceNoticeDestination(current: destination, text: text)
 			}
 			if destination == nil, environment.settings.locationToSendNotices == .directConversation {
 				destination = findConversationOrCreate(isSelfMessage ? target : sender, as: .direct)
@@ -269,7 +197,7 @@ extension ServerSession {
 			setUnreadState(for: destination, isHighlight: highlight)
 		}
 
-		if shouldPrintReceivedText(textToDeliver, message: message, destination: destination, lineType: lineType) {
+		if applyMessageRules(to: message, as: .line(lineType), text: textToDeliver, destination: destination) {
 			print(textToDeliver, by: sender, in: destination, as: lineType, command: message.command,
 			      receivedAt: message.receivedAt, isEncrypted: false, referenceMessage: message,
 			      channelContext: channelContext, privatePeer: isSelfMessage && filedInChannel ? target : nil,
@@ -280,14 +208,12 @@ extension ServerSession {
 		}
 	}
 
-	private func receiveServerText(
-		_ message: Message, lineType: ChatLineKind, target _: String, text: String
-	) {
+	private func receiveServerText(_ message: Message, lineType: ChatLineKind, text: String) {
 		let sender = message.senderNickname ?? ""
 		let directConversation = lineType == .notice
 			? findConversation(sender)
 			: findConversationOrCreate(sender, as: .direct)
-		if shouldPrintReceivedText(text, message: message, destination: directConversation, lineType: lineType) {
+		if applyMessageRules(to: message, as: .line(lineType), text: text, destination: directConversation) {
 			print(text, by: sender, in: directConversation, as: lineType, command: message.command,
 			      receivedAt: message.receivedAt, isEncrypted: false, referenceMessage: message)
 		}
@@ -310,67 +236,5 @@ extension ServerSession {
 		      let channel = findConversation(notice.channelName)
 		else { return (current, text) }
 		return (channel, notice.text)
-	}
-
-	private func noticeIsFromServices(_ message: Message) -> Bool {
-		ServiceNoticePolicy.noticeIsFromServices(
-			senderIsServer: message.sender.isServer,
-			senderAddress: message.sender.address,
-			serverAddress: serverAddress
-		)
-	}
-
-	private func processNickServNotice(_ text: String, from message: Message) {
-		guard !message.isReplayed, message.params.first.map(nicknameIsMyself) == true, noticeIsFromServices(message) else { return }
-
-		let action = ServiceNoticePolicy.nickServAction(
-			for: (text as NSString).stripIRCEffects,
-			context: nickServContext()
-		)
-		switch action {
-		case let .sendIdentification(target, text):
-			sendUnprinted(.privmsg, to: target, text: text)
-			nickServ.isWaiting = true
-			nickServ.isConfirmed = false
-		case .identificationSucceeded:
-			nickServ.isWaiting = false
-			nickServ.isConfirmed = true
-			noteAccountAuthenticated()
-		case .identificationWithheld:
-			reportWithheldCredentials()
-		case nil:
-			break
-		}
-	}
-
-	private func nickServContext() -> ServiceNoticePolicy.NickServContext {
-		let isIdentifiedWithSASL = isCapabilityEnabled(.isIdentifiedWithSASL)
-
-		return .init(
-			isWaiting: nickServ.isWaiting,
-			isIdentifiedWithSASL: isIdentifiedWithSASL,
-			permitsCredentialsInClear: permitsCredentialsInClear,
-			// Read only where it could be sent: a session SASL authenticated
-			// never touches the keychain for a NickServ notice.
-			password: isIdentifiedWithSASL ? nil : sessionNicknamePassword,
-			nickname: config.nickname,
-			serverAddress: serverAddress,
-			sendsAuthenticationToUserServ: config.sendAuthenticationRequestsToUserServ,
-			needsIdentificationTokens: NickServTokens.needsIdentification,
-			successfulIdentificationTokens: NickServTokens.identified
-		)
-	}
-
-	/** Sends the identification services asked for while the connection could
-	 not carry the password, once the user has allowed it. Services asked once
-	 and may not ask again, so the answer cannot wait for the next notice.
-	 Does nothing when the session is already identified or is waiting on an answer. */
-	func identifyAfterCredentialConsent() {
-		guard case let .sendIdentification(target, text) = ServiceNoticePolicy.identificationAction(for: nickServContext()) else {
-			return
-		}
-		sendUnprinted(.privmsg, to: target, text: text)
-		nickServ.isWaiting = true
-		nickServ.isConfirmed = false
 	}
 }

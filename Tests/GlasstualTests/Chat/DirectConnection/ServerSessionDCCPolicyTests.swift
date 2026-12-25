@@ -57,7 +57,7 @@ struct ServerSessionDCCPolicyTests {
 		#expect(DirectChatPolicy.parseOffer("CHAT chat 3232235777 0") == nil)
 	}
 
-	@Test("A secure chat offer is understood in its active, passive and passive-reply forms")
+	@Test("A secure chat offer is understood in its active and passive forms")
 	func parsesSecureChatOffers() {
 		#expect(
 			DirectChatPolicy.parseOffer("SCHAT chat 1568397154 5000")
@@ -66,10 +66,6 @@ struct ServerSessionDCCPolicyTests {
 		#expect(
 			DirectChatPolicy.parseOffer("schat CHAT 0 0 T99")
 				== DirectChatOffer(address: "0.0.0.0", port: 0, token: "99", isSecure: true)
-		)
-		#expect(
-			DirectChatPolicy.parseOffer("SCHAT chat 1568397154 5000 99")
-				== DirectChatOffer(address: "93.123.215.98", port: 5000, token: "99", isSecure: true)
 		)
 		#expect(DirectChatPolicy.parseOffer("CHAT chat 1568397154 5000")?.isSecure == false)
 		#expect(DirectChatPolicy.parseOffer("SCHAT schat 1568397154 5000") == nil)
@@ -102,23 +98,19 @@ struct ServerSessionDCCPolicyTests {
 	}
 
 	/** An active chat offer decides which host the session dials, exactly as a
-	 DCC SEND offer does. The parser understands a private address — it is a
-	 well-formed offer — but the session refuses to act on it. */
-	@Test("A chat offer naming an address the session will not dial is refused")
-	func refusesChatOffersForNonRoutableAddresses() throws {
-		let privateOffer = try #require(DirectChatPolicy.parseOffer("CHAT chat 3232235777 5000"))
+	 DCC SEND offer does. The parser understands a private address, since the
+	 offer is well formed, and whether to act on it is the user's setting. */
+	@Test("A chat offer is dialled by where its address leads", arguments: [
+		("CHAT chat 3232235777 5000", "192.168.1.1", false, true),
+		("CHAT chat 2130706433 5000", "127.0.0.1", false, false),
+		("CHAT chat 1568397154 5000", "93.123.215.98", true, true),
+	])
+	func chatOfferAddresses(text: String, address: String, normally: Bool, withPrivateNetworks: Bool) throws {
+		let offer = try #require(DirectChatPolicy.parseOffer(text))
 
-		#expect(privateOffer.address == "192.168.1.1")
-		#expect(DirectChatPolicy.isDialable(privateOffer) == false)
-
-		let loopbackOffer = try #require(DirectChatPolicy.parseOffer("CHAT chat 2130706433 5000"))
-
-		#expect(loopbackOffer.address == "127.0.0.1")
-		#expect(DirectChatPolicy.isDialable(loopbackOffer) == false)
-
-		let routableOffer = try #require(DirectChatPolicy.parseOffer("CHAT chat 1568397154 5000"))
-
-		#expect(DirectChatPolicy.isDialable(routableOffer))
+		#expect(offer.address == address)
+		#expect(DirectChatPolicy.isDialable(offer, allowingPrivateNetworks: false) == normally)
+		#expect(DirectChatPolicy.isDialable(offer, allowingPrivateNetworks: true) == withPrivateNetworks)
 	}
 
 	/// A passive offer names no address at all: the peer connects to us, so
@@ -128,7 +120,7 @@ struct ServerSessionDCCPolicyTests {
 		let offer = try #require(DirectChatPolicy.parseOffer("CHAT chat 0 0 T99"))
 
 		#expect(offer.isPassive)
-		#expect(DirectChatPolicy.isDialable(offer))
+		#expect(DirectChatPolicy.isDialable(offer, allowingPrivateNetworks: false))
 	}
 
 	@Test("A direct chat is named and offered in the legacy wire format")

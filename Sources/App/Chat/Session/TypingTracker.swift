@@ -240,11 +240,9 @@ extension ServerSession {
 	/// History cannot clear a live indicator, and an echo belongs to its target.
 	func clearTyping(for message: Message) {
 		guard !message.isReplayed, !message.isPrintOnlyMessage, !message.sender.isServer,
-		      let sender = message.senderNickname, var target = message.params.first else { return }
-		if !supportInfo.extractStatusMessagePrefix(fromTargetNamed: target).isEmpty {
-			target.removeFirst()
-		}
-		let destination = stringIsChannelName(target) || nicknameIsMyself(sender) ? target : sender
+		      let sender = message.senderNickname, let wireTarget = message.params.first else { return }
+		let target = MessageTarget(wireTarget, support: supportInfo)
+		let destination = target.isChannel || nicknameIsMyself(sender) ? target.name : sender
 		guard let conversation = findConversation(destination) else { return }
 		typingTracker.noteTypingState(.done, fromNickname: sender, in: conversation)
 	}

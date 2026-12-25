@@ -51,9 +51,25 @@ enum ChannelMaskListIssue: Equatable, Sendable {
 	case listFull
 	/// Any other refusal, with the text the server gave.
 	case rejected(String)
+	/// An edited entry never appeared, so the entry it replaces was kept.
+	case notAdded
+	/// Nothing came after the list was asked for.
+	case serverDidNotAnswer
+	/// The connection ended before the list did.
+	case connectionClosed
+	/// The server will not show the list to this user.
+	case listingRefused
 
 	var message: String {
 		switch self {
+		case .notAdded:
+			String(localized: .ChannelProperties.issueNotAdded)
+		case .serverDidNotAnswer:
+			String(localized: .ChannelProperties.issueServerDidNotAnswer)
+		case .connectionClosed:
+			String(localized: .ChannelProperties.issueConnectionClosed)
+		case .listingRefused:
+			String(localized: .ChannelProperties.issueListRefused)
 		case .invalid(.empty):
 			String(localized: .ChannelProperties.issueEmpty)
 		case .invalid(.containsWhitespace):
@@ -114,6 +130,16 @@ struct ChannelMaskListComparator: SortComparator {
 	}
 }
 
+/** Where the reply that fills the table stands.
+
+ `rowsArrived` tells whether the rows on screen belong to this reply. Until one
+ of its rows arrives the table keeps those of the reply before it. */
+enum ChannelMaskListRequest: Equatable, Sendable {
+	case loading(rowsArrived: Bool)
+	case loaded
+	case failed(ChannelMaskListIssue, rowsArrived: Bool)
+}
+
 @Observable
 final class ChannelMaskListModel {
 	var entries: [ChannelMaskListEntry] = []
@@ -122,7 +148,7 @@ final class ChannelMaskListModel {
 		ChannelMaskListComparator(field: .creationDate, order: .reverse),
 	]
 	var maximumEntries = 0
-	var isRefreshing = true
+	var request = ChannelMaskListRequest.loading(rowsArrived: false)
 	/// What is typed in the field above the table.
 	var draft = ""
 	/// The entry the field is replacing, or `nil` while it adds a new one.
@@ -136,6 +162,26 @@ final class ChannelMaskListModel {
 	 counted. */
 	static let maximumRetainedEntries = 20000
 	private(set) var discardedEntryCount = 0
+
+	var isRefreshing: Bool {
+		if case .loading = request {
+			true
+		} else {
+			false
+		}
+	}
+
+	/// What to say under the field: why the last change was not made, or
+	/// otherwise why the list could not be loaded.
+	var shownIssue: ChannelMaskListIssue? {
+		if let issue {
+			return issue
+		}
+		if case let .failed(issue, _) = request {
+			return issue
+		}
+		return nil
+	}
 
 	var selectedMasks: [String] {
 		entries.filter { selection.contains($0.id) }.map(\.entryMask)

@@ -476,7 +476,8 @@ struct DCCSecureTransferLoopbackTests {
 	func weakCertificate() async throws {
 		let log = VerifierLog()
 		let handshake = try DCCTLSHandshake(configuration: SecureFixture.configuration(log: log), role: .client)
-		let weak = try #require(DCCPeerCertificate(der: PeerCertificateFixture.rsa(bits: 1024)))
+		let der = try await PeerCertificateFixture.rsa(bits: 1024)
+		let weak = try #require(DCCPeerCertificate(der: der))
 
 		#expect(await handshake.validate(weak) == false)
 		#expect(await handshake.record.refusal == .weakPeerCertificate)

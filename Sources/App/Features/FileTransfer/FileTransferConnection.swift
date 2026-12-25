@@ -13,113 +13,125 @@ import os
  work out which address to announce before it can be offered at all; one that
  dials has none of that to do. Either way the bytes themselves belong to a
  ``DCCTransfer`` actor, and what it reports is turned back here, on the main
- actor, into the status the row reads — so nothing it says crosses isolation
+ actor, into the phase the row reads — so nothing it says crosses isolation
  twice. */
 
-// MARK: - Listening, port mapping and this Mac's address
+// MARK: - Telling the peer where to connect
 
 extension FileTransfer {
+	/// Names the listening port to the peer, once it is known how the peer can
+	/// reach it.
 	func listeningServerDidStart(on port: UInt16) {
-		guard transferStatus == .initializing else {
+		guard phase == .negotiating(.preparing), let addresses else {
 			assertionFailure("Listener started in an invalid transfer state")
 			return
 		}
 
-		hostPort = port
-		let mapper = PortMapper(port: port)
-		mapper.mapTCP = true
-		mapper.mapUDP = false
-		mapper.desiredPublicPort = port
-		negotiation.portMapping = mapper
-
-		negotiation.portMapperNotifications.cancelAll()
-		negotiation.portMapperNotifications.observe(.portMapperDidChange, object: mapper) { [weak self] notification in
-			self?.portMapperDidFinishWork(notification)
-		}
-		transferStatus = .mappingListeningPort
-
-		if !mapper.open() {
-			portMapperDidFinishWork(nil)
+		let run = negotiation.runID
+		let advertisement = DCCPortAdvertisement(port: port, addresses: addresses)
+		negotiation.advertisement = advertisement
+		negotiation.offerTask = Task { [weak self] in
+			let endpoint = await advertisement.endpoint()
+			guard let self, isCurrent(run), phase == .negotiating(.preparing) else { return }
+			guard let endpoint else {
+				close(with: .sourceIPAddressUnknown)
+				return
+			}
+			/* The router picks the public port, and it need not be the one asked
+			 for. The peer's RESUME echoes the port the offer names, so that is the
+			 one this transfer is known by from here on. */
+			advertisedPort = endpoint.port
+			enter(.negotiating(.waitingForPeer))
+			sendOffer(address: endpoint.address, port: endpoint.port)
 		}
 	}
 
-	func noteIPAddressLookupSucceeded() {
-		guard transferStatus.isAwaitingAddress else { return }
-		if isSender {
-			transferStatus = isReversed ? .waitingForReceiverToAccept : .isListeningAsSender
-		} else if isReversed {
-			transferStatus = .isListeningAsReceiver
-		} else {
-			return
+	/// Offers the file with a token and no port, for a peer that opens one
+	/// itself.
+	func offerInReverse() {
+		enter(.negotiating(.preparing))
+		let run = negotiation.runID
+		let addresses = addresses
+		negotiation.offerTask = Task { [weak self] in
+			let address = await addresses?.address()
+			guard let self, isCurrent(run), phase == .negotiating(.preparing) else { return }
+			guard let address else {
+				close(with: .sourceIPAddressUnknown)
+				return
+			}
+			/* Offering a reverse DCC without a token is a malformed request rather
+			 than a transfer the peer can complete. */
+			guard let token = unusedToken() else {
+				DirectConnectionLog.transfer.error("Could not mint a reverse DCC transfer token")
+				close(with: .transport(.badParameter))
+				return
+			}
+			offerToken = token
+			enter(.negotiating(.waitingForPeer))
+			sendOffer(address: address, port: 0)
+			startOfferTimeout()
 		}
-		sendTransferRequestToSession()
-		guard isSender, isReversed else { return }
+	}
 
-		/* A reverse offer the peer never answers leaves a listening port open and
-		 a row that says it is waiting, with nothing left to wait for. */
-		let run = negotiation.sessionID
-		negotiation.offerTimeout?.cancel()
+	private var addresses: DCCAddressResolver? {
+		session?.environment.services.dccAddresses
+	}
+
+	/** Sends the offer, or the answer to a reverse one.
+
+	 A plain `DCC SEND` has no token to carry: the receiver dials the port and
+	 nothing in that connection says who it is, so the listener takes one
+	 connection within a bounded window and closes. */
+	func sendOffer(address: String, port: UInt16) {
+		session?.sendFile(
+			peerNickname,
+			address: address,
+			port: port,
+			filename: wireFilename,
+			filesize: totalFilesize,
+			token: token,
+			security: security
+		)
+	}
+
+	/// Gives up on a reverse offer the peer never answers. Its row would
+	/// otherwise say that it is waiting for good.
+	private func startOfferTimeout() {
+		let run = negotiation.runID
 		negotiation.offerTimeout = Task { [weak self] in
 			do { try await Task.sleep(for: FileTransferLimits.reverseOfferTimeout) } catch { return }
-			guard let self, isCurrent(run), transferStatus == .waitingForReceiverToAccept else { return }
-			close(with: .connectTimeout)
+			guard let self, isCurrent(run), phase == .negotiating(.waitingForPeer) else { return }
+			close(with: .transport(.connectTimeout))
 		}
 	}
 
-	func noteIPAddressLookupFailed() {
-		guard transferStatus.isAwaitingAddress else { return }
-		close(with: .sourceIPAddressUnknown)
-	}
-
-	/** `PortMapper` reports on every mDNSResponder callback, and a NAT-PMP
-	 mapping is renewed for as long as it is held — so this fires again long
-	 after the first result moved the transfer on. Only the first one has
-	 anything to do. */
-	private func portMapperDidFinishWork(_: Notification?) {
-		guard transferStatus == .mappingListeningPort, let portMapping = negotiation.portMapping else { return }
-
-		if portMapping.isMapped, portMapping.publicPort != 0 {
-			/* The router picks the public port, and it need not be the one asked
-			 for. The offer names it, and the peer's RESUME echoes it back, so it
-			 is the port this transfer is known by from here on. */
-			hostPort = portMapping.publicPort
-			/* Bound to a local because the log message is an autoclosure, where
-			 `self.` would be required and SwiftFormat would strip it. */
-			let mappedPort = hostPort
-			fileTransferLogger.info("Mapped DCC port \(mappedPort, privacy: .public)")
-			updateIPAddress()
-			return
+	/// Mints the token that identifies a reverse offer.
+	///
+	/// The token is the only thing tying the peer's answer to this offer, so it
+	/// is drawn from the system CSPRNG over the full 64-bit range, which a third
+	/// party cannot enumerate while the offer stands.
+	private func unusedToken() -> String? {
+		for _ in 0 ..< 300 {
+			let candidate = String(UInt64.random(in: 1 ... UInt64.max))
+			if center?.fileTransferExists(withToken: candidate) != true {
+				return candidate
+			}
 		}
-
-		fileTransferLogger.error(
-			"DCC port mapping failed with code \(portMapping.error, privacy: .public)"
-		)
-		/* A listener can still be reachable directly or through a manually
-		 forwarded port. That is equally true when a reverse-DCC receiver is
-		 the listener, so a failed automatic mapping does not decide whether
-		 either direction can continue. */
-		updateIPAddress()
+		return nil
 	}
 
-	/** Works out the address the offer names, and moves the transfer on.
-
-	 The transfer waits for it in `waitingForLocalIPAddress`, which is what the
-	 center settles when the address is known, known to be unavailable, or
-	 looked up — whichever comes first.
-
-	 Reached from the negotiation as well as from a finished port mapping: a
-	 reverse offer is announced by address alone, with no port to map first. */
-	func updateIPAddress() {
-		transferStatus = .waitingForLocalIPAddress
-		/* A transfer whose list has gone has nobody left to work the address out
-		 for it, which is the same position as there being no address to be had. */
-		switch center?.resolveIPAddress(routerAddress: negotiation.portMapping?.publicAddress) {
-		case .known:
-			noteIPAddressLookupSucceeded()
-		case .unavailable, .none:
-			noteIPAddressLookupFailed()
-		case .pending:
-			break
+	/// Dials the port a peer opened for this side's reverse offer.
+	func didReceiveSendRequest(_ address: String, port: UInt16) {
+		guard role == .sendReverse, phase == .negotiating(.waitingForPeer) else { return }
+		peerEndpoint = (address, port)
+		enter(.negotiating(.connecting))
+		let resuming = negotiation.negotiationTask
+		let run = negotiation.runID
+		Task { [weak self] in
+			await resuming?.value
+			guard let self, isCurrent(run), phase == .negotiating(.connecting) else { return }
+			beginRun()
+			connectToPeer()
 		}
 	}
 }
@@ -130,10 +142,9 @@ extension FileTransfer {
 	/// Hands the transfer to a ``DCCTransfer`` actor and follows it.
 	///
 	/// Every event arrives back here on the main actor, which is where the
-	/// status, the progress and the dialog all live, so nothing the actor
+	/// phase, the progress and the window all live, so nothing the actor
 	/// reports has to cross isolation a second time.
 	func startTransfer(with config: DCCTransfer.Config) {
-		secureSession = nil
 		guard security == .plain else {
 			startSecureTransfer(with: config)
 			return
@@ -167,7 +178,7 @@ extension FileTransfer {
 			close(with: .notConnectedToIRC)
 			return
 		}
-		let run = negotiation.sessionID
+		let run = negotiation.runID
 		let stopping = stopTask
 		let context = peerContext(for: run)
 
@@ -177,7 +188,7 @@ extension FileTransfer {
 			do {
 				identity = try await session.dccLocalIdentity()
 			} catch {
-				fileTransferLogger.error(
+				DirectConnectionLog.transfer.error(
 					"Could not load the identity for a secure transfer: \(error.localizedDescription, privacy: .public)"
 				)
 				guard let self, isCurrent(run) else { return }
@@ -203,9 +214,9 @@ extension FileTransfer {
 	private func peerContext(for run: UUID) -> DCCPeerContext {
 		DCCPeerContext(
 			nickname: { [weak self] in self?.peerNickname ?? "" },
-			isCurrent: { [weak self] in self?.negotiation.sessionID == run },
+			isCurrent: { [weak self] in self?.negotiation.runID == run },
 			awaitingDecision: { [weak self] waiting in
-				guard let self, negotiation.sessionID == run else { return }
+				guard let self, negotiation.runID == run else { return }
 				noteAwaitingCertificateDecision(waiting)
 			}
 		)
@@ -214,19 +225,19 @@ extension FileTransfer {
 	/// Shows that the handshake waits for the user, and what the row said
 	/// before once they have answered.
 	func noteAwaitingCertificateDecision(_ waiting: Bool) {
-		if waiting {
-			guard transferStatus.isNegotiating, transferStatus != .waitingForCertificateDecision else { return }
-			negotiation.statusBeforeCertificateDecision = transferStatus
-			transferStatus = .waitingForCertificateDecision
-		} else if transferStatus == .waitingForCertificateDecision {
-			transferStatus = negotiation.statusBeforeCertificateDecision ?? .connecting
-			negotiation.statusBeforeCertificateDecision = nil
+		switch (phase, waiting) {
+		case let (.negotiating(step), true):
+			enter(.awaitingCertificate(during: step))
+		case let (.awaitingCertificate(during: step), false):
+			enter(.negotiating(step))
+		default:
+			break
 		}
 	}
 
 	/// Stops the running transfer, if there is one.
 	func stopTransfer() {
-		negotiation.sessionID = UUID()
+		negotiation.runID = UUID()
 		negotiation.transferEvents?.cancel()
 		negotiation.transferEvents = nil
 
@@ -245,34 +256,31 @@ extension FileTransfer {
 			listeningServerDidStart(on: port)
 		case let .connected(secureSession):
 			self.secureSession = secureSession
-			negotiation.statusBeforeCertificateDecision = nil
-			transferStatus = isSender ? .sending : .receiving
-			center?.updateMaintenanceTimer()
+			enter(.transferring)
 		case let .progress(processedBytes):
 			transferDidProgress(to: processedBytes)
-		case let .completion(completion):
-			self.completion = completion
-		case .finished:
-			if isSender == false {
-				quarantineReceivedFile()
+		case let .finished(completion):
+			if case let .received(path) = completion {
+				filename = (path as NSString).lastPathComponent
+				quarantineReceivedFile(at: path)
 			}
-			transferStatus = .complete
+			enter(.complete(completion))
 			close()
 		case let .failed(error):
 			transferDidFail(with: error)
 		}
 	}
 
-	/// Marks the download as coming from the peer, inside the access the user
-	/// granted to the folder it landed in. It runs when the file is reserved,
-	/// so partial and failed transfers are marked too, and again on completion.
+	/// Marks the file at `path` as a download, inside the access the user
+	/// granted to the folder it is in. It runs when the file is reserved, so
+	/// partial and failed transfers are marked too, and again on completion.
 	/// A mark that cannot be written does not fail the transfer, but the
 	/// session's console says that macOS will not check the file when it is
 	/// opened.
-	func quarantineReceivedFile() {
-		guard let localFile else { return }
-		let origin = DCCQuarantine.Origin(peerNickname: peerNickname, hostAddress: hostAddress)
-		guard localFile.withAccess({ DCCQuarantine.apply(to: $0, origin: origin) }) == false else { return }
+	func quarantineReceivedFile(at path: String) {
+		let url = URL(fileURLWithPath: path)
+		let file = FileTransferLocalFile(url: url, accessURL: fileAccessURL ?? url)
+		guard file.withAccess(DCCQuarantine.apply) == false else { return }
 		session?.printDebugInformation(toConsole: String(localized: .FileTransfer.quarantineFailed(filename)))
 	}
 
@@ -287,11 +295,11 @@ extension FileTransfer {
 	}
 
 	func transferDidFail(with error: DCCTransferError) {
-		guard transferStatus.isFinished == false else {
+		guard phase.isFinished == false else {
 			return
 		}
 
-		fileTransferLogger.error("DCC transfer failed: \(String(describing: error), privacy: .public)")
-		close(with: FileTransferFailure(error))
+		DirectConnectionLog.transfer.error("DCC transfer failed: \(String(describing: error), privacy: .public)")
+		close(with: .transport(error))
 	}
 }

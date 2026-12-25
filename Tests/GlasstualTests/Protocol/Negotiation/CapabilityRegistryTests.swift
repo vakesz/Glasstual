@@ -202,6 +202,7 @@ struct CapabilityRegistryTests {
 		"echo-message",
 		"message-tags",
 		"multi-prefix",
+		"no-implicit-names",
 		"sasl",
 		"server-time",
 		"soju.im/bouncer-networks",
@@ -235,7 +236,7 @@ struct CapabilityRegistryTests {
 				#expect(isAlias || isVariant, "\(first.name) and \(second.name) share a bit")
 			}
 		}
-		let facts: CapabilitySet = [.isIdentifiedWithSASL, .isInSASLNegotiation, .monitorCommand, .watchCommand]
+		let facts: CapabilitySet = [.isIdentifiedWithSASL, .monitorCommand, .watchCommand]
 		#expect(entries.allSatisfy { $0.identifier.isDisjoint(with: facts) })
 	}
 

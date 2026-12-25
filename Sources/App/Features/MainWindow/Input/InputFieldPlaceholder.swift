@@ -50,7 +50,7 @@ final class InputFieldPlaceholder {
 		paragraphStyle.lineBreakMode = .byTruncatingTail
 
 		let placeholder = NSAttributedString(
-			string: field.privateReplyRecipient.map { String(localized: .MainWindow.messagePrivatelyPlaceholder($0)) }
+			string: field.reply?.privateRecipient.map { String(localized: .MainWindow.messagePrivatelyPlaceholder($0)) }
 				?? String(localized: .MainWindow.sendMessage),
 			attributes: [
 				.font: field.preferredFont,

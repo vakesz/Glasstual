@@ -77,12 +77,20 @@ nonisolated extension SettingsKeys {
 			traits: .excludedFromExport
 		)
 
+		/// The certificates and older cipher suites the user agreed to, by
+		/// server. Excluded from export, so an imported file cannot add trust.
+		static let serverApprovals = UntypedSettingsKey(
+			group + "Server Approvals",
+			default: .emptyDictionary,
+			traits: .excludedFromExport
+		)
+
 		static let all: [any AnySettingsKey] = [
 			autojoinOnInvite, autojoinDelayAfterIdentification, disconnectOnSleep, awayOnScreenSleep,
 			awayOnIdle, idleAwayMinutes, idleAwayMessage,
 			displayServerMOTD, rejoinOnKick, sendTypingNotifications, displayTypingNotifications,
 			confirmQuit, requestChatHistory, synchronizeReadMarkers, echoMessageCapability,
-			disabledCapabilities, stsPolicies, preventSleepWhileConnected,
+			disabledCapabilities, stsPolicies, serverApprovals, preventSleepWhileConnected,
 			showChannelContextMessagesInChannel, discoverMissedDirectMessages,
 		]
 	}

@@ -74,6 +74,14 @@ struct PendingXDCCRequest: Identifiable {
 	}
 }
 
+extension UInt64 {
+	/// The sum, or the largest value when that does not fit.
+	func addingSaturating(_ other: UInt64) -> UInt64 {
+		let (sum, overflow) = addingReportingOverflow(other)
+		return overflow ? .max : sum
+	}
+}
+
 @Observable
 final class FileTransferList {
 	private(set) var transfers: [FileTransfer] = []
@@ -109,26 +117,28 @@ final class FileTransferList {
 	}
 
 	var visibleTransfers: [FileTransfer] {
-		filter.transfers(in: transfers, isSender: \.isSender)
+		filter.transfers(in: transfers, isSender: \.role.isSender)
 	}
 
 	var stoppedTransfers: [FileTransfer] {
-		transfers.filter { $0.transferStatus.isRunning == false }
+		transfers.filter { $0.phase.isRunning == false }
 	}
 
 	var activeTransfers: [FileTransfer] {
-		transfers.filter(\.transferStatus.isActive)
+		transfers.filter(\.phase.isActive)
 	}
 
 	/** How many downloads are actually in flight or still waiting to start.
 
-	 Fresh offers have the stopped status until the user accepts them. They
-	 must count too, or a peer can add unlimited unanswered offers. Completed
-	 and failed rows stay in the list without spending the limit. */
+	 Fresh offers are stopped until the user accepts them. They must count too,
+	 or a peer can add unlimited unanswered offers. Completed and failed rows
+	 stay in the list without spending the limit. */
 	var receiverCount: Int {
-		transfers.count {
-			$0.isSender == false && ($0.transferStatus.isRunning || $0.transferStatus == .stopped)
-		}
+		transfers.count(where: Self.hasDownloadAhead)
+	}
+
+	private static func hasDownloadAhead(_ transfer: FileTransfer) -> Bool {
+		transfer.role.isSender == false && (transfer.phase.isRunning || transfer.phase == .stopped)
 	}
 
 	/// How many bytes the downloads that are running, negotiating or still
@@ -138,16 +148,9 @@ final class FileTransferList {
 	/// runs, and counting it here would charge it to itself twice.
 	func pendingReceiveByteCount(excluding: FileTransfer? = nil) -> UInt64 {
 		transfers.reduce(into: UInt64(0)) { total, transfer in
-			/* Fresh offers have the stopped status until the user accepts them,
-			 and they must count too, or a peer can add unlimited unanswered offers.
-			 Finished and failed rows stay in the list without spending the limit. */
-			guard transfer !== excluding,
-			      transfer.isSender == false,
-			      transfer.transferStatus.isRunning || transfer.transferStatus == .stopped,
-			      transfer.totalFilesize > transfer.processedFilesize
-			else { return }
-
-			total += transfer.totalFilesize - transfer.processedFilesize
+			guard transfer !== excluding, Self.hasDownloadAhead(transfer) else { return }
+			// The sizes are whatever the peers claimed, so their sum may not fit.
+			total = total.addingSaturating(transfer.remainingByteCount)
 		}
 	}
 
@@ -163,6 +166,12 @@ final class FileTransferList {
 
 	func add(_ transfer: FileTransfer) {
 		transfers.insert(transfer, at: 0)
+	}
+
+	/// Lists a transfer first, as a new one is.
+	func moveToTop(_ transfer: FileTransfer) {
+		transfers.removeAll { $0 === transfer }
+		add(transfer)
 	}
 
 	func remove(_ removedTransfers: [FileTransfer]) {
@@ -188,9 +197,9 @@ final class FileTransferList {
 		case .start:
 			return selected.contains(where: \.canStart)
 		case .downloadTo:
-			return selected.contains { $0.isSender == false && $0.canStart && $0.path == nil }
+			return selected.contains { $0.role.isSender == false && $0.canStart && $0.path == nil }
 		case .stop:
-			return selected.contains { $0.transferStatus.isRunning }
+			return selected.contains { $0.phase.isRunning }
 		case .remove:
 			return true
 		case .open, .reveal:
@@ -209,10 +218,10 @@ final class FileTransferList {
 	 again. A mixed selection has no one answer, so it keeps the generic verb. */
 	func startActionTitle(for identifiers: Set<String>? = nil) -> String {
 		let startable = transfers(with: identifiers ?? selection).filter(\.canStart)
-		if startable.isEmpty == false, startable.allSatisfy({ $0.transferStatus == .recoverableError }) {
+		if startable.isEmpty == false, startable.allSatisfy(\.phase.isFailed) {
 			return String(localized: .FileTransfer.retryTransfer)
 		}
-		if startable.isEmpty == false, startable.allSatisfy({ $0.isSender == false && $0.transferStatus == .stopped }) {
+		if startable.isEmpty == false, startable.allSatisfy({ $0.role.isSender == false && $0.phase == .stopped }) {
 			return String(localized: .FileTransfer.acceptTransfer)
 		}
 		return String(localized: .FileTransfer.startTransfer)
@@ -252,7 +261,7 @@ final class FileTransferList {
 	/// A download that has not completed has nothing to open, and a file the
 	/// user moved or deleted since is no longer there to reveal.
 	private func localFile(of transfer: FileTransfer) -> FileTransferLocalFile? {
-		if transfer.isSender == false, transfer.transferStatus != .complete {
+		if transfer.role.isSender == false, transfer.phase.isComplete == false {
 			return nil
 		}
 

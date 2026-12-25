@@ -102,19 +102,21 @@ struct ScrollbackSessionTests {
 		try await ScrollbackFixture.close(context)
 	}
 
-	@Test("A malformed page remains a failure and a later valid page can load")
-	func invalidPageCanBeRetried() async throws {
+	@Test("A row that cannot be read is left out of its page and can still be cleared")
+	func damagedRowDoesNotFailItsPage() async throws {
 		let directory = try ScrollbackFixture.makeDirectory()
 		defer { try? FileManager.default.removeItem(at: directory) }
 		let (store, context) = try storage(in: directory)
 		let session = session(store: store, directory: { directory.path })
 		let invalid = ScrollbackEntry(
 			lineData: Data(), uniqueIdentifier: "invalid", viewIdentifier: "view",
-			sessionIdentifier: 1, creationDate: -1
+			sessionIdentifier: 1, creationDate: -.infinity
 		)
 		#expect(await session.writeEntry(invalid) == .accepted)
-		if case .failed(.invalidEntry) = await session.fetchOutcome(newest()) {} else {
-			Issue.record("A malformed row was reported as an empty page")
+		if case let .page(entries) = await session.fetchOutcome(newest()) {
+			#expect(entries.isEmpty)
+		} else {
+			Issue.record("A damaged row failed its page")
 		}
 		if case .deleted = await session.removeHistory("view", forget: false) {} else {
 			Issue.record("The malformed row could not be cleared")

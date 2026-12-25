@@ -178,9 +178,6 @@ targetTemplates:
         LD_RUNPATH_SEARCH_PATHS:
           - $(inherited)
           - "@loader_path/../../../../Frameworks"
-    dependencies:
-      - target: CocoaExtensions
-        embed: false
 
   # Dynamic frameworks embedded by the application or an XPC service.
   GlasstualFramework:
@@ -227,6 +224,8 @@ targets:
           - PROVENANCE.md
           - LICENSE.txt
           - ACKNOWLEDGEMENT.txt
+          # TLS policy the connection host needs; ConnectionCore compiles it.
+          - SecureTransport
       - path: Sources/CocoaExtensions/LICENSE.txt
         buildPhase: resources
       - path: Sources/CocoaExtensions/ACKNOWLEDGEMENT.txt
@@ -238,15 +237,28 @@ targets:
 
   # ---- Connection core ------------------------------------------------------
 
+  # Framing, pacing and TLS policy that the app and the connection host both
+  # use. A static library: each of the two executables links the parts it calls,
+  # and nothing has to be embedded or signed for the service.
   ConnectionCore:
     type: library.static
     platform: macOS
+    # XcodeGen links the users of a static library with -ObjC unless told not
+    # to, and that loads every Swift object in the archive, called or not.
+    requiresObjCLinking: false
     sources:
       - path: Sources/ConnectionCore
+      # Vendored with Cocoa Extensions and kept in its folder with its notices.
+      - path: Sources/CocoaExtensions/SecureTransport
+        excludes:
+          # These need a bundle for their strings, which a static library does
+          # not have. The products that show the sentences compile them.
+          - TransportSecurityErrors.swift
+          - SecureTransportErrorCodes.xcstrings
     dependencies:
       - sdk: CryptoKit.framework
-      - target: CocoaExtensions
-        embed: false
+      - sdk: Network.framework
+      - sdk: Security.framework
 
   # ---- XPC service --------------------------------------------------------
 
@@ -282,10 +294,11 @@ targets:
       # Sources/Shared holds only what both targets compile, so the folder is
       # globbed rather than listed file by file.
       - path: Sources/Shared
+      - path: Sources/CocoaExtensions/SecureTransport/TransportSecurityErrors.swift
+      - path: Sources/CocoaExtensions/SecureTransport/SecureTransportErrorCodes.xcstrings
     dependencies:
+      - sdk: Network.framework
       - sdk: Security.framework
-      - sdk: SecurityInterface.framework
-      - sdk: SystemConfiguration.framework
       # An XPC service is not an executable to XcodeGen's default linking, so
       # a static library is not linked into it unless told to be.
       - target: ConnectionCore
@@ -304,6 +317,16 @@ targets:
         PROVISIONING_PROFILE_SPECIFIER: $(GLASSTUAL_MAIN_PROVISIONING_PROFILE)
         # Shortcuts intents, entities, the App Shortcuts provider and the Focus filter.
         LM_SKIP_METADATA_EXTRACTION: NO
+      configs:
+        Debug:
+          # The unit tests take every ConnectionCore symbol from the app that
+          # hosts them, so that a type exists once in the test process. The
+          # Debug app therefore keeps the parts only the connection host calls;
+          # a Release app links what it uses.
+          OTHER_LDFLAGS:
+            - $(inherited)
+            - -force_load
+            - $(BUILT_PRODUCTS_DIR)/libConnectionCore.a
     info:
       properties:
         CFBundleDisplayName: Glasstual
@@ -376,6 +399,7 @@ targets:
         excludes:
           # Notes for whoever edits the catalogues; not a shipped resource.
           - LocalizationCatalogNotices.md
+      - path: Sources/App/Platform
       - path: Sources/App/Protocol
       - path: Sources/App/SettingsKeys
       # Sources/Shared holds the declarations the connection host shares, and
@@ -429,6 +453,7 @@ targets:
       - target: CocoaExtensions
         embed: true
         codeSign: true
+      - target: ConnectionCore
       - target: IRCConnectionHost
         embed: true
         codeSign: true
@@ -462,11 +487,18 @@ targets:
         buildPhase: resources
         includes:
           - "*.p12"
+      # The connection host's TLS error sentences, compiled here because the
+      # host is a separate process and the app does not show them.
+      - path: Sources/CocoaExtensions/SecureTransport/TransportSecurityErrors.swift
+      - path: Sources/CocoaExtensions/SecureTransport/SecureTransportErrorCodes.xcstrings
     dependencies:
       - target: Glasstual
       - target: CocoaExtensions
         embed: false
+      # Built for its module only: the symbols come from the app hosting the
+      # tests, which keeps one copy of each type in the process.
       - target: ConnectionCore
+        link: false
 
   # `glasstual-e2e`: the end-to-end suite. It drives the Debug app through
   # Accessibility and plays the IRC server on loopback, outside the app

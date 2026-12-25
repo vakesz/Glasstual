@@ -6,12 +6,9 @@ import Foundation
 /// A certificate the user decided to trust for one nickname on one network.
 nonisolated struct DCCPeerPin: Codable, Hashable, Sendable {
 	let fingerprint: DCCCertificateFingerprint
-	/// Shown beside the fingerprint; never compared.
-	let sha1: Data
 	/// The nickname as it was written when the certificate was pinned. The
 	/// store files the pin under its casefolded form.
 	let nickname: String
-	let subjectSummary: String?
 	let firstTrusted: Date
 	var lastSeen: Date
 	/// The services account the peer was logged in as when pinned, if the
@@ -20,9 +17,7 @@ nonisolated struct DCCPeerPin: Codable, Hashable, Sendable {
 
 	init(certificate: DCCPeerCertificate, nickname: String, account: String?, at date: Date) {
 		fingerprint = certificate.fingerprint
-		sha1 = certificate.sha1
 		self.nickname = nickname
-		subjectSummary = certificate.subjectSummary
 		firstTrusted = date
 		lastSeen = date
 		self.account = account

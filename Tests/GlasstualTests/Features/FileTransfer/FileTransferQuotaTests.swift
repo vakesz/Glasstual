@@ -7,15 +7,13 @@ import Testing
 
 /** What the file-transfer list will and will not take on.
 
- Two limits guard it, and both used to be measured against the wrong thing. The
- receiver limit counted every row ever added, including the finished ones that
- stay in the list until the user clears them, so it was spent permanently. The
- free-space check did not exist: a download was reserved and started, and the
- volume being full was something the last block found out. */
+ Two limits guard it. The receiver limit counts the downloads still ahead, not
+ the finished rows that stay in the list until the user clears them, and a
+ download only starts where there is room for all of it. */
 @MainActor
-@Suite("File transfer quotas")
+@Suite("File transfer quotas", .serialized)
 struct FileTransferQuotaTests {
-	private let center = FileTransferStore(addressSource: { nil })
+	private let center = FileTransferStore()
 
 	private func receiver(
 		on session: ServerSession,
@@ -36,30 +34,31 @@ struct FileTransferQuotaTests {
 
 	/// A finished download is a row the user has yet to clear, not a download.
 	@Test(arguments: [
-		FileTransferStatus.complete, .fatalError, .recoverableError,
+		FileTransferPhase.complete(.received(path: "/photo.jpg")), .failed(.transport(.stalled), retry: .resume),
 	])
-	func finishedRowsDoNotSpendTheLimit(_ status: FileTransferStatus) throws {
+	func finishedRowsDoNotSpendTheLimit(_ phase: FileTransferPhase) throws {
 		let session = TestServerSession()
 		let model = FileTransferList()
 		let transfer = try receiver(on: session, filename: "photo.jpg")
 		model.add(transfer)
 
-		transfer.transferStatus = status
+		transfer.enter(phase)
 
 		#expect(model.receiverCount == 0)
 	}
 
 	@Test(arguments: [
-		FileTransferStatus.stopped, .initializing, .connecting, .receiving, .isListeningAsReceiver,
-		.waitingForResumeAccept, .waitingForLocalIPAddress,
+		FileTransferPhase.stopped, .negotiating(.preparing), .negotiating(.awaitingResumeAccept),
+		.negotiating(.waitingForPeer), .negotiating(.connecting), .awaitingCertificate(during: .connecting),
+		.transferring,
 	])
-	func runningAndWaitingRowsSpendTheLimit(_ status: FileTransferStatus) throws {
+	func runningAndWaitingRowsSpendTheLimit(_ phase: FileTransferPhase) throws {
 		let session = TestServerSession()
 		let model = FileTransferList()
 		let transfer = try receiver(on: session, filename: "photo.jpg")
 		model.add(transfer)
 
-		transfer.transferStatus = status
+		transfer.enter(phase)
 
 		#expect(model.receiverCount == 1)
 	}
@@ -74,28 +73,29 @@ struct FileTransferQuotaTests {
 			)
 		}
 
-		for index in 0 ..< FileTransferConstants.receiverHardLimit {
+		for index in 0 ..< FileTransferLimits.receiverHardLimit {
 			#expect(offer(index) != nil)
 		}
-		#expect(offer(FileTransferConstants.receiverHardLimit) == nil)
-		#expect(center.model.transfers.count == FileTransferConstants.receiverHardLimit)
+		#expect(offer(FileTransferLimits.receiverHardLimit) == nil)
+		#expect(center.model.transfers.count == FileTransferLimits.receiverHardLimit)
 
 		let removed = try #require(center.model.transfers.first)
 		center.perform(.remove, on: [removed.uniqueIdentifier])
 
-		#expect(offer(FileTransferConstants.receiverHardLimit + 1) != nil)
-		#expect(center.model.receiverCount == FileTransferConstants.receiverHardLimit)
+		#expect(offer(FileTransferLimits.receiverHardLimit + 1) != nil)
+		#expect(center.model.receiverCount == FileTransferLimits.receiverHardLimit)
 	}
 
 	/// The limit bounds downloads. What this side is sending is bounded by the
 	/// files the user picked, and has never counted.
 	@Test("Outgoing transfers are not receivers")
-	func sendersDoNotSpendTheLimit() throws {
-		let session = TestServerSession()
+	func sendersDoNotSpendTheLimit() {
 		let model = FileTransferList()
-		let transfer = try receiver(on: session, filename: "photo.jpg")
-		transfer.isSender = true
-		transfer.transferStatus = .sending
+		let transfer = FileTransfer(
+			session: TestServerSession(), center: center, role: .sendListening, peerNickname: "alice",
+			filename: "photo.jpg", totalFilesize: 1024
+		)
+		transfer.enter(.transferring)
 		model.add(transfer)
 
 		#expect(model.receiverCount == 0)
@@ -110,13 +110,13 @@ struct FileTransferQuotaTests {
 		let session = TestServerSession()
 		let model = FileTransferList()
 		let running = try receiver(on: session, filename: "big.iso", filesize: 1000)
-		running.transferStatus = .receiving
+		running.enter(.transferring)
 		running.processedFilesize = 400
 		model.add(running)
 
 		#expect(model.pendingReceiveByteCount() == 600)
 
-		running.transferStatus = .complete
+		running.enter(.complete(.received(path: "/big.iso")))
 
 		// A finished download has already written its bytes; they are not pending.
 		#expect(model.pendingReceiveByteCount() == 0)
@@ -129,11 +129,62 @@ struct FileTransferQuotaTests {
 		let session = TestServerSession()
 		let model = FileTransferList()
 		let running = try receiver(on: session, filename: "big.iso", filesize: 1000)
-		running.transferStatus = .receiving
+		running.enter(.transferring)
 		running.processedFilesize = 4000
 		model.add(running)
 
 		#expect(model.pendingReceiveByteCount() == 0)
+	}
+
+	@Test("Offers that claim impossible sizes add up to the largest one")
+	func hugeOffersDoNotOverflow() throws {
+		let session = TestServerSession()
+		let model = FileTransferList()
+		try model.add(receiver(on: session, filename: "first.iso", filesize: .max))
+		try model.add(receiver(on: session, filename: "second.iso", filesize: .max))
+
+		#expect(model.pendingReceiveByteCount() == .max)
+	}
+
+	@Test("Only a known peer's download starts by itself, and only a requested one at any size", arguments: [
+		(FileTransferRequestBehavior.automaticallyDownload, true, false, UInt64(1024), true),
+		(.automaticallyDownload, true, false, FileTransferLimits.automaticDownloadSizeLimit + 1, false),
+		(.automaticallyDownload, true, true, FileTransferLimits.automaticDownloadSizeLimit + 1, true),
+		(.automaticallyDownload, false, true, 1024, false),
+		(.openDialog, true, true, 1024, false),
+	])
+	func automaticDownloads(
+		behavior: FileTransferRequestBehavior, isKnown: Bool, isRequested: Bool, size: UInt64, starts: Bool
+	) {
+		#expect(FileTransferStore.downloadsAutomatically(
+			behavior, peerIsKnown: isKnown, isRequested: isRequested, filesize: size
+		) == starts)
+	}
+
+	/// The user can make room and accept it, so nothing has failed yet.
+	@Test("An automatic download without room waits to be accepted, and the console says so")
+	func automaticDownloadWithoutRoom() throws {
+		let behavior = SettingsKeys.FileTransfers.requestReplyAction
+		let previous = behavior.storedValue
+		defer { behavior.storedValue = previous }
+		behavior.value = .automaticallyDownload
+		let store = FileTransferStore(hasRoom: { _, _ in false })
+		let session = TestServerSession()
+		session.markAsLoggedIn()
+
+		let identifier = try #require(store.addReceiver(
+			for: session, nickname: "alice", address: "203.0.113.5", port: 1234,
+			filename: "photo.jpg", filesize: 1024, token: nil, peerIsKnown: true
+		))
+
+		let transfer = try #require(store.fileTransfer(withUniqueIdentifier: identifier))
+		#expect(transfer.phase == .stopped)
+		#expect(transfer.canStart)
+		let console = (session.printedLines as NSArray)
+			.compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
+		#expect(console == [
+			ConnectionSafetyStrings.FileTransfer.notStartedWithoutSpace(filename: "photo.jpg", sender: "alice"),
+		])
 	}
 
 	/// Two offers admitted in the same window each saw the other as new and
@@ -150,7 +201,7 @@ struct FileTransferQuotaTests {
 		model.add(first)
 		model.add(second)
 
-		#expect(first.transferStatus == .stopped)
+		#expect(first.phase == .stopped)
 		#expect(model.pendingReceiveByteCount() == 3000)
 
 		// A fresh offer's own bytes are what the caller adds beside the rest.

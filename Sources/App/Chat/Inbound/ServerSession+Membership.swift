@@ -4,40 +4,6 @@
 
 import Foundation
 
-/// A user of the session changed nickname, the local user included.
-struct ServerSessionNicknameChanged: NotificationCenter.MainActorMessage {
-	typealias Subject = ServerSession
-
-	nonisolated static let name = Notification.Name("Glasstual.serverSessionUserNicknameChanged")
-
-	private static let oldNicknameKey = "oldNickname"
-	private static let newNicknameKey = "newNickname"
-
-	let subject: ServerSession
-	let oldNickname: String
-	let newNickname: String
-
-	@MainActor func post(on center: NotificationCenter = .default) {
-		center.post(self, subject: subject)
-	}
-
-	static func makeMessage(_ notification: Notification) -> Self? {
-		guard let subject = notification.object as? ServerSession,
-		      let oldNickname = notification.userInfo?[oldNicknameKey] as? String,
-		      let newNickname = notification.userInfo?[newNicknameKey] as? String
-		else { return nil }
-		return Self(subject: subject, oldNickname: oldNickname, newNickname: newNickname)
-	}
-
-	static func makeNotification(_ message: Self) -> Notification {
-		Notification(
-			name: name,
-			object: message.subject,
-			userInfo: [oldNicknameKey: message.oldNickname, newNicknameKey: message.newNickname]
-		)
-	}
-}
-
 enum MembershipEventPolicy {
 	static func shouldPrint(
 		isLocalUser: Bool,
@@ -114,7 +80,8 @@ extension ServerSession {
 		if let ignore, !printOnly {
 			updateUserTrackingStatus(for: ignore, message: message)
 		}
-		if shouldPrintReceivedMessage(message, withText: nil, destinedFor: channel),
+		if applyMessageRules(to: message, text: nil, destination: channel),
+		   collapseNetsplitMessage(message, in: channel) == false,
 		   printsGeneralEvent(isLocalUser: isLocalUser, in: channel, ignoring: ignore)
 		{
 			let address = (message.sender.address ?? "").stringByAppendingIRCFormattingStop
@@ -139,6 +106,8 @@ extension ServerSession {
 		else { return }
 		let comment = message.params.count > 1 ? message.params[1] : ""
 		let isLocalUser = nicknameIsMyself(sender)
+		// Read before the sender leaves the member list.
+		let membership = ruleMembership(of: sender, in: channel)
 		if !message.isPrintOnlyMessage, !message.isReplayed {
 			typingTracker.noteTypingState(.done, fromNickname: sender, in: channel)
 		}
@@ -151,7 +120,7 @@ extension ServerSession {
 			}
 		}
 		let ignore = message.senderHostmask.flatMap(findAddressBookEntry(forHostmask:))
-		if shouldPrintReceivedMessage(message, withText: comment, destinedFor: channel),
+		if applyMessageRules(to: message, text: comment, destination: channel, membership: membership),
 		   printsGeneralEvent(isLocalUser: isLocalUser, in: channel, ignoring: ignore)
 		{
 			var text = String(localized: .IRC.leftTheChannel(
@@ -177,6 +146,8 @@ extension ServerSession {
 		let target = message.params[1]
 		let comment = message.params.count > 2 ? message.params[2] : ""
 		let isLocalUser = nicknameIsMyself(target)
+		// Read before a kick of the local user empties the member list.
+		let membership = ruleMembership(of: sender, in: channel)
 		if !message.isPrintOnlyMessage, !message.isReplayed {
 			typingTracker.noteTypingState(.done, fromNickname: target, in: channel)
 		}
@@ -201,7 +172,7 @@ extension ServerSession {
 			}
 		}
 		let ignore = message.senderHostmask.flatMap(findAddressBookEntry(forHostmask:))
-		if shouldPrintReceivedMessage(message, withText: comment, destinedFor: channel),
+		if applyMessageRules(to: message, text: comment, destination: channel, membership: membership),
 		   printsGeneralEvent(isLocalUser: isLocalUser, in: channel, ignoring: ignore)
 		{
 			let text = String(localized: .IRC.kickedFromTheChannel(sender, target, comment.stringByAppendingIRCFormattingStop))
@@ -244,7 +215,10 @@ extension ServerSession {
 			quitText = String(localized: .IRC.miscellaneousMessagesRelatedToIrcEvents(quitText, comment.stringByAppendingIRCFormattingStop))
 		}
 
+		var actedRules: Set<String> = []
 		func process(_ conversation: Conversation) {
+			// Read before the sender leaves the member list.
+			let membership = ruleMembership(of: sender, in: conversation)
 			if !isLocalUser, !printOnly, let user {
 				if conversation.isChannel {
 					guard let member = userAssociated(user, with: conversation) else { return }
@@ -257,8 +231,14 @@ extension ServerSession {
 			}
 			let text = conversation.isChannel ? quitText : String(localized: .IRC.leftTheQueryByDisconnecting(sender))
 			if conversation.isChannel {
-				let canPrint = shouldPrintReceivedMessage(message, withText: comment, destinedFor: conversation) &&
-					printsGeneralEvent(isLocalUser: isLocalUser, in: conversation, ignoring: ignore)
+				let canPrint = applyMessageRules(
+					to: message,
+					text: comment,
+					destination: conversation,
+					membership: membership,
+					actedRules: &actedRules
+				) && collapseNetsplitMessage(message, in: conversation) == false
+					&& printsGeneralEvent(isLocalUser: isLocalUser, in: conversation, ignoring: ignore)
 				output?.updateTitle(for: conversation)
 				guard canPrint else { return }
 			}
@@ -301,147 +281,6 @@ extension ServerSession {
 		return conversation
 	}
 
-	func receiveNick(_ message: Message) {
-		guard !message.params.isEmpty, let oldNickname = message.senderNickname else { return }
-		let printOnly = message.isPrintOnlyMessage
-		let layout = PrintOnlyLayout(message)
-		let conversationName = layout.conversationName
-		guard let newNickname = layout.payload, oldNickname != newNickname else { return }
-		if !printOnly, !message.isReplayed {
-			// The old identity is gone; a new typing tag can establish the new one.
-			typingTracker.removeNickname(oldNickname)
-		}
-		let isLocalUser = nicknameIsMyself(oldNickname)
-		let oldIgnore = isLocalUser ? nil : message.senderHostmask.flatMap(findAddressBookEntry(forHostmask:))
-
-		if !printOnly {
-			if isLocalUser {
-				userNickname = newNickname
-				if registration.nicknameRetry.sentNickname != nil {
-					registration.nicknameRetry.sentNickname = newNickname
-				}
-				/* A nickname the session now holds is the retry sequence resolved,
-				 whether the session asked for it or the user did. Leaving the count
-				 where it was is what would keep the ceiling in force for the rest of
-				 the session. */
-				registration.nicknameRetry.attempt = 0
-				output?.updateTitle(for: self)
-			} else {
-				if let oldIgnore {
-					updateUserTrackingStatus(for: oldIgnore, message: message)
-				}
-				if let newEntry = findUserTrackingAddressBookEntry(forNickname: newNickname) {
-					updateUserTrackingStatus(for: newEntry, message: message)
-				}
-			}
-		}
-		ServerSessionNicknameChanged(
-			subject: self, oldNickname: oldNickname, newNickname: newNickname
-		).post()
-		noteXDCCNicknameChange(from: oldNickname, to: newNickname, message: message)
-		let user = printOnly ? nil : findUser(oldNickname)
-		if !printOnly, user == nil {
-			return
-		}
-		let text = isLocalUser
-			? String(localized: .IRC.youreNowKnown(newNickname))
-			: String(localized: .IRC.isNowKnown(oldNickname, newNickname))
-
-		func process(_ conversation: Conversation) {
-			if !printOnly, let user {
-				if conversation.isChannel {
-					guard let member = userAssociated(user, with: conversation) else { return }
-					conversation.memberInfo?.resortMember(member)
-				} else if conversation.isDirect {
-					guard casefoldNickname(oldNickname) == casefoldNickname(conversation.name) else { return }
-					renameDirectConversation(conversation, from: oldNickname, to: newNickname)
-				} else {
-					return
-				}
-			}
-			if conversation.isChannel {
-				guard shouldPrintReceivedMessage(message, withText: newNickname, destinedFor: conversation),
-				      printsGeneralEvent(isLocalUser: isLocalUser, in: conversation, ignoring: oldIgnore)
-				else { return }
-			}
-			print(text, by: nil, in: conversation, as: .nick, command: message.command, receivedAt: message.receivedAt)
-		}
-
-		if printOnly {
-			guard let conversationName, let conversation = findConversation(conversationName) else { return }
-			process(conversation)
-		} else if let user {
-			/* Resolved before the walk: renaming the query changes the name index. */
-			let direct = directConversation(named: oldNickname)
-			rename(user, to: newNickname)
-			relatedChannels(of: user).forEach(process)
-			if let direct {
-				process(direct)
-			}
-		}
-	}
-
-	/** Follows the direct conversation with `oldNickname` onto the name its peer
-	 just took.
-
-	 Two direct conversations cannot share a name, so a rename into a nickname
-	 that already has one open has to pick a winner, and the winner is the
-	 conversation that is already called `newNickname`: it is the one the sidebar
-	 shows under that name, the one the user has been reading, and the one the
-	 server is already watching. The renamed conversation keeps its transcript
-	 under the old nickname and is closed — drawn as offline, and its watch entry
-	 released, because the person it was with is not there any more. Leaving it
-	 alone stranded it: it was never renamed and `stopTrackingDirectPeer` was never
-	 called, so the watch list kept asking after a nickname that now belongs to
-	 somebody else. */
-	private func renameDirectConversation(
-		_ directConversation: Conversation,
-		from oldNickname: String,
-		to newNickname: String
-	) {
-		/* A rename that only changes case finds the conversation itself under the
-		 new name, and is no collision. */
-		guard let existing = findConversation(newNickname), existing !== directConversation else {
-			retitleDirectConversation(directConversation, from: oldNickname, to: newNickname)
-			return
-		}
-
-		stopTrackingDirectPeer(oldNickname)
-		applyPresence(false, to: directConversation)
-		output?.sidebarNeedsRefresh()
-
-		if existing.isDirect {
-			applyPresence(true, to: existing)
-		}
-	}
-
-	/** Puts `directConversation` under `newNickname`, and moves the server's
-	 watch entry for its peer along with it.
-
-	 The one rename both a peer's NICK and `/setqueryname` go through: renaming
-	 the conversation alone left the watch list asking after the old nickname and
-	 never reporting the new one, so the row stopped following its peer. */
-	func retitleDirectConversation(
-		_ directConversation: Conversation,
-		from oldNickname: String,
-		to newNickname: String
-	) {
-		let peerChanged = casefoldNickname(oldNickname) != casefoldNickname(newNickname)
-
-		if peerChanged {
-			stopTrackingDirectPeer(oldNickname)
-		}
-
-		directConversation.name = newNickname
-
-		if peerChanged {
-			trackDirectPeer(newNickname)
-		}
-
-		output?.sidebarNeedsRefresh()
-		output?.updateTitle(for: directConversation)
-	}
-
 	/** Asks for the member list a server withholds from a joining client.
 
 	 With `draft/no-implicit-names` the server no longer follows a JOIN with 353
@@ -455,18 +294,5 @@ extension ServerSession {
 		}
 
 		send(.names, arguments: [channel.name])
-	}
-}
-
-/// Where a QUIT or NICK message keeps its payload. A print-only message leads
-/// with the name of the conversation it prints into; a live one does not.
-private struct PrintOnlyLayout {
-	let conversationName: String?
-	let payload: String?
-
-	init(_ message: Message) {
-		let offset = message.isPrintOnlyMessage ? 1 : 0
-		conversationName = message.isPrintOnlyMessage ? message.params.first : nil
-		payload = message.params.count > offset ? message.params[offset] : nil
 	}
 }

@@ -1,7 +1,6 @@
 // Copyright (c) 2017, 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 
 /// One thing the application asked the host to do.
@@ -15,10 +14,10 @@ private typealias HostCommand = @Sendable (ConnectionHost) async -> Void
 ///
 /// Every exported method is a one-line hop into `ConnectionHost`, which owns
 /// all of the state. The hop goes through a single stream that one task drains
-/// in order: an unstructured `Task` per call would have handed the messages to
-/// the global executor, which schedules them against each other however it
-/// likes, so `open` could land after the first `send` and two sends could swap
-/// places on the wire.
+/// in order. An unstructured `Task` per call would hand the messages to the
+/// global executor, which schedules them against each other however it likes:
+/// `open` could land after the first `send`, and two sends could swap places on
+/// the wire.
 final class ConnectionHostProcess: NSObject, RemoteConnectionServerProtocol {
 	private let commands: AsyncStream<HostCommand>.Continuation
 
@@ -78,13 +77,5 @@ final class ConnectionHostProcess: NSObject, RemoteConnectionServerProtocol {
 
 	func clearSendQueue() {
 		commands.yield { await $0.clearSendQueue() }
-	}
-
-	func disableAppNap() {
-		commands.yield { await $0.disableAppNap() }
-	}
-
-	func disableSuddenTermination() {
-		commands.yield { await $0.disableSuddenTermination() }
 	}
 }

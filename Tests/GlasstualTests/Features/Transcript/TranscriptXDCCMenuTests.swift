@@ -54,7 +54,7 @@ struct TranscriptXDCCMenuTests {
 		sink.requestXDCCPack = { _, pack, info in requested.append((pack, info)) }
 		let menu = TranscriptContextMenu(sink: sink, imageActions: TranscriptImageActions { _ in }, requestDeletion: { _ in })
 		let session = TestServerSession()
-		let pack = XDCCPackReference(bot: "Bot", pack: 12, filename: "file.mkv", sizeText: nil, gets: nil)
+		let pack = XDCCPackReference(bot: "Bot", pack: 12, filename: "file.mkv")
 
 		#expect(menu.xdccItems(for: pack, session: session).isEmpty)
 		#expect(menu.xdccItems(for: nil, session: session).isEmpty)

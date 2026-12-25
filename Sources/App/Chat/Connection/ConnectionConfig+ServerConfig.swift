@@ -14,7 +14,8 @@ nonisolated extension ConnectionConfig {
 		if bypassProxy == false {
 			proxyType = config.proxyType
 			if proxyType == .socks5 || proxyType == .HTTP {
-				proxyPort = config.proxyPort
+				/* A stored network can carry no port, which the connection host refuses. */
+				proxyPort = config.proxyPort == 0 ? ConnectionDefaults.proxyPort : config.proxyPort
 				proxyAddress = config.proxyAddress
 				proxyUsername = config.proxyUsername
 			}

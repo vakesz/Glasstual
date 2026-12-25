@@ -78,7 +78,7 @@ struct SidebarFavoritesTests {
 		#expect(model.rows.flatMap(\.conversations).map(\.id) == [direct.uniqueIdentifier])
 	}
 
-	@Test("Reading a filtered conversation preserves selection when its row disappears")
+	@Test("A conversation read under an attention filter keeps its row until another one is open")
 	func readConversationRemainsSelected() {
 		otherChannel.unreadCount = 1
 		model.filter = .unread
@@ -89,12 +89,17 @@ struct SidebarFavoritesTests {
 		model.setNeedsRefresh()
 		model.endUpdates()
 
-		#expect(model.hasNoFilterMatches)
+		#expect(model.rows.flatMap(\.conversations).map(\.id) == [otherChannel.uniqueIdentifier])
 		#expect(model.selectedItem === otherChannel)
-		#expect(model.row(forItem: otherChannel) >= 0)
 		#expect(second.sidebarItemIsExpanded == false)
-		model.filter = .all
-		#expect(model.selectedItem === otherChannel)
+
+		model.select(channel)
+		#expect(model.selectedItem === channel)
+		#expect(model.rows.flatMap(\.conversations).map(\.id) == [channel.uniqueIdentifier])
+
+		model.filterText = "alice"
+		#expect(model.hasNoFilterMatches)
+		#expect(model.selectedItem === channel)
 	}
 
 	@Test("Muted highlights do not appear in Mentions but unread messages remain discoverable")

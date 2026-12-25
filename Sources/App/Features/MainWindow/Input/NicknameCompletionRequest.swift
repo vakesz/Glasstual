@@ -19,7 +19,9 @@ struct CompletionRequest {
 	var suffixRange: NSRange
 	let originalSuffix: String
 
-	init?(textValue: String, selection: NSRange) {
+	/// `channelPrefixes` are what a channel name starts with on the server the
+	/// text is for (`CHANTYPES`).
+	init?(textValue: String, selection: NSRange, channelPrefixes: [String]) {
 		guard selection.location != NSNotFound else {
 			return nil
 		}
@@ -52,7 +54,7 @@ struct CompletionRequest {
 			resolvedKind = .nickname
 			resolvedPrefix = "@"
 			pattern.removeFirst()
-		} else if pattern.hasPrefix("#") {
+		} else if channelPrefixes.contains(where: pattern.hasPrefix) {
 			resolvedKind = .channelName
 			resolvedPrefix = ""
 		} else {

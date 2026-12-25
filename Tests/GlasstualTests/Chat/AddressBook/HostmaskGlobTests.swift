@@ -69,10 +69,4 @@ struct HostmaskGlobTests {
 		#expect(matcher("nick!user@host").matches(hostmask: "xnick!user@host") == false)
 		#expect(matcher("nick!user@host").matches(hostmask: "nick!user@hostx") == false)
 	}
-
-	/// The pattern is still published for display.
-	@Test
-	func displayPatternIsStillProduced() {
-		#expect(HostmaskGlob.regularExpressionPattern(for: "nick[1]!*@example.com") == #"^nick\[1]!.*?@example\.com$"#)
-	}
 }

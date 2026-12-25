@@ -13,7 +13,6 @@ nonisolated enum TypingState: String, Sendable {
 
 /// Owns the notices and pause timers for one IRC connection. Each entry belongs
 /// to the destination that received its active notice.
-@MainActor
 final class TypingSender {
 	private struct Entry {
 		let target: String
@@ -94,17 +93,26 @@ final class TypingSender {
 	}
 
 	func finish(in conversation: Conversation?, at date: Date = Date()) {
-		guard let conversation, var entry = entries[conversation.uniqueIdentifier] else { return }
+		guard let conversation, let entry = entries[conversation.uniqueIdentifier] else { return }
 		guard isAvailable(in: conversation), entry.target == conversation.name else {
 			remove(in: conversation)
 			return
 		}
 		guard entry.activity != .done else { return }
 		if date.timeIntervalSince(entry.lastSentAt) >= Self.minimumInterval, send(.done, to: entry.target) {
-			entry.lastSentAt = date
+			entries[conversation.uniqueIdentifier]?.lastSentAt = date
 		}
-		// Keep the cooldown when input is cleared and immediately starts again.
-		// A done notice is optional; the peer also clears typing on a message or timeout.
+		messageSent(in: conversation, at: date)
+	}
+
+	/** Ends the typing run without a notice.
+
+	 A message ends typing for everyone who receives it, so `done` is only for a
+	 field that was cleared without sending. The entry outlives the run until the
+	 cooldown is over, so typing again at once does not send a second notice too
+	 soon. */
+	func messageSent(in conversation: Conversation, at date: Date = Date()) {
+		guard var entry = entries[conversation.uniqueIdentifier] else { return }
 		entry.activity = .done
 		entries[conversation.uniqueIdentifier] = entry
 		let remaining = Self.minimumInterval - date.timeIntervalSince(entry.lastSentAt)

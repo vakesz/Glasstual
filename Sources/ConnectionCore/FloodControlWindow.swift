@@ -22,11 +22,6 @@ public nonisolated struct FloodControlWindow {
 		sends.reserveCapacity(self.capacity)
 	}
 
-	/// The sends recorded and not yet forgotten, for inspection.
-	public var recordedCount: Int {
-		sends.count
-	}
-
 	/// Whether a line may go out at `now`.
 	public func admits(at now: ContinuousClock.Instant) -> Bool {
 		let horizon = now - interval
@@ -39,12 +34,6 @@ public nonisolated struct FloodControlWindow {
 		let horizon = now - interval
 		sends.removeAll { $0 <= horizon }
 		sends.append(now)
-	}
-
-	/// Gives back the slot of the most recent send, for a line that was put
-	/// back on the queue rather than written.
-	public mutating func forgetLatest() {
-		_ = sends.popLast()
 	}
 
 	/// When the next line may go out, or `nil` while fewer sends than the

@@ -12,10 +12,11 @@ disabled_rules:
   - trailing_comma
 
 cyclomatic_complexity:
-  # Migrated protocol parsers still contain large command switches. These
-  # limits keep them visible while making further growth an error.
+  # A flat switch over a closed enum is as long as the enum, so its cases do
+  # not count. What is left is branching inside one function.
+  ignores_case_statements: true
   warning: 20
-  error: 30
+  error: 25
 
 file_length:
   # A growth ceiling: past this a file is no longer one subject.

@@ -369,6 +369,66 @@ struct OnboardingTests {
 		#expect(picker.draft.accountName == "account")
 	}
 
+	@Test("An account name typed without a password is kept, and the nickname filled in is not one")
+	func accountNameWithoutPassword() throws {
+		let picker = OnboardingNetworkPickerModel()
+		picker.updateDefaultNickname("filled-in")
+		picker.networks.selection = .customServer
+		picker.draft.serverAddress = "irc.example.test"
+		picker.setAccountName("filled-in")
+		#expect(try #require(picker.serverConfig()).username != "filled-in")
+
+		picker.setAccountName("account")
+		let config = try #require(picker.serverConfig())
+		#expect(config.username == "account")
+		#expect(config.pendingNicknamePassword == .unchanged)
+
+		picker.setAccountName("not a username")
+		#expect(picker.accountProblem == String(localized: .Onboarding.invalidAccount))
+		#expect(picker.isValid == false)
+	}
+
+	@Test("Opened to add a network, the window asks for that network and changes no setting")
+	func addNetwork() async throws {
+		var created: [ServerConfig] = []
+		let model = OnboardingModel(
+			purpose: .addNetwork,
+			settings: OnboardingSettings(),
+			notificationAuthorization: OnboardingNotificationAuthorization(
+				currentStatus: { .notDetermined },
+				request: { Issue.record("Adding a network asks for no permission"); return false }
+			),
+			createConnection: { config, _ in created.append(config); return true },
+			applySettings: { _ in Issue.record("Adding a network changes no setting") },
+			markCompleted: {}
+		)
+
+		#expect(model.currentStep == .network)
+		#expect(model.isFirstStep)
+		#expect(model.isCurrentStepValid == false)
+		#expect(model.canSkip == false)
+		model.skip()
+		#expect(model.advance() == false)
+		#expect(model.currentStep == .network)
+
+		model.networkPicker.networks.selection = .customServer
+		model.networkPicker.draft.serverAddress = "irc.example.test"
+		#expect(model.networkPicker.draft.accountName == ServerConfig().nickname)
+		#expect(model.advance() == false)
+		#expect(model.currentStep == .summary)
+		#expect(model.isLastStep)
+		model.moveBack()
+		#expect(model.currentStep == .network)
+		#expect(model.advance() == false)
+
+		#expect(model.advance())
+		#expect(await model.finish())
+		let config = try #require(created.first)
+		#expect(created.count == 1)
+		#expect(config.nickname == ServerConfig().nickname)
+		#expect(config.realName == ServerConfig().realName)
+	}
+
 	/** "Set Up Later" is the one way out that applies nothing.
 
 	 It used to share its behaviour with a Cancel button that committed every

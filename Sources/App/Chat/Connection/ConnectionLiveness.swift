@@ -7,18 +7,26 @@ import Foundation
 /// When the server was last heard from, and the PING timer that watches it.
 struct ConnectionLiveness {
 	let pongTimer: SessionTimer
-	var lastMessageReceived: TimeInterval = 0
+	/// System uptime at the last line received. Uptime, because a change of the
+	/// wall clock says nothing about how long the server has been quiet.
+	var lastMessageUptime: TimeInterval = 0
 	/// Whether the user has already been told this connection went quiet, so
 	/// that the warning is printed once rather than every timeout.
 	var timeoutWarningShown = false
 
 	mutating func resetForTeardown() {
-		lastMessageReceived = 0
+		lastMessageUptime = 0
 		timeoutWarningShown = false
 	}
 }
 
 extension ServerSession {
+	func receivePing(_ message: Message) {
+		guard !message.params.isEmpty else { return }
+		sendPong(message.sequence(0))
+		applyMessageRules(to: message)
+	}
+
 	func startPongTimer() {
 		guard !liveness.pongTimer.isActive else { return }
 		liveness.pongTimer.start(ConnectionTimerPolicy.pongCheckInterval, repeats: true)
@@ -35,7 +43,7 @@ extension ServerSession {
 			return
 		}
 
-		let elapsed = Date().timeIntervalSince1970 - liveness.lastMessageReceived
+		let elapsed = ProcessInfo.processInfo.systemUptime - liveness.lastMessageUptime
 		switch ConnectionTimerPolicy.pongAction(
 			elapsed: elapsed,
 			eofReceived: socket?.EOFReceived ?? false,

@@ -12,9 +12,8 @@ struct LocalizationCatalogBoundaryTests {
 	func serverChannelListCopyAndFormatting() {
 		#expect(String(localized: .ServerChannelList.publicChannelCount(1)) == "1 public channel")
 		#expect(String(localized: .ServerChannelList.publicChannelCount(42)) == "42 public channels")
-		/* The notice used to read "the first 1 are here" whatever the count. */
-		#expect(String(localized: .ServerChannelList.listTruncatedNotice(1)).contains("the first one is here"))
-		#expect(String(localized: .ServerChannelList.listTruncatedNotice(20)).contains("the first 20 are here"))
+		#expect(String(localized: .ServerChannelList.listTruncatedNotice(1)).contains("the largest one is here"))
+		#expect(String(localized: .ServerChannelList.listTruncatedNotice(20)).contains("the 20 largest are here"))
 	}
 
 	@Test("A channel access list names its own mode, and a maximum of zero states no limit")

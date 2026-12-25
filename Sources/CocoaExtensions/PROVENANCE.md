@@ -14,39 +14,49 @@ String Catalog attribution is in
 
 | Files | Responsibility |
 | --- | --- |
-| `AppKitExtensions.swift` | AppKit view, window, menu and pasteboard extensions. |
+| `FontExtensions.swift` | Font traits. |
+| `MenuItemUserInfo.swift` | A string attached to a menu item. |
+| `PasteboardExtensions.swift` | The pasteboard's string. |
+| `TextViewExtensions.swift` | Text view focus and length. |
+| `WindowExtensions.swift` | Window centering and the frontmost sheet. |
+| `WorkspaceExtensions.swift` | The name of the application that opens a URL. |
+| `CharacterSetExtensions.swift` | Named character sets. |
+| `FileSystemExtensions.swift` | Home directory, file existence and display paths. |
+| `NumberExtensions.swift` | Number text, port range and sort order. |
 | `ColorExtensions.swift` | Color conversion. |
-| `DataExtensions.swift` | Data conversion and hashes. |
-| `FoundationExtensions.swift` | Foundation and file-system extensions. |
-| `StringExtensions.swift` | String, character-set and address utilities. |
+| `DataExtensions.swift` | Hashes as hexadecimal text. |
+| `InternetAddressText.swift` | Whether text is an IP address. |
+| `StringEncodingList.swift` | The text encodings the system supports. |
+| `StringExtensions.swift` | String utilities. |
 | `CommandTokenizer.swift` | Command token parsing. |
 | `KeychainStore.swift` | Generic-password storage in the process's entitled access group, including the SASL ECDSA signing key, the SASL OAuth bearer token and secure DCC identity items, and the per-run prefix of Debug test and review runs. |
 | `Logging.swift` | Framework log identifier. |
 | `PortMapper.swift` | Port mapping through DNS-SD. |
 | `RegularExpression.swift` | Cached expressions with bounded matching. |
-| `SecureTransport.swift` | TLS cipher policy, client-certificate chains, names and error descriptions. |
+| `SecureTransport/CipherSuitePolicy.swift` | Cipher suite collections and the legacy cipher rules. |
+| `SecureTransport/CipherSuiteNames.swift` | Protocol version and cipher suite names. |
+| `SecureTransport/CertificateChain.swift` | Certificate chains, trust objects and client identities. |
+| `SecureTransport/TransportSecurityErrors.swift` | TLS error descriptions. |
 | `SystemSleepState.swift` | System sleep observation. |
 | `TrustPanelPresenter.swift` | Certificate trust sheet and the accessibility identifiers of its answer buttons. |
 
-The following files are maintained by this project:
-
-- `LineFramer.swift` bounds byte-stream framing for IRC and DCC CHAT.
-- `ConnectionConfigurationLog.swift` logs unreadable connection configurations.
-- `ConnectionDiagnostics.swift` carries the connection-attempt trace both processes record into.
-- `LogSubsystem.swift` defines app and connection-host log identifiers.
-- `PropertyListModel.swift` defines property-list model conversion.
-- `PropertyListValue.swift` defines Codable property-list values and carries
-  Textual copyright notices.
+The `CocoaExtensions` framework compiles every file except `SecureTransport`.
+The `ConnectionCore` static library compiles that folder without
+`TransportSecurityErrors.swift` and its String Catalog, which the connection
+host and the unit tests compile themselves.
 
 ## Third-party attribution
 
 These notices appear in full in the corresponding source files:
 
-- `SecureTransport.swift` includes cipher-suite naming derived from
-  Chromium's `ssl_cipher_suite_names.cc`, copyright 2013 The Chromium Authors,
-  under the 3-clause BSD license.
-- `AppKitExtensions.swift`, `DataExtensions.swift` and
-  `StringExtensions.swift` include LimeChat code, copyright 2008 - 2010
-  Satoshi Nakagawa, under the New BSD License.
+- `SecureTransport/CipherSuiteNames.swift` includes cipher-suite naming derived
+  from Chromium's `ssl_cipher_suite_names.cc`, copyright 2013 The Chromium
+  Authors, under the 3-clause BSD license.
+- `FontExtensions.swift`, `MenuItemUserInfo.swift`,
+  `PasteboardExtensions.swift`, `TextViewExtensions.swift`,
+  `WindowExtensions.swift`, `WorkspaceExtensions.swift`,
+  `DataExtensions.swift`, `InternetAddressText.swift`,
+  `StringEncodingList.swift` and `StringExtensions.swift` carry the LimeChat
+  notice, copyright 2008 - 2010 Satoshi Nakagawa, under the New BSD License.
 - `PortMapper.swift` includes Apple sample code, copyright 2007 Apple Inc.,
   under the license in its header.

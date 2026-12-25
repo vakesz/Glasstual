@@ -10,7 +10,7 @@ struct BouncerNetworkDraft: Identifiable {
 	let original: BouncerNetwork?
 	var name = ""
 	var host = ""
-	var port = "6697"
+	var port = String(ConnectionDefaults.serverPortSecure)
 	var usesTLS = true
 	var nickname = ""
 	var username = ""
@@ -34,8 +34,7 @@ struct BouncerNetworkDraft: Identifiable {
 	}
 
 	var isValid: Bool {
-		host.trimmingCharacters(in: .whitespaces).isEmpty == false && parsedPort != nil
-			&& host.contains(where: \.isWhitespace) == false
+		host.isEmpty == false && host.contains(where: \.isWhitespace) == false && parsedPort != nil
 	}
 
 	/// What to send: everything for a new network, and for a change only what

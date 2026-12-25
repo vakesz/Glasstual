@@ -4,51 +4,10 @@
 
 import Foundation
 
-enum AddressBookLookupPolicy {
-	/// A nickname as the hostmask a user-tracking rule is written with.
-	static func trackingHostmask(forNickname nickname: String) -> String {
-		"\(nickname)!*@*"
-	}
-
-	/// Both keys a hostmask's match may be cached under: the hostmask itself,
-	/// and the tracking mask its nickname alone is looked up by.
-	static func cacheKeys(forHostmask hostmask: String) -> [String] {
-		[hostmask, trackingHostmask(forNickname: hostmask.nicknameFromHostmask)]
-	}
-
-	/** The tracking rule inside a match, or `nil` when the match only ignores.
-
-	 The cache answers with whatever rule the hostmask matched, and an
-	 `/ignore spammer` matches `spammer!*@*` exactly as a tracking rule for the
-	 same person does. Taking the match unfiltered made WATCH and MONITOR
-	 numerics treat an ignore as something to report presence for, and left the
-	 nickname on the watch list because the ignore looked like a reason to keep
-	 it there. A `.mixed` match is the merge the cache built, so the tracking
-	 half is one of its parents — and it is the parent, not the merge, that
-	 carries the nickname being tracked. */
-	static func userTrackingEntry(in match: AddressBookEntry?) -> AddressBookEntry? {
-		guard let match else {
-			return nil
-		}
-
-		if match.entryType == .userTracking {
-			return match.trackUserActivity ? match : nil
-		}
-
-		guard match.entryType == .mixed else {
-			return nil
-		}
-
-		return match.parentEntries?.first { $0.entryType == .userTracking && $0.trackUserActivity }
-	}
-}
-
 extension ServerSession {
 	func isUserMuted(nickname: String) -> Bool {
 		let hostmask = findUser(nickname)?.hostmask ?? "\(nickname)!*@*"
-		return config.ignoreList.contains {
-			$0.muteMessages && $0.checkMatch(hostmask, caseMapping: supportInfo.caseMapping)
-		}
+		return findAddressBookEntry(forHostmask: hostmask)?.muteMessages == true
 	}
 
 	/// A quick mute follows the nickname, including when the sender has left.
@@ -65,7 +24,10 @@ extension ServerSession {
 		} else {
 			let hostmask = findUser(nickname)?.hostmask ?? "\(nickname)!*@*"
 			newConfig.ignoreList = newConfig.ignoreList.compactMap { entry in
-				guard entry.muteMessages, entry.checkMatch(hostmask, caseMapping: supportInfo.caseMapping) else { return entry }
+				let matcher = AddressBookEntryMatcher(
+					entryType: entry.entryType, hostmask: entry.hostmask, caseMapping: supportInfo.caseMapping
+				)
+				guard entry.muteMessages, matcher.matches(hostmask: hostmask) else { return entry }
 				var unmuted = entry
 				unmuted.muteMessages = false
 				return unmuted.ignoresEvents || unmuted.trackUserActivity ? unmuted : nil
@@ -78,7 +40,9 @@ extension ServerSession {
 	}
 
 	func findIgnores(forHostmask hostmask: String) -> [AddressBookEntry] {
-		addressBookMatchCache.findIgnores(forHostmask: hostmask, in: config.ignoreList)
+		addressBookMatchCache.findIgnores(
+			forHostmask: hostmask, in: config.ignoreList, caseMapping: supportInfo.caseMapping
+		)
 	}
 
 	func findUserTrackingAddressBookEntry(forNickname nickname: String) -> AddressBookEntry? {
@@ -90,7 +54,9 @@ extension ServerSession {
 	}
 
 	func findAddressBookEntry(forHostmask hostmask: String) -> AddressBookEntry? {
-		addressBookMatchCache.findAddressBookEntry(forHostmask: hostmask, in: config.ignoreList)
+		addressBookMatchCache.findAddressBookEntry(
+			forHostmask: hostmask, in: config.ignoreList, caseMapping: supportInfo.caseMapping
+		)
 	}
 
 	func clearAddressBookCache() {

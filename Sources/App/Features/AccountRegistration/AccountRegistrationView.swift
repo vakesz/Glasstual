@@ -180,6 +180,9 @@ struct AccountRegistrationView: View {
 
 	private var codeSection: some View {
 		Section {
+			if let error = model.generalError {
+				generalErrorRow(error)
+			}
 			if model.codeServerMessage.isEmpty == false {
 				Text(model.codeServerMessage)
 					.foregroundStyle(.secondary)

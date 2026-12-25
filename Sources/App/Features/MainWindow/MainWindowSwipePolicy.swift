@@ -11,12 +11,11 @@ enum MainWindowSwipePolicy {
 	}
 
 	/** Both switches have to be on. One is the system's "Swipe between pages",
-	 and the other is the application's own setting, where zero has always
-	 meant off. The setting used to be a distance between two touches. The
-	 distance a swipe has to cover is now the system's threshold, the same one
-	 every other swipe on the Mac uses. */
-	static func isEnabled(systemAllowsSwipeTracking: Bool, swipeSetting: Double) -> Bool {
-		systemAllowsSwipeTracking && swipeSetting > 0
+	 and the other is the application's own setting. The distance a swipe has
+	 to cover is the system's threshold, the same one every other swipe on the
+	 Mac uses. */
+	static func isEnabled(systemAllowsSwipeTracking: Bool, swipeSetting: Bool) -> Bool {
+		systemAllowsSwipeTracking && swipeSetting
 	}
 
 	/// A swipe is tracked from the event that starts the scroll gesture, and

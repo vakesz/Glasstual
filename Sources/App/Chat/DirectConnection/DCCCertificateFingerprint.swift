@@ -18,27 +18,6 @@ nonisolated struct DCCCertificateFingerprint: Hashable, Codable, Sendable {
 		bytes = Data(SHA256.hash(data: der))
 	}
 
-	/// Accepts the digest written with or without colons, spaces or dashes
-	/// between octets, in either case. Anything that is not 32 octets of
-	/// hexadecimal is refused.
-	init?(userText: String) {
-		let digits = userText.unicodeScalars.filter { [":", " ", "-", "\t"].contains($0) == false }
-		guard digits.count == Self.byteCount * 2 else { return nil }
-
-		var bytes = Data(capacity: Self.byteCount)
-		var high: UInt8?
-		for scalar in digits {
-			guard scalar.isASCII, let nibble = UInt8(String(scalar), radix: 16) else { return nil }
-			if let pending = high {
-				bytes.append(pending << 4 | nibble)
-				high = nil
-			} else {
-				high = nibble
-			}
-		}
-		self.bytes = bytes
-	}
-
 	init(from decoder: any Decoder) throws {
 		let bytes = try decoder.singleValueContainer().decode(Data.self)
 		guard bytes.count == Self.byteCount else {

@@ -23,16 +23,16 @@ struct XDCCPackRangeTests {
 	@Test("Malformed, reversed, zero and oversized lists are refused", arguments: [
 		("", XDCCPackRangeError.empty),
 		(" , ", .empty),
-		("5-1", .reversed(5, 1)),
-		("0", .outOfRange(0)),
-		("0-3", .outOfRange(0)),
-		("1000000", .outOfRange(1_000_000)),
-		("abc", .malformed("abc")),
-		("1-2-3", .malformed("1-2-3")),
-		("1-", .malformed("1-")),
-		("#", .malformed("#")),
-		("\u{0663}", .malformed("\u{0663}")),
-		("12345678", .malformed("12345678")),
+		("5-1", .reversed),
+		("0", .outOfRange),
+		("0-3", .outOfRange),
+		("1000000", .outOfRange),
+		("abc", .malformed),
+		("1-2-3", .malformed),
+		("1-", .malformed),
+		("#", .malformed),
+		("\u{0663}", .malformed),
+		("12345678", .malformed),
 	] as [(String, XDCCPackRangeError)])
 	func refuses(text: String, expected: XDCCPackRangeError) {
 		#expect(XDCCPackRange.expand(text, limit: 20) == .failure(expected))
@@ -41,8 +41,8 @@ struct XDCCPackRangeTests {
 	@Test("More packs than the limit are refused without expanding a huge range")
 	func limit() {
 		#expect(XDCCPackRange.expand("1-20", limit: 20) == .success(Array(1 ... 20)))
-		#expect(XDCCPackRange.expand("1-21", limit: 20) == .failure(.tooMany(limit: 20)))
-		#expect(XDCCPackRange.expand("1-999999", limit: 20) == .failure(.tooMany(limit: 20)))
+		#expect(XDCCPackRange.expand("1-21", limit: 20) == .failure(.tooMany))
+		#expect(XDCCPackRange.expand("1-999999", limit: 20) == .failure(.tooMany))
 		#expect(XDCCPackRange.expand("1-20,5,20", limit: 20) == .success(Array(1 ... 20)))
 	}
 }

@@ -44,13 +44,14 @@ struct TranscriptControllerHistoryRecoveryTests {
 		                                      settings: AppServices.transcriptSettings, scrollback: Scrollback(session: historySession))
 		controller.loadsHistoryLazily = { false }
 		controller.reloadsScrollbackOnLaunch = { true }
+		var archive: Data?
 		if !olderPage {
-			try await setSession(nil, context: context, view: identifier)
+			archive = try await replaceArchive(with: Data("damaged".utf8), context: context, view: identifier)
 		}
 		let view = controller.ensureBackingView()
 		await controller.drainRenderJobs()
 		if olderPage {
-			try await setSession(nil, context: context, view: identifier)
+			archive = try await replaceArchive(with: Data("damaged".utf8), context: context, view: identifier)
 			controller.loadOlderHistory()
 			await controller.drainRenderJobs()
 			#expect(controller.historyRecovery.olderFailure == .invalidEntry)
@@ -58,7 +59,7 @@ struct TranscriptControllerHistoryRecoveryTests {
 			#expect(controller.historyRecovery.initialFailure == .invalidEntry)
 		}
 		#expect(controller.historyRecovery.localMessage != nil)
-		try await setSession(1, context: context, view: identifier)
+		_ = try await replaceArchive(with: #require(archive), context: context, view: identifier)
 		controller.retryHistory()
 		await controller.historyRetryTask?.value
 		#expect(!controller.historyRecovery.isRetrying)
@@ -142,20 +143,30 @@ struct TranscriptControllerHistoryRecoveryTests {
 		try await ScrollbackFixture.close(context)
 	}
 
+	private nonisolated static func oldestRow( // nonisolated: pure
+		inView view: String,
+		of context: NSManagedObjectContext
+	) throws -> NSManagedObject {
+		let request = NSFetchRequest<NSManagedObject>(entityName: ScrollbackQueries.entityName)
+		request.predicate = NSPredicate(format: "%K == %@", ScrollbackAttribute.viewID.rawValue, view)
+		request.sortDescriptors = [NSSortDescriptor(key: ScrollbackAttribute.createdAt.rawValue, ascending: true)]
+		request.fetchLimit = 1
+		return try #require(context.fetch(request).first)
+	}
+
+	/// Swaps the archive of the view's oldest row and answers the one it had.
+	private func replaceArchive(with data: Data, context: NSManagedObjectContext, view: String) async throws -> Data {
+		try await context.perform {
+			let row = try Self.oldestRow(inView: view, of: context)
+			let archive = try #require(row.value(forKey: ScrollbackAttribute.lineData.rawValue) as? Data)
+			row.setValue(data, forKey: ScrollbackAttribute.lineData.rawValue)
+			return archive
+		}
+	}
+
 	private func setSession(_ value: Int?, context: NSManagedObjectContext, view: String) async throws {
 		try await context.perform {
-			let request = NSFetchRequest<NSManagedObject>(entityName: ScrollbackQueries.entityName)
-			request.predicate = NSPredicate(
-				format: "%K == %@",
-				ScrollbackAttribute.viewID.rawValue,
-				view
-			)
-			request.sortDescriptors = [NSSortDescriptor(
-				key: ScrollbackAttribute.createdAt.rawValue,
-				ascending: true
-			)]
-			request.fetchLimit = 1
-			let row = try #require(context.fetch(request).first)
+			let row = try Self.oldestRow(inView: view, of: context)
 			row.setValue(value.map(NSNumber.init(value:)), forKey: ScrollbackAttribute.sessionID.rawValue)
 		}
 	}

@@ -23,6 +23,9 @@ enum RegistrationGate: Equatable {
 	/// The user is being asked whether the password may go to a server whose
 	/// certificate was not checked.
 	case awaitingCredentialConsent
+	/// `CAP LS` went out on an unencrypted connection. The listing may upgrade
+	/// it to TLS, so the password waits for the listing.
+	case awaitingCapabilityListing
 	/// The registration lines are on their way.
 	case sent
 }

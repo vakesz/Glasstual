@@ -6,7 +6,7 @@ import CryptoKit
 import Foundation
 import Testing
 
-@Suite("Data digests and addresses")
+@Suite("Data digests")
 @MainActor
 struct DataExtensionsTests {
 	@Test("Digests render as lowercase hex of the published length")
@@ -19,24 +19,5 @@ struct DataExtensionsTests {
 			"12e6fa4e89a97ea20a9eeee64b55d39a" +
 			"2192992a274fc1a836ba3c23a3feebbd" +
 			"454d4423643ce80e2a9ac94fa54ca49f")
-	}
-
-	/// `inet_ntop` reads four or sixteen bytes for the family it is handed and
-	/// cannot be told how many are there, so anything else has to be refused
-	/// before it reads past the end of the data.
-	@Test("An address is presented only from exactly the bytes its family has")
-	func addressesRequireTheirExactByteCount() {
-		#expect(Data([127, 0, 0, 1]).IPv4Address == "127.0.0.1")
-		#expect(Data().IPv4Address == nil)
-		#expect(Data([127, 0, 0]).IPv4Address == nil)
-		#expect(Data([127, 0, 0, 1, 1]).IPv4Address == nil)
-
-		let loopback = Data([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
-
-		#expect(loopback.IPv6Address == "::1")
-		#expect(Data().IPv6Address == nil)
-		#expect(loopback.dropLast().IPv6Address == nil)
-		#expect((loopback + Data([0])).IPv6Address == nil)
-		#expect(Data([127, 0, 0, 1]).IPv6Address == nil)
 	}
 }

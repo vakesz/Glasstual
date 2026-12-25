@@ -53,14 +53,16 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 	private(set) var memberList: MemberList!
 	private(set) var sidebar: Sidebar!
 	var inputHistory: InputHistory!
+	/// The replies waiting in conversations the reader has left.
+	var replyDrafts = InputReplyDrafts()
 	var nicknameCompletionStatus: NicknameCompletion!
 	/// The views the sidebar items are drawn into. The window owns them; the items
 	/// hold only a weak back-reference the registry installs.
 	private(set) lazy var transcriptControllers = TranscriptControllerRegistry(window: self)
 	/// The application-wide snapshot ``appearanceStorage`` was built from.
 	private var appearanceSnapshot: ResolvedAppearance?
-	var selectedItem: ChatItem?
-	var previousSelectedItemId: String?
+	/// What the window has open. The sidebar shares it.
+	let selection = MainWindowSelection()
 	let keyEventHandler = KeyEventHandler()
 	/** The transcript zoom the View menu last left.
 
@@ -81,8 +83,6 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 
 	private var hasConfigured = false
 	private let notifications = NotificationSubscriptions()
-
-	var ignoreSidebarSelectionChanges = false
 
 	override init(
 		contentRect: NSRect,
@@ -111,8 +111,13 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 		inputContentView = InputFieldContentView(frame: .zero)
 		loadingScreen = MainWindowLoadingScreen()
 		memberList = MemberList()
-		sidebar = Sidebar()
+		sidebar = Sidebar(selection: selection)
 		sidebar.attach(to: self)
+		selection.onChange = { [weak self] oldItem, newItem in
+			guard let self else { return }
+			sidebar.selectionDidMove()
+			selectionDidChange(from: oldItem, to: newItem)
+		}
 		columnModel.attach(to: self)
 	}
 
@@ -186,6 +191,10 @@ private extension MainWindow {
 		 window to present the member list instead of narrowing the
 		 conversation; the minimum follows the open columns instead. */
 		hostingController.sizingOptions = []
+		/* A window takes the size of the view it is given. Without one here the
+		 window would lay out once at its minimum and again at its real size, and
+		 SwiftUI reports glass that moves twice in one frame as a fault. */
+		hostingController.view.setFrameSize(contentRect(forFrameRect: frame).size)
 		contentViewController = hostingController
 		self.hostingController = hostingController
 	}
@@ -228,6 +237,10 @@ extension MainWindow {
 		repairRestoredWindowFrame()
 		restoreSavedContentSplitViewState()
 		textSizeMultiplier = stateStore.loadTextSizeMultiplier()
+		sidebar.favoritesExpanded = stateStore.loadFavoritesExpanded()
+		sidebar.favoritesExpandedDidChange = { [stateStore] isExpanded in
+			stateStore.saveFavoritesExpanded(isExpanded)
+		}
 	}
 
 	private func repairRestoredWindowFrame() {
@@ -250,7 +263,7 @@ extension MainWindow {
 		saveSelection()
 		memberList.assign(to: nil)
 		delegate = nil
-		selectedItem = nil
+		selection.adopt(nil)
 		/* The window stays open. AppKit records a window closed at quit as
 		 closed, and the next launch then has nothing to restore. */
 	}
@@ -302,7 +315,7 @@ extension MainWindow {
 		if action.contains(.sidebar) {
 			/* A changed session list is a different list: the rows are rebuilt at
 			 once rather than coalesced with the next inbound burst. */
-			sidebar?.applicationAppearanceChanged()
+			sidebar?.rebuildNow()
 		} else if action.contains(.sidebarUnreadBadges) {
 			sidebar?.setNeedsRefresh()
 		}

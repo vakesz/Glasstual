@@ -64,9 +64,12 @@ struct SidebarProjection {
 				if conversation.config.isFavorite {
 					knownIdentifiers.insert(.favorite(conversation.uniqueIdentifier))
 				}
+				/* Reading the open conversation is what empties its counters, so
+				 it stays under an attention filter until another one is open. */
+				let passesFilter = filter.matches(conversation)
+					|| conversation.uniqueIdentifier == selectedItemIdentifier
 				let matches = !filtering || (
-					(query.isEmpty || conversation.label.localizedStandardContains(query))
-						&& filter.matches(conversation)
+					(query.isEmpty || conversation.label.localizedStandardContains(query)) && passesFilter
 				)
 				let isDrawn = isHidden == false
 					&& ((session.sidebarItemIsExpanded && isShown) || (filtering && matches))

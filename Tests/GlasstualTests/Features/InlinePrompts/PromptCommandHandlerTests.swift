@@ -99,6 +99,42 @@ struct PromptCommandHandlerTests {
 		registry.withdraw { _ in true }
 	}
 
+	@Test("/answer brings the conversation a field question waits in on screen and focuses its field")
+	func focusFieldInAnotherConversation() throws {
+		let registry = PendingPromptRegistry()
+		let (prompt, _) = register(
+			Self.request("Virtual host", field: .text(placeholder: "", initialValue: "")), on: registry, in: "c2"
+		)
+		var shown: [String] = []
+		let handler = PromptCommandHandler(registry: registry, itemID: "c1", sessionID: "s1", showItem: { shown.append($0) })
+
+		#expect(try handler.perform(#require(PromptCommand(line: "/answer \(prompt.number)"))) == .focusedField)
+		#expect(shown == ["c2"])
+		#expect(registry.fieldFocusRequest == prompt.number)
+		registry.withdraw { _ in true }
+	}
+
+	@Test("/answer for a question open as a dialog says so and asks no card for the keyboard", arguments: [false, true])
+	func dialogQuestion(isSecure: Bool) throws {
+		let registry = PendingPromptRegistry()
+		let field: PromptField = isSecure ? .secure(placeholder: "Password") : .text(placeholder: "", initialValue: "")
+		let prompt = registry.register(
+			Self.request("Password", field: field), scope: .application, route: .dialog(revealsMainWindow: true)
+		).prompt
+
+		#expect(try perform("/answer \(prompt.number)", registry: registry) == .feedback(
+			String(localized: .InlinePrompts.questionOpenAsDialog(prompt.number))
+		))
+		#expect(registry.fieldFocusRequest == nil)
+		if isSecure {
+			#expect(try perform("/answer \(prompt.number) hunter2", registry: registry) == .refusedSecret(
+				String(localized: .InlinePrompts.secretAsArgument(prompt.number))
+			))
+			#expect(registry.fieldFocusRequest == nil)
+		}
+		registry.withdraw { _ in true }
+	}
+
 	@Test("/prompts lists every waiting question and where it waits")
 	func listing() throws {
 		let registry = PendingPromptRegistry()

@@ -1,7 +1,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
+import ConnectionCore
 import Foundation
 @testable import Glasstual
 import Testing
@@ -27,7 +27,8 @@ struct ServerSessionOAuthBearerTests {
 		connection.callbackReceiver.didSecureConnection(
 			withProtocolType: .TLSv13,
 			cipherSuite: tlsCipherSuiteUnknown,
-			leafCertificate: Data("certificate the user saw".utf8)
+			leafCertificate: Data("certificate the user saw".utf8),
+			assurance: validatingChain ? .validated : .unverified
 		)
 		try await Eventually.until("TLS to come up") { connection.isSecured }
 		return session
@@ -94,7 +95,12 @@ struct ServerSessionOAuthBearerTests {
 
 		#expect(printed(by: session).contains(ConnectionSafetyStrings.SASL.oauthTokenRejected(status: "invalid_token")))
 		#expect(sent(by: session).last == "AUTHENTICATE SCRAM-SHA-256")
-		#expect(session.sasl.oauthExchange == nil)
+		let exchange = try #require(session.sasl.exchange)
+		#expect(exchange.mechanism == .scramSHA256)
+		guard case .none = exchange.proof else {
+			Issue.record("The refused token's proof reached the next exchange")
+			return
+		}
 	}
 
 	@Test("Over plaintext OAUTHBEARER is never named on the wire")

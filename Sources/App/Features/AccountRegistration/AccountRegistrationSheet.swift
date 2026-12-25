@@ -53,12 +53,14 @@ final class AccountRegistrationSheet: SheetSession, SessionScoped {
 				guard let self, let session else { return }
 				session.registerAccount(request, observer: observer(on: session))
 			},
-			verify: { [weak self] code in
+			verify: { [weak self] code, account in
 				guard let self, let session else { return }
-				session.verifyAccount(code: code, observer: observer(on: session))
+				session.verifyAccount(code: code, account: account, observer: observer(on: session))
 			},
 			stop: { [weak self] in
-				self?.session?.cancelAccountRegistration()
+				guard let self, session?.cancelAccountRegistration() != true else { return }
+				// The session had nothing left to stop, so it reports nothing.
+				model.handle(.cancelled)
 			},
 			finish: { [weak self] in
 				self?.submit()

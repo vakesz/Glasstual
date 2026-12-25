@@ -126,8 +126,8 @@ struct SASLCommandTests {
 		session.config.saslUsesOnlyPreferredMechanism = true
 
 		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
-		#expect(session.sasl.mechanism == .scramSHA256)
-		#expect(session.retrySASLNegotiation(withMechanisms: ["PLAIN"]) == false)
+		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
+		#expect(session.retrySASLNegotiation() == false)
 	}
 
 	@Test("A token is stored as a pending keychain edit and never printed")
@@ -154,19 +154,6 @@ struct SASLCommandTests {
 		#expect(session.config.pendingSASLBearerToken == .unchanged)
 		#expect(printed(by: session).last == String(localized: .IRC.saslTokenInvalid))
 		#expect(printed(by: session).contains { $0.contains("tök€n") } == false)
-	}
-
-	@Test("Lines carrying a secret are recognised so input history can skip them", arguments: [
-		("/sasl token abc", true),
-		("  /SASL Token abc", true),
-		("/pass hunter2", true),
-		("/sasl status", false),
-		("//sasl token abc", false),
-		("sasl token abc", false),
-		("/msg bob /sasl token abc", false),
-	])
-	func secretLines(_ line: String, _ carriesSecret: Bool) {
-		#expect(LocalCommand.lineCarriesSecret(line) == carriesSecret)
 	}
 
 	@Test("auth signs in again, and a refusal is printed")

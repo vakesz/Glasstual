@@ -41,6 +41,32 @@ struct PendingPromptRegistryTests {
 		#expect(registry.prompt(numbered: 1) === nil)
 	}
 
+	@Test("A revealed question takes the last card and keeps it once its field has the keyboard")
+	func revealedQuestionHasACard() {
+		let registry = PendingPromptRegistry()
+		let prompts = (1 ... 5).map { index in
+			var question = Self.question
+			question.title = "Delete #old\(index)?"
+			return registry.register(question, scope: Self.scope, route: .inline(itemID: "c1")).prompt
+		}
+		func visible() -> [Int] {
+			registry.visiblePrompts(inItem: "c1", limit: 3).map(\.number)
+		}
+		#expect(visible() == [1, 2, 3])
+
+		registry.revealField(of: prompts[3])
+		#expect(visible() == [1, 2, 4])
+		#expect(registry.fieldFocusRequest == 4)
+
+		registry.fieldFocusRequest = nil
+		#expect(visible() == [1, 2, 4])
+
+		registry.withdraw(prompts[3])
+		#expect(visible() == [1, 2, 3])
+		#expect(registry.revealedPrompt == nil)
+		registry.withdraw { _ in true }
+	}
+
 	@Test("The same question asked twice is one question, answered for both")
 	func coalescing() async throws {
 		let registry = PendingPromptRegistry()

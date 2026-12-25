@@ -222,6 +222,18 @@ final class Scrollback {
 		}
 	}
 
+	/// Moves a history file that cannot be read out of the way and starts a new
+	/// one. Reports whether history works again.
+	func startNewHistory() async -> Bool {
+		switch await session.setAsideDatabase() {
+		case .moved, .unavailable:
+			return await retryLoading()
+		case let .failed(reason):
+			recovery.storageFailure = String(localized: .ChatHistory.historySetAsideFailed(reason))
+			return false
+		}
+	}
+
 	func fetchOutcome(_ request: ScrollbackFetchRequest) async -> ScrollbackFetchOutcome {
 		await session.fetchOutcome(request)
 	}
@@ -229,107 +241,5 @@ final class Scrollback {
 	/// Searches the stored text of the views the query names.
 	func search(_ query: ScrollbackSearchQuery) async -> ScrollbackSearchOutcome {
 		await session.search(query)
-	}
-}
-
-/** The message identifiers one view was asked to redact before their lines
- were stored, oldest first.
-
- Kept in the order they arrived so the ceiling evicts the one that has waited
- longest, the least likely still to be in flight, rather than whichever a hash
- happens to put first. There is no expiry by age: a line can legitimately
- arrive much later, in a history page fetched after the redaction. */
-struct ScrollbackPendingRedactions {
-	let limit: Int
-	private var order: [MessageIdentifierKey] = []
-	private var members: Set<MessageIdentifierKey> = []
-
-	init(limit: Int) {
-		self.limit = max(1, limit)
-	}
-
-	var isEmpty: Bool {
-		members.isEmpty
-	}
-
-	var count: Int {
-		members.count
-	}
-
-	func contains(_ identifier: MessageIdentifierKey) -> Bool {
-		members.contains(identifier)
-	}
-
-	/// Adds `identifier` as the newest, unless it is already waiting, and
-	/// drops the oldest past the limit.
-	mutating func insert(_ identifier: MessageIdentifierKey) {
-		guard members.insert(identifier).inserted else { return }
-		order.append(identifier)
-		while order.count > limit {
-			members.remove(order.removeFirst())
-		}
-	}
-
-	mutating func remove(_ identifier: MessageIdentifierKey) {
-		guard members.remove(identifier) != nil, let index = order.firstIndex(of: identifier) else { return }
-		order.remove(at: index)
-	}
-}
-
-/** The callers waiting on the save that application termination asked for.
-
- Termination asks once and may ask again before the save has finished, so the
- asks accumulate into one batch rather than starting a second save. The batch
- runs when a save succeeds — either the one termination started, or a later
- retry after the reader repaired the database — and a failed save leaves it
- waiting, which is what keeps the app alive long enough to try again. */
-@MainActor
-private final class ScrollbackTermination {
-	private var pendingCompletions: [@MainActor @Sendable () -> Void]?
-	private var task: Task<Void, Never>?
-
-	isolated deinit {
-		task?.cancel()
-	}
-
-	/// Whether a save has been asked for and its callers have not run yet.
-	var isPending: Bool {
-		pendingCompletions != nil
-	}
-
-	/// Adds `completionBlock` to the batch and reports whether this is the ask
-	/// that has to start the save; a later ask joins the one already running.
-	func addCompletion(_ completionBlock: (@MainActor @Sendable () -> Void)?) -> Bool {
-		guard var completions = pendingCompletions else {
-			pendingCompletions = completionBlock.map { [$0] } ?? []
-			return true
-		}
-		if let completionBlock {
-			completions.append(completionBlock)
-			pendingCompletions = completions
-		}
-		return false
-	}
-
-	/// Runs the save on the main actor, replacing any earlier one.
-	func save(_ operation: @escaping @MainActor @Sendable () async -> Void) {
-		task?.cancel()
-		task = Task { @MainActor in
-			await operation()
-		}
-	}
-
-	/// Returns once the save in flight has finished, if there is one.
-	func waitForSave() async {
-		await task?.value
-	}
-
-	/// Lets the batch go, now that the database is closed.
-	func complete() {
-		guard let completions = pendingCompletions else { return }
-		pendingCompletions = nil
-		for completion in completions {
-			completion()
-		}
 	}
 }

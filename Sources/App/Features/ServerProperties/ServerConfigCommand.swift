@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 
 /// How a configuration setting's value is typed.
@@ -118,32 +119,39 @@ struct ServerConfigField {
 		}
 	}
 
-	static func list(
+	/** A list edited one entry at a time, so the entries an edit does not name
+	 keep everything they hold: identifiers, passwords and options no line of
+	 text shows. */
+	static func list<Entry>(
 		_ name: String,
 		showsCountOnly: Bool = false,
-		get: @escaping (ServerPropertiesModel) -> [String],
-		set: @escaping (ServerPropertiesModel, [String]) -> Void
+		entries: @escaping (ServerPropertiesModel) -> [Entry],
+		describe: @escaping (Entry) -> String,
+		parse: @escaping (String) -> Entry?,
+		store: @escaping (ServerPropertiesModel, [Entry]) -> Void
 	) -> Self {
 		Self(name: name, kind: .list) { model in
-			showsCountOnly ? String(get(model).count) : get(model).joined(separator: ", ")
+			let current = entries(model)
+			return showsCountOnly ? String(current.count) : current.map(describe).joined(separator: ", ")
 		} write: { model, text in
-			var items = get(model)
+			var current = entries(model)
 			var words = text.split(separator: " ", maxSplits: 1).map(String.init)
 			guard words.isEmpty == false else { return false }
 			let action = words.removeFirst().lowercased()
 			let argument = words.first?.trimmingCharacters(in: .whitespaces) ?? ""
 			switch action {
 			case "add" where argument.isEmpty == false:
-				items.append(argument)
+				guard let entry = parse(argument) else { return false }
+				current.append(entry)
 			case "remove":
-				guard let number = Int(argument), items.indices.contains(number - 1) else { return false }
-				items.remove(at: number - 1)
+				guard let number = Int(argument), current.indices.contains(number - 1) else { return false }
+				current.remove(at: number - 1)
 			case "clear" where argument.isEmpty:
-				items.removeAll()
+				current.removeAll()
 			default:
 				return false
 			}
-			set(model, items)
+			store(model, current)
 			return true
 		}
 	}
@@ -187,28 +195,9 @@ extension ServerConfigField {
 			return true
 		},
 		.secret("server-password", .serverPassword),
-		.list("servers") { model in
-			model.config.serverList.map { endpoint in
-				"\(endpoint.serverAddress) \(endpoint.prefersSecuredConnection ? "+" : "")\(endpoint.serverPort)"
-			}
-		} set: { model, items in
-			let existing = model.config.serverList
-			let servers: [ServerEndpoint] = items.compactMap { item in
-				if let match = existing.first(where: {
-					item == "\($0.serverAddress) \($0.prefersSecuredConnection ? "+" : "")\($0.serverPort)"
-				}) {
-					return match
-				}
-				var words = item.split(separator: " ").map(String.init)
-				guard words.isEmpty == false else { return nil }
-				let address = words.removeFirst()
-				let portWord = words.first ?? "6697"
-				let secured = portWord.hasPrefix("+") || words.isEmpty
-				let port = UInt16(portWord.trimmingCharacters(in: CharacterSet(charactersIn: "+"))) ?? 6697
-				return ServerEndpoint(serverAddress: address, serverPort: port, prefersSecuredConnection: secured)
-			}
-			model.applyServerList(servers)
-		},
+		.list("servers", entries: \.config.serverList, describe: { endpoint in
+			"\(endpoint.serverAddress) \(endpoint.prefersSecuredConnection ? "+" : "")\(endpoint.serverPort)"
+		}, parse: { endpoint(from: $0) }, store: { $0.applyServerList($1) }),
 		.flag("autoconnect", \.autoConnect),
 		.flag("autoreconnect", \.autoReconnect),
 		.flag("validate-certificate", \.validateServerCertificateChain),
@@ -230,8 +219,9 @@ extension ServerConfigField {
 		.flag("sasl", \.usesSASL),
 		.choice(
 			"sasl-mechanism",
-			[("automatic", SASLMechanism?.none)] + SASLMechanism.defaultOrder.map { ($0.wireName.lowercased(), Optional($0)) }
-		) { $0.config.saslMechanismPreference } set: { $0.config.saslMechanismPreference = $1 },
+			[("automatic", SASLMechanismChoice.automatic)]
+				+ SASLMechanism.defaultOrder.map { ($0.wireName.lowercased(), .mechanism($0)) }
+		) { $0.saslMechanismChoice } set: { $0.saslMechanismChoice = $1 },
 		.flag("sasl-only-mechanism", \.saslUsesOnlyPreferredMechanism),
 		.flag("sasl-reauthenticate", \.saslReauthenticatesAutomatically),
 		.flag("sasl-disconnect-on-failure", \.disconnectOnSASLFailure),
@@ -259,7 +249,6 @@ extension ServerConfigField {
 		.choice("address-type", [
 			("any", ConnectionAddressKind.default), ("ipv4", .v4), ("ipv6", .v6),
 		]) { $0.config.addressType } set: { $0.config.addressType = $1 },
-		.flag("prefer-ipv4", \.connectionPrefersIPv4),
 		.choice("proxy", [
 			("automatic", ConnectionProxyKind.automatic), ("none", .none), ("socks5", .socks5), ("http", .HTTP), ("tor", .tor),
 		]) { $0.config.proxyType } set: { $0.config.proxyType = $1 },
@@ -277,10 +266,10 @@ extension ServerConfigField {
 			model.config.fallbackEncoding = encoding
 			return true
 		},
-		.number("flood-delay", 0 ... 60) { Int($0.floodControlDelayTimerInterval) } set: {
+		.number("flood-delay", ServerConfigDefaults.floodDelayRange) { Int($0.floodControlDelayTimerInterval) } set: {
 			$0.floodControlDelayTimerInterval = .init($1)
 		},
-		.number("flood-maximum", 1 ... 100) { Int($0.floodControlMaximumMessages) } set: {
+		.number("flood-maximum", ServerConfigDefaults.floodMessagesRange) { Int($0.floodControlMaximumMessages) } set: {
 			$0.floodControlMaximumMessages = .init($1)
 		},
 	]
@@ -292,35 +281,22 @@ extension ServerConfigField {
 		.flag("pong-timer-disconnect", \.performDisconnectOnPongTimer),
 		.flag("autojoin-waits-for-nickserv", \.autojoinWaitsForNickServ),
 		.flag("autojoin-waits-for-connect-commands", \.autojoinWaitsForConnectCommands),
-		.number("autojoin-delay", 0 ... 300) { Int($0.autojoinDelayAfterConnectCommands) } set: {
+		.number("autojoin-delay", ServerConfigDefaults.autojoinConnectCommandDelayRange) { Int($0.autojoinDelayAfterConnectCommands)
+		} set: {
 			$0.autojoinDelayAfterConnectCommands = .init($1)
 		},
 		.flag("hide-autojoin-warnings", \.hideAutojoinDelayedWarnings),
-		.flag("hide-network-notices", \.hideNetworkUnavailabilityNotices),
 		.flag("who-requests", \.sendWhoCommandRequestsToChannels),
 		.flag("invisible", \.setInvisibleModeOnConnect),
 		.flag("connect-commands-silent", \.runConnectCommandsSilently),
 		// Connect commands often identify to services, so what they say is
 		// never printed: listing and changing them shows how many there are.
-		.list("connect-commands", showsCountOnly: true) { model in
+		.list("connect-commands", showsCountOnly: true, entries: { model in
 			model.connectCommands.components(separatedBy: .newlines).filter { $0.isEmpty == false }
-		} set: { model, items in
-			model.connectCommands = items.joined(separator: "\n")
-		},
-		.list("highlights") { model in
-			model.config.highlightList.map { ($0.matchIsExcluded ? "-" : "") + $0.matchKeyword }
-		} set: { model, items in
-			let existing = model.config.highlightList
-			model.config.highlightList = items.map { item in
-				if let match = existing.first(where: { ($0.matchIsExcluded ? "-" : "") + $0.matchKeyword == item }) {
-					return match
-				}
-				let excluded = item.hasPrefix("-")
-				return HighlightMatchCondition(
-					matchKeyword: excluded ? String(item.dropFirst()) : item, matchChannelId: nil, matchIsExcluded: excluded
-				)
-			}
-		},
+		}, describe: { $0 }, parse: { $0 }, store: { $0.connectCommands = $1.joined(separator: "\n") }),
+		.list("highlights", entries: \.config.highlightList, describe: { rule in
+			(rule.matchIsExcluded ? "-" : "") + rule.matchKeyword
+		}, parse: { highlight(from: $0) }, store: { $0.config.highlightList = $1 }),
 	]
 
 	private static let bouncer: [ServerConfigField] = [
@@ -344,9 +320,40 @@ extension ServerConfigField {
 		return (CFStringConvertEncodingToIANACharSetName(encoding) as String?)?.lowercased() ?? String(rawValue)
 	}
 
+	/// The encoding `name` names, or `nil` when it names none or one that cannot
+	/// carry IRC lines, which the Encoding pane does not offer either.
 	static func encoding(named name: String) -> UInt? {
 		let encoding = CFStringConvertIANACharSetNameToEncoding(name as CFString)
 		guard encoding != kCFStringEncodingInvalidId else { return nil }
-		return CFStringConvertEncodingToNSStringEncoding(encoding)
+		let rawValue = CFStringConvertEncodingToNSStringEncoding(encoding)
+		return TextEncodingOptions.isWireCompatible(String.Encoding(rawValue: rawValue)) ? rawValue : nil
+	}
+
+	/// An endpoint typed as `address`, `address port` or `address +port`, where
+	/// the plus asks for TLS. An address alone means the standard TLS port.
+	private static func endpoint(from text: String) -> ServerEndpoint? {
+		let words = text.split(separator: " ").map(String.init)
+		guard let first = words.first, words.count <= 2,
+		      let address = ServerEndpointValidation.validatedAddress(first) else { return nil }
+		guard words.count == 2 else {
+			return ServerEndpoint(
+				serverAddress: address,
+				serverPort: UInt16(ConnectionDefaults.serverPortSecure),
+				prefersSecuredConnection: true
+			)
+		}
+		let secured = words[1].hasPrefix("+")
+		guard let port = ServerEndpointValidation.validatedPort(secured ? String(words[1].dropFirst()) : words[1]) else {
+			return nil
+		}
+		return ServerEndpoint(serverAddress: address, serverPort: port, prefersSecuredConnection: secured)
+	}
+
+	/// A highlight rule for every channel. A leading minus excludes the keyword.
+	private static func highlight(from text: String) -> HighlightMatchCondition? {
+		let excluded = text.hasPrefix("-")
+		let keyword = excluded ? String(text.dropFirst()) : text
+		guard keyword.isEmpty == false else { return nil }
+		return HighlightMatchCondition(matchKeyword: keyword, matchChannelId: nil, matchIsExcluded: excluded)
 	}
 }

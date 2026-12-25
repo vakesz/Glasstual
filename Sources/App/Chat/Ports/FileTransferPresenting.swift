@@ -6,25 +6,12 @@ import Foundation
 
 /** What a parsed `DCC` request needs from the file-transfer feature.
 
- Everything above this is wire parsing that needs no feature at all, so this is
- the one seam the request path crosses: no transfer, list or window type is
- named under `Chat/DirectConnection` any more. Every member speaks in the terms
- the request arrived in — a nickname, a port, a filename, a token — and no
- transfer crosses it: the feature finds the transfer a request belongs to,
- decides whether it is one that transfer can act on, and answers whether it
- did. */
+ Every member speaks in the terms the request arrived in — a nickname, a port,
+ a filename, a token — and no transfer crosses it: the feature finds the
+ transfer a request belongs to, decides whether it is one that transfer can act
+ on, and answers whether it did. */
 @MainActor
 protocol FileTransferPresenting: AnyObject {
-	/// The address this Mac's offers name, as far as it is already known.
-	var ipAddress: String? { get }
-
-	/** Works out the address this Mac's offers name, asking the address service
-	 when it is not known yet.
-
-	 `routerAddress` is the public address a port mapping reported, if it made
-	 one. `nil` when there is no address to be had. */
-	func lookUpIPAddress(routerAddress: String?) async -> String?
-
 	/** Lists an inbound `DCC SEND`, and starts it when the settings say an offer
 	 from a peer the user already knows downloads on its own.
 

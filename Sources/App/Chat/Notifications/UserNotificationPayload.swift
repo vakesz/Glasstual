@@ -9,9 +9,7 @@ import Foundation
 
  `UNNotificationContent.userInfo` is a property-list dictionary, so the keys
  below are the only place the strings appear; every producer and reader inside
- the application works with the value. It used to be an untyped dictionary
- passed whole from the protocol layer to the delegate callback, with each
- reader guessing at the keys. */
+ the application works with the value. */
 nonisolated struct UserNotificationPayload: Equatable, Sendable {
 	static let sessionIdentifierKey = "clientId"
 	static let conversationIdentifierKey = "channelId"

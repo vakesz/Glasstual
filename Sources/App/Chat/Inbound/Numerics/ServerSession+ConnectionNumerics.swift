@@ -127,7 +127,11 @@ extension ServerSession {
 	 be, whatever port the server named: a redirect is server-controlled input,
 	 and one that could turn TLS off would hand the credentials sent at
 	 registration to whoever answers in clear. A plaintext port refuses the
-	 handshake, which is the right outcome for that server. */
+	 handshake, which is the right outcome for that server.
+
+	 One redirect is followed per connection attempt, after the usual reconnect
+	 delay. A second one, or one that names the server already connected to, is
+	 shown and the connection ends. */
 	private func handleRedirectNumeric(_ message: Message, shouldPrint: Bool) {
 		guard isLoggedIn == false else {
 			if shouldPrint {
@@ -146,6 +150,13 @@ extension ServerSession {
 			disconnect()
 			return
 		}
+		guard endpoints.followedRedirect == false, isCurrentEndpoint(host: serverAddress, port: port) == false else {
+			if shouldPrint {
+				printReply(message)
+			}
+			disconnect()
+			return
+		}
 		/* Assign the overrides inside the callback so the redirect stays atomic: if
 		 disconnect() finds nothing to close, nothing is left half-applied. */
 		let endpoint = PendingIRCEndpoint(
@@ -158,15 +169,20 @@ extension ServerSession {
 		addDisconnectCallback { [weak self] in
 			guard let self else { return }
 			endpoints.pending = endpoint
-			connect()
+			scheduleReconnect()
 		}
 		disconnect()
+	}
+
+	private func isCurrentEndpoint(host: String, port: UInt16) -> Bool {
+		guard let config = socket?.config else { return false }
+		return config.serverPort == port && config.serverAddress.caseInsensitiveCompare(host) == .orderedSame
 	}
 
 	private func handleUserModeNumeric(_ message: Message) {
 		guard message.params.count > 1 else { return }
 		let modeString = message.params[1]
-		guard modeString != "+", shouldPrintReceivedMessage(message, withText: modeString, destinedFor: nil) else { return }
+		guard modeString != "+", applyMessageRules(to: message, text: modeString, destination: nil) else { return }
 		print(
 			String(localized: .IRC.yourUserModes(message.params[0], modeString)),
 			by: nil,

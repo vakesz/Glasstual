@@ -103,7 +103,6 @@ struct IRCSpecCasemappingTests {
 	func userTrackingEntriesFoldTheScandinavianPairs() {
 		let matcher = AddressBookEntryMatcher(entryType: .userTracking, hostmask: "nick[home]")
 
-		#expect(matcher.trackingNickname == "nick[home]")
 		#expect(matcher.matches(hostmask: "nick[home]!user@example.org"))
 		#expect(matcher.matches(hostmask: "nick{home}!user@example.org"))
 		#expect(matcher.matches(hostmask: "NICK{HOME}!user@example.org"))

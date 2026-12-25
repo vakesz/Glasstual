@@ -364,7 +364,7 @@ struct MenuContentViewTests {
 			channel.activate()
 			window.select(channel)
 			window.sidebar.filterText = ""
-			let outline = SidebarOutlineView(model: window.sidebar, redirectTyping: { _ in })
+			let outline = SidebarOutlineView(model: window.sidebar)
 			defer { outline.stopUpdates() }
 			outline.apply(SidebarOutlineSnapshot(model: window.sidebar))
 			let selectionMenu = try #require(outline.selectionContextMenu())

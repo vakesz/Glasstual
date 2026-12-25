@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 import Network
 
@@ -266,7 +267,7 @@ actor DirectChatSocket {
 
 			if isComplete {
 				/* The peer hung up. Whatever it left without a newline is not a
-				 line, so it is dropped, which is what the old socket did. */
+				 line, so it is dropped. */
 				return
 			}
 		}

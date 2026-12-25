@@ -45,7 +45,7 @@ extension ServerSession {
 		let text = reason.isEmpty
 			? String(localized: .IRC.channelRenamed(oldName, newName))
 			: String(localized: .IRC.channelRenamedWithReason(oldName, newName, reason))
-		guard shouldPrintReceivedMessage(message, withText: text, destinedFor: channel) else { return }
+		guard applyMessageRules(to: message, text: text, destination: channel) else { return }
 		print(text, by: nil, in: channel, as: .debug, command: message.command, receivedAt: message.receivedAt)
 		if let keptName {
 			print(

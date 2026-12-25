@@ -200,7 +200,7 @@ struct FileTransferListView: View {
 				center.perform(.open, on: identifiers)
 			})
 
-		if transfer.transferStatus == .complete,
+		if transfer.phase.isComplete,
 		   let fileURL = model.selectedFileURLs(for: [transfer.uniqueIdentifier]).first
 		{
 			content.draggable(fileURL) {

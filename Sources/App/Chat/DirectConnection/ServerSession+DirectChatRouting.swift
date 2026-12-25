@@ -43,7 +43,10 @@ enum DirectChatPolicy {
 		let token = tokenText.isEmpty ? nil : tokenText
 		guard portText.allSatisfy(\.isASCIIDigit), let portValue = Int(portText),
 		      portValue >= 0, portValue <= 65535,
-		      portValue > 0 || token != nil,
+		      /* A passive offer names a token and an active one does not. An
+		      	active one that does answers a passive offer, and this client
+		      	never makes one of those for a chat. */
+		      (portValue == 0) == (token != nil),
 		      token?.allSatisfy(\.isASCIIDigit) ?? true
 		else { return nil }
 		if portValue > 0, !address.isIPAddress {
@@ -55,21 +58,12 @@ enum DirectChatPolicy {
 	/** Whether the session is willing to dial the address the offer names.
 
 	 An active offer decides which host this session connects to, exactly as a
-	 DCC SEND offer does, so it goes through the same refusal: loopback, a
-	 private network and the documentation ranges are not addresses a peer gets
-	 to point us at. A passive offer names none — the peer connects to us — so
-	 there is nothing to refuse. */
-	static func isDialable(_ offer: DirectChatOffer) -> Bool {
-		offer.isPassive || DCCWireFormat.isDialableAddress(offer.address)
-	}
-
-	/** Whether a passive reply answers the chat this session is listening for.
-
-	 Only a reply of the same kind does: an `SCHAT` offer is never answered by a
-	 plain `CHAT`, which would carry the conversation in plain, and a plain
-	 offer is never turned secure by its reply. */
-	static func reply(_ offer: DirectChatOffer, answersListeningChatThatIsSecure isSecure: Bool) -> Bool {
-		offer.isSecure == isSecure
+	 DCC SEND offer does, so it goes through the same refusal: loopback, the
+	 documentation ranges and, unless the user allows it, a private network are
+	 not addresses a peer gets to point us at. A passive offer names none, since
+	 the peer connects to us, so there is nothing to refuse. */
+	static func isDialable(_ offer: DirectChatOffer, allowingPrivateNetworks: Bool) -> Bool {
+		offer.isPassive || DCCWireFormat.accepts(offer.address, allowingPrivateNetworks: allowingPrivateNetworks)
 	}
 
 	static func listeningArguments(address: String, port: UInt16, token: String?) -> String {
@@ -79,6 +73,33 @@ enum DirectChatPolicy {
 
 	static func conversationName(for nickname: String) -> String {
 		"=\(nickname)"
+	}
+
+	/// Why a direct chat ended. A chat the peer closed, and a failure there is
+	/// nothing to do about, read as closed.
+	static func closedNotice(peer: String, error: DCCTransferError?) -> String {
+		guard let error else {
+			return String(localized: .IRC.directChatDccChatWithClosed(peer))
+		}
+		if let message = ConnectionSafetyStrings.SecureDCC.message(for: error, peer: peer) {
+			return message
+		}
+
+		let resource: LocalizedStringResource = switch error {
+		case .connectTimeout:
+			.IRC.directChatFailedNoAnswer(peer)
+		case .noOpenPort:
+			.IRC.directChatFailedNoPort(peer)
+		case let .interfaceUnavailable(interface):
+			.IRC.directChatFailedInterface(peer, interface)
+		case let .network(description):
+			.IRC.directChatWithClosed(peer, description)
+		case .stalled, .closedByPeer, .badParameter, .rejectedPeerAddress, .oversizedTransfer, .fileUnreadable,
+		     .fileUnwritable, .storageFull, .peerCertificateRejected, .peerCertificateRequired,
+		     .weakPeerCertificate, .tlsHandshakeFailed, .identityUnavailable:
+			.IRC.directChatDccChatWithClosed(peer)
+		}
+		return String(localized: resource)
 	}
 }
 
@@ -97,39 +118,26 @@ extension ServerSession {
 	}
 
 	func receivedDCCChatQuery(_ sender: String, text: String) {
+		/* Each offer puts a prompt or at least a line in front of the user, so a
+		 flood of them is dropped here, before either is made. */
+		guard admitsDCCOffer(from: sender) else { return }
 		guard let offer = DirectChatPolicy.parseOffer(text) else {
 			printInvalidDCCChatRequest(from: sender)
 			return
 		}
-		if !offer.isPassive, offer.token != nil {
-			/* A passive reply answers a chat this session offered, and only one
-			 of the same kind: a secure offer is never answered in plain, and a
-			 plain one never becomes secure. */
-			guard let listening = directChatConversation(forNickname: sender)?.directChatConnection,
-			      listening.state == .listening,
-			      DirectChatPolicy.reply(offer, answersListeningChatThatIsSecure: listening.isSecure)
-			else {
-				DirectConnectionLog.chat.error(
-					"Received a passive DCC CHAT reply from \(sender, privacy: .private(mask: .hash)) without a matching request"
-				)
-				return
-			}
-		} else if admitsDCCOffer(from: sender) == false {
-			/* Each unsolicited offer puts a prompt in front of the user, so a
-			 flood of them is dropped here, before any prompt is made. */
-			return
-		} else if offer.isSecure, environment.settings.fileTransferAcceptsSecureOffers == false {
+		if offer.isSecure, environment.settings.fileTransferAcceptsSecureOffers == false {
 			print(String(localized: .IRC.secureChatOfferDeclinedBySetting(sender)), by: nil, in: nil,
 			      as: .dccFileTransfer, command: ChatLineFormat.defaultCommand)
 			return
 		}
 
-		if DirectChatPolicy.isDialable(offer) == false {
-			DirectConnectionLog.chat.error("Refused a DCC CHAT offer for a non-routable address")
+		let allowsPrivateNetworks = environment.settings.fileTransferAllowsPrivateNetworkPeers
+		if DirectChatPolicy.isDialable(offer, allowingPrivateNetworks: allowsPrivateNetworks) == false {
+			DirectConnectionLog.chat.error("Refused a DCC CHAT offer for an address that is not dialled")
 			printDebugInformation(
-				toConsole: ConnectionSafetyStrings.DirectChat.refusedAddress(
-					sender: sender, address: offer.address
-				)
+				toConsole: DCCWireFormat.scope(of: offer.address) == .privateNetwork
+					? ConnectionSafetyStrings.FileTransfer.refusedPrivateAddress(sender: sender, address: offer.address)
+					: ConnectionSafetyStrings.DirectChat.refusedAddress(sender: sender, address: offer.address)
 			)
 			return
 		}
@@ -290,43 +298,28 @@ extension ServerSession {
 }
 
 extension ServerSession {
-	/// Offers the chat once the listener knows what to announce. `mappedAddress`
-	/// is the public address the router reported for the mapping, if it made one.
-	func directChatConnection(
-		_ connection: DirectChatSession,
-		didStartListeningOnPort port: UInt16,
-		mappedAddress: String?
-	) {
+	/// Offers the chat now that its listener is known by a port and `address`,
+	/// or gives it up when no address could be found.
+	func directChatConnection(_ connection: DirectChatSession, isReachableAt address: String?) {
 		guard let conversation = directChatConversation(for: connection) else {
 			connection.close()
 			return
 		}
 		let nickname = connection.peerNickname
-		let transferToken = connection.transferToken
-		Task { [weak self, fileTransfers] in
-			let address = await fileTransfers?.lookUpIPAddress(routerAddress: mappedAddress) ?? nil
-
-			/* The lookup can reach a public service, so the offer this answers
-			 may have been closed by the time it returns. */
-			guard let self,
-			      conversation.directChatConnection === connection,
-			      connection.state == .listening
-			else { return }
-			guard let address, let formattedAddress = DCCFormattedAddress(address), isLoggedIn else {
-				printDebugInformation(String(localized: .IRC.couldNotDetermineAnAddress(nickname)), in: conversation)
-				conversation.closeDirectChatConnection()
-				return
-			}
-			let arguments = DirectChatPolicy.listeningArguments(
-				address: formattedAddress, port: port, token: transferToken
-			)
-			let verb: DCCCommand = connection.isSecure ? .secureChat : .chat
-			sendCTCPQuery(nickname, command: verb.ctcpCommand, text: arguments)
-			printDebugInformation(
-				String(localized: .IRC.waitingForToConnectOnPort(nickname, String(port))),
-				in: conversation
-			)
+		guard let address = address.flatMap(DCCWireFormat.wireAddress), isLoggedIn else {
+			printDebugInformation(String(localized: .IRC.couldNotDetermineAnAddress(nickname)), in: conversation)
+			conversation.closeDirectChatConnection()
+			return
 		}
+		let arguments = DirectChatPolicy.listeningArguments(
+			address: address, port: connection.hostPort, token: connection.transferToken
+		)
+		let verb: DCCCommand = connection.isSecure ? .secureChat : .chat
+		sendCTCPQuery(nickname, command: verb.ctcpCommand, text: arguments)
+		printDebugInformation(
+			String(localized: .IRC.waitingForToConnectOnPort(nickname, String(connection.hostPort))),
+			in: conversation
+		)
 	}
 
 	func directChatConnectionDidConnect(_ connection: DirectChatSession) {
@@ -363,29 +356,14 @@ extension ServerSession {
 		notifyEvent(.privateMessage, lineType: lineType, target: conversation, nickname: nickname, text: message)
 	}
 
-	func directChatConnection(_ connection: DirectChatSession, didCloseWithError error: Error?) {
+	func directChatConnection(_ connection: DirectChatSession, didCloseWithError error: DCCTransferError?) {
 		guard let conversation = directChatConversation(for: connection) else { return }
 		conversation.directChatConnection = nil
-		printDebugInformation(directChatClosedNotice(for: connection, error: error), in: conversation)
+		printDebugInformation(DirectChatPolicy.closedNotice(peer: connection.peerNickname, error: error), in: conversation)
 		if conversation.isActive {
 			conversation.deactivate()
 		}
 		output?.sidebarNeedsRefresh()
 		output?.updateTitle(for: conversation)
-	}
-
-	/// Why a direct chat ended. The error is only named when there was one; a
-	/// chat the peer closed cleanly reads as closed, not as failed.
-	private func directChatClosedNotice(for connection: DirectChatSession, error: Error?) -> String {
-		guard let error else {
-			return String(localized: .IRC.directChatDccChatWithClosed(connection.peerNickname))
-		}
-		if let error = error as? DCCTransferError,
-		   let message = ConnectionSafetyStrings.SecureDCC.message(for: error, peer: connection.peerNickname)
-		{
-			return message
-		}
-
-		return String(localized: .IRC.directChatWithClosed(connection.peerNickname, error.localizedDescription))
 	}
 }

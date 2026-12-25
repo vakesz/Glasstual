@@ -11,7 +11,7 @@ import Testing
 @Suite("Secure DCC presentation")
 @MainActor
 struct FileTransferSecurityPresentationTests {
-	private let center = FileTransferStore(addressSource: { nil })
+	private let center = FileTransferStore()
 
 	private func transfer(security: DCCOfferSecurity, on session: ServerSession) throws -> FileTransfer {
 		let transfer = try #require(FileTransfer.receiver(

@@ -89,6 +89,7 @@ extension ChatSettings {
 		snapshot.fileTransferOffersAreSecure = stores[SettingsKeys.FileTransfers.offersAreSecure]
 		snapshot.fileTransferRequiresPeerCertificate = stores[SettingsKeys.FileTransfers.requirePeerCertificate]
 		snapshot.xdccRequestsAreKnownPeers = stores[SettingsKeys.FileTransfers.xdccRequestsAreKnownPeers]
+		snapshot.fileTransferAllowsPrivateNetworkPeers = stores[SettingsKeys.FileTransfers.allowsPrivateNetworkPeers]
 
 		return snapshot
 	}

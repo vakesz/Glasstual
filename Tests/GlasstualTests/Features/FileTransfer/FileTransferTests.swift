@@ -11,10 +11,10 @@ import Testing
 @MainActor
 @Suite("File transfer lifecycle", .serialized)
 struct FileTransferTests {
-	/// The list a transfer is listed in, which it reads the maintenance timer,
-	/// this Mac's address and the tokens in use from. Held for the test because
-	/// the transfer's reference back to it is weak.
-	private let center = FileTransferStore(addressSource: { nil })
+	/// The list a transfer is listed in, which it reads the maintenance timer
+	/// and the tokens in use from. Held for the test because the transfer's
+	/// reference back to it is weak.
+	private let center = FileTransferStore()
 
 	@Test("A sender follows peer NICK changes while its source reservation is suspended", .timeLimit(.minutes(1)))
 	func senderFollowsNicknameDuringReservation() async throws {
@@ -101,7 +101,7 @@ struct FileTransferTests {
 			for await _ in gate {}
 			return file
 		}
-		let preparation = Task { await controller.claimDestinationFilename() }
+		let preparation = Task { await controller.claimDestinationFile() }
 		var iterator = started.makeAsyncIterator()
 		_ = await iterator.next()
 		controller.close()
@@ -162,13 +162,11 @@ struct FileTransferTests {
 			)
 			files.append(file)
 			#expect(try openDescriptorCount(for: source) == 1)
-			let controller = try receiver(on: session, size: UInt64(payload.count))
+			let controller = sender(on: session, filename: source.lastPathComponent, size: UInt64(payload.count))
 			controller.session = nil // Do not deliver OS notifications from this lifecycle test.
-			controller.isSender = true
 			controller.path = directory.path
-			controller.filename = source.lastPathComponent
 			controller.takeOwnership(of: file)
-			controller.transferStatus = .connecting
+			controller.enter(.negotiating(.connecting))
 			model.add(controller)
 			let config = TransferFixture.diallingSender(
 				port: port,
@@ -180,7 +178,7 @@ struct FileTransferTests {
 			await sending.value
 			await controller.stopTask?.value
 			#expect(await receivedEvents.value.last.map(TransferFixture.isFinished) == true)
-			#expect(controller.transferStatus == .complete)
+			#expect(controller.phase == .complete(.acknowledged))
 			#expect(controller.ownedFile == nil)
 			#expect(counts.withLock { $0.started == index + 1 && $0.stopped == index + 1 })
 			#expect(try openDescriptorCount(for: source) == 0)
@@ -210,7 +208,7 @@ struct FileTransferTests {
 			startAccess: { _ in counts.withLock { $0.started += 1 }; return true },
 			stopAccess: { _ in counts.withLock { $0.stopped += 1 } }
 		)
-		let controller = try receiver(on: TestServerSession())
+		let controller = sender(on: TestServerSession())
 		controller.session = nil
 		controller.takeOwnership(of: file)
 		let transfer = DCCTransfer(config: TransferFixture.listeningSender(file: file, fileSize: 1))
@@ -221,7 +219,7 @@ struct FileTransferTests {
 			var iterator = gate.makeAsyncIterator()
 			_ = await iterator.next()
 		}
-		controller.transferDidReport(.finished, from: transfer)
+		controller.transferDidReport(.finished(.acknowledged), from: transfer)
 		#expect(try await file.read(at: 0, count: 1) == Data([7]))
 		#expect(counts.withLock { $0.started == 1 && $0.stopped == 0 })
 		#expect(try openDescriptorCount(for: source) == 1)
@@ -231,8 +229,8 @@ struct FileTransferTests {
 		#expect(try openDescriptorCount(for: source) == 0)
 	}
 
-	@Test("A fatal invalid RESUME keeps the row and partial but releases its file after cancellation drains")
-	func fatalResumeReleasesPartial() async throws {
+	@Test("A sender that agrees to another offset leaves the partial and its file with the row")
+	func invalidAcceptKeepsPartial() async throws {
 		let directory = try TransferFixture.makeDirectory()
 		defer { TransferFixture.remove(directory) }
 		let destination = directory.appendingPathComponent("partial")
@@ -247,55 +245,41 @@ struct FileTransferTests {
 		controller.session = nil
 		controller.takeOwnership(of: file)
 		controller.path = directory.path
-		controller.filename = destination.lastPathComponent
 		controller.processedFilesize = 2
-		controller.transferStatus = .waitingForResumeAccept
+		controller.enter(.negotiating(.awaitingResumeAccept))
 		let model = FileTransferList()
 		model.add(controller)
-		let (gate, continuation) = AsyncStream<Void>.makeStream()
-		defer { continuation.finish() }
-		controller.stopTask = Task {
-			var iterator = gate.makeAsyncIterator()
-			_ = await iterator.next()
-		}
 
 		controller.didReceiveResumeAccept(3)
 
-		#expect(controller.transferStatus == .recoverableError)
-		#expect(controller.ownedFile == nil)
-		#expect(model.transfers.count == 1 && model.transfers.first === controller)
+		#expect(controller.phase == .failed(.invalidResumePosition, retry: .restart))
+		#expect(controller.ownedFile === file)
 		#expect(model.canPerform(.start, on: [controller.uniqueIdentifier]))
-		#expect(controller.negotiation.restartsFromBeginning)
 		#expect(try await file.size() == 2)
 		#expect(counts.withLock { $0.started == 1 && $0.stopped == 0 })
-		#expect(try openDescriptorCount(for: destination) == 1)
-		continuation.finish()
-		await controller.stopTask?.value
-		#expect(counts.withLock { $0.started == 1 && $0.stopped == 1 })
-		#expect(try openDescriptorCount(for: destination) == 0)
-		#expect(try Data(contentsOf: destination) == Data([1, 2]))
-		#expect(model.transfers.count == 1 && model.transfers.first === controller)
 		controller.prepareForPermanentDestruction()
 		await controller.stopTask?.value
-		#expect(counts.withLock { $0.stopped == 1 })
+		#expect(counts.withLock { $0.started == 1 && $0.stopped == 1 })
+		#expect(try openDescriptorCount(for: URL(fileURLWithPath: file.path)) == 0)
+		#expect(try Data(contentsOf: URL(fileURLWithPath: file.path)) == Data([1, 2]))
 	}
 
 	@Test("Stopped and recoverable partials keep their descriptor and scope for retry", arguments: [false, true])
 	func stoppedPartialsRetainFiles(recoverable: Bool) async throws {
 		let directory = try TransferFixture.makeDirectory()
 		defer { TransferFixture.remove(directory) }
-		let destination = directory.appendingPathComponent("partial")
 		let counts = Mutex((started: 0, stopped: 0))
 		let file = try DCCTransferFile(
-			url: destination, receiving: true, accessURL: directory,
+			url: directory.appendingPathComponent("partial"), receiving: true, accessURL: directory,
 			startAccess: { _ in counts.withLock { $0.started += 1 }; return true },
 			stopAccess: { _ in counts.withLock { $0.stopped += 1 } }
 		)
+		let destination = URL(fileURLWithPath: file.path)
 		try await file.write(Data([1, 2]), at: 0)
 		let controller = try receiver(on: TestServerSession())
 		controller.session = nil
 		controller.takeOwnership(of: file)
-		controller.transferStatus = recoverable ? .recoverableError : .receiving
+		controller.enter(recoverable ? .failed(.transport(.closedByPeer), retry: .resume) : .transferring)
 		controller.closeAndPostNotification(false)
 		await controller.stopTask?.value
 		#expect(controller.ownedFile === file)
@@ -331,7 +315,6 @@ struct FileTransferTests {
 		let sender = try #require(
 			await FileTransfer.sender(for: session, center: center, nickname: "alice", path: source.path)
 		)
-		sender.isReversed = false
 		let config = try TransferFixture.listeningSender(
 			file: #require(sender.ownedFile),
 			fileSize: UInt64(payload.count)
@@ -341,12 +324,12 @@ struct FileTransferTests {
 		await actor.start()
 		var iterator = actor.events.makeAsyncIterator()
 		guard case let .listening(port) = await iterator.next() else { Issue.record("Sender did not listen"); return }
-		sender.hostPort = port
-		sender.transferStatus = .isListeningAsSender
+		sender.advertisedPort = port
+		sender.enter(.negotiating(.waitingForPeer))
 		sender.didReceiveResumeRequest(37003)
 		await sender.negotiation.negotiationTask?.value
 		#expect(sender.negotiation.transfer === actor)
-		#expect(sender.hostPort == port)
+		#expect(sender.advertisedPort == port)
 		#expect(sender.processedFilesize == 37003)
 		let sending = TransferFixture.collectEvents(from: actor)
 		let file = try DCCTransferFile(url: directory.appendingPathComponent("destination"), receiving: true)
@@ -362,7 +345,7 @@ struct FileTransferTests {
 		await receiver.start()
 		#expect(await receiving.value.last.map(TransferFixture.isFinished) == true)
 		#expect(await sending.value.last.map(TransferFixture.isFinished) == true)
-		#expect(try Data(contentsOf: URL(fileURLWithPath: file.path)) == payload)
+		#expect(try Data(contentsOf: directory.appendingPathComponent("destination")) == payload)
 		sender.prepareForPermanentDestruction()
 		await sender.stopTask?.value
 		await file.close()
@@ -388,21 +371,22 @@ struct FileTransferTests {
 		session.markAsLoggedIn()
 		let receiver = try receiver(on: session, port: port, size: UInt64(payload.count))
 		receiver.path = directory.path
-		await receiver.claimDestinationFilename()
+		await receiver.claimDestinationFile()
 		let file = try #require(receiver.ownedFile)
 		try await file.write(Data(payload.prefix(37003)), at: 0)
 		receiver.open()
 		await receiver.negotiation.filePreparationTask?.value
-		await receiver.negotiation.negotiationTask?.value
-		#expect(receiver.transferStatus == .waitingForResumeAccept)
+		#expect(receiver.phase == .negotiating(.awaitingResumeAccept))
 		#expect(receiver.processedFilesize == 37003)
 		receiver.didReceiveResumeAccept(37003)
 		let receiving = try #require(receiver.negotiation.transferEvents)
 		await receiving.value
-		#expect(receiver.transferStatus == .complete)
+		#expect(receiver.phase.isComplete)
+		#expect(receiver.filename == "file.bin")
 		#expect(receiver.processedFilesize == UInt64(payload.count))
 		#expect(await senderEvents.value.last.map(TransferFixture.isFinished) == true)
-		#expect(try Data(contentsOf: URL(fileURLWithPath: file.path)) == payload)
+		#expect(try Data(contentsOf: directory.appendingPathComponent("file.bin")) == payload)
+		#expect(FileManager.default.fileExists(atPath: file.path) == false)
 		receiver.prepareForPermanentDestruction()
 	}
 
@@ -424,21 +408,21 @@ struct FileTransferTests {
 		let receiving = TransferFixture.collectEvents(from: receiver)
 		let session = TestServerSession()
 		session.markAsLoggedIn()
-		let sender = try #require(
-			await FileTransfer.sender(for: session, center: center, nickname: "alice", path: source.path)
+		let sender = sender(
+			on: session, role: .sendReverse, filename: source.lastPathComponent, size: UInt64(payload.count)
 		)
-		sender.isReversed = true
-		sender.transferToken = "42"
-		sender.transferStatus = .waitingForReceiverToAccept
+		try sender.takeOwnership(of: TransferFixture.source(source))
+		sender.offerToken = "42"
+		sender.enter(.negotiating(.waitingForPeer))
 		sender.didReceiveResumeRequest(37003)
 		await sender.negotiation.negotiationTask?.value
 		#expect(sender.processedFilesize == 37003)
-		sender.didReceiveSendRequest("127.0.0.1", hostPort: port)
+		sender.didReceiveSendRequest("127.0.0.1", port: port)
 		#expect(await receiving.value.last.map(TransferFixture.isFinished) == true)
 		await sender.negotiation.transferEvents?.value
-		#expect(sender.transferStatus == .complete)
+		#expect(sender.phase == .complete(.acknowledged))
 		#expect(sender.processedFilesize == UInt64(payload.count))
-		#expect(try Data(contentsOf: URL(fileURLWithPath: file.path)) == payload)
+		#expect(try Data(contentsOf: directory.appendingPathComponent("destination")) == payload)
 		sender.prepareForPermanentDestruction()
 		await file.close()
 	}
@@ -451,7 +435,7 @@ struct FileTransferTests {
 		session.markAsLoggedIn()
 		let transfer = try receiver(on: session)
 		transfer.open(withPath: directory.path)
-		#expect(transfer.transferStatus == .initializing)
+		#expect(transfer.phase == .negotiating(.preparing))
 		let pending = try #require(transfer.negotiation.filePreparationTask)
 		let model = FileTransferList()
 		model.add(transfer)
@@ -459,7 +443,7 @@ struct FileTransferTests {
 		transfer.closeAndPostNotification(false)
 		await pending.value
 		#expect(transfer.negotiation.transfer == nil)
-		#expect(transfer.transferStatus == .stopped)
+		#expect(transfer.phase == .stopped)
 		#expect(session.sentLines.count == 0)
 		transfer.prepareForPermanentDestruction()
 	}
@@ -503,24 +487,18 @@ struct FileTransferTests {
 		controller.stopTransfer()
 		await controller.stopTask?.value
 		controller.negotiation.transfer = current
-		controller.transferStatus = .connecting
+		controller.enter(.negotiating(.connecting))
 		controller.transferDidReport(.progress(processedBytes: 9), from: retired)
-		controller.transferDidReport(.finished, from: retired)
+		controller.transferDidReport(.finished(.acknowledged), from: retired)
 		#expect(controller.processedFilesize == 0)
-		#expect(controller.transferStatus == .connecting)
+		#expect(controller.phase == .negotiating(.connecting))
 		controller.prepareForPermanentDestruction()
 	}
 
-	@Test("Giving up on the address settles receivers as well as senders")
-	func reverseReceiverLookupFailure() async throws {
-		let center = FileTransferStore(addressSource: { nil })
-		let receiver = try receiver(on: TestServerSession(), in: center, token: "42")
-		receiver.transferStatus = .waitingForLocalIPAddress
-		center.model.add(receiver)
-		center.clearIPAddress()
-		_ = await center.ipAddressLookup?.value
-		#expect(receiver.transferStatus == .recoverableError)
-		receiver.prepareForPermanentDestruction()
+	@Test("A transfer keeps an idle Mac awake only when asked to")
+	func activityOptions() {
+		#expect(FileTransfer.activityOptions(preventingIdleSleep: true).contains(.idleSystemSleepDisabled))
+		#expect(FileTransfer.activityOptions(preventingIdleSleep: false).contains(.idleSystemSleepDisabled) == false)
 	}
 
 	@Test("Accept uses the default destination and Download To asks for a one-off folder")
@@ -558,14 +536,12 @@ struct FileTransferTests {
 	}
 
 	@Test("An ACKless completion stays explicit in the transfer row")
-	func acklessRowStatus() throws {
-		let transfer = try receiver(on: TestServerSession())
-		transfer.isSender = true
-		transfer.completion = .unacknowledged
-		transfer.transferStatus = .complete
+	func acklessRowStatus() {
+		let transfer = sender(on: TestServerSession())
+		transfer.enter(.complete(.unacknowledged))
 		let unacknowledged = String(localized: .FileTransfer.sentToWithoutAPeerAcknowledgement("alice"))
 		#expect(FileTransferRowPresentation(transfer: transfer).status == unacknowledged)
-		transfer.completion = .acknowledged
+		transfer.enter(.complete(.acknowledged))
 		#expect(FileTransferRowPresentation(transfer: transfer).status != unacknowledged)
 	}
 
@@ -576,22 +552,7 @@ struct FileTransferTests {
 	}
 
 	private func assertOfferTargets(_ nickname: String, from controller: FileTransfer, on session: TestServerSession) {
-		/* The address an offer names comes from the file-transfer port on the
-		 session's services, so this suite's own centre is what answers it. */
-		session.environment.services.fileTransfers = center
-		let methodKey = SettingsKeys.FileTransfers.ipAddressDetectionMethod
-		let addressKey = SettingsKeys.FileTransfers.manuallyEnteredIPAddress
-		let previousMethod = methodKey.storedValue
-		let previousAddress = addressKey.storedValue
-		defer {
-			methodKey.storedValue = previousMethod
-			addressKey.storedValue = previousAddress
-		}
-		methodKey.value = .manual
-		addressKey.storedValue = "127.0.0.1"
-		controller.isReversed = false
-		controller.hostPort = 5000
-		controller.sendTransferRequestToSession()
+		controller.sendOffer(address: "127.0.0.1", port: 5000)
 		let lines = session.sentLines.compactMap { $0 as? String }
 		#expect(lines == ["PRIVMSG \(nickname) :\u{1}DCC SEND source 2130706433 5000 1\u{1}"])
 	}
@@ -602,19 +563,28 @@ struct FileTransferTests {
 	func unquarantinedFileIsReported() throws {
 		let session = TestServerSession()
 		let controller = try receiver(on: session)
-		controller.path = FileManager.default.temporaryDirectory
-			.appendingPathComponent(UUID().uuidString, isDirectory: true).path
-		controller.transferStatus = .complete
+		let missing = FileManager.default.temporaryDirectory
+			.appendingPathComponent(UUID().uuidString, isDirectory: true).appendingPathComponent("file.bin")
+		controller.enter(.complete(.received(path: missing.path)))
 
-		controller.quarantineReceivedFile()
+		controller.quarantineReceivedFile(at: missing.path)
 
 		let bodies = (session.printedLines as NSArray).compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
 		#expect(bodies.contains(String(localized: .FileTransfer.quarantineFailed("file.bin"))))
-		#expect(controller.transferStatus == .complete)
+		#expect(controller.phase.isComplete)
 	}
 
-	private func receiver(on session: ServerSession, in center: FileTransferStore? = nil, port: UInt16 = 1234,
-	                      size: UInt64 = 2048, token: String? = nil) throws -> FileTransfer
+	/// A sender whose file has not been opened.
+	private func sender(on session: ServerSession, role: FileTransferRole = .sendListening,
+	                    filename: String = "file.bin", size: UInt64 = 2048) -> FileTransfer
+	{
+		FileTransfer(
+			session: session, center: center, role: role, peerNickname: "alice", filename: filename, totalFilesize: size
+		)
+	}
+
+	private func receiver(on session: ServerSession, in center: FileTransferStore? = nil,
+	                      port: UInt16 = 1234, size: UInt64 = 2048) throws -> FileTransfer
 	{
 		try #require(FileTransfer.receiver(
 			for: session,
@@ -624,7 +594,7 @@ struct FileTransferTests {
 			port: port,
 			filename: "file.bin",
 			filesize: size,
-			token: token
+			token: nil
 		))
 	}
 }

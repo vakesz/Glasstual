@@ -1922,6 +1922,102 @@
         }
       }
     },
+    "transfer-with-failed-interface-unavailable": {
+      "comment": "File-transfer error when the network interface chosen in File Transfer settings has no usable address. %1$@ is the peer nickname, %2$@ the interface name, such as en0.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not connect to %1$@: the network interface “%2$@” is not available. Choose another in File Transfer settings."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nem sikerült kapcsolódni hozzá: %1$@. A(z) „%2$@” hálózati csatoló nem érhető el. Válassz másikat a Fájlátvitel beállításaiban."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verbindung zu %1$@ nicht möglich: Die Netzwerkschnittstelle „%2$@“ ist nicht verfügbar. Wähle in den Dateiübertragungseinstellungen eine andere."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo conectar con %1$@: la interfaz de red «%2$@» no está disponible. Elige otra en los ajustes de Transferencia de archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion à %1$@ impossible : l’interface réseau « %2$@ » n’est pas disponible. Choisissez-en une autre dans les réglages Transfert de fichiers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@に接続できませんでした。ネットワークインターフェイス“%2$@”は利用できません。「ファイル転送」設定で別のものを選択してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível conectar a %1$@: a interface de rede “%2$@” não está disponível. Escolha outra nos ajustes de Transferência de arquivos."
+          }
+        }
+      }
+    },
+    "transfer-with-failed-unexpected-address": {
+      "comment": "File-transfer error when the only connection that arrived came from an address other than the one the peer's offer named. The argument is the peer nickname.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Someone other than %@ tried to connect, so the transfer was stopped."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nem %@ próbált kapcsolódni, ezért az átvitel leállt."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jemand anderes als %@ hat versucht, sich zu verbinden. Die Übertragung wurde gestoppt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alguien que no es %@ intentó conectarse, por lo que se detuvo la transferencia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelqu’un d’autre que %@ a tenté de se connecter, le transfert a donc été arrêté."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@以外の誰かが接続しようとしたため、転送を停止しました。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alguém que não é %@ tentou se conectar, então a transferência foi interrompida."
+          }
+        }
+      }
+    },
     "transfer-with-failed-no-space-left": {
       "comment": "File-transfer error when the destination device has no remaining space. The argument is the peer nickname. Legacy key: 79f-s0.",
       "extractionState": "manual",

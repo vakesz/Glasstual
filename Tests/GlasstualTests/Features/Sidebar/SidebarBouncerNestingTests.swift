@@ -54,6 +54,16 @@ struct SidebarBouncerNestingTests {
 		func refresh() {
 			model.filterText = model.filterText
 		}
+
+		/// A window whose sidebar lists this fixture's connections.
+		func makeWindow() -> MainWindow {
+			let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+			window.isReleasedWhenClosed = false
+			let chat = chat
+			window.sidebar.chatSessionSource = { chat }
+			window.sidebar.rebuildNow()
+			return window
+		}
 	}
 
 	@Test("Networks are drawn inside their account, which stays in its own place among the roots")
@@ -99,6 +109,119 @@ struct SidebarBouncerNestingTests {
 
 		fixture.model.select(fixture.libera)
 		#expect(fixture.model.selectedItem == nil)
+	}
+
+	@Test("Opening a conversation under a collapsed account opens the account and the network above it")
+	func openingANestedConversationDisclosesIt() {
+		let fixture = Fixture()
+		fixture.account.sidebarItemIsExpanded = false
+		fixture.libera.sidebarItemIsExpanded = false
+		fixture.oftc.sidebarItemIsExpanded = false
+		let window = fixture.makeWindow()
+		defer { window.close() }
+
+		window.select(fixture.oftc)
+		#expect(window.selectedItem === fixture.oftc)
+		#expect(fixture.account.sidebarItemIsExpanded)
+		#expect(fixture.oftc.sidebarItemIsExpanded == false)
+
+		fixture.account.sidebarItemIsExpanded = false
+		window.select(fixture.liberaChannel)
+		#expect(window.selectedItem === fixture.liberaChannel)
+		#expect(fixture.account.sidebarItemIsExpanded)
+		#expect(fixture.libera.sidebarItemIsExpanded)
+		#expect(fixture.oftc.sidebarItemIsExpanded == false)
+		#expect(window.sidebar.row(forItem: fixture.liberaChannel) >= 0)
+	}
+
+	@Test("A hidden account's own conversation opens without a row, and the rows drop it once another is open")
+	func hiddenAccountConversationOpens() {
+		let fixture = Fixture()
+		fixture.account.config.bouncerHidesParent = true
+		let window = fixture.makeWindow()
+		defer { window.close() }
+
+		window.select(fixture.accountChannel)
+		#expect(window.selectedItem === fixture.accountChannel)
+		window.adjustSelection()
+		#expect(window.selectedItem === fixture.accountChannel)
+
+		window.select(fixture.liberaChannel)
+		#expect(window.selectedItem === fixture.liberaChannel)
+		#expect(window.sidebar.row(forItem: fixture.accountChannel) == -1)
+	}
+
+	@Test("A launch whose saved item has no place in the sidebar opens another one")
+	func unselectableSavedItemGivesWay() {
+		let fixture = Fixture()
+		fixture.account.config.bouncerHidesParent = true
+		let window = fixture.makeWindow()
+		let saved = window.stateStore.loadSelectionItemIdentifier()
+		defer {
+			window.stateStore.saveSelection(itemIdentifier: saved)
+			window.close()
+		}
+		window.stateStore.saveSelection(itemIdentifier: fixture.account.uniqueIdentifier)
+
+		window.restoreSelectionDuringSetup()
+
+		#expect(window.selectedItem != nil)
+		#expect(window.selectedItem !== fixture.account)
+		#expect(window.sidebar.row(forItem: window.selectedItem) >= 0)
+	}
+
+	@Test("Adjusting the selection leaves a listed item and its collapsed server alone")
+	func adjustingDoesNotDisclose() {
+		let fixture = Fixture()
+		let window = fixture.makeWindow()
+		defer { window.close() }
+		window.select(fixture.plain)
+		window.sidebar.setExpanded(false, for: fixture.plain)
+
+		window.adjustSelection()
+
+		#expect(window.selectedItem === fixture.plain)
+		#expect(fixture.plain.sidebarItemIsExpanded == false)
+	}
+
+	@Test("Collapsing an account that hides the open conversation opens the account")
+	func collapsingTheAccountSelectsIt() {
+		let fixture = Fixture()
+		fixture.model.select(fixture.liberaChannel)
+
+		fixture.model.setExpanded(false, for: fixture.account)
+
+		#expect(fixture.model.selectedItem === fixture.account)
+		#expect(fixture.model.row(forItem: fixture.liberaChannel) == -1)
+	}
+
+	@Test("Collapsing an account keeps an open favorite, whose row stays in view")
+	func collapsingTheAccountKeepsAFavorite() {
+		let fixture = Fixture()
+		fixture.model.toggleFavorite(fixture.liberaChannel)
+		fixture.model.select(fixture.liberaChannel)
+
+		fixture.model.setExpanded(false, for: fixture.account)
+
+		#expect(fixture.model.selectedItem === fixture.liberaChannel)
+		#expect(fixture.model.row(forItem: fixture.liberaChannel) >= 0)
+	}
+
+	@Test("The configuration holds the disclosure, and an edit opened earlier does not undo it")
+	func disclosureBelongsToTheConfiguration() {
+		let fixture = Fixture()
+		var edited = fixture.plain.config
+		edited.connectionName = "Renamed"
+
+		fixture.model.setExpanded(false, for: fixture.plain)
+		#expect(fixture.plain.config.sidebarItemExpanded == false)
+
+		fixture.plain.updateConfig(edited)
+		#expect(fixture.plain.config.connectionName == "Renamed")
+		#expect(fixture.plain.sidebarItemIsExpanded == false)
+
+		fixture.plain.updateConfig(edited, for: .transfer)
+		#expect(fixture.plain.sidebarItemIsExpanded)
 	}
 
 	@Test("A collapsed network hides only its own channels")
@@ -272,7 +395,7 @@ struct SidebarBouncerReorderingTests {
 			let chat = chat
 			model.chatSessionSource = { chat }
 			model.filterText = ""
-			outline = SidebarOutlineView(model: model, redirectTyping: { _ in })
+			outline = SidebarOutlineView(model: model)
 			let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 220, height: 420))
 			outline.frame = scroll.bounds
 			scroll.documentView = outline

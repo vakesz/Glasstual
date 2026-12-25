@@ -7,17 +7,22 @@ import Foundation
  channel, such as a bot's private answer to a command typed there.
 
  The specification now spells it without the `draft/` prefix, while deployed
- clients and bouncers send `+draft/channel-context`. Both are read; the draft
- spelling is sent. */
+ clients and bouncers send `+draft/channel-context`. Both are read and both are
+ sent. */
 nonisolated enum ChannelContextTag {
-	static let inboundNames = ["+draft/channel-context", "+channel-context"]
-	static let outboundName = "+draft/channel-context"
+	/// The spellings, the ratified one first.
+	static let names = ["+channel-context", "+draft/channel-context"]
+
+	/// The tags that mark a private message as belonging to `channelName`.
+	static func tags(for channelName: String) -> [String: String] {
+		Dictionary(uniqueKeysWithValues: names.map { ($0, channelName) })
+	}
 
 	/// The channel the tags name, or `nil` when neither spelling is present,
 	/// the value is empty, or the two spellings disagree.
 	static func channelName(in tags: [String: String]?) -> String? {
 		guard let tags else { return nil }
-		let values = Set(inboundNames.compactMap { tags[$0] })
+		let values = Set(names.compactMap { tags[$0] })
 		guard values.count == 1, let value = values.first, value.isEmpty == false else { return nil }
 		return value
 	}

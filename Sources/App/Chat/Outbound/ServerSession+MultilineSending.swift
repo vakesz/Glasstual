@@ -197,7 +197,7 @@ extension ServerSession {
 	) {
 		guard let policy = OutboundMessageOptions(remoteCommand: command), lines.isEmpty == false else { return }
 
-		typingSender.finish(in: conversation)
+		typingSender.messageSent(in: conversation)
 		let reply = isCapabilityEnabled(.messageTags) ? replyIdentifier : nil
 		var pending: [MultilineWireLine]? = lines
 
@@ -225,30 +225,15 @@ extension ServerSession {
 		let target = conversation.name
 		let text = MultilineBatchPlanner.joinedText(of: lines)
 
-		replies.nextPrintedLine = replyIdentifier
-		let deliveryLabel = printLocallyIfNeeded(
-			WireRedaction.redactedServiceMessage(text, sentTo: target),
-			in: conversation,
-			policy: policy
-		)
-		replies.nextPrintedLine = nil
-
+		let openingTags = printOutgoing(OutgoingLine(
+			text: WireRedaction.redactedServiceMessage(text, sentTo: target),
+			conversation: conversation,
+			policy: policy,
+			replyIdentifier: replyIdentifier
+		))
 		let reference = "ml" + UUID().uuidString.prefix(8).lowercased()
-		var openingTags: [String: String] = [:]
 
-		if let deliveryLabel {
-			openingTags["label"] = deliveryLabel
-		}
-
-		if let replyIdentifier {
-			openingTags["+draft/reply"] = replyIdentifier
-		}
-
-		sendCommand(
-			.batch,
-			arguments: ["+\(reference)", MultilineLimits.batchType, target],
-			tags: openingTags.isEmpty ? nil : openingTags
-		)
+		sendCommand(.batch, arguments: ["+\(reference)", MultilineLimits.batchType, target], tags: openingTags)
 
 		for line in lines {
 			var tags = ["batch": reference]

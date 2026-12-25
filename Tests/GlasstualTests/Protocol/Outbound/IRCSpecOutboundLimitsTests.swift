@@ -290,8 +290,8 @@ struct IRCSpecOutboundLimitsTests {
 	}
 
 	/// The socket starts on the RFC's 512 and takes the server's `LINELEN` from
-	/// 005, and a reconnect goes back to the default because the next server has
-	/// said nothing yet.
+	/// 005. Each connection starts on the default, because the server it reaches
+	/// has said nothing yet.
 	@Test("The connection's line length follows ISUPPORT and resets with it")
 	func connectionLineLengthFollowsISupport() throws {
 		let session = TestServerSession(configDictionary: ["nickname": "me", "username": "user"])
@@ -305,9 +305,7 @@ struct IRCSpecOutboundLimitsTests {
 
 		#expect(connection.maximumLineLength == 1024)
 
-		connection.resetState()
-
-		#expect(connection.maximumLineLength == 512)
+		#expect(Connection(config: ConnectionConfig(), onSession: session).maximumLineLength == 512)
 	}
 
 	/** The log is not where the user is looking. Text they typed is gone from

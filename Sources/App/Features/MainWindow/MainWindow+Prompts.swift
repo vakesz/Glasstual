@@ -85,11 +85,13 @@ extension MainWindow {
 		let handler = PromptCommandHandler(
 			registry: registry,
 			itemID: item?.uniqueIdentifier,
-			sessionID: item?.associatedSession?.uniqueIdentifier
-		) { [weak self] itemID in
-			guard let item = self?.chatSession?.findItem(withId: itemID) else { return nil }
-			return item.label.isEmpty ? item.name : item.label
-		}
+			sessionID: item?.associatedSession?.uniqueIdentifier,
+			itemName: { [weak self] itemID in
+				guard let item = self?.chatSession?.findItem(withId: itemID) else { return nil }
+				return item.label.isEmpty ? item.name : item.label
+			},
+			showItem: { [weak self] in self?.showPromptAnchor($0) }
+		)
 		let outcome = handler.perform(command)
 		switch outcome {
 		case .answered, .focusedField:

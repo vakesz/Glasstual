@@ -57,6 +57,9 @@ nonisolated enum DCCTransport {
 		}
 	}
 
+	/// A port that cannot be used moves on to the next one. A
+	/// ``DCCTransferError`` from `makeListener` is about the listener rather than
+	/// the port, so it ends the search.
 	private static func startListener<ApplicationProtocol: OneToOneProtocol & SendableMetatype>(
 		portRange: ClosedRange<UInt16>,
 		makeListener: (NWEndpoint.Port) throws -> NetworkListener<ApplicationProtocol>
@@ -68,15 +71,21 @@ nonisolated enum DCCTransport {
 		for port in portRange {
 			try Task.checkCancellation()
 
-			guard let networkPort = NWEndpoint.Port(rawValue: port),
-			      let listener = try? makeListener(networkPort)
-			else {
+			guard let networkPort = NWEndpoint.Port(rawValue: port) else { continue }
+			let listener: NetworkListener<ApplicationProtocol>
+			do {
+				listener = try makeListener(networkPort)
+			} catch let error as DCCTransferError {
+				throw error
+			} catch {
+				DirectConnectionLog.transport.error(
+					"Could not listen on port \(port, privacy: .public): \(error.localizedDescription, privacy: .public)"
+				)
 				continue
 			}
 
-			/* Bounded, but oldest-first: `bufferingNewest(1)` dropped the peer's
-			 connection the moment anything else reached the port, which is the
-			 one arrival that matters and the one a racing connector displaced. */
+			/* Bounded and oldest-first: a connector that races the peer must not
+			 displace the peer's own connection, the one arrival that matters. */
 			let (connections, connectionContinuation) = AsyncStream<NetworkConnection<ApplicationProtocol>>
 				.makeStream(bufferingPolicy: .bufferingOldest(8))
 			let (readiness, readinessContinuation) = AsyncStream<Bool>.makeStream()
@@ -180,7 +189,7 @@ nonisolated enum DCCTransport {
 	static func parameters(
 		interfaceName: String?,
 		connectTimeout: Duration?
-	) -> NWParameters {
+	) throws(DCCTransferError) -> NWParameters {
 		let parameters = NWParameters.tcp
 
 		if let connectTimeout,
@@ -189,23 +198,25 @@ nonisolated enum DCCTransport {
 			options.connectionTimeout = Int(connectTimeout.components.seconds)
 		}
 
-		parameters.requiredLocalEndpoint = localEndpoint(interfaceName: interfaceName)
+		parameters.requiredLocalEndpoint = try localEndpoint(interfaceName: interfaceName)
 
 		return parameters
 	}
 
 	/// Where to dial from when the user named an interface, or `nil` for the
-	/// default route.
-	static func localEndpoint(interfaceName: String?) -> NWEndpoint? {
+	/// default route. An interface that cannot be used is an error rather than a
+	/// reason to dial from another one: the user may have picked a VPN on
+	/// purpose.
+	static func localEndpoint(interfaceName: String?) throws(DCCTransferError) -> NWEndpoint? {
 		guard let interfaceName, interfaceName.isEmpty == false else {
 			return nil
 		}
 
 		guard let localAddress = address(ofInterfaceNamed: interfaceName) else {
 			DirectConnectionLog.transport.error(
-				"Interface '\(interfaceName, privacy: .public)' has no usable address. Using the default interface."
+				"Interface '\(interfaceName, privacy: .public)' has no usable address"
 			)
-			return nil
+			throw .interfaceUnavailable(interfaceName)
 		}
 
 		return .hostPort(host: NWEndpoint.Host(localAddress), port: .any)
@@ -215,14 +226,14 @@ nonisolated enum DCCTransport {
 	 negotiated with.
 
 	 An empty expectation accepts the connection, which is what is left whenever
-	 the offer named no address — a plain `DCC SEND` names none, and the peer's
-	 hostmask is not a substitute for one. The caller closes the listener after
-	 the first accepted connection, so that is the only one it ever takes.
+	 the offer named no address that identifies the peer. The caller closes the
+	 listener after the first accepted connection, so that is the only one it
+	 ever takes.
 
 	 Both sides are reduced to address bytes before they are compared. One
 	 address has many spellings: `2001:0db8::1` and `2001:db8::1` are the same
 	 host, and `Network` renders what it resolved rather than what the offer
-	 wrote, so comparing the text refused the very peer the offer named. */
+	 wrote. */
 	static func connection(
 		_ connection: NetworkConnection<some NetworkProtocolOptions>,
 		isFrom expectedPeerAddress: String
@@ -281,51 +292,58 @@ nonisolated enum DCCTransport {
 		return address
 	}
 
-	/// The address the given interface is reachable at, preferring IPv4 and
-	/// skipping link-local IPv6.
+	/// The address the given interface is reachable at, preferring IPv4.
 	static func address(ofInterfaceNamed interfaceName: String) -> String? {
+		let addresses = interfaceAddresses().filter { $0.interface == interfaceName }
+
+		return (addresses.first(where: \.isIPv4) ?? addresses.first)?.address
+	}
+
+	/// The interfaces that can be dialled from: up, with a usable address, and
+	/// leading somewhere other than this Mac.
+	static func interfaceNames() -> [String] {
+		Set(interfaceAddresses().filter { $0.isLoopback == false }.map(\.interface)).sorted()
+	}
+
+	/// One address an interface that is up is reachable at.
+	private struct InterfaceAddress {
+		let interface: String
+		let address: String
+		let isIPv4: Bool
+		let isLoopback: Bool
+	}
+
+	/// Every address of every interface that is up, in the order the kernel
+	/// lists them. Link-local IPv6 is left out: it reaches one link only.
+	private static func interfaceAddresses() -> [InterfaceAddress] {
 		var interfaceList: UnsafeMutablePointer<ifaddrs>?
 
 		guard getifaddrs(&interfaceList) == 0, let firstInterface = interfaceList else {
-			return nil
+			return []
 		}
 
 		defer { freeifaddrs(firstInterface) }
 
-		var ipv4Address: String?
-		var ipv6Address: String?
+		var addresses: [InterfaceAddress] = []
 		var current: UnsafeMutablePointer<ifaddrs>? = firstInterface
 
 		while let interface = current {
 			defer { current = interface.pointee.ifa_next }
 
-			guard let hostAddress = address(of: interface, named: interfaceName) else {
-				continue
-			}
-
-			if hostAddress.isIPv4, ipv4Address == nil {
-				ipv4Address = hostAddress.address
-			} else if hostAddress.isIPv4 == false,
-			          ipv6Address == nil,
-			          hostAddress.address.lowercased().hasPrefix("fe80:") == false
-			{
-				ipv6Address = hostAddress.address
+			if let address = address(of: interface), address.address.lowercased().hasPrefix("fe80:") == false {
+				addresses.append(address)
 			}
 		}
 
-		return ipv4Address ?? ipv6Address
+		return addresses
 	}
 
-	private static func address(
-		of interface: UnsafeMutablePointer<ifaddrs>,
-		named interfaceName: String
-	) -> (address: String, isIPv4: Bool)? {
+	private static func address(of interface: UnsafeMutablePointer<ifaddrs>) -> InterfaceAddress? {
 		/* `ifa_name` is an implicitly unwrapped import of a C pointer the
 		 kernel is not obliged to fill in, so it is bound rather than read. */
 		guard let address = interface.pointee.ifa_addr,
 		      let name = interface.pointee.ifa_name,
-		      interface.pointee.ifa_flags & UInt32(IFF_UP) != 0,
-		      String(cString: name) == interfaceName
+		      interface.pointee.ifa_flags & UInt32(IFF_UP) != 0
 		else {
 			return nil
 		}
@@ -351,6 +369,11 @@ nonisolated enum DCCTransport {
 			return nil
 		}
 
-		return (hostAddress, family == AF_INET)
+		return InterfaceAddress(
+			interface: String(cString: name),
+			address: hostAddress,
+			isIPv4: family == AF_INET,
+			isLoopback: interface.pointee.ifa_flags & UInt32(IFF_LOOPBACK) != 0
+		)
 	}
 }

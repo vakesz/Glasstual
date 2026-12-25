@@ -14,7 +14,7 @@ import Testing
 @Suite("File transfer resume safety")
 @MainActor
 struct FileTransferResumeSafetyTests {
-	private let center = FileTransferStore(addressSource: { nil })
+	private let center = FileTransferStore()
 
 	@Test("An offered name already in use is never the one written into")
 	func anExistingFileIsNotResumedInto() async throws {
@@ -24,11 +24,12 @@ struct FileTransferResumeSafetyTests {
 		#expect(FileManager.default.createFile(atPath: existing, contents: Data(repeating: 0xAB, count: 512)))
 
 		let transfer = try receiver(filename: "photo.jpg", in: directory)
-		await transfer.claimDestinationFilename()
+		await transfer.claimDestinationFile()
 
-		#expect(transfer.filename != "photo.jpg")
+		let file = try #require(transfer.ownedFile)
+		#expect(file.path != existing)
 		/* Nothing to resume from, so the session offers no RESUME at all. */
-		#expect(try await #require(transfer.ownedFile).size() == 0)
+		#expect(try await file.size() == 0)
 		let untouched = try #require(FileManager.default.contents(atPath: existing))
 		#expect(untouched.count == 512)
 	}
@@ -39,16 +40,102 @@ struct FileTransferResumeSafetyTests {
 		defer { try? FileManager.default.removeItem(atPath: directory) }
 		let transfer = try receiver(filename: "photo.jpg", in: directory)
 
-		await transfer.claimDestinationFilename()
-		let claimed = transfer.filename
+		await transfer.claimDestinationFile()
 		let file = try #require(transfer.ownedFile)
 		try await file.write(Data(count: 128), at: 0)
 
-		await transfer.claimDestinationFilename()
+		await transfer.claimDestinationFile()
 
-		#expect(transfer.filename == claimed)
+		#expect(transfer.ownedFile === file)
 		#expect(try await file.size() == 128)
 		#expect(transfer.wireFilename == "photo.jpg")
+	}
+
+	// MARK: - A new offer of a file there is a part of
+
+	/// The arguments of an offer that are compared with the partial's.
+	struct Offer: Sendable {
+		var nickname = "Alice"
+		var filename = "photo.jpg"
+		var filesize: UInt64 = 2048
+		var security = DCCOfferSecurity.plain
+	}
+
+	private func add(_ offer: Offer, on session: ServerSession, port: UInt16) throws -> FileTransfer {
+		let identifier = try #require(center.addReceiver(
+			for: session, nickname: offer.nickname, address: "203.0.113.5", port: port,
+			filename: offer.filename, filesize: offer.filesize, token: nil, security: offer.security,
+			peerIsKnown: false
+		))
+		return try #require(center.fileTransfer(withUniqueIdentifier: identifier))
+	}
+
+	/// A listed download that failed with 128 bytes of the default offer.
+	private func addPartial(on session: ServerSession, in directory: String) async throws -> FileTransfer {
+		let transfer = try add(Offer(), on: session, port: 1234)
+		transfer.path = directory
+		await transfer.claimDestinationFile()
+		try await #require(transfer.ownedFile).write(Data(count: 128), at: 0)
+		transfer.processedFilesize = 128
+		transfer.enter(.failed(.transport(.closedByPeer), retry: .resume))
+		return transfer
+	}
+
+	@Test("Offering the same file again goes on from the partial, on the new port")
+	func newOfferAdoptsPartial() async throws {
+		let directory = try temporaryDirectory()
+		defer { try? FileManager.default.removeItem(atPath: directory) }
+		let session = TestServerSession()
+		session.markAsLoggedIn()
+		let partial = try await addPartial(on: session, in: directory)
+		_ = try add(Offer(filename: "other.jpg"), on: session, port: 1235)
+
+		let offered = try add(Offer(nickname: "alice"), on: session, port: 4321)
+
+		#expect(offered === partial)
+		#expect(center.model.transfers.map(\.wireFilename) == ["photo.jpg", "other.jpg"])
+		#expect(partial.phase == .stopped)
+		partial.open()
+		await partial.negotiation.filePreparationTask?.value
+		#expect(partial.phase == .negotiating(.awaitingResumeAccept))
+		#expect(session.sentLines.compactMap { $0 as? String }
+			== ["PRIVMSG Alice :\u{1}DCC RESUME photo.jpg 4321 128\u{1}"])
+		partial.prepareForPermanentDestruction()
+	}
+
+	@Test("An offer that differs from the partial is a download of its own", arguments: [
+		Offer(nickname: "mallory"), Offer(filename: "photo2.jpg"), Offer(filesize: 2049), Offer(security: .secure),
+	])
+	func differentOfferIsNew(offer: Offer) async throws {
+		let directory = try temporaryDirectory()
+		defer { try? FileManager.default.removeItem(atPath: directory) }
+		let session = TestServerSession()
+		let partial = try await addPartial(on: session, in: directory)
+
+		#expect(try add(offer, on: session, port: 4321) !== partial)
+		#expect(try add(Offer(), on: TestServerSession(), port: 4321) !== partial)
+		#expect(partial.peerEndpoint?.port == 1234)
+		partial.prepareForPermanentDestruction()
+	}
+
+	@Test("A partial that was moved away is not looked for: the file starts over")
+	func movedPartialStartsOver() async throws {
+		let directory = try temporaryDirectory()
+		defer { try? FileManager.default.removeItem(atPath: directory) }
+		let session = TestServerSession()
+		session.markAsLoggedIn()
+		let transfer = try await addPartial(on: session, in: directory)
+		let moved = try #require(transfer.ownedFile)
+		try FileManager.default.moveItem(atPath: moved.path, toPath: moved.path + "-elsewhere")
+
+		transfer.open()
+		await transfer.negotiation.filePreparationTask?.value
+
+		#expect(transfer.phase == .negotiating(.connecting))
+		#expect(transfer.ownedFile !== moved)
+		#expect(transfer.processedFilesize == 0)
+		#expect(FileManager.default.contents(atPath: moved.path + "-elsewhere")?.count == 128)
+		transfer.prepareForPermanentDestruction()
 	}
 
 	@Test("A reserved destination is quarantined before any byte arrives")
@@ -57,10 +144,11 @@ struct FileTransferResumeSafetyTests {
 		defer { try? FileManager.default.removeItem(atPath: directory) }
 		let transfer = try receiver(filename: "tool.dmg", in: directory)
 
-		await transfer.claimDestinationFilename()
+		await transfer.claimDestinationFile()
 
-		let url = try #require(transfer.fileURL)
-		#expect(try await #require(transfer.ownedFile).size() == 0)
+		let file = try #require(transfer.ownedFile)
+		#expect(try await file.size() == 0)
+		let url = URL(fileURLWithPath: file.path)
 		let stored = try url.resourceValues(forKeys: [.quarantinePropertiesKey]).quarantineProperties
 		#expect(stored?[kLSQuarantineAgentNameKey as String] as? String == "Glasstual")
 	}
@@ -73,16 +161,13 @@ struct FileTransferResumeSafetyTests {
 
 		transfer.didReceiveResumeAccept(512)
 
-		#expect(transfer.isResume == false)
 		#expect(transfer.processedFilesize == 0)
-		#expect(transfer.transferStatus == .stopped)
+		#expect(transfer.phase == .stopped)
 	}
 
-	/** The RESUME timeout used to close the transfer on whatever it found when it
-	 woke, and a `DCC ACCEPT` that arrived during the wait leaves the transfer
-	 connecting rather than waiting: the sleep then killed a download that had
-	 just begun. The wait fails only the session it was started for, and only
-	 while that session is still waiting. */
+	/** A `DCC ACCEPT` that arrives during the wait leaves the transfer connecting
+	 rather than waiting. The wait fails only the run it was started for, and
+	 only while that run is still waiting. */
 	@Test("A RESUME timeout that fires after the accept arrived closes nothing")
 	func aResumeTimeoutAfterTheAcceptIsIgnored() throws {
 		let directory = try temporaryDirectory()
@@ -90,35 +175,32 @@ struct FileTransferResumeSafetyTests {
 		let transfer = try receiver(filename: "photo.jpg", in: directory)
 		/* Where `didReceiveResumeAccept` leaves the transfer: the wait is over
 		 and the connection it asked for is being made. */
-		transfer.transferStatus = .connecting
+		transfer.enter(.negotiating(.connecting))
 
-		#expect(transfer.resumeTimeoutExpired(for: transfer.negotiation.sessionID) == false)
-		#expect(transfer.transferStatus == .connecting)
-		#expect(transfer.errorMessageDescription == nil)
+		#expect(transfer.resumeTimeoutExpired(for: transfer.negotiation.runID) == false)
+		#expect(transfer.phase == .negotiating(.connecting))
 	}
 
-	@Test("A RESUME timeout belonging to an earlier session closes nothing")
-	func aResumeTimeoutFromAnEarlierSessionIsIgnored() throws {
+	@Test("A RESUME timeout belonging to an earlier run closes nothing")
+	func aResumeTimeoutFromAnEarlierRunIsIgnored() throws {
 		let directory = try temporaryDirectory()
 		defer { try? FileManager.default.removeItem(atPath: directory) }
 		let transfer = try receiver(filename: "photo.jpg", in: directory)
-		transfer.transferStatus = .waitingForResumeAccept
+		transfer.enter(.negotiating(.awaitingResumeAccept))
 
 		#expect(transfer.resumeTimeoutExpired(for: UUID()) == false)
-		#expect(transfer.transferStatus == .waitingForResumeAccept)
-		#expect(transfer.errorMessageDescription == nil)
+		#expect(transfer.phase == .negotiating(.awaitingResumeAccept))
 	}
 
-	@Test("A RESUME the peer never answered fails its own session")
+	@Test("A RESUME the peer never answered fails its own run, and the next one starts over")
 	func anUnansweredResumeTimesOut() throws {
 		let directory = try temporaryDirectory()
 		defer { try? FileManager.default.removeItem(atPath: directory) }
 		let transfer = try receiver(filename: "photo.jpg", in: directory)
-		transfer.transferStatus = .waitingForResumeAccept
+		transfer.enter(.negotiating(.awaitingResumeAccept))
 
-		#expect(transfer.resumeTimeoutExpired(for: transfer.negotiation.sessionID))
-		#expect(transfer.transferStatus == .recoverableError)
-		#expect(transfer.errorMessageDescription != nil)
+		#expect(transfer.resumeTimeoutExpired(for: transfer.negotiation.runID))
+		#expect(transfer.phase == .failed(.resumeNotAnswered, retry: .restart))
 	}
 
 	private func receiver(filename: String, in directory: String) throws -> FileTransfer {

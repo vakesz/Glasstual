@@ -1147,6 +1147,54 @@
         }
       }
     },
+    "question-open-as-dialog" : {
+      "comment" : "Note above the message field when /answer asks to type into a question that is open as a dialog of its own, where only the dialog has its field. %lld is the question number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question %lld is open as a dialog. Answer it there."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frage %lld ist als Dialog geöffnet. Beantworte sie dort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pregunta %lld está abierta como diálogo. Respóndela ahí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La question %lld est ouverte dans une boîte de dialogue. Répondez-y là."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %lld. kérdés párbeszédablakban van megnyitva. Ott válaszolj rá."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "質問 %lld はダイアログで開いています。そこで回答してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pergunta %lld está aberta em uma caixa de diálogo. Responda por lá."
+          }
+        }
+      }
+    },
     "secret-as-argument" : {
       "comment" : "Note above the message field when a secret password is typed as an argument after /answer instead of into the question's secure field. %lld is the question number.",
       "extractionState" : "manual",

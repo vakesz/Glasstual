@@ -126,8 +126,8 @@ struct UserNotificationControllerTests {
 			UserNotificationPolicy.admits(UserNotificationAdmissionContext(
 				event: event,
 				isTerminating: false,
-				isCollapsingNetsplit: false,
 				nicknameIsLocalUser: false,
+				senderIsMuted: false,
 				conversationIsMuted: muted
 			))
 		}
@@ -137,10 +137,8 @@ struct UserNotificationControllerTests {
 		#expect(admits(.fileTransferReceiveRequested, muted: true))
 	}
 
-	/// Only what is addressed to the person interrupts; the room's own traffic
-	/// is the transcript's job.
-	@Test("Room events do not post, mentions and private messages do")
-	func onlyDirectEventsPost() {
+	@Test("Mentions and private messages post while the person asks for them")
+	func mentionsPostWhenWanted() {
 		func posts(_ event: UserNotificationEvent, mentions: Bool = true) -> Bool {
 			UserNotificationPolicy.postsNotification(
 				event: event,
@@ -154,9 +152,6 @@ struct UserNotificationControllerTests {
 		#expect(posts(.highlight))
 		#expect(posts(.privateMessage))
 		#expect(posts(.kick))
-		#expect(posts(.channelMessage) == false)
-		#expect(posts(.userJoined) == false)
-		#expect(posts(.connect) == false)
 		#expect(posts(.highlight, mentions: false) == false)
 		// A transfer asks a question the transcript cannot answer.
 		#expect(posts(.fileTransferReceiveRequested, mentions: false))
@@ -253,7 +248,7 @@ struct UserNotificationControllerTests {
 		for event: UserNotificationEvent in [.kick, .invite, .addressBookMatch] {
 			#expect(UserNotificationCategory(event: event).userNotificationCategory.actions.isEmpty)
 		}
-		for event: UserNotificationEvent in [.highlight, .channelMessage, .channelNotice, .privateNotice] {
+		for event: UserNotificationEvent in [.highlight, .privateNotice] {
 			#expect(UserNotificationCategory(event: event).rawValue == "GlasstualNotificationCategoryActivity")
 		}
 		#expect(fileTransfer.actions.allSatisfy { $0.options.contains(.destructive) == false })

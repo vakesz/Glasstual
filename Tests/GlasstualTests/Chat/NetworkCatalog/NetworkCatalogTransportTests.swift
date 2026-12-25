@@ -65,6 +65,14 @@ struct NetworkCatalogTransportTests {
 		#expect(network.prefersSecuredConnection == false)
 	}
 
+	@Test("EFnet defaults to plaintext because its servers' certificates do not verify")
+	func efnetDefaultsToPlaintext() throws {
+		let network = try #require(NetworkList().network(named: "EFnet"))
+		#expect(network.serverAddress == "irc.efnet.org")
+		#expect(network.serverPort == 6667)
+		#expect(network.prefersSecuredConnection == false)
+	}
+
 	/** The picker shows both of these under the network's name, and the
 	 property list is data rather than code: there is no typed symbol to reach
 	 them through, so the English text is the `Networks` catalog key. A network

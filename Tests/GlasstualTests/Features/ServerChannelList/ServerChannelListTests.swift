@@ -358,6 +358,31 @@ struct ServerChannelListTests {
 		#expect(model.discardedEntryCount == 3)
 	}
 
+	@Test("Past the cap the largest channels stay, ties by arrival, and the discarded count is exact")
+	func fullListKeepsTheLargest() async {
+		let cap = ServerChannelListModel.maximumEntryCount
+		let model = ServerChannelListModel()
+		fill(model, with: [entry(name: "#tiny", count: 1)] + (1 ..< cap).map { entry(name: "#\($0)", count: 5) })
+		#expect(model.discardedEntryCount == 0)
+
+		// The list is full now: the same size as the smallest does not get in.
+		fill(model, with: [entry(name: "#late-tiny", count: 1), entry(name: "#large", count: 900)])
+		#expect(model.discardedEntryCount == 2)
+		fill(model, with: [entry(name: "#late-tie", count: 5), entry(name: "#larger", count: 901)])
+		#expect(model.discardedEntryCount == 4)
+		await rowsUpdated(in: model)
+
+		let names = Set(model.rows.map(\.channelName))
+		#expect(names.count == cap)
+		#expect(names.isSuperset(of: ["#large", "#larger", "#1"]))
+		#expect(names.isDisjoint(with: ["#tiny", "#late-tiny", "#late-tie", "#\(cap - 1)"]))
+
+		model.clear()
+		fill(model, with: [entry(name: "#tiny", count: 1)])
+		await rowsUpdated(in: model)
+		#expect(model.rows.map(\.channelName) == ["#tiny"])
+	}
+
 	@Test("Clearing the list forgets that anything was discarded")
 	func clearingResetsTruncation() {
 		let model = ServerChannelListModel()

@@ -715,6 +715,153 @@
           }
         }
       }
+    },
+    "history-set-aside-failed" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : true,
+      "comment" : "Shown when Start New History could not set the old history file aside. %@ is the reason the system gave.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The old history file couldn’t be moved: %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A régi előzményfájlt nem sikerült áthelyezni: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die alte Verlaufsdatei konnte nicht verschoben werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido mover el archivo del historial anterior: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ancien fichier d’historique n’a pas pu être déplacé : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "古い履歴ファイルを移動できませんでした: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível mover o arquivo do histórico antigo: %@"
+          }
+        }
+      }
+    },
+    "start-new-history" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : true,
+      "comment" : "Button in the banner shown when the history file cannot be read. It moves the file away and starts new history.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start New History"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Új előzmények kezdése"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuen Verlauf beginnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar un historial nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer un nouvel historique"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい履歴を開始"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar novo histórico"
+          }
+        }
+      }
+    },
+    "unreadable-history-explanation" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : true,
+      "comment" : "Explains the Start New History button when the history file is unreadable. %@ is the name of the folder the old file is moved to.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The history file can’t be read. Starting new history keeps the old file in %@."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az előzményfájl nem olvasható. Új előzmények kezdésekor a régi fájl itt marad meg: %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Verlaufsdatei kann nicht gelesen werden. Wenn du einen neuen Verlauf beginnst, bleibt die alte Datei in %@ erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer el archivo del historial. Al empezar un historial nuevo, el archivo anterior se conserva en %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier d’historique est illisible. Si vous commencez un nouvel historique, l’ancien fichier est conservé dans %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴ファイルを読み込めません。新しい履歴を開始すると、古いファイルは%@に保管されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível ler o arquivo do histórico. Ao iniciar um novo histórico, o arquivo antigo é mantido em %@."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

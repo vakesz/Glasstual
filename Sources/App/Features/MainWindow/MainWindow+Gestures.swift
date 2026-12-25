@@ -10,7 +10,10 @@ import SwiftUI
 // MARK: - Gestures and window utilities
 
 extension MainWindow {
+	/// A three-finger swipe. The system sends one only while its own setting
+	/// asks for it, so only the application's switch is left to check.
 	override func swipe(with event: NSEvent) {
+		guard SettingsKeys.Input.swipeBetweenConversations.value else { return }
 		let x = event.deltaX * (event.isDirectionInvertedFromDevice ? -1 : 1)
 		if x > 0 {
 			selectNextWindow(nil)
@@ -31,7 +34,7 @@ extension MainWindow {
 	override func wantsScrollEventsForSwipeTracking(on axis: NSEvent.GestureAxis) -> Bool {
 		axis == .horizontal && MainWindowSwipePolicy.isEnabled(
 			systemAllowsSwipeTracking: NSEvent.isSwipeTrackingFromScrollEventsEnabled,
-			swipeSetting: SettingsKeys.Input.swipeMinimumLength.value
+			swipeSetting: SettingsKeys.Input.swipeBetweenConversations.value
 		)
 	}
 

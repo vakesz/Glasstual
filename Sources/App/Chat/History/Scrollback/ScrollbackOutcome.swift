@@ -1,6 +1,7 @@
 // Copyright (c) 2010 - 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import CoreData
 import Foundation
 
 /* How the store answers each thing it can be asked to do. One file so the five
@@ -10,7 +11,39 @@ import Foundation
 /// Whether the database this process writes to could be opened.
 nonisolated enum ScrollbackOpenOutcome: Sendable {
 	case opened
-	case failed(reason: String?)
+	/// `isUnreadable` when the file itself is what is wrong, so that trying
+	/// again cannot help. A full disk, a lock or a permission is not that.
+	case failed(reason: String?, isUnreadable: Bool = false)
+
+	static func failed(_ error: any Error) -> Self {
+		.failed(reason: error.localizedDescription, isUnreadable: isUnreadable(error as NSError))
+	}
+
+	private static func isUnreadable(_ error: NSError) -> Bool {
+		if error.domain == NSCocoaErrorDomain {
+			let codes: [CocoaError.Code] = [
+				.persistentStoreInvalidType, .persistentStoreIncompatibleSchema,
+				.persistentStoreIncompatibleVersionHash, .fileReadCorruptFile,
+			]
+			if codes.contains(CocoaError.Code(rawValue: error.code)) {
+				return true
+			}
+		}
+		if let code = error.domain == NSSQLiteErrorDomain ? error.code : error.userInfo[NSSQLiteErrorDomain] as? Int {
+			// SQLITE_CORRUPT and SQLITE_NOTADB, below any extended code.
+			return [11, 26].contains(code & 0xFF)
+		}
+		return error.underlyingErrors.contains { isUnreadable($0 as NSError) }
+	}
+
+	var isUnreadable: Bool {
+		if case .failed(_, isUnreadable: true) = self {
+			true
+		} else {
+			false
+		}
+	}
+
 	var isOpen: Bool {
 		if case .opened = self {
 			true
@@ -18,6 +51,14 @@ nonisolated enum ScrollbackOpenOutcome: Sendable {
 			false
 		}
 	}
+}
+
+/// Whether an unreadable database was moved out of the way.
+nonisolated enum ScrollbackSetAsideOutcome: Equatable, Sendable {
+	case moved
+	/// The database is open, or it is not the file that is wrong.
+	case unavailable
+	case failed(String)
 }
 
 nonisolated enum ScrollbackFetchOutcome: Sendable {

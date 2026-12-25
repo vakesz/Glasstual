@@ -50,7 +50,7 @@ final class FileTransferWorkspace {
 					// Cancellation ends the request without reporting an opening failure.
 				} catch {
 					guard !Task.isCancelled else { return }
-					fileTransferLogger.error("Could not open transferred file: \(error.localizedDescription, privacy: .public)")
+					DirectConnectionLog.transfer.error("Could not open transferred file: \(error.localizedDescription, privacy: .public)")
 				}
 			}
 		}

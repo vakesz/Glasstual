@@ -103,6 +103,61 @@ struct TextFormatterEditorTests {
 		#expect(editor.isSet(.underline) == false)
 	}
 
+	@Test("Bold turned on at the caret is on the text typed next, until it is turned off")
+	func boldAtTheCaretAppliesToTypedText() {
+		let editor = makeEditor(over: "")
+		func type(_ text: String) {
+			editor.field.insertText(text, replacementRange: editor.field.selectedRange())
+		}
+
+		editor.setEffect(.bold, enabled: true)
+		#expect(editor.isSet(.bold))
+		type("bold")
+		editor.setEffect(.bold, enabled: false)
+		#expect(editor.isSet(.bold) == false)
+		type("plain")
+
+		let stored = editor.field.attributedString()
+		#expect(stored.string == "boldplain")
+		#expect(stored.stringFormattedForIRC == "\u{2}bold\u{2}plain")
+	}
+
+	@Test("Turning colour, spoiler and monospace off at the caret types in the field's own style again")
+	func clearingAtTheCaretRestoresTheFieldStyle() {
+		let editor = makeEditor(over: "")
+		let caret = editor.field.selectedRange()
+
+		editor.apply(.foregroundColor, value: NSNumber(value: 4), in: caret)
+		#expect(editor.isSet(.foregroundColor))
+		editor.apply(.foregroundColor, value: nil, in: caret)
+		editor.setEffect(.spoiler, enabled: true)
+		#expect(editor.isSet(.backgroundColor))
+		editor.setEffect(.spoiler, enabled: false)
+		editor.setEffect(.monospace, enabled: true)
+		editor.setEffect(.monospace, enabled: false)
+
+		let typing = editor.field.typingAttributes
+		#expect(typing[.foregroundColor] as? NSColor == editor.field.preferredFontColor)
+		#expect(typing[.backgroundColor] == nil)
+		#expect(typing[.font] as? NSFont == editor.field.preferredFont)
+		for effect in [TextFormatterEffectKind.foregroundColor, .backgroundColor, .spoiler, .monospace] {
+			#expect(editor.isSet(effect) == false)
+		}
+	}
+
+	@Test("An effect over part of the selection is mixed, and turning it on covers the rest")
+	func partlyFormattedSelectionIsMixed() {
+		let editor = makeEditor(over: "partly bold")
+		editor.apply(.bold, value: true, in: NSRange(location: 0, length: 6))
+		editor.field.setSelectedRange(fullRange(of: editor))
+
+		#expect(editor.state(of: .bold) == .mixed)
+		#expect(editor.isSet(.bold) == false)
+
+		editor.setEffect(.bold, enabled: true)
+		#expect(editor.state(of: .bold) == .on)
+	}
+
 	@Test("Underline applies across the selection and is taken off again")
 	func underlineTogglesAcrossTheSelection() {
 		let editor = makeEditor(over: "marked")

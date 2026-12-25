@@ -4,7 +4,7 @@ import Foundation
 
  The client has a server password and a SASL password and does not validate
  the certificate, so before anything that would carry a password goes out it
- asks its user (`ServerSession+RegistrationGate.swift`). Nothing is sent before
+ asks its user (`ServerSession+Registration.swift`). Nothing is sent before
  the answer, not even `CAP LS`: the GUI scenario checks that the peer has
  received no line while the question is on screen, and this fixture checks the
  order and content of what follows.

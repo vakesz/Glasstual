@@ -63,7 +63,6 @@ final class ServerProfileModel {
 	/// What the server holds, by key.
 	private(set) var serverValues: [String: String] = [:]
 	private(set) var maximumValueBytes: Int?
-	private(set) var maximumKeys: Int?
 	/// The field the latest failure concerns, for the view to focus.
 	private(set) var focusRequest: Field?
 
@@ -318,7 +317,6 @@ final class ServerProfileModel {
 
 		nickname = session.userNickname
 		maximumValueBytes = session.metadataValues.maximumValueBytes
-		maximumKeys = session.metadataValues.maximumKeys
 
 		if session.isLoggedIn == false {
 			availability = .disconnected

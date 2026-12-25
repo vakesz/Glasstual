@@ -88,6 +88,20 @@ struct AddressBookWindowTests {
 		#expect(book.selection.isEmpty)
 	}
 
+	@Test("A new request replaces an untouched editor and leaves an edited one alone")
+	func requestsKeepAnEditedEditor() {
+		let session = fixture.chatSession.createSession(with: ServerConfig())
+		let book = AddressBookWindow(session: session)
+
+		book.begin(.newIgnore(hostmask: "first!*@example.com"))
+		book.begin(.newIgnore(hostmask: "second!*@example.com"))
+		#expect(book.editor?.model.entry.hostmask == "second!*@example.com")
+
+		book.editor?.model.entry.hostmask = "typed!*@example.com"
+		book.begin(.newIgnore(hostmask: "third!*@example.com"))
+		#expect(book.editor?.model.entry.hostmask == "typed!*@example.com")
+	}
+
 	@Test("A change made elsewhere reaches the open window")
 	func externalChangesReachTheWindow() {
 		let session = fixture.chatSession.createSession(with: ServerConfig())

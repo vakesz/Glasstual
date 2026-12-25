@@ -6,14 +6,14 @@ import Foundation
 /// Why a list of pack numbers was refused.
 nonisolated enum XDCCPackRangeError: Error, Equatable, Sendable {
 	case empty
-	/// A part that is not a number or a range of them.
-	case malformed(String)
-	/// A range that runs backwards, such as `5-1`.
-	case reversed(Int, Int)
-	/// A number outside ``XDCCAnnouncementParser/packRange``, such as zero.
-	case outOfRange(Int)
+	/// A part is not a number or a range of them.
+	case malformed
+	/// A range runs backwards, such as `5-1`.
+	case reversed
+	/// A number is outside ``XDCCAnnouncementParser/packRange``, such as zero.
+	case outOfRange
 	/// More packs than one request may ask for.
-	case tooMany(limit: Int)
+	case tooMany
 }
 
 /** Expands a list of pack numbers the way a person writes one: `1-5,7,#9`.
@@ -39,7 +39,7 @@ nonisolated enum XDCCPackRange {
 		var packs: [Int] = []
 		for range in ranges {
 			for pack in range where seen.insert(pack).inserted {
-				guard packs.count < limit else { return .failure(.tooMany(limit: limit)) }
+				guard packs.count < limit else { return .failure(.tooMany) }
 				packs.append(pack)
 			}
 		}
@@ -48,20 +48,20 @@ nonisolated enum XDCCPackRange {
 
 	private static func range(_ part: String) -> Result<ClosedRange<Int>, XDCCPackRangeError> {
 		let bounds = part.split(separator: "-", omittingEmptySubsequences: false)
-		guard bounds.count == 1 || bounds.count == 2 else { return .failure(.malformed(part)) }
+		guard bounds.count == 1 || bounds.count == 2 else { return .failure(.malformed) }
 
 		var numbers: [Int] = []
 		for bound in bounds {
 			let digits = bound.hasPrefix("#") ? bound.dropFirst() : bound
 			guard digits.isEmpty == false, digits.count <= 7, digits.allSatisfy({ $0.isASCII && $0.isNumber }),
 			      let number = Int(digits)
-			else { return .failure(.malformed(part)) }
-			guard XDCCAnnouncementParser.packRange.contains(number) else { return .failure(.outOfRange(number)) }
+			else { return .failure(.malformed) }
+			guard XDCCAnnouncementParser.packRange.contains(number) else { return .failure(.outOfRange) }
 			numbers.append(number)
 		}
 
-		guard let lower = numbers.first, let upper = numbers.last else { return .failure(.malformed(part)) }
-		guard lower <= upper else { return .failure(.reversed(lower, upper)) }
+		guard let lower = numbers.first, let upper = numbers.last else { return .failure(.malformed) }
+		guard lower <= upper else { return .failure(.reversed) }
 		return .success(lower ... upper)
 	}
 }

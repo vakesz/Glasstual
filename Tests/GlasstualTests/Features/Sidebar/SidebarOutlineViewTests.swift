@@ -33,7 +33,7 @@ struct SidebarOutlineViewTests {
 			let chat = chat
 			model.chatSessionSource = { chat }
 			model.filterText = ""
-			outline = SidebarOutlineView(model: model, redirectTyping: { _ in })
+			outline = SidebarOutlineView(model: model)
 			let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 220, height: 420))
 			outline.frame = scroll.bounds
 			outline.autoresizingMask = [.width]
@@ -53,6 +53,24 @@ struct SidebarOutlineViewTests {
 			outline.stopUpdates()
 			window.close()
 		}
+	}
+
+	@Test("A network's row grows for the line the bouncer's status takes and shrinks when it clears")
+	func rowHeightFollowsTheStatusLine() throws {
+		let fixture = Fixture()
+		defer { fixture.close() }
+		fixture.session.config.bouncerNetwork = BouncerNetworkBinding(parentIdentifier: "account", networkIdentifier: "1")
+		let node = try #require(fixture.outline.tree.nodes[.server(fixture.session.uniqueIdentifier)])
+		func height(whenNetworkIs state: BouncerNetwork.State) -> CGFloat {
+			fixture.session.soju.networkState = state
+			fixture.model.filterText = ""
+			fixture.apply()
+			return fixture.outline.rect(ofRow: fixture.outline.row(forItem: node)).height
+		}
+
+		let plain = height(whenNetworkIs: .connected)
+		#expect(height(whenNetworkIs: .connecting) > plain)
+		#expect(height(whenNetworkIs: .connected) == plain)
 	}
 
 	@Test("Repeated refreshes retain one selected row and one correctly configured cell per item")
@@ -395,7 +413,7 @@ struct SidebarOutlineViewTests {
 		#expect(fixture.chat.sessions.map(\.uniqueIdentifier) == [fixture.other, fixture.session].map(\.uniqueIdentifier))
 	}
 
-	@Test("Reading a filtered favorite keeps the transcript selected and restores its native row")
+	@Test("Reading a filtered favorite keeps its native row until another conversation is open")
 	func attentionFilterRetainsFavoriteIdentity() throws {
 		let fixture = Fixture()
 		defer { fixture.close() }
@@ -409,8 +427,12 @@ struct SidebarOutlineViewTests {
 		conversation.unreadCount = 0
 		fixture.model.filterText = ""
 		fixture.apply()
-		#expect(fixture.outline.numberOfRows == 0)
+		#expect(fixture.outline.row(forItem: favorite) >= 0)
 		#expect(fixture.model.selectedItem === conversation)
+		#expect(fixture.outline.selectedRowIndexes.count == 1)
+		fixture.model.select(fixture.channels[1])
+		fixture.apply()
+		#expect(fixture.outline.row(forItem: favorite) == -1)
 		#expect(fixture.outline.tree.nodes[.favorite(conversation.uniqueIdentifier)] === favorite)
 		fixture.model.filter = .all
 		fixture.apply()

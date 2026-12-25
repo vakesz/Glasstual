@@ -18,21 +18,25 @@ final class FileLogCommands {
 	private var finished = false
 	private var flushWaiters: [UUID: CheckedContinuation<Bool, Never>] = [:]
 
-	/// `reportNoSpace` is how the disk filling up is told to whoever presents it;
-	/// a stream built without one simply drops the lines it cannot write.
+	/// `reportFailure` tells whoever presents it why lines are being lost; a
+	/// stream built without one drops them silently.
 	init(
 		sink: FileLogSinkPort = .fileSystem(),
-		reportNoSpace: @escaping @MainActor @Sendable () -> Void = {}
+		reportFailure: @escaping @MainActor @Sendable (FileLogFailure) -> Void = { _ in }
 	) {
 		let (stream, continuation) = AsyncStream<Command>.makeStream()
 		self.continuation = continuation
 		Task {
 			var succeeded = true
+			var folderFailures = FileLogFolderFailures()
 			for await command in stream {
 				let result = await sink.process(command.operation)
 				succeeded = succeeded && result.succeeded
-				if result.outOfSpace {
-					reportNoSpace()
+				if result.failure == .outOfSpace {
+					reportFailure(.outOfSpace)
+				}
+				if folderFailures.beginsFailing(with: result, of: command.operation) {
+					reportFailure(.folderUnavailable)
 				}
 				command.completion?(succeeded)
 				if case .shutdown = command.operation {
@@ -106,5 +110,33 @@ final class FileLogCommands {
 		idleSweep = nil
 		continuation.yield(Command(operation: .shutdown, completion: completion))
 		continuation.finish()
+	}
+}
+
+/** Which loggers cannot reach their file at the moment.
+
+ A missing folder fails every line of every conversation. It is told once when
+ the first logger fails, and again only after all of them have recovered. */
+nonisolated struct FileLogFolderFailures {
+	private var failingLoggers: Set<UUID> = []
+
+	/// Takes in one result, and answers whether it is the first failure.
+	mutating func beginsFailing(with result: FileLogResult, of operation: FileLogOperation) -> Bool {
+		guard let identifier = operation.loggerIdentifier else { return false }
+
+		/* A closed logger writes nothing more, so it can never recover. */
+		if case .close = operation {
+			failingLoggers.remove(identifier)
+			return false
+		}
+		guard result.failure == .folderUnavailable else {
+			if result.succeeded {
+				failingLoggers.remove(identifier)
+			}
+			return false
+		}
+		let isFirst = failingLoggers.isEmpty
+		failingLoggers.insert(identifier)
+		return isFirst
 	}
 }

@@ -11,7 +11,6 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 	private static let expandedItemKey = "NSObject"
 	let tree = SidebarOutlineTree()
 	private let model: Sidebar
-	private let redirectTyping: (String) -> Void
 	private var snapshot: SidebarOutlineSnapshot?
 	private var pendingSnapshot: SidebarOutlineSnapshot?
 	private var updateTask: Task<Void, Never>?
@@ -19,9 +18,8 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 	private var draggedIdentity: SidebarNodeID?
 	private var presentedMenu: NSMenu?
 
-	init(model: Sidebar, redirectTyping: @escaping (String) -> Void) {
+	init(model: Sidebar) {
 		self.model = model
-		self.redirectTyping = redirectTyping
 		super.init(frame: .zero)
 		let column = NSTableColumn(identifier: Self.columnIdentifier)
 		column.resizingMask = .autoresizingMask
@@ -107,6 +105,7 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 		let viewport = viewportAnchor()
 		isApplyingSnapshot = true
 		defer { isApplyingSnapshot = false }
+		let previouslySubtitled = subtitledNodes
 		let structureChanged = contentChanged && tree.apply(next)
 		snapshot = next
 		if structureChanged {
@@ -114,6 +113,7 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 		}
 		if contentChanged {
 			applyDisclosure(to: tree.roots)
+			noteHeightChanges(since: previouslySubtitled)
 		}
 		let selected = selectionNode(identifier: next.selectedIdentifier, previous: previousNode)
 		let selectedIndex = selected.map { row(forItem: $0) } ?? -1
@@ -233,12 +233,26 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 	}
 
 	func outlineView(_: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
-		guard let node = item as? SidebarOutlineNode else { return rowHeight }
-		if case .favorite = node.identity {
-			// A favorite sets its network under its name, at the system's row size.
-			return ListRowMetrics(ListRowMetrics.Size(effectiveRowSizeStyle)).twoLineRowHeight(oneLineRowHeight: rowHeight)
+		guard let node = item as? SidebarOutlineNode, node.content.subtitle != nil else { return rowHeight }
+		return ListRowMetrics(ListRowMetrics.Size(effectiveRowSizeStyle)).twoLineRowHeight(oneLineRowHeight: rowHeight)
+	}
+
+	/// The nodes drawn on two lines, which the outline has to measure again
+	/// when one gains or loses its second line.
+	private var subtitledNodes: Set<SidebarNodeID> {
+		Set(tree.nodes.values.filter { $0.content.subtitle != nil }.map(\.identity))
+	}
+
+	private func noteHeightChanges(since previous: Set<SidebarNodeID>) {
+		let changed = subtitledNodes.symmetricDifference(previous)
+			.compactMap { tree.nodes[$0] }
+			.map { row(forItem: $0) }
+			.filter { $0 >= 0 }
+		guard changed.isEmpty == false else { return }
+		NSAnimationContext.runAnimationGroup { context in
+			context.duration = 0
+			noteHeightOfRows(withIndexesChanged: IndexSet(changed))
 		}
-		return rowHeight
 	}
 
 	func outlineView(_: NSOutlineView, shouldSelectItem item: Any) -> Bool {
@@ -289,14 +303,10 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 			showContextMenuForSelection(nil)
 			return
 		}
-		if let text = TypingRedirect.text(for: event.characters ?? "",
-		                                  commandIsPressed: modifiers.contains(.command), controlIsPressed: modifiers.contains(.control))
+		if TypingRedirect.text(for: event.characters ?? "",
+		                       commandIsPressed: modifiers.contains(.command), controlIsPressed: modifiers.contains(.control)) != nil
 		{
-			if let window = model.mainWindow {
-				window.redirectKeyDown(event)
-			} else {
-				redirectTyping(text)
-			}
+			model.mainWindow?.redirectKeyDown(event)
 			return
 		}
 		super.keyDown(with: event)

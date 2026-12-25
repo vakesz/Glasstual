@@ -4,16 +4,17 @@
 import Foundation
 import Observation
 
-/// Selection, expansion and ordering state for the server sidebar.
+/// Expansion, filtering and ordering state for the server sidebar.
 ///
-/// The chat session remains the source of truth for servers and conversations.
-/// This model derives `rows` from it — value snapshots the view draws without
-/// touching the live objects — and owns only presentation state, which keeps the
-/// view independent of protocol mutation details.
+/// The chat session remains the source of truth for servers and conversations,
+/// and ``MainWindowSelection`` for which of them is open. This model derives
+/// `rows` from both — value snapshots the view draws without touching the live
+/// objects — and owns only presentation state, which keeps the view independent
+/// of protocol mutation details.
 @MainActor
 @Observable
 final class Sidebar {
-	private(set) var selectedItemIdentifier: String?
+	private let selection: MainWindowSelection
 	/// One value projection supplies drawing, navigation and native-node identity.
 	/// Publishing it once keeps those answers on the same chat-session snapshot.
 	private(set) var projection = SidebarProjection.empty
@@ -26,8 +27,16 @@ final class Sidebar {
 	}
 
 	var favoritesExpanded = true {
-		didSet { rebuildRows() }
+		didSet {
+			guard favoritesExpanded != oldValue else { return }
+			rebuildRows()
+			favoritesExpandedDidChange(favoritesExpanded)
+		}
 	}
+
+	/// Hears when the reader opens or closes the favorites, so the window can
+	/// store it.
+	@ObservationIgnored var favoritesExpandedDidChange: @MainActor (Bool) -> Void = { _ in }
 
 	var filter: SidebarFilter = .all {
 		didSet { rebuildRows() }
@@ -67,8 +76,15 @@ final class Sidebar {
 	let networkIcons: RemoteImageStore
 	@ObservationIgnored private let notifications = NotificationSubscriptions()
 
-	init(networkIcons: RemoteImageStore = .networkIcons) {
+	/** A sidebar on `selection`, or on one of its own when no window shares it.
+
+	 The rows depend on what is open, so the sidebar listens for it. A window
+	 that has more to do on a change takes the report over and passes it on to
+	 ``selectionDidMove()`` first. */
+	init(selection: MainWindowSelection = MainWindowSelection(), networkIcons: RemoteImageStore = .networkIcons) {
+		self.selection = selection
 		self.networkIcons = networkIcons
+		selection.onChange = { [weak self] _, _ in self?.selectionDidMove() }
 		notifications.observe(RemoteImageStoreDidChange.self, of: networkIcons) { [weak self] _ in
 			self?.setNeedsRefresh()
 		}
@@ -160,8 +176,11 @@ final class Sidebar {
 	}
 
 	var selectedItem: ChatItem? {
-		guard let selectedItemIdentifier else { return nil }
-		return chatSession?.findItem(withId: selectedItemIdentifier)
+		selection.item
+	}
+
+	var selectedItemIdentifier: String? {
+		selection.item?.uniqueIdentifier
 	}
 
 	/// The connections in the order the sidebar draws them: each account
@@ -181,13 +200,43 @@ final class Sidebar {
 	/// Selects `item`, if it is one of the rows the sidebar is showing.
 	func select(_ item: ChatItem?) {
 		guard let item, row(forItem: item) >= 0 else { return }
-		selectedItemIdentifier = item.uniqueIdentifier
+		selection.choose(item)
 	}
 
 	func selectFromView(_ identifier: String?) {
-		guard selectedItemIdentifier != identifier else { return }
-		selectedItemIdentifier = identifier
-		mainWindow?.sidebarSelectionDidChangeFromView()
+		guard let identifier, let item = item(withID: identifier) else { return }
+		selection.choose(item)
+	}
+
+	/// A conversation under a filter is listed for as long as it is open, and
+	/// one without a row of its own is reachable only then, so the rows are
+	/// rebuilt before anything else reads them.
+	func selectionDidMove() {
+		if updateDepth > 0 {
+			setNeedsRefresh()
+		} else {
+			rebuildRows()
+		}
+	}
+
+	/// Opens what `item` is listed under: the bouncer account above its
+	/// connection, and for a conversation the connection itself.
+	func reveal(_ item: ChatItem) {
+		guard let session = item.associatedSession else { return }
+		if let account = account(above: session) {
+			setExpanded(true, for: account)
+		}
+		if item.isSession == false {
+			setExpanded(true, for: session)
+		}
+	}
+
+	/// The bouncer account `session` is a network of, when that account is here.
+	private func account(above session: ServerSession) -> ServerSession? {
+		let hierarchy = BouncerHierarchy(sessions: sessions)
+		return hierarchy.roots.first { root in
+			hierarchy.children(of: root).contains { $0 === session }
+		}
 	}
 
 	func items(inContainingGroupOf item: ChatItem) -> [ChatItem]? {
@@ -216,19 +265,27 @@ final class Sidebar {
 	}
 
 	/// Expansion belongs to the chat session so it survives relaunch. Collapsing
-	/// the selected conversation's parent selects that server's console.
+	/// a server that hides the selected row selects that server's console.
 	func setExpanded(_ expanded: Bool, for session: ServerSession) {
 		guard session.sidebarItemIsExpanded != expanded else { return }
+		let hidesSelection = expanded == false && holdsSelection(under: session)
 		session.sidebarItemIsExpanded = expanded
-		let selectServer = expanded == false && selectedItem?.associatedSession === session && selectedItem !== session
-			&& (selectedItem as? Conversation)?.config.isFavorite != true
-		if selectServer {
-			selectedItemIdentifier = session.uniqueIdentifier
+		if hidesSelection {
+			selection.choose(session)
+		} else {
+			rebuildRows()
 		}
-		rebuildRows()
-		if selectServer {
-			mainWindow?.sidebarSelectionDidChangeFromView()
-		}
+	}
+
+	/// Whether the selected row is drawn under `session`: one of its
+	/// conversations, or one of its networks or their conversations when it is a
+	/// bouncer account. A favorite also has a row that no server hides.
+	private func holdsSelection(under session: ServerSession) -> Bool {
+		guard let selectedItem, selectedItem !== session,
+		      (selectedItem as? Conversation)?.config.isFavorite != true,
+		      let selectedSession = selectedItem.associatedSession
+		else { return false }
+		return selectedSession === session || account(above: selectedSession) === session
 	}
 
 	/// The disclosure toggle, from a row that only knows the server's identity.
@@ -262,7 +319,11 @@ final class Sidebar {
 		}
 	}
 
-	private func contentsChanged() {
+	/** Something in the chat session changed: rebuild the rows from it.
+
+	 The rows are values derived from the chat session, so what changed does not
+	 matter: there is one answer and it is recomputed whole. */
+	func setNeedsRefresh() {
 		pendingProjection = nil
 		updateIsPending = true
 		guard updateDepth == 0, refreshTask == nil else { return }
@@ -277,28 +338,17 @@ final class Sidebar {
 		}
 	}
 
-	/** Something in the chat session changed: rebuild the rows from it.
-
-	 The rows are values derived from the chat session, so what changed does not
-	 matter -- there is one answer and it is recomputed whole. This replaced
-	 seven entry points that carried insertion indices, parents and occlusion
-	 flags between them, every one of them ignoring its arguments while the
-	 callers still computed them. */
-	func setNeedsRefresh() {
-		contentsChanged()
-	}
-
 	/// The same, for an item that is going away: it cannot stay selected.
 	func itemWasRemoved(_ item: ChatItem) {
-		if item.uniqueIdentifier == selectedItemIdentifier {
-			selectedItemIdentifier = nil
+		if item === selectedItem {
+			selection.choose(nil)
 		}
-		contentsChanged()
+		setNeedsRefresh()
 	}
 
-	/// A new appearance changes what the rows draw, so they are rebuilt at
-	/// once rather than coalesced with the next inbound burst.
-	func applicationAppearanceChanged() {
+	/// Rebuilds the rows at once rather than with the next inbound burst, for a
+	/// setting that changes which rows there are or what they draw.
+	func rebuildNow() {
 		rebuildRows()
 	}
 
