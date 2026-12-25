@@ -13,13 +13,17 @@ Updates are installed manually.
 
 ## Features
 
-- Multiple servers, favorites, unread filters and mentions, with network icons
-  and soju bouncer networks grouped under one account.
+- Multiple servers, favorites and unread filters, with network icons and soju
+  bouncer networks grouped under one account.
+- A command palette for conversations, menu commands and settings.
+- A searchable list of mentions, and unsent messages, both kept between
+  launches.
+- Notification levels and timed mutes for each conversation.
 - IRCv3 support, including SASL (with ECDSA keys), multiline messages, message
   redaction, channel renames, no-implicit-names, extended-monitor, typing
   notifications, replies, reactions, read markers and chat history.
-- Account registration and server profiles with display names, pictures and
-  colors.
+- Account registration and server profiles with display names, pronouns, a
+  status, pictures and colors.
 - Connections through HTTP and SOCKS proxies or Tor, and IRC over WebSocket.
 - Search across all stored history, and a viewer for transcript logs.
 - Shortcuts actions, Spotlight conversation search and a Focus filter that
@@ -27,7 +31,7 @@ Updates are installed manually.
 - Editors for channel ban, exception, invite exception and quiet lists.
 - Lines and Bubbles transcript styles with light and dark appearances.
 - File transfers and direct chats, also encrypted with TLS.
-- Notifications, local history and transcript logging.
+- Local history and transcript logging.
 - Slash-command suggestions, message rules and user scripts.
 - Questions shown as dialogs or in the conversation.
 - A native macOS 26 interface built with SwiftUI and AppKit.

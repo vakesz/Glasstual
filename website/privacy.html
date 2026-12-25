@@ -55,6 +55,11 @@
           <h2 id="local-data">Data on Your Mac</h2>
           <p>Glasstual stores server settings, preferences and the certificates you have trusted for encrypted file transfers in its own container on your Mac. It also keeps conversation history there, so it can restore conversations between sessions and search them. Transcript log files are written only if you turn logging on, to the folder you choose.</p>
           <p>Server, account, proxy and channel passwords, OAuth tokens, SASL signing keys and the certificate Glasstual creates for encrypted file transfers are stored in the macOS Keychain. Commands you configure to run when connecting may contain sensitive text and stay in local settings. Files you receive are saved in Downloads or a folder you select, and are marked as downloaded from the internet.</p>
+          <p>Glasstual also keeps these in its container, in files only your user account can read and that are left out of backups:</p>
+          <ul>
+            <li>The newest 2,000 messages that mentioned you, with sender, conversation and time. Direct chats and encrypted messages are left out. Clear the list in Window &gt; Mentions, or turn off &#8220;Keep a list of mentions&#8221; in Highlights settings to delete it and keep none.</li>
+            <li>Messages you typed but did not send, unencrypted, for up to 30 days. Commands, private replies and messages to services such as NickServ are never stored. Turning off &#8220;Keep unsent messages after quitting&#8221; in Controls settings deletes the file.</li>
+          </ul>
           <p>An exported settings file never includes Keychain passwords or certificate references, and includes connect commands only if you choose to.</p>
           <p>You can clear a conversation&#8217;s scrollback in the app. Turning off transcript logging stops new log files from being written; it does not delete files already saved. Removing the app may leave its local data and Keychain items on your Mac. <a href="support.html">Contact support</a> if you need help removing them.</p>
         </section>
@@ -62,7 +67,7 @@
         <section aria-labelledby="system-data">
           <h2 id="system-data">Spotlight, Shortcuts and Focus</h2>
           <p>By default Glasstual adds the names of your servers and channels, with the server name as a keyword, to the system Spotlight index on your Mac. Names of direct conversations are added only if you turn that setting on. Message text is never added. Turning the settings off removes the items Glasstual indexed.</p>
-          <p>Shortcuts actions run on your Mac and act on the servers and conversations you choose; sending a message asks you to confirm it first. A Focus filter only changes how Glasstual notifies you and whether it sets you away while that Focus is active.</p>
+          <p>Shortcuts actions run on your Mac and act on the servers and conversations you choose; sending a message asks you to confirm it first. Setting an away message sends it to the servers you choose. A Focus filter only changes how Glasstual notifies you and whether it sets you away while that Focus is active.</p>
         </section>
 
         <section aria-labelledby="network-data">
@@ -71,7 +76,7 @@
           <p>Some information is sent only on servers that support it:</p>
           <ul>
             <li>If you register an account, the account name, password and any email address you enter are sent to that network.</li>
-            <li>If you set a profile, its display name, picture address and color are stored by the server and shown to other people.</li>
+            <li>If you set a profile, its display name, pronouns, status, homepage, picture address and color are stored by the server and shown to other people. They are also saved in your connection settings and included in an exported settings file. Other people&#8217;s homepages open only when you click them.</li>
             <li>Typing notifications and the position you have read up to are shared by default. You can turn each off in IRCv3 settings.</li>
             <li>Glasstual answers client-to-client (CTCP) requests such as VERSION by default. You can turn this off in Connection settings.</li>
           </ul>
@@ -86,13 +91,13 @@
 
         <section aria-labelledby="dcc-data">
           <h2 id="dcc-data">File Transfers and Direct Chats</h2>
-          <p>File transfers and direct chats (DCC) connect your Mac straight to the other participant&#8217;s computer, not through the IRC server and not through a server&#8217;s proxy. That participant sees your IP address. They are unencrypted unless you use the secure options, which encrypt the connection with TLS and identify each side by a certificate you choose whether to trust.</p>
+          <p>File transfers and direct chats (DCC) connect your Mac straight to the other participant&#8217;s computer, not through the IRC server and not through a server&#8217;s proxy. That participant sees your IP address. They are unencrypted unless you use the secure options, which encrypt the connection with TLS and identify each side by a certificate you choose whether to trust. If the person receiving a file shows no certificate, Glasstual asks before it sends anything.</p>
           <p>To tell the other side where to connect, Glasstual asks your router for your public address. If the router does not provide it, Glasstual contacts api.ipify.org by default. A setting can instead use one of wtfismyip.com, canhazip.com or ifconfig.me, or avoid these lookups by using a router-only or manual address.</p>
         </section>
 
         <section aria-labelledby="media-data">
           <h2 id="media-data">Links and Images</h2>
-          <p>Inline images are off by default. If you turn them on, Glasstual fetches images linked in messages over HTTP or HTTPS, with limits on size. The image host receives the request and can see your IP address. Each channel can turn them off separately. Glasstual does not fetch link previews.</p>
+          <p>Inline images are off by default. If you turn them on, Glasstual fetches images linked in messages, only over HTTPS and with limits on size. The image host receives the request and can see your IP address. Each channel can turn them off separately. Glasstual does not fetch link previews.</p>
           <p>Profile pictures that people set on a network are fetched the same way, only when both inline images and server profiles are turned on. If a network advertises its own icon, Glasstual fetches it for the sidebar whether or not inline images are on.</p>
           <p>Images never go around a server&#8217;s proxy:</p>
           <ul>
@@ -114,7 +119,7 @@
           <p>Questions about this policy can be sent to <a href="mailto:hello@vakesz.com">hello@vakesz.com</a>.</p>
         </section>
 
-        <p class="updated">Last updated <time datetime="2026-11-12">November 12, 2026</time>.</p>
+        <p class="updated">Last updated <time datetime="2026-12-25">December 25, 2026</time>.</p>
       </div>
     </main>
 
