@@ -139,7 +139,7 @@ enum MenuCommand: String, CaseIterable, Sendable {
 	/// One conversation in Go ▸ Conversations.
 	case goToConversation
 	case searchChannels
-	case channelSpotlight
+	case commandPalette
 
 	// Window
 	case minimize

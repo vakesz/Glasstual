@@ -108,8 +108,8 @@ extension MenuGraph {
 			whenever the sidebar changes. */
 		.item(String(localized: .MainWindow.menuNavigationChannelList), .navigationChannelList, children: [.item("")]),
 		.separator(),
-		/* This focuses the sidebar filter field. Channel Search opens a panel of
-			its own. */
+		/* This focuses the sidebar filter field. The command palette opens a
+			panel of its own. */
 		.item(
 			String(localized: .MainWindow.menuNavigationSearchChannels),
 			.searchChannels,
@@ -121,9 +121,9 @@ extension MenuGraph {
 			of type-to-jump panel. Option-Command-D is the system's Dock hiding
 			shortcut and never reaches an application. */
 		.item(
-			String(localized: .MainWindow.menuNavigationChannelSpotlight),
-			.channelSpotlight,
-			#selector(MenuActionController.showChannelSpotlightWindow(_:)),
+			String(localized: .MainWindow.menuNavigationCommandPalette),
+			.commandPalette,
+			#selector(MenuActionController.showCommandPalette(_:)),
 			key: "o",
 			modifiers: [.command, .shift]
 		),

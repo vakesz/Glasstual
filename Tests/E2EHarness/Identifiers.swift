@@ -17,6 +17,9 @@ extension AccessibilityIdentifier {
 	/// SwiftUI names the People window itself, so the harness knows it as
 	/// the window that holds the People list.
 	static let addressBookWindow = addressBookList
+	/// SwiftUI names the command palette's panel itself, so the harness knows it
+	/// as the window that holds the search field.
+	static let commandPaletteWindow = commandPaletteField
 }
 
 /// The identifiers macOS gives its save and open panels, their default button

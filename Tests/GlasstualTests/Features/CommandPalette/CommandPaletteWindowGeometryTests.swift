@@ -6,14 +6,14 @@ import AppKit
 import Testing
 
 @MainActor
-@Suite("Channel search window geometry", .serialized, .timeLimit(.minutes(1)))
-struct ChannelSpotlightWindowGeometryTests {
+@Suite("Command palette window geometry", .serialized, .timeLimit(.minutes(1)))
+struct CommandPaletteWindowGeometryTests {
 	@Test("A titled window reports its native inset once across content resizes, then clears on detachment")
 	func titleBarInsetSurvivesResize() async throws {
 		let window = makeWindow(style: [.titled, .fullSizeContentView])
 		defer { window.close() }
 		let container = try #require(window.contentView)
-		let probe = ChannelSpotlightGeometryView()
+		let probe = CommandPaletteGeometryView()
 		var insets: [CGFloat] = []
 		probe.configure { insets.append($0) }
 		container.addSubview(probe)
@@ -41,7 +41,7 @@ struct ChannelSpotlightWindowGeometryTests {
 		let window = makeWindow(style: [.titled, .fullSizeContentView])
 		defer { window.close() }
 		let container = try #require(window.contentView)
-		let probe = ChannelSpotlightGeometryView()
+		let probe = CommandPaletteGeometryView()
 		var insets: [CGFloat] = []
 		probe.configure { insets.append($0) }
 		container.addSubview(probe)
@@ -58,7 +58,7 @@ struct ChannelSpotlightWindowGeometryTests {
 		let container = try #require(window.contentView)
 		let frame = window.frame
 		let style = window.styleMask
-		let probe = ChannelSpotlightGeometryView()
+		let probe = CommandPaletteGeometryView()
 		var insets: [CGFloat] = []
 		probe.configure { insets.append($0) }
 		container.addSubview(probe)

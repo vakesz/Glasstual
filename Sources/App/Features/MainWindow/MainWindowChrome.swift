@@ -18,8 +18,8 @@ final class MainWindowChrome {
 	var isSearchFieldFocused = false
 	var connection: MainWindowConnectionPresentation?
 
-	/// Puts the keyboard in the sidebar filter field. Channel Spotlight has a
-	/// command of its own.
+	/// Puts the keyboard in the sidebar filter field. The command palette has
+	/// a command of its own.
 	func focusSearchField() {
 		isSearchFieldFocused = true
 	}

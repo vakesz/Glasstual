@@ -4,21 +4,17 @@
 import Observation
 import SwiftUI
 
-enum SettingsSceneSelection: UInt, Sendable {
-	case `default`
-	case notifications
-	case style
-	case advanced
-}
-
+/// The pane the Settings window is asked to show, and a count that tells one
+/// request from the next one for the same pane.
 @MainActor
 @Observable
 final class SettingsSceneRequest {
-	private(set) var selection: SettingsSceneSelection = .default
+	/// `nil` asks for the pane the window was left on.
+	private(set) var pane: SettingsPane?
 	private(set) var revision = 0
 
-	func open(_ selection: SettingsSceneSelection) {
-		self.selection = selection
+	func open(_ pane: SettingsPane?) {
+		self.pane = pane
 		revision &+= 1
 	}
 }
@@ -58,10 +54,10 @@ private struct SettingsSceneContent: View {
 		 ideal and maximum size, and a second frame would only fight it. */
 		SettingsRootView(model: model)
 			.onAppear {
-				model.activate(selection: request.selection)
+				model.activate(showing: request.pane)
 			}
 			.onChange(of: request.revision) {
-				model.activate(selection: request.selection)
+				model.activate(showing: request.pane)
 			}
 			.onDisappear {
 				model.deactivate()

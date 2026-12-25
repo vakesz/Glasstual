@@ -82,8 +82,8 @@ extension MenuActionController {
 		sheets.presentChannelModes(for: channel)
 	}
 
-	@objc func showChannelSpotlightWindow(_: Any?) {
-		services.channelSpotlight.open()
+	@objc func showCommandPalette(_: Any?) {
+		services.commandPalette.open()
 	}
 
 	@objc func showServerChangeNicknameSheet(_: Any?) {
@@ -102,7 +102,7 @@ extension MenuActionController {
 	}
 
 	@objc func showSettingsWindow(_: Any?) {
-		services.scenes.openSettings(.default)
+		services.scenes.openSettings()
 	}
 
 	/// Swift-only: the notification the alert answers carries no menu item.

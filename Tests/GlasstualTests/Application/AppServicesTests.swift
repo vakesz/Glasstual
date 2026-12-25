@@ -68,7 +68,7 @@ struct AppServicesTests {
 			_ = services.settingsTransfer
 			_ = services.connectionRequests
 			_ = services.sessionWindows
-			_ = services.channelSpotlight
+			_ = services.commandPalette
 			_ = services.scrollbackSearch
 			_ = services.configurationCommands
 			_ = services.linkHandler

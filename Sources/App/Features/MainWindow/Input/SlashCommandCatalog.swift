@@ -17,18 +17,15 @@ struct SlashCommandSuggestion: Identifiable, Equatable {
 
 /// Describes the same commands accepted by the dispatcher without running them.
 enum SlashCommandCatalog {
-	static func suggestions(
-		for text: String,
-		selection: NSRange,
+	/// Every command that can be typed, by name.
+	static func all(
 		includingDeveloperCommands: Bool = false,
 		scriptCommands: [String] = []
 	) -> [SlashCommandSuggestion] {
-		guard let request = SlashCommandRequest(text: text, selection: selection) else { return [] }
-		let results = CommandIndex.candidates(
+		CommandIndex.candidates(
 			includingDeveloperCommands: includingDeveloperCommands,
 			scriptCommands: scriptCommands
 		).compactMap { candidate -> SlashCommandSuggestion? in
-			guard matches(candidate.name, request: request) else { return nil }
 			if candidate.isScript {
 				return scriptSuggestion(name: candidate.name)
 			}
@@ -37,12 +34,31 @@ enum SlashCommandCatalog {
 			else { return nil }
 			return help.suggestion(for: command)
 		}
-		return results.sorted { left, right in
-			if (left.name == request.commandName) != (right.name == request.commandName) {
-				return left.name == request.commandName
-			}
-			return left.name.localizedStandardCompare(right.name) == .orderedAscending
+		.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+	}
+
+	/** The line that starts the command `name`, ready to be finished.
+
+	 `query` is what was typed to find the command. When that is itself a command
+	 line, what follows its name is kept. */
+	static func line(for name: String, typedAs query: String) -> String {
+		let typed = query.drop(while: \.isWhitespace)
+		guard typed.hasPrefix("/"), let nameEnd = typed.firstIndex(where: \.isWhitespace) else {
+			return "/" + name + " "
 		}
+		return "/" + name + typed[nameEnd...]
+	}
+
+	static func suggestions(
+		for text: String,
+		selection: NSRange,
+		includingDeveloperCommands: Bool = false,
+		scriptCommands: [String] = []
+	) -> [SlashCommandSuggestion] {
+		guard let request = SlashCommandRequest(text: text, selection: selection) else { return [] }
+		let results = all(includingDeveloperCommands: includingDeveloperCommands, scriptCommands: scriptCommands)
+			.filter { matches($0.name, request: request) }
+		return results.filter { $0.name == request.commandName } + results.filter { $0.name != request.commandName }
 	}
 
 	private static func matches(_ name: String, request: SlashCommandRequest) -> Bool {

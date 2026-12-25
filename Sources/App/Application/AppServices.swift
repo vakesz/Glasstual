@@ -101,8 +101,8 @@ final class AppServices {
 			await HighlightLogReveal.show($0, of: self?.chatSession, in: self?.mainWindow)
 		}
 	)
-	private(set) lazy var channelSpotlight = ChannelSpotlightWindow(scenes: scenes, makeModel: { [weak self] in
-		ChannelSpotlightModel(chatSession: { self?.chatSession }, mainWindow: { self?.mainWindow })
+	private(set) lazy var commandPalette = CommandPaletteWindow(scenes: scenes, makeModel: { [unowned self] in
+		CommandPaletteModel(sources: commandPaletteSources)
 	})
 	private(set) lazy var channelMaskList = ChannelMaskListWindow(scenes: scenes)
 	private(set) lazy var transcriptLogViewer = TranscriptLogViewerWindow(scenes: scenes)

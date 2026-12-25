@@ -118,10 +118,10 @@ final class SidebarOutlineNode: NSObject {
 				phrases.append(String(localized: .MainWindow.sidebarJoinFailed))
 			}
 			if conversation.unreadCount > 0 {
-				phrases.append(String(localized: .ChannelSpotlight.unreadMessageCount(conversation.unreadCount)))
+				phrases.append(String(localized: .CommandPalette.unreadMessageCount(conversation.unreadCount)))
 			}
 			if conversation.highlightCount > 0 {
-				phrases.append(String(localized: .ChannelSpotlight.highlightCount(conversation.highlightCount)))
+				phrases.append(String(localized: .CommandPalette.highlightCount(conversation.highlightCount)))
 			}
 			return phrases.formatted(.list(type: .and))
 		}

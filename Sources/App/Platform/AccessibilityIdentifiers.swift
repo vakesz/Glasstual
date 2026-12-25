@@ -375,6 +375,18 @@ enum AccessibilityIdentifier {
 		"address-book-entry-" + hostmask
 	}
 
+	// MARK: - Command palette
+
+	static let commandPaletteField = "command-palette-field"
+	static let commandPaletteResults = "command-palette-results"
+
+	/// One result of the command palette, named after its entry: a menu item's
+	/// own identifier, or `slash.<command>`, `settings.<pane>` and
+	/// `conversation.<identifier>`.
+	static func commandPaletteRow(_ entry: String) -> String {
+		"command-palette-row-" + entry
+	}
+
 	// MARK: - Main window
 
 	static let mainWindow = "main-window"
@@ -383,7 +395,6 @@ enum AccessibilityIdentifier {
 	static let sidebar = "sidebar"
 	static let sidebarFilter = "sidebar-filter"
 	static let memberList = "member-list"
-	static let channelSearchField = "channel-search-field"
 	static let slashCommandDiscovery = "slash-command-discovery"
 	static let serverChannelList = "server-channel-list"
 

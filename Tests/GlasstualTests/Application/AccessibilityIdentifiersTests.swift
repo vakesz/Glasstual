@@ -23,6 +23,17 @@ struct AccessibilityIdentifiersTests {
 		#expect(item.command == .serverProperties)
 	}
 
+	@Test("The command palette")
+	func commandPalette() {
+		#expect(AccessibilityIdentifier.menu(.commandPalette) == "menu.commandPalette")
+		#expect(AccessibilityIdentifier.commandPaletteField == "command-palette-field")
+		#expect(AccessibilityIdentifier.commandPaletteResults == "command-palette-results")
+		let entry = CommandPaletteEntry(
+			action: .menuCommand(.addressBook), title: "People", symbolName: "command", searchTerms: []
+		)
+		#expect(AccessibilityIdentifier.commandPaletteRow(entry.id) == "command-palette-row-menu.addressBook")
+	}
+
 	@Test("The People window")
 	func addressBook() {
 		#expect(AccessibilityIdentifier.addressBookList == "address-book-list")

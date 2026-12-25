@@ -7,7 +7,7 @@ import SwiftUI
 enum ApplicationSceneID {
 	static let addressBook = "address-book"
 	static let channelMaskList = "channel-ban-list"
-	static let channelSpotlight = "channel-spotlight"
+	static let commandPalette = "command-palette"
 	static let fileTransfers = "file-transfers"
 	static let onboarding = "onboarding"
 	static let scrollbackSearch = "scrollback-search"
@@ -37,7 +37,7 @@ private struct ApplicationSceneGraph: Scene {
 	var body: some Scene {
 		AddressBookScene(windows: services.addressBooks)
 		ChannelMaskListScene(window: services.channelMaskList)
-		ChannelSpotlightScene(window: services.channelSpotlight)
+		CommandPaletteScene(window: services.commandPalette)
 		FileTransferListScene(center: services.fileTransfers)
 		OnboardingScene(makeModel: services.makeOnboardingModel)
 		ScrollbackSearchScene(window: services.scrollbackSearch)
@@ -92,10 +92,10 @@ final class ApplicationScenes {
 		representation?.environment.dismissWindow(id: sceneID, value: value)
 	}
 
-	/// Settings opens on the row the caller names, so the request is in place
-	/// before the window is asked for.
-	func openSettings(_ selection: SettingsSceneSelection = .default) {
-		settingsRequest.open(selection)
+	/// Settings opens on the row that draws `pane`, or for `nil` on the one it was
+	/// left on. The request is in place before the window is asked for.
+	func openSettings(_ pane: SettingsPane? = nil) {
+		settingsRequest.open(pane)
 		representation?.environment.openSettings()
 	}
 }

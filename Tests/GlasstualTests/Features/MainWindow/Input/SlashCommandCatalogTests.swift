@@ -20,6 +20,21 @@ struct SlashCommandCatalogTests {
 	}
 
 	@Test
+	func theFullListHoldsWhatTheMessageFieldOffers() {
+		let all = SlashCommandCatalog.all(includingDeveloperCommands: false, scriptCommands: ["weather"])
+		#expect(all == suggestions("/", scripts: ["weather"]))
+		#expect(all.contains { $0.name == "weather" && $0.isScript })
+	}
+
+	@Test("A chosen command keeps what was typed after its name", arguments: [
+		("", "/topic "), ("top", "/topic "), ("top hello", "/topic "), ("/top", "/topic "),
+		("/topic ", "/topic "), (" /TOPIC Hello  there", "/topic Hello  there"),
+	])
+	func lineKeepsTypedArguments(query: String, line: String) {
+		#expect(SlashCommandCatalog.line(for: "topic", typedAs: query) == line)
+	}
+
+	@Test
 	func caseInsensitivePrefixMatchingPrefersTheExactCommand() {
 		#expect(suggestions("/Jo").map(\.name) == ["join"])
 		#expect(suggestions("/m").first?.name == "m")

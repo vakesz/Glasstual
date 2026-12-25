@@ -45,7 +45,7 @@ class ChatItem: NSObject {
 	/// badge settings rather than the sidebar's.
 	var dockUnreadCount = 0
 	var nicknameHighlightCount = 0
-	/// Unread messages as the sidebar row and the spotlight list show them.
+	/// Unread messages as the sidebar row and the command palette show them.
 	var unreadCount = 0
 
 	/** Weak: the chat session owns its sessions, and an item routinely outlives the

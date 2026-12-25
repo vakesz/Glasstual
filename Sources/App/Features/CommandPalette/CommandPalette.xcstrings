@@ -2,7 +2,7 @@
   "sourceLanguage": "en",
   "strings": {
     "channel-on-network": {
-      "comment": "Title of a spotlight search result. The arguments are the channel name and the network it is on. Legacy keys: jpw-cj, z68-5q.",
+      "comment": "Title of a command palette result. The arguments are the channel name and the network it is on. Legacy keys: jpw-cj, z68-5q.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -50,7 +50,7 @@
       }
     },
     "highlight-count": {
-      "comment": "Nickname-highlight count for a spotlight result. The argument is the number of highlights. Legacy keys: 0lz-oh, c4u-21.",
+      "comment": "Nickname-highlight count for a conversation. The argument is the number of highlights. Legacy keys: 0lz-oh, c4u-21.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -193,6 +193,54 @@
         }
       }
     },
+    "is-on": {
+      "comment": "Spoken for a command palette result whose menu command has a check mark, such as Mute Notifications while they are muted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bekapcsolva"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Activé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "オン"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ativado"
+          }
+        }
+      }
+    },
     "joins-two-channel-status": {
       "comment": "Joins two channel status descriptions. The arguments are the first and second descriptions. Legacy key: et7-c5.",
       "extractionState": "manual",
@@ -241,8 +289,248 @@
         }
       }
     },
+    "kind-conversation": {
+      "comment": "Spoken after a command palette result that opens a channel or a private conversation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversation"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Beszélgetés"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Unterhaltung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conversación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conversation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "会話"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conversa"
+          }
+        }
+      }
+    },
+    "kind-menu-command": {
+      "comment": "Spoken after a command palette result that runs a menu bar command.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu command"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Menüparancs"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Menübefehl"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Comando de menú"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Commande de menu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "メニューコマンド"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Comando de menu"
+          }
+        }
+      }
+    },
+    "kind-settings": {
+      "comment": "Second line of a command palette result that opens a page of the Settings window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Beállítások"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Einstellungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajustes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Réglages"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "設定"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajustes"
+          }
+        }
+      }
+    },
+    "kind-slash-command": {
+      "comment": "Spoken after a command palette result that puts a command starting with a slash, such as /topic, in the message field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slash command"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Perjeles parancs"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Slash-Befehl"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Comando con barra"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Commande avec barre oblique"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スラッシュコマンド"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Comando com barra"
+          }
+        }
+      }
+    },
+    "menu-path": {
+      "comment": "Where a menu command is found. The arguments are a menu's title and the title of a submenu in it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ▸ %2$@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ▸ %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ▸ %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ▸ %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ▸ %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ▸ %2$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ ▸ %2$@"
+          }
+        }
+      }
+    },
     "no-results": {
-      "comment": "Shown when channel spotlight search has no results. Legacy key: tyv-p6.",
+      "comment": "Shown when the command palette has no results. Legacy key: tyv-p6.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -289,104 +577,200 @@
         }
       }
     },
-    "results-accessibility-label": {
-      "comment": "Accessibility label for the list of matching channels.",
+    "not-available": {
+      "comment": "Shown beside a command palette result that cannot be chosen at the moment.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matching channels"
+            "value": "Not available now"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Egyező csatornák"
+            "state": "needs_review",
+            "value": "Most nem érhető el"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Passende Kanäle"
+            "state": "needs_review",
+            "value": "Derzeit nicht verfügbar"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Canales que coinciden"
+            "state": "needs_review",
+            "value": "No disponible ahora"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Canaux correspondants"
+            "state": "needs_review",
+            "value": "Non disponible actuellement"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "一致するチャンネル"
+            "state": "needs_review",
+            "value": "現在は利用できません"
           }
         },
         "pt-BR": {
           "stringUnit": {
+            "state": "needs_review",
+            "value": "Não disponível agora"
+          }
+        }
+      }
+    },
+    "results-accessibility-label": {
+      "comment": "Accessibility label for the list of command palette results.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
             "state": "translated",
-            "value": "Canais correspondentes"
+            "value": "Search results"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Keresési eredmények"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Suchergebnisse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Resultados de la búsqueda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Résultats de la recherche"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "検索結果"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Resultados da pesquisa"
+          }
+        }
+      }
+    },
+    "row-announcement": {
+      "comment": "Joins the parts of a command palette result VoiceOver reads. The arguments are what was joined so far and the next part.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@、%2$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@, %2$@"
           }
         }
       }
     },
     "search-placeholder": {
-      "comment": "Placeholder in the channel search field.",
+      "comment": "Placeholder in the command palette's search field.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search for a channel"
+            "value": "Search conversations, commands and settings"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Csatorna keresése"
+            "state": "needs_review",
+            "value": "Beszélgetések, parancsok és beállítások keresése"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Nach einem Kanal suchen"
+            "state": "needs_review",
+            "value": "Unterhaltungen, Befehle und Einstellungen suchen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Buscar un canal"
+            "state": "needs_review",
+            "value": "Buscar conversaciones, comandos y ajustes"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Rechercher un canal"
+            "state": "needs_review",
+            "value": "Rechercher des conversations, des commandes et des réglages"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "チャンネルを検索"
+            "state": "needs_review",
+            "value": "会話、コマンド、設定を検索"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Pesquisar canal"
+            "state": "needs_review",
+            "value": "Pesquisar conversas, comandos e ajustes"
           }
         }
       }
     },
     "unread-message-count": {
-      "comment": "Unread-message count for a spotlight result. The argument is the number of messages. Legacy keys: 43s-x4, vzj-30.",
+      "comment": "Unread-message count for a conversation. The argument is the number of messages. Legacy keys: 43s-x4, vzj-30.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -530,49 +914,49 @@
       }
     },
     "window-title": {
-      "comment": "Title of the channel search window.",
+      "comment": "Title of the command palette window.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Channel Search"
+            "value": "Command Palette"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Csatornakeresés"
+            "state": "needs_review",
+            "value": "Parancspaletta"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Kanalsuche"
+            "state": "needs_review",
+            "value": "Befehlspalette"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Búsqueda de canales"
+            "state": "needs_review",
+            "value": "Paleta de comandos"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Recherche de canaux"
+            "state": "needs_review",
+            "value": "Palette de commandes"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "チャンネル検索"
+            "state": "needs_review",
+            "value": "コマンドパレット"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Pesquisa de canais"
+            "state": "needs_review",
+            "value": "Paleta de comandos"
           }
         }
       }

@@ -24,10 +24,10 @@ struct StringCatalogTests {
 			(String(localized: .IRC.netsplitAndNetjoinSummariesMore("alice", arg2: UInt(1))), "alice, … and 1 more"),
 			(String(localized: .ServerChannelList.publicChannelCount(1)), "1 public channel"),
 			(String(localized: .ServerChannelList.publicChannelCount(42)), "42 public channels"),
-			(String(localized: .ChannelSpotlight.unreadMessageCount(1)), "1 unread message"),
-			(String(localized: .ChannelSpotlight.unreadMessageCount(2)), "2 unread messages"),
-			(String(localized: .ChannelSpotlight.highlightCount(1)), "1 highlight"),
-			(String(localized: .ChannelSpotlight.highlightCount(2)), "2 highlights"),
+			(String(localized: .CommandPalette.unreadMessageCount(1)), "1 unread message"),
+			(String(localized: .CommandPalette.unreadMessageCount(2)), "2 unread messages"),
+			(String(localized: .CommandPalette.highlightCount(1)), "1 highlight"),
+			(String(localized: .CommandPalette.highlightCount(2)), "2 highlights"),
 			(CommonValidationStrings.maximumLength(1), "Maximum length is 1 byte."),
 		]
 	)

@@ -42,6 +42,11 @@ struct MenuCommandRule {
 	/// already there would block.
 	var needsFreeMainWindow = false
 	var visibility: Visibility = .standard
+	/** Whether the command palette offers the command.
+
+	 A command that acts on whatever holds the keyboard or on the front window
+	 would act on the palette itself. */
+	var isSearchable = true
 	/** The SF Symbol drawn next to the command, if it takes one.
 
 	 Only a few key commands carry one, each group all or none: what a
@@ -56,18 +61,24 @@ extension MenuCommand {
 		// Menu bar titles
 		case .applicationMenu, .fileMenu, .editMenu, .formatMenu, .viewMenu, .serverMenu,
 		     .channelMenu, .queryMenu, .navigationMenu, .windowMenu, .helpMenu:
-			.init(scope: .menuTitle)
+			.init(scope: .menuTitle, isSearchable: false)
 		// Application
-		case .about, .settings, .quit, .mainWindow, .glasstualHelp, .welcome, .closeWindow, .printLog:
+		case .about, .settings, .quit, .mainWindow, .glasstualHelp, .welcome:
 			.init(scope: .always)
+		case .closeWindow, .printLog:
+			.init(scope: .always, isSearchable: false)
 		case .paste:
-			.init(scope: .always, visibility: .dimmedInContextMenus)
+			.init(scope: .always, visibility: .dimmedInContextMenus, isSearchable: false)
 		case .muteNotifications, .muteNotificationSounds, .appearanceSystem, .appearanceLight, .appearanceDark,
-		     .browseTranscriptLogs, .fileTransfers, .channelSpotlight, .findInAllConversations,
+		     .browseTranscriptLogs, .fileTransfers, .findInAllConversations,
 		     .connectToHelpChannel, .connectToTestingChannel, .bringAllToFront, .navigationChannelList:
 			.init(scope: .application)
-		case .addServer, .importSettings, .exportSettings, .goToConversation:
+		case .commandPalette:
+			.init(scope: .application, isSearchable: false)
+		case .addServer, .importSettings, .exportSettings:
 			.init(scope: .application, needsFreeMainWindow: true)
+		case .goToConversation:
+			.init(scope: .application, needsFreeMainWindow: true, isSearchable: false)
 		case .viewLogs:
 			.init(requirements: .writingTranscripts, scope: .application)
 		case .addressBook:
@@ -89,7 +100,7 @@ extension MenuCommand {
 		     .clearScrollback, .increaseFont, .decreaseFont, .actualSize, .jumpToCurrentSession, .jumpToPresent:
 			.init(requirements: .transcript)
 		case .increaseFontUnshifted:
-			.init(requirements: .transcript, visibility: .keyOnly)
+			.init(requirements: .transcript, visibility: .keyOnly, isSearchable: false)
 		case .useSelectionForFind, .webSearch, .transcriptDictionary:
 			.init(requirements: [.transcript, .selection])
 		case .nextHighlight, .previousHighlight:

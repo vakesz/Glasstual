@@ -6,25 +6,25 @@ import SwiftUI
 
 /// Reads the title-bar inset that a hidden-title SwiftUI scene still reserves.
 /// SwiftUI owns the window and applies the resulting content layout.
-struct ChannelSpotlightWindowGeometry: NSViewRepresentable {
+struct CommandPaletteWindowGeometry: NSViewRepresentable {
 	@Binding var topInset: CGFloat
 
-	func makeNSView(context _: Context) -> ChannelSpotlightGeometryView {
-		let view = ChannelSpotlightGeometryView()
+	func makeNSView(context _: Context) -> CommandPaletteGeometryView {
+		let view = CommandPaletteGeometryView()
 		view.configure { topInset = $0 }
 		return view
 	}
 
-	func updateNSView(_ view: ChannelSpotlightGeometryView, context _: Context) {
+	func updateNSView(_ view: CommandPaletteGeometryView, context _: Context) {
 		view.configure { topInset = $0 }
 	}
 
-	static func dismantleNSView(_ view: ChannelSpotlightGeometryView, coordinator _: ()) {
+	static func dismantleNSView(_ view: CommandPaletteGeometryView, coordinator _: ()) {
 		view.stopReporting()
 	}
 }
 
-final class ChannelSpotlightGeometryView: NSView {
+final class CommandPaletteGeometryView: NSView {
 	private var report: ((CGFloat) -> Void)?
 	private var reportedInset: CGFloat?
 	private var pendingInset: CGFloat?

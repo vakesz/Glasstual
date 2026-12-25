@@ -191,14 +191,14 @@ final class SidebarCellView: NSTableCellView {
 			case let .plain(count):
 				unreadCountField.stringValue = count.formatted()
 				unreadCountField.isHidden = false
-				unreadCountField.toolTip = String(localized: .ChannelSpotlight.unreadMessageCount(count))
+				unreadCountField.toolTip = String(localized: .CommandPalette.unreadMessageCount(count))
 			case let .badge(count):
 				countBadge.label.stringValue = count.formatted()
 				countBadge.fill = Self.badgeFill(for: conversation)
 				countBadge.isHidden = false
 				countBadge.toolTip = conversation.showsUnreadBadge
-					? String(localized: .ChannelSpotlight.unreadMessageCount(count))
-					: String(localized: .ChannelSpotlight.highlightCount(count))
+					? String(localized: .CommandPalette.unreadMessageCount(count))
+					: String(localized: .CommandPalette.highlightCount(count))
 			}
 		}
 		titleField.toolTip = titleField.stringValue

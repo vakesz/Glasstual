@@ -28,7 +28,7 @@ struct MenuCommandRuleTests {
 	}
 
 	private nonisolated static let applicationCommands: [MenuCommand] = [
-		.addressBook, .highlightList, .browseTranscriptLogs, .viewLogs, .fileTransfers, .channelSpotlight,
+		.addressBook, .highlightList, .browseTranscriptLogs, .viewLogs, .fileTransfers, .commandPalette,
 		.findInAllConversations, .addServer, .importSettings, .exportSettings,
 		.appearanceSystem, .appearanceLight, .appearanceDark, .connectToHelpChannel, .connectToTestingChannel,
 		.bringAllToFront, .goToConversation, .muteNotifications, .muteNotificationSounds,
@@ -60,6 +60,17 @@ struct MenuCommandRuleTests {
 	])
 	func openBeforeLaunchFinishes(command: MenuCommand) {
 		#expect(isAvailable(command, launched: false))
+	}
+
+	/// They act on the palette itself, repeat a row it has, or are not commands.
+	@Test("The command palette leaves out exactly these commands")
+	func unsearchableCommands() {
+		let unsearchable = Set(MenuCommand.allCases.filter { $0.rule.isSearchable == false })
+		#expect(unsearchable == [
+			.applicationMenu, .fileMenu, .editMenu, .formatMenu, .viewMenu, .serverMenu, .channelMenu, .queryMenu,
+			.navigationMenu, .windowMenu, .helpMenu,
+			.paste, .closeWindow, .printLog, .goToConversation, .commandPalette, .increaseFontUnshifted,
+		])
 	}
 
 	@Test("Application commands run with another window in front, once launched", arguments: applicationCommands)

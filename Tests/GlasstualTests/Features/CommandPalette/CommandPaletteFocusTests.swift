@@ -7,11 +7,11 @@ import SwiftUI
 import Testing
 
 @MainActor
-@Suite("Channel search focus")
-struct ChannelSpotlightFocusTests {
+@Suite("Command palette focus")
+struct CommandPaletteFocusTests {
 	@Test("Opening ignores inactive states until search has acquired the keyboard")
 	func openingDoesNotDismiss() {
-		var activation = ChannelSpotlightActivation()
+		var activation = CommandPaletteActivation()
 		let states: [ControlActiveState] = [.inactive, .active, .inactive, .key, .key]
 		let dismissals = states.map { activation.shouldDismiss(after: $0) }
 		#expect(dismissals == [false, false, false, false, false])
@@ -19,7 +19,7 @@ struct ChannelSpotlightFocusTests {
 
 	@Test("Losing acquired keyboard focus dismisses once", arguments: [ControlActiveState.active, .inactive])
 	func resignationDismisses(_ state: ControlActiveState) {
-		var activation = ChannelSpotlightActivation()
+		var activation = CommandPaletteActivation()
 		let dismissals = [ControlActiveState.key, state, state].map { activation.shouldDismiss(after: $0) }
 		#expect(dismissals == [false, true, false])
 	}
@@ -27,10 +27,8 @@ struct ChannelSpotlightFocusTests {
 	@Test("Typing into the native search field updates search results")
 	func typingStaysInSearch() async throws {
 		let conversation = Conversation(config: ConversationConfig.seed(withName: "#swift"))
-		let model = ChannelSpotlightModel(
-			conversations: { [conversation] }, selectedSessionID: { nil }, selectConversation: { _ in }
-		)
-		let root = ChannelSpotlightView(model: model, select: { _ in }, close: {})
+		let model = CommandPaletteModel(sources: CommandPaletteSources(conversations: { [conversation] }))
+		let root = CommandPaletteView(model: model, select: { _ in }, close: {})
 		let host = NSHostingView(rootView: root)
 		// This matches the hidden-title scene's titled native window contract.
 		// A borderless window returns false from canBecomeKey.
@@ -50,7 +48,7 @@ struct ChannelSpotlightFocusTests {
 		editor.insertText("swift", replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
 		await Task.yield()
 		#expect(model.searchText == "swift")
-		#expect(model.displayedResults.map(\.id) == [conversation.uniqueIdentifier])
+		#expect(model.displayedResults.map(\.id) == ["conversation." + conversation.uniqueIdentifier])
 		#expect(window.firstResponder === editor)
 	}
 

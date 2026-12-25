@@ -34,6 +34,7 @@ enum Registry {
 		BanAccountScenario(),
 		ServerPropertiesWindowScenario(),
 		PeopleWindowScenario(),
+		CommandPaletteScenario(),
 		OnboardingInteractionStyleScenario(),
 		InlineCredentialConsentScenario(),
 		HelpMenuScenario(),

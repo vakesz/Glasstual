@@ -24,14 +24,21 @@ struct SettingsDestination: Identifiable, Equatable, Sendable {
 		panes[0]
 	}
 
-	/// Uses the same localized labels as the controls and import preview. The
-	/// search never depends on internal defaults keys or English-only keywords.
+	/** What a search finds the row by: its title, then the names of its panes and
+	 the labels of what they draw.
+
+	 These are the localized labels the controls and the import preview use. A
+	 search never depends on internal defaults keys or English-only keywords. */
+	var searchLabels: [String] {
+		[title] + supplementarySearchLabels.map { String(localized: $0) } + panes.flatMap { pane in
+			[String(localized: pane.title)] + SettingsKeys.keys(shownIn: pane).map { String(localized: $0.title) }
+		}
+	}
+
 	func matches(searchText: String) -> Bool {
 		let terms = searchText.split(whereSeparator: \.isWhitespace)
 		guard terms.isEmpty == false else { return true }
-		let labels = [title] + supplementarySearchLabels.map { String(localized: $0) } + panes.flatMap { pane in
-			[String(localized: pane.title)] + SettingsKeys.keys(shownIn: pane).map { String(localized: $0.title) }
-		}
+		let labels = searchLabels
 		return terms.allSatisfy { term in
 			labels.contains { $0.localizedStandardContains(String(term)) }
 		}

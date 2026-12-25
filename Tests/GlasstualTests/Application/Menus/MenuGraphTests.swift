@@ -99,7 +99,7 @@ struct MenuGraphTests {
 		Shortcut(command: .findText, key: "f"),
 		Shortcut(command: .findInAllConversations, key: "f", modifiers: [.command, .shift]),
 		Shortcut(command: .useSelectionForFind, key: "e"),
-		Shortcut(command: .channelSpotlight, key: "o", modifiers: [.command, .shift]),
+		Shortcut(command: .commandPalette, key: "o", modifiers: [.command, .shift]),
 		Shortcut(command: .mainWindow, key: "1"),
 		Shortcut(command: .addressBook, key: "2"),
 		Shortcut(command: .highlightList, key: "3"),

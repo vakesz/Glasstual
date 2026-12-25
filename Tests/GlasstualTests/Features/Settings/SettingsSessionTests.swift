@@ -15,29 +15,22 @@ struct SettingsSessionTests {
 
 	private static let cancellation = NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)
 
+	/// Each request with the pane that names the row it lands on: the advanced
+	/// settings are drawn by a row whose first pane is the transcript location.
 	@Test("External Settings navigation clears filters even for the already-selected destination", arguments: [
-		SettingsSceneSelection.notifications, .style, .advanced,
+		(SettingsPane.notifications, SettingsPane.notifications), (.style, .style), (.advanced, .logLocation),
 	])
-	func externalNavigationClearsSearch(_ request: SettingsSceneSelection) {
+	func externalNavigationClearsSearch(_ request: SettingsPane, expected: SettingsPane) {
 		let rememberedSelection = SettingsKeys.Internals.selectedSettingsPane.value
 		let model = SettingsModel()
 		defer {
 			model.deactivate()
 			SettingsKeys.Internals.selectedSettingsPane.value = rememberedSelection
 		}
-		/* The row each request lands on, named by the pane that names the row:
-		 the advanced settings are drawn by a row whose first pane is the
-		 transcript location. */
-		let expected: SettingsPane = switch request {
-		case .notifications: .notifications
-		case .style: .style
-		case .advanced: .logLocation
-		case .default: .general
-		}
 		let unmatchedSearch = "__glasstual_no_settings_destination_7be2a913__"
 		model.searchText = unmatchedSearch
 		#expect(model.matchingDestinations.isEmpty)
-		model.activate(selection: request)
+		model.activate(showing: request)
 		#expect(model.searchText.isEmpty)
 		#expect(model.selection == expected)
 		#expect(model.matchingDestinations.contains { $0.id == expected })
@@ -46,10 +39,24 @@ struct SettingsSessionTests {
 		// alone would leave the requested pane absent from the sidebar.
 		model.searchText = unmatchedSearch
 		#expect(model.matchingDestinations.isEmpty)
-		model.activate(selection: request)
+		model.activate(showing: request)
 		#expect(model.searchText.isEmpty)
 		#expect(model.selection == expected)
 		#expect(model.matchingDestinations.contains { $0.id == expected })
+	}
+
+	@Test("Opening Settings without naming a pane returns to the row it was left on")
+	func reopensTheLastRow() {
+		let rememberedSelection = SettingsKeys.Internals.selectedSettingsPane.value
+		defer { SettingsKeys.Internals.selectedSettingsPane.value = rememberedSelection }
+		let model = SettingsModel()
+		model.activate(showing: .ircv3)
+		model.deactivate()
+
+		let reopened = SettingsModel()
+		defer { reopened.deactivate() }
+		reopened.activate(showing: nil)
+		#expect(reopened.selection == .ircv3)
 	}
 
 	@Test("File importer dismissal retains the request until its completion is applied")

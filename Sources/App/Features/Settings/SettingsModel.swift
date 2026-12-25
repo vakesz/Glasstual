@@ -115,16 +115,17 @@ final class SettingsModel {
 
 	// MARK: - Scene lifecycle
 
-	/// Opens the window on the row a caller asked for, or the one it was left
-	/// on, and starts following what the panes cannot read from the key store.
-	func activate(selection: SettingsSceneSelection) {
+	/// Opens the window on the row that draws `pane`, or for `nil` on the one it
+	/// was left on, and starts following what the panes cannot read from the key
+	/// store.
+	func activate(showing pane: SettingsPane?) {
 		prepareNotifications()
 		// A menu request names a destination, including when it names the one
 		// already selected. An earlier search must not hide that destination.
 		searchText = ""
 		destinations = SettingsDestination.builtIn
 		refreshAll()
-		show(requested(selection))
+		show(pane ?? remembered ?? .general)
 	}
 
 	func deactivate() {
@@ -144,16 +145,6 @@ final class SettingsModel {
 		}
 		notifications.observe(ChatSessionListWasModified.self) { [weak self] _ in
 			self?.refreshIRCv3Connections()
-		}
-	}
-
-	/// The pane a scene request names, or the one the window was left on.
-	private func requested(_ selection: SettingsSceneSelection) -> SettingsPane {
-		switch selection {
-		case .notifications: .notifications
-		case .style: .style
-		case .advanced: .advanced
-		case .default: remembered ?? .general
 		}
 	}
 
