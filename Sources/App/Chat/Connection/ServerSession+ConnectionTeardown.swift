@@ -67,7 +67,7 @@ extension ServerSession {
 		sessionCredentials.deleteRetired()
 		identity = SessionIdentity()
 
-		for collaborator in [sasl, accountRegistration, metadata] as [any ConnectionScoped] {
+		for collaborator in [sasl, accountRequirement, accountRegistration, metadata, callerID] as [any ConnectionScoped] {
 			collaborator.connectionDidReset()
 		}
 		resetCapabilityNegotiation()

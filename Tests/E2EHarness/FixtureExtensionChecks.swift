@@ -111,10 +111,12 @@ enum FixtureExtensionChecks {
 			]
 		case .metadataEdit:
 			steps = [
-				("METADATA * SUB display-name avatar color", " 770 e2euser display-name avatar color\r\n"),
+				("METADATA * SUB display-name avatar color pronouns status homepage bot",
+				 " 770 e2euser display-name avatar color pronouns status homepage bot\r\n"),
 				("JOIN #e2e", "E2E_CHANNEL_READY\r\n"),
 				("METADATA #e2e SYNC", "BATCH -e2emeta1\r\n"),
 				("METADATA * SET display-name :\(MetadataFixture.displayName)", " 761 e2euser e2euser display-name * :"),
+				("METADATA * SET pronouns :\(MetadataFixture.pronouns)", " 761 e2euser e2euser pronouns * :"),
 				("METADATA * SYNC", "METADATA e2euser display-name * :\(MetadataFixture.displayName)\r\n"),
 			]
 		case .saslSignInAgain:

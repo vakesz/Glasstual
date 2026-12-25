@@ -55,26 +55,30 @@ struct AccountRegistrationFixture: ScriptedFixture {
 /** The server side of editing the user's own profile: `draft/metadata-2`.
 
  The client subscribes to the profile keys after the welcome, syncs the
- channel it joins, and sets `display-name`. The one value this fixture stores
- is the display name the scenario enters; it answers with `RPL_KEYVALUE`. */
+ channel it joins, and sets `display-name` and `pronouns`. This fixture stores
+ only the values the scenario enters, and answers with `RPL_KEYVALUE`. */
 struct MetadataFixture: ScriptedFixture {
 	static let displayName = "E2E_DISPLAY_NAME"
-	private static let keys = ["display-name", "avatar", "color"]
+	static let pronouns = "E2E_PRONOUNS"
+	/// The keys the application may subscribe to.
+	private static let keys = ["display-name", "avatar", "color", "pronouns", "status", "homepage", "bot"]
+	/// The values the scenario enters, by key.
+	private static let expected = ["display-name": displayName, "pronouns": pronouns]
 
 	var registration = CapabilityRegistration(
 		offer: ["batch", "draft/metadata-2=max-subs=10,max-keys=10,max-value-bytes=300"]
 	)
 	private var channel = ScriptedChannel()
 	private(set) var subscribed = false
-	private(set) var stored: String?
+	private(set) var stored: [String: String] = [:]
 	private var batches = 0
 
 	var finished: Bool {
-		stored == Self.displayName
+		stored == Self.expected
 	}
 
 	var evidence: String {
-		"subscribed=\(subscribed) stored=\(stored == Self.displayName)"
+		"subscribed=\(subscribed) stored=\(stored == Self.expected)"
 	}
 
 	static let expectedEvidence = "subscribed=true stored=true"
@@ -104,14 +108,17 @@ struct MetadataFixture: ScriptedFixture {
 			else { throw Self.unexpected("sync") }
 			batches += 1
 			let reference = "e2emeta\(batches)"
-			let values = stored.map { ["@batch=\(reference) :e2e.local METADATA e2euser display-name * :\($0)"] } ?? []
+			let values = stored.sorted(by: { $0.key < $1.key }).map {
+				"@batch=\(reference) :e2e.local METADATA e2euser \($0.key) * :\($0.value)"
+			}
 			return [":e2e.local BATCH +\(reference) metadata \(target)"] + values + [":e2e.local BATCH -\(reference)"]
 		case ("*", "SET"):
-			guard subscribed, stored == nil, fields.count == 4,
-			      fields[3] == "display-name \(Self.displayName)" || fields[3] == "display-name :\(Self.displayName)"
-			else { throw HarnessFailure.assertion("METADATA SET was not the display name entered; payload withheld") }
-			stored = Self.displayName
-			return [":e2e.local 761 e2euser e2euser display-name * :\(Self.displayName)"]
+			guard subscribed, fields.count == 4,
+			      let (key, value) = Self.expected
+			      	.first(where: { fields[3] == "\($0.key) \($0.value)" || fields[3] == "\($0.key) :\($0.value)" }),
+			      stored.updateValue(value, forKey: key) == nil
+			else { throw HarnessFailure.assertion("METADATA SET was not a value entered; payload withheld") }
+			return [":e2e.local 761 e2euser e2euser \(key) * :\(value)"]
 		default:
 			throw Self.unexpected("subcommand")
 		}

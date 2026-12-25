@@ -14,79 +14,63 @@ import Foundation
 nonisolated struct ProfileDisplayName: Sendable, Hashable {
 	/// The raw value above this is dropped rather than cut.
 	static let maximumWireBytes = 1024
-	/// Grapheme clusters kept before the name is cut with an ellipsis.
+	/// Characters kept before the name is cut with an ellipsis.
 	static let maximumLength = 32
-	/// Combining marks kept on one grapheme cluster.
-	static let maximumCombiningMarks = 3
 
 	let text: String
 
 	init?(wireValue: String) {
-		guard wireValue.utf8.count <= Self.maximumWireBytes else { return nil }
+		guard wireValue.utf8.count <= Self.maximumWireBytes,
+		      let line = VisibleLine.make(from: wireValue, maximumLength: Self.maximumLength, keepsJoiners: false)
+		else { return nil }
 
-		let line = ControlCharacterDisposition.singleLine((wireValue as NSString).stripIRCEffects)
-		var characters: [Character] = []
-		var previousWasSpace = true
+		text = line
+	}
+}
 
-		for character in line {
-			guard let visible = Self.visible(character) else { continue }
+/// Something short a person says about themselves: their pronouns, a status
+/// message, the software a bot runs. One visible line, cut when it is long.
+nonisolated struct ProfileText: Sendable, Hashable {
+	/// Characters kept before the text is cut with an ellipsis.
+	static let maximumLength = 200
 
-			let isSpace = visible.isWhitespace
-			if isSpace, previousWasSpace {
-				continue
-			}
-			characters.append(isSpace ? " " : visible)
-			previousWasSpace = isSpace
+	let text: String
+
+	init?(wireValue: String) {
+		guard let line = VisibleLine.make(from: wireValue, maximumLength: Self.maximumLength, keepsJoiners: true) else {
+			return nil
 		}
 
-		while characters.last?.isWhitespace == true {
-			characters.removeLast()
-		}
+		text = line
+	}
+}
 
-		guard characters.isEmpty == false else { return nil }
+/** A person's own page. Another person chose the address, so only an `https`
+ one with a host counts, and one that carries a user name, which could pass
+ for the host, does not. */
+nonisolated struct ProfileHomepage: Sendable, Hashable {
+	static let maximumWireBytes = 2048
 
-		if characters.count > Self.maximumLength {
-			characters = Array(characters.prefix(Self.maximumLength - 1))
-			while characters.last?.isWhitespace == true {
-				characters.removeLast()
-			}
-			characters.append("…")
-		}
+	let url: URL
+	/// The host as the address spells it, with an international name in its
+	/// ASCII form, so that look-alike letters show.
+	let host: String
 
-		text = String(characters)
+	init?(wireValue: String) {
+		guard wireValue.utf8.count <= Self.maximumWireBytes,
+		      wireValue.unicodeScalars.contains(where: Self.isForbidden) == false,
+		      let url = URL(string: wireValue), url.scheme?.lowercased() == "https",
+		      url.user(percentEncoded: true) == nil, url.password(percentEncoded: true) == nil,
+		      let host = url.host(percentEncoded: true), host.isEmpty == false
+		else { return nil }
+
+		self.url = url
+		self.host = host
 	}
 
-	/// `character` without the scalars a display name never draws, or `nil`
-	/// when nothing visible is left of it.
-	private static func visible(_ character: Character) -> Character? {
-		var scalars = String.UnicodeScalarView()
-		var marks = 0
-		var hasBase = false
-
-		for scalar in character.unicodeScalars {
-			if ControlCharacterDisposition.isInvisibleInDisplayName(scalar) {
-				continue
-			}
-
-			switch scalar.properties.generalCategory {
-			case .nonspacingMark, .enclosingMark, .spacingMark:
-				guard hasBase, marks < maximumCombiningMarks else { continue }
-				marks += 1
-			default:
-				if scalar.properties.isVariationSelector, hasBase == false {
-					continue
-				}
-				if scalar.properties.isVariationSelector == false {
-					hasBase = true
-				}
-			}
-
-			scalars.append(scalar)
-		}
-
-		guard hasBase else { return nil }
-
-		return Character(String(scalars))
+	private static func isForbidden(_ scalar: Unicode.Scalar) -> Bool {
+		scalar.properties.isWhitespace || scalar.properties.generalCategory == .control
+			|| scalar.properties.generalCategory == .format
 	}
 }
 
@@ -156,9 +140,14 @@ nonisolated struct UserProfile: Sendable, Hashable {
 	var displayName: ProfileDisplayName?
 	var avatar: ProfileAvatar?
 	var color: ProfileColor?
+	var pronouns: ProfileText?
+	var status: ProfileText?
+	var homepage: ProfileHomepage?
+	/// What a bot says it runs.
+	var bot: ProfileText?
 
 	var isEmpty: Bool {
-		displayName == nil && avatar == nil && color == nil
+		self == UserProfile()
 	}
 
 	/** Applies one key's value, or its removal for `nil`. Reports whether the
@@ -172,6 +161,10 @@ nonisolated struct UserProfile: Sendable, Hashable {
 		case MetadataKey.displayName: displayName = value.flatMap(ProfileDisplayName.init(wireValue:))
 		case MetadataKey.avatar: avatar = value.flatMap(ProfileAvatar.init(wireValue:))
 		case MetadataKey.color: color = value.flatMap(ProfileColor.init(wireValue:))
+		case MetadataKey.pronouns: pronouns = value.flatMap(ProfileText.init(wireValue:))
+		case MetadataKey.status: status = value.flatMap(ProfileText.init(wireValue:))
+		case MetadataKey.homepage: homepage = value.flatMap(ProfileHomepage.init(wireValue:))
+		case MetadataKey.bot: bot = value.flatMap(ProfileText.init(wireValue:))
 		default: return false
 		}
 
@@ -188,17 +181,33 @@ nonisolated struct ServerProfilePreference: Codable, Sendable, Hashable {
 	var displayName: String?
 	var avatar: String?
 	var color: String?
+	var pronouns: String?
+	var status: String?
+	var homepage: String?
 
 	enum CodingKeys: String, CodingKey {
 		case displayName
 		case avatar
 		case color
+		case pronouns
+		case status
+		case homepage
 	}
 
-	init(displayName: String? = nil, avatar: String? = nil, color: String? = nil) {
+	init(
+		displayName: String? = nil,
+		avatar: String? = nil,
+		color: String? = nil,
+		pronouns: String? = nil,
+		status: String? = nil,
+		homepage: String? = nil
+	) {
 		self.displayName = displayName
 		self.avatar = avatar
 		self.color = color
+		self.pronouns = pronouns
+		self.status = status
+		self.homepage = homepage
 	}
 
 	/// The value for one profile key.
@@ -208,6 +217,9 @@ nonisolated struct ServerProfilePreference: Codable, Sendable, Hashable {
 			case MetadataKey.displayName: displayName
 			case MetadataKey.avatar: avatar
 			case MetadataKey.color: color
+			case MetadataKey.pronouns: pronouns
+			case MetadataKey.status: status
+			case MetadataKey.homepage: homepage
 			default: nil
 			}
 		}
@@ -216,6 +228,9 @@ nonisolated struct ServerProfilePreference: Codable, Sendable, Hashable {
 			case MetadataKey.displayName: displayName = newValue
 			case MetadataKey.avatar: avatar = newValue
 			case MetadataKey.color: color = newValue
+			case MetadataKey.pronouns: pronouns = newValue
+			case MetadataKey.status: status = newValue
+			case MetadataKey.homepage: homepage = newValue
 			default: break
 			}
 		}

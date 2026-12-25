@@ -72,6 +72,33 @@ struct ServerProfileModelTests {
 		#expect(model.focusRequest == .displayName)
 	}
 
+	@Test("Pronouns, status message and homepage are sent under their own keys")
+	func aboutFields() throws {
+		let session = try readySession()
+		let model = ServerProfileModel(session: session)
+
+		model.pronouns = "she/her"
+		model.status = "Out"
+		model.homepage = "https://example.org"
+		model.update()
+
+		#expect(sets(session).sorted() == [
+			"METADATA * SET homepage https://example.org", "METADATA * SET pronouns she/her", "METADATA * SET status Out",
+		])
+	}
+
+	@Test("A homepage that is not https is refused before sending")
+	func homepageValidation() throws {
+		let session = try readySession()
+		let model = ServerProfileModel(session: session)
+
+		model.homepage = "http://example.org"
+		model.update()
+
+		#expect(sets(session).isEmpty)
+		#expect(model.validationMessage(for: .homepage) == String(localized: .ServerProperties.profileErrorHomepage))
+	}
+
 	@Test("A rate limit shows the wait, and the server's rewritten value lands in the field")
 	func rateLimitAndRewrite() async throws {
 		let clock = ManualTimerClock()

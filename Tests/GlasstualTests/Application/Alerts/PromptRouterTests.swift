@@ -86,6 +86,26 @@ struct PromptRouterTests {
 		#expect(presenter.requests.isEmpty)
 	}
 
+	@Test("A question kept to the conversation is a card with dialogs chosen, and is not asked with nowhere to show it")
+	func conversationOnly() async throws {
+		let presenter = HeldAlertPresenter()
+		let router = router(style: .dialogs, presenter: presenter)
+		var request = Self.request
+		request.isConversationOnly = true
+
+		let asking = Task { await router.ask(request, about: PromptScope(sessionID: "s1")) }
+		try await untilAsked(router)
+		let prompt = try #require(router.registry.pending.first)
+		#expect(prompt.route == .inline(itemID: "s1"))
+		router.registry.answer(prompt, with: .default)
+		#expect(await asking.value.response == .default)
+
+		router.resolveAnchor = { _ in nil }
+		#expect(await router.ask(request, about: PromptScope(sessionID: "s1")).response == .alternate)
+		#expect(router.registry.pending.isEmpty)
+		#expect(presenter.requests.isEmpty)
+	}
+
 	@Test("A question raised inside a sheet stays an alert in the conversation style")
 	func guiSurfaceStaysADialog() async {
 		let presenter = HeldAlertPresenter()

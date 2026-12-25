@@ -50,6 +50,8 @@ enum AccessibilityIdentifier {
 	/// The question asked when a server takes none of the modern cipher suites.
 	/// Its default button is Don't Connect and its alternate is Connect.
 	static let legacyCipherApproval = "legacy-cipher-approval"
+	/// The question whether to sign in or create an account.
+	static let accountRequired = "account-required"
 
 	/// The confirmation a kick, ban or account ban asks for. Its default button
 	/// applies the action.
@@ -222,6 +224,9 @@ enum AccessibilityIdentifier {
 
 	/// The Profile pane's display name field and its Update and Remove buttons.
 	static let serverProfileDisplayName = "server-profile-display-name"
+	static let serverProfilePronouns = "server-profile-pronouns"
+	static let serverProfileStatusMessage = "server-profile-status-message"
+	static let serverProfileHomepage = "server-profile-homepage"
 	static let serverProfileUpdate = "server-profile-update"
 	static let serverProfileClear = "server-profile-clear"
 	static let serverProfileAvatarURL = "server-profile-avatar-url"
@@ -232,6 +237,9 @@ enum AccessibilityIdentifier {
 	static let serverProfileProgress = "server-profile-progress"
 	static let serverProfileRevert = "server-profile-revert"
 	static let serverProfileDisplayNameError = "server-profile-error-display-name"
+	static let serverProfilePronounsError = "server-profile-error-pronouns"
+	static let serverProfileStatusMessageError = "server-profile-error-status-message"
+	static let serverProfileHomepageError = "server-profile-error-homepage"
 	static let serverProfileAvatarURLError = "server-profile-error-avatar-url"
 	static let serverProfileColorError = "server-profile-error-color"
 

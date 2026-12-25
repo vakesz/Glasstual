@@ -19468,6 +19468,150 @@
           }
         }
       }
+    },
+    "caller-id-title": {
+      "comment": "Title of a card in the conversation. The server held back a private message because the reader's user mode is +g. %@ is the sender's nickname.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept messages from %@?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Elfogadod %@ üzeneteit?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nachrichten von %@ annehmen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "¿Aceptar mensajes de %@?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Accepter les messages de %@ ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@からのメッセージを許可しますか?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aceitar mensagens de %@?"
+          }
+        }
+      }
+    },
+    "caller-id-body": {
+      "comment": "Body of a card in the conversation, under “Accept messages from …?”. %@ is the sender's nickname. Keep “+g” unchanged.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tried to send you a private message, but your user mode +g held it back. The message itself is lost."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ privát üzenetet próbált küldeni neked, de a +g felhasználói módod visszatartotta. Maga az üzenet elveszett."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ wollte dir eine private Nachricht senden, aber dein Benutzermodus +g hat sie abgefangen. Die Nachricht selbst ist verloren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ intentó enviarte un mensaje privado, pero tu modo de usuario +g lo bloqueó. El mensaje se ha perdido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ a essayé de vous envoyer un message privé, mais votre mode utilisateur +g l’a bloqué. Le message est perdu."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@がプライベートメッセージを送信しようとしましたが、ユーザモード+gによりブロックされました。メッセージの内容は失われています。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ tentou enviar uma mensagem privada a você, mas seu modo de usuário +g a bloqueou. A mensagem foi perdida."
+          }
+        }
+      }
+    },
+    "caller-id-ignore": {
+      "comment": "Button of the card “Accept messages from …?”: leaves the person off the accept list and does not ask about them again on this connection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignore"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mellőzés"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ignorieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ignorar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ignorer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "無視"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ignorar"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

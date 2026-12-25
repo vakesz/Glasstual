@@ -38,6 +38,7 @@ extension ServerSession {
 		output?.updateTitle(for: self)
 		flushPreRegistrationISupportEffects()
 
+		accountRequirement.didReceiveWelcome()
 		accountRegistration.didReceiveWelcome()
 		metadata.didReceiveWelcome()
 		performAutoJoin()

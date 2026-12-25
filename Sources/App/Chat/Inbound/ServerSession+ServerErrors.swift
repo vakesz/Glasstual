@@ -19,6 +19,7 @@ extension ServerSession {
 		if ServerErrorPolicy.cancelsReconnect(forError: text) {
 			addDisconnectCallback { [weak self] in self?.cancelReconnect() }
 		}
+		accountRequirement.receiveError()
 		printError(text, asCommand: message.command)
 	}
 
@@ -37,6 +38,7 @@ extension ServerSession {
 			receiveBouncerFailure(message)
 		}
 
+		accountRequirement.receiveFailure(message)
 		if accountRegistration.receiveFailure(message) || metadata.receiveFailure(message) {
 			return
 		}

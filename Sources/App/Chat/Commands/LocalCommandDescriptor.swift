@@ -72,6 +72,7 @@ extension LocalCommand {
 	/// Without a `default`, so a command cannot be added undescribed.
 	var descriptor: LocalCommandDescriptor {
 		switch self {
+		case .accept: .init(.capability, .CommandSyntax.syntaxNickname, minimum: 1)
 		case .adchat, .chatops, .globops, .locops, .nachat, .wallops:
 			.init(.operatorMessage, .CommandSyntax.syntaxMessage, minimum: 1)
 		case .ame, .amsg: .init(.broadcast, .CommandSyntax.syntaxMessage, minimum: 1)

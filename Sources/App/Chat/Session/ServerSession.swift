@@ -202,6 +202,10 @@ class ServerSession: ChatItem {
 	private(set) lazy var sasl = SASLNegotiator(host: self)
 	/// An account registration on this connection, beside the SASL exchange.
 	private(set) lazy var accountRegistration = AccountRegistrar(host: self)
+	/// Whether this connection was refused for want of an account.
+	private(set) lazy var accountRequirement = AccountRequirement(host: self)
+	/// The people caller ID held a message back from.
+	private(set) lazy var callerID = CallerIDRequests(host: self)
 	/// The profiles people set on the server through `draft/metadata-2`.
 	private(set) lazy var metadata = ProfileMetadata(host: self)
 	var sts = STSUpgradeState()
@@ -312,7 +316,7 @@ class ServerSession: ChatItem {
 	/// Users the session has seen, keyed by their casefolded nickname.
 	var userIndex = CasefoldedIndex<User>()
 	/** The state that belongs to a person rather than to one `User` value: the
-	 channels they are in, the away-message clock, the removal timer. Keyed by
+	 channels they are in, the away texts printed, the removal timer. Keyed by
 	 identity so an edit or a rename keeps it. */
 	var userStores: [User.ID: UserPersistentStore] = [:]
 	/// Timed commands the user scheduled, keyed by their identifier.

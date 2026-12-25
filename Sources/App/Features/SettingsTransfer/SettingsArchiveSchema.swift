@@ -132,7 +132,7 @@ private nonisolated extension BouncerNetworkBinding.CodingKeys {
 private nonisolated extension ServerProfilePreference.CodingKeys {
 	var archiveField: SettingsArchiveField {
 		switch self {
-		case .displayName, .avatar, .color: .text
+		case .displayName, .avatar, .color, .pronouns, .status, .homepage: .text
 		}
 	}
 }

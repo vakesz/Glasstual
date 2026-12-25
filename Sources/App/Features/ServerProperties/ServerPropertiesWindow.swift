@@ -88,8 +88,9 @@ private struct ServerPropertiesWindowContent: View {
 				Text(.ServerProperties.youWillLooseUnsavedChangesIf)
 			}
 			.onAppear {
+				let requested = editor.takeRequestedPane()
 				if editor.model.templatePicker == nil,
-				   let pane = ServerPropertiesSelection(storedName: storedPane),
+				   let pane = requested ?? ServerPropertiesSelection(storedName: storedPane),
 				   pane.isListed(for: editor.model)
 				{
 					editor.model.selection = pane
@@ -167,12 +168,16 @@ final class ServerPropertiesWindows {
 
 	/** Opens the properties of `session`, or a new connection's when it is nil.
 	 A connection's window that is already open comes forward with its edits.
-	 The address book is the People window's, so no pane is chosen here. */
-	func open(for session: ServerSession?) {
+	 `pane` is the one to show, and `nil` leaves the window where it was. */
+	func open(for session: ServerSession?, at pane: ServerPropertiesSelection? = nil) {
 		if let session, let existing = windows.visible(key: session.uniqueIdentifier) {
+			if let pane, pane.isListed(for: existing.model) {
+				existing.model.selection = pane
+			}
 			windows.show(key: existing.windowID)
 		} else {
 			let created = makeEditor(for: session)
+			created.requestedPane = pane
 			order.append(created.windowID)
 			windows.open(key: created.windowID) { created }
 		}

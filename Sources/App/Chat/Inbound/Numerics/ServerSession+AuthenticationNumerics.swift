@@ -77,15 +77,8 @@ extension ServerSession {
 	}
 
 	private func handleUserModeMessageNumeric(_ message: Message, shouldPrint: Bool) {
-		guard shouldPrint, message.params.count == 4 else { return }
-		let text = String(localized: .IRC.triedToSendYouAPrivate(message.params[1], message.params[2]))
-		if environment.settings.locationToSendNotices == .selectedConversation,
-		   let selectedConversation = output?.selectedConversation(on: self)
-		{
-			printDebugInformation(text, in: selectedConversation)
-		} else {
-			printDebugInformation(toConsole: text)
-		}
+		guard shouldPrint, callerID.receive(message) == false else { return }
+		printNumericSequence(message, startingAt: 1)
 	}
 
 	private func printNumericSequence(_ message: Message, startingAt index: UInt) {

@@ -21,23 +21,38 @@ struct ServerPropertiesProfilePane: View {
 			Section {
 				headerRow
 
-				LabeledContent(.ServerProperties.profileDisplayNameLabel) {
-					TextField(.ServerProperties.profileDisplayNamePlaceholder, text: $profile.displayName)
-						.labelsHidden()
-						.focused($focusedField, equals: .displayName)
-						.accessibilityLabel(.ServerProperties.profileDisplayNameLabel)
-						.accessibilityIdentifier(AccessibilityIdentifier.serverProfileDisplayName)
-				}
+				textRow(
+					.displayName, .ServerProperties.profileDisplayNameLabel, text: $profile.displayName,
+					identifier: AccessibilityIdentifier.serverProfileDisplayName
+				)
 				fieldError(.displayName, identifier: AccessibilityIdentifier.serverProfileDisplayNameError)
 
-				LabeledContent(.ServerProperties.profilePictureLabel) {
-					TextField(.ServerProperties.profilePicturePlaceholder, text: $profile.avatarURL)
-						.labelsHidden()
-						.textContentType(.URL)
-						.focused($focusedField, equals: .avatar)
-						.accessibilityLabel(.ServerProperties.profilePictureLabel)
-						.accessibilityIdentifier(AccessibilityIdentifier.serverProfileAvatarURL)
-				}
+				textRow(
+					.pronouns, .ServerProperties.profilePronounsLabel, text: $profile.pronouns,
+					identifier: AccessibilityIdentifier.serverProfilePronouns
+				)
+				fieldError(.pronouns, identifier: AccessibilityIdentifier.serverProfilePronounsError)
+
+				textRow(
+					.status, .ServerProperties.profileStatusLabel, text: $profile.status,
+					identifier: AccessibilityIdentifier.serverProfileStatusMessage
+				)
+				fieldError(.status, identifier: AccessibilityIdentifier.serverProfileStatusMessageError)
+
+				textRow(
+					.homepage, .ServerProperties.profileHomepageLabel, text: $profile.homepage,
+					placeholder: .ServerProperties.profilePicturePlaceholder,
+					identifier: AccessibilityIdentifier.serverProfileHomepage
+				)
+				.textContentType(.URL)
+				fieldError(.homepage, identifier: AccessibilityIdentifier.serverProfileHomepageError)
+
+				textRow(
+					.avatar, .ServerProperties.profilePictureLabel, text: $profile.avatarURL,
+					placeholder: .ServerProperties.profilePicturePlaceholder,
+					identifier: AccessibilityIdentifier.serverProfileAvatarURL
+				)
+				.textContentType(.URL)
 				fieldError(.avatar, identifier: AccessibilityIdentifier.serverProfileAvatarURLError)
 
 				Toggle(.ServerProperties.profileColorToggle, isOn: $profile.usesColor)
@@ -149,6 +164,22 @@ struct ServerPropertiesProfilePane: View {
 			.buttonStyle(.bordered)
 			.disabled(profile.hasChanges == false || profile.isUpdating)
 			.accessibilityIdentifier(AccessibilityIdentifier.serverProfileUpdate)
+		}
+	}
+
+	private func textRow(
+		_ field: ServerProfileModel.Field,
+		_ label: LocalizedStringResource,
+		text: Binding<String>,
+		placeholder: LocalizedStringResource = .ServerProperties.profileDisplayNamePlaceholder,
+		identifier: String
+	) -> some View {
+		LabeledContent(label) {
+			TextField(placeholder, text: text)
+				.labelsHidden()
+				.focused($focusedField, equals: field)
+				.accessibilityLabel(label)
+				.accessibilityIdentifier(identifier)
 		}
 	}
 

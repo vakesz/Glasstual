@@ -96,6 +96,10 @@ extension ServerSession {
 			 command. */
 			send(wireCommand, arguments: components)
 
+		case .accept:
+			guard isLoggedIn, requireArguments(parsed.arguments, for: parsed.command) else { return }
+			callerID.perform(arguments)
+
 		case .silence:
 			guard isLoggedIn else { return }
 			guard supportInfo.silenceSupported else {

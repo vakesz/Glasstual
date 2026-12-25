@@ -42,6 +42,46 @@ struct UserProfileTests {
 		#expect(ProfileDisplayName(wireValue: "Ada 🧪")?.text == "Ada 🧪")
 	}
 
+	@Test("Profile text is one plain line of 200 characters, and keeps joined emoji")
+	func profileText() throws {
+		let long = try #require(ProfileText(wireValue: String(repeating: "x", count: 300)))
+
+		#expect(long.text.count == 200)
+		#expect(ProfileText(wireValue: "\u{02}they\u{02}/\u{202E}them\nand  more")?.text == "they/them and more")
+		#expect(ProfileText(wireValue: "👩🏽‍💻 at work")?.text == "👩🏽‍💻 at work")
+		#expect(ProfileText(wireValue: " \u{200B} ") == nil)
+		#expect(ProfileDisplayName(wireValue: "Ada 👩🏽‍💻") != nil)
+	}
+
+	@Test("A homepage is a plain https address, and shows the host it opens")
+	func homepages() throws {
+		let homepage = try #require(ProfileHomepage(wireValue: "https://www.example.org/~ada?x=1"))
+
+		#expect(homepage.url.absoluteString == "https://www.example.org/~ada?x=1")
+		#expect(homepage.host == "www.example.org")
+	}
+
+	@Test(
+		"Any other address is no homepage",
+		arguments: [
+			"http://example.org", "javascript:alert(1)", "file:///etc/hosts", "example.org", "https://", "",
+			"https://bank.example@evil.example/", "https://user:pw@example.org/", "https://example.org/a b",
+			"https://example.org/\u{202E}gpj.exe", "https://example.org/\u{02}",
+			"https://example.org/" + String(repeating: "a", count: 2048),
+		]
+	)
+	func badHomepages(_ value: String) {
+		#expect(ProfileHomepage(wireValue: value) == nil)
+	}
+
+	@Test("A host in another script is shown as the name that is looked up")
+	func internationalHost() throws {
+		let homepage = try #require(ProfileHomepage(wireValue: "https://аррӏе.example/"))
+
+		let isASCII = homepage.host.allSatisfy(\.isASCII)
+		#expect(isASCII)
+	}
+
 	@Test("Colours read with or without # and in either case", arguments: ["#80FF00", "80ff00"])
 	func colors(_ value: String) throws {
 		let color = try #require(ProfileColor(wireValue: value))

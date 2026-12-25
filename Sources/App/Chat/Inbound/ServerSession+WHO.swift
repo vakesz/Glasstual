@@ -41,6 +41,9 @@ extension ServerSession {
 		} else {
 			addAndReturn(editedUser)
 		}
+		if let existingUser, existingUser.isAway, finalUser.isAway == false {
+			forgetPrintedAwayTexts(about: existingUser)
+		}
 		if let existingUser, let member = userAssociated(existingUser, with: channel) {
 			var editedMember = member
 			editedMember.changeUser(to: finalUser)

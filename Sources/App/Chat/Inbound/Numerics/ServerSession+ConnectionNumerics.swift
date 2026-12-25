@@ -197,10 +197,11 @@ extension ServerSession {
 		let nickname = message.params[1]
 		let destination = findConversation(nickname) ?? output?.selectedConversation(on: self)
 		if let user = findUser(nickname) {
-			if monitorAwayStatus {
-				modify(user) { $0.markAsAway() }
-			}
-			guard claimAwayMessagePresentation(for: user) else { return }
+			let text = message.params[2]
+			modify(user, asAway: true, wireText: text)
+			let isNews = claimAwayTextPrinting(text, about: user, in: destination)
+			/* A whois was asked for, so its answer is printed whole. */
+			guard isNews || whoisReply == .whois else { return }
 		}
 		guard shouldPrint else { return }
 		print(
@@ -235,7 +236,7 @@ extension ServerSession {
 			printReply(message)
 		}
 		if let myself {
-			modify(myself, asAway: isAway)
+			modify(myself, asAway: isAway, wireText: isAway ? away.message : nil)
 		}
 	}
 }

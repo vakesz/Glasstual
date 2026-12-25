@@ -9,6 +9,7 @@ import Foundation
 /// session matches a `/command` against. Cases whose Swift name cannot be the
 /// wire name — a shorthand, or a name with an underscore — spell theirs out.
 enum LocalCommand: String, Sendable, CaseIterable {
+	case accept
 	case adchat
 	case ame
 	case amsg

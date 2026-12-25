@@ -7,7 +7,7 @@ import Foundation
 /** `draft/metadata-2`: the names, pictures and colours people set on the
  server, kept on the users and channels they describe.
 
- Only the three profile keys are stored, bounded per value, and only for users
+ Only ``MetadataKey/profileKeys`` are stored, bounded per value, and only for users
  in the directory, the user and the channels the session is in. Everything is
  cleared on disconnect and on `CAP DEL`. Views hear about changes through
  ``SessionProfilesDidChange``, once per batch or after a short pause.
@@ -285,6 +285,7 @@ final class ProfileMetadata: ConnectionScoped {
 		guard let preference = host.profilePreference else { return }
 
 		for key in MetadataKey.profileKeys where preference[key] != state.ownWireValues[key] {
+			guard preference[key] != nil || MetadataKey.keysRemovedWhenForgotten.contains(key) else { continue }
 			setOwnValue(preference[key], forKey: key, remembering: false, observer: nil)
 		}
 	}

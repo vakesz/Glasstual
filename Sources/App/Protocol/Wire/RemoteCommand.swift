@@ -8,6 +8,8 @@ import Foundation
 /// The raw value is the wire name, lower-cased, which is what an inbound line
 /// is matched against.
 nonisolated enum RemoteCommand: String, Sendable, CaseIterable {
+	/// Caller ID: `ACCEPT <nick>[,<nick>...]`, `ACCEPT -<nick>` and `ACCEPT *`.
+	case accept
 	case account
 	/// IRCv3 `labeled-response`: the answer a server sends when it has nothing
 	/// else to say about a labelled command. Inbound only, like `PASS` it has
@@ -116,6 +118,7 @@ nonisolated extension RemoteCommand { // nonisolated: pure
 	/** `PASS` is deliberately absent: a password is one token wherever it sits,
 	 and colonising it by position would change the credential. */
 	private static let trailingParameters: [RemoteCommand: TrailingParameter] = [
+		.accept: .never,
 		.account: .never,
 		.adchat: .startsAtArgument(0),
 		.authenticate: .never,

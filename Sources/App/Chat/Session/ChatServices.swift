@@ -35,6 +35,9 @@ final class ChatServices {
 
 	var updateDockBadge: @MainActor () -> Void = {}
 
+	/// Opens one of the windows a connection's account is set up in.
+	var openAccountWindow: @MainActor (ServerSession, AccountWindow) -> Void = { _, _ in }
+
 	/// Every file transfer of every connection, and the way to the feature that
 	/// shows them.
 	let fileTransfers: DCCFileTransferRegistry

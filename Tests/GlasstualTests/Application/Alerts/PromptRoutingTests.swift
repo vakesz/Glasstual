@@ -45,12 +45,25 @@ struct PromptRoutingTests {
 		#expect(route == row.expected)
 	}
 
+	@Test("A question kept to the conversation is never an alert, in either style and from anywhere",
+	      arguments: [InteractionStyle.dialogs, .conversation], [PromptOrigin.conversation, .application, .guiSurface])
+	func conversationOnly(style: InteractionStyle, origin: PromptOrigin) {
+		func route(anchor: String?) -> PromptRoute? {
+			PromptRouting.route(
+				style: style, allowsInline: true, isConversationOnly: true, origin: origin,
+				anchor: anchor, revealsMainWindow: true
+			)
+		}
+		#expect(route(anchor: "item") == .inline(itemID: "item"))
+		#expect(route(anchor: nil) == nil)
+	}
+
 	@Test("A dialog nobody raised from the main window leaves it hidden")
 	func backgroundDialogDoesNotReveal() {
 		let route = PromptRouting.route(
 			style: .dialogs, allowsInline: true, origin: .conversation, anchor: "item", revealsMainWindow: false
 		)
 		#expect(route == .dialog(revealsMainWindow: false))
-		#expect(route.itemID == nil)
+		#expect(route?.itemID == nil)
 	}
 }

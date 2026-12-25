@@ -37,6 +37,8 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 	/// Set when the window should go: a new connection was saved, or a new
 	/// connection was cancelled.
 	private(set) var closeRequested = false
+	/// The pane whoever opened the window asked for, until the window shows it.
+	@ObservationIgnored var requestedPane: ServerPropertiesSelection?
 	/// Set while the window asks what to do with its edits before it closes.
 	@ObservationIgnored var isReviewingUnsavedChanges = false
 	/// The window's close review, which the window hands over once it is on
@@ -463,6 +465,12 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 			clientCertificatePanel = nil
 			panel.sheetParent?.endSheet(panel, returnCode: .cancel)
 		}
+	}
+
+	/// Hands over the pane that was asked for, once.
+	func takeRequestedPane() -> ServerPropertiesSelection? {
+		defer { requestedPane = nil }
+		return requestedPane
 	}
 
 	/// The window has gone, however it went: its editors go with it.

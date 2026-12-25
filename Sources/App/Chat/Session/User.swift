@@ -11,7 +11,7 @@ import Foundation
  nickname, and travels through every edit and every rename, so a copy taken to
  be edited and handed back to the directory still names the same person. The
  state that belongs to the person rather than to this snapshot of them -- which
- channels they are in, the away-message clock, the removal timer -- lives in the
+ channels they are in, the away texts printed, the removal timer -- lives in the
  session's `UserPersistentStore` for that `id`.
 
  Editing means taking a copy, editing that, and handing it back to the directory
@@ -25,7 +25,16 @@ nonisolated struct User: Identifiable, Hashable, Sendable, CustomStringConvertib
 	var address: String?
 	var realName: String?
 	var account: String?
-	var isAway = false
+	var isAway = false {
+		didSet {
+			if isAway == false {
+				awayText = nil
+			}
+		}
+	}
+
+	/// What the person said when they went away. Gone as soon as they return.
+	private(set) var awayText: String?
 	var isIRCop = false
 	var isBot = false
 	/// What the person set about themselves through `draft/metadata-2`.
@@ -71,8 +80,24 @@ nonisolated struct User: Identifiable, Hashable, Sendable, CustomStringConvertib
 		}
 	}
 
+	/// Characters kept of an away text before it is cut with an ellipsis.
+	static let maximumAwayTextLength = 400
+
+	/// The visible line of an away text as the server sent it, or `nil` when
+	/// it says nothing.
+	static func awayText(fromWireValue value: String) -> String? {
+		VisibleLine.make(from: value, maximumLength: maximumAwayTextLength, keepsJoiners: true)
+	}
+
 	mutating func markAsAway() {
 		isAway = true
+	}
+
+	/// Marks the person away with the text the server sent, which replaces the
+	/// one they had.
+	mutating func markAsAway(wireText: String) {
+		isAway = true
+		awayText = Self.awayText(fromWireValue: wireText)
 	}
 
 	mutating func markAsReturned() {
@@ -88,7 +113,7 @@ nonisolated struct User: Identifiable, Hashable, Sendable, CustomStringConvertib
 
  A `User` is a value, so a copy taken to be edited would copy this too. The
  session keeps one store per `User.ID` and hands it out by identity, which is
- what makes the removal timer and the away-message clock survive an edit, and
+ what makes the removal timer and the printed away texts survive an edit, and
  keeps a throwaway copy from retiring the live person's timer. */
 @MainActor
 final class UserPersistentStore {
@@ -96,7 +121,9 @@ final class UserPersistentStore {
 	/// member list; this records only where to look.
 	var relatedChannels: Set<Conversation> = []
 
-	var presentAwayMessageFor301LastEvent: CFAbsoluteTime = 0
+	/// The away text last printed about the person, by the conversation it was
+	/// printed in.
+	var printedAwayTexts: [String: String] = [:]
 
 	/// Retires the person once they have been in no channel for long enough.
 	var removeUserTask: Task<Void, Never>?

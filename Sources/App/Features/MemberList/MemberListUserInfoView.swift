@@ -14,6 +14,8 @@ struct MemberListUserInfoContent {
 	let account: String
 	let privileges: String
 	let awayStatus: String
+	/// What the person said when they went away, if anything.
+	let awayText: String?
 	/// What the person set on the server, as the list draws it.
 	let profile: MemberRowProfile
 
@@ -29,6 +31,7 @@ struct MemberListUserInfoContent {
 		realName = Self.displayText(user.realName?.nonEmpty ?? unavailable, stripsFormatting: stripsFormatting)
 		account = user.account?.nonEmpty ?? String(localized: .MemberList.notLoggedIn)
 		awayStatus = Self.awayStatus(isAway: user.isAway)
+		awayText = user.awayText
 		self.privileges = user.isBot
 			? String(localized: .MemberList.privilegesWithCaption(
 				privileges,
@@ -92,6 +95,18 @@ struct MemberListUserInfoView: View {
 				if let displayName = content.profile.displayName {
 					infoRow(String(localized: .MemberList.displayNameRow), TranscriptIsolate.isolated(displayName))
 				}
+				if let pronouns = content.profile.details.pronouns {
+					infoRow(String(localized: .MemberList.pronounsRow), TranscriptIsolate.isolated(pronouns.text))
+				}
+				if let status = content.profile.details.status {
+					infoRow(String(localized: .MemberList.statusMessageRow), TranscriptIsolate.isolated(status.text))
+				}
+				if let homepage = content.profile.details.homepage {
+					homepageRow(homepage)
+				}
+				if let bot = content.profile.details.bot {
+					infoRow(String(localized: .MemberList.botRow), TranscriptIsolate.isolated(bot.text))
+				}
 				if let color = content.profile.color {
 					GridRow {
 						Text(.MemberList.profileColorRow)
@@ -115,6 +130,9 @@ struct MemberListUserInfoView: View {
 				infoRow(String(localized: .MemberList.infoAccount), content.account)
 				infoRow(String(localized: .MemberList.infoPrivileges), content.privileges)
 				infoRow(String(localized: .MemberList.infoStatus), content.awayStatus)
+				if let awayText = content.awayText {
+					infoRow(String(localized: .MemberList.awayTextRow), TranscriptIsolate.isolated(awayText))
+				}
 			}
 		}
 		.padding(UISpacing.loose)
@@ -130,6 +148,25 @@ struct MemberListUserInfoView: View {
 		.fixedSize(horizontal: false, vertical: true)
 		// Everything here is worth pasting into a command or a bug report.
 		.textSelection(.enabled)
+	}
+
+	/// The page another person named, by its host. The whole address is in the
+	/// tooltip, and nothing is fetched until the link is clicked.
+	private func homepageRow(_ homepage: ProfileHomepage) -> some View {
+		GridRow {
+			Text(.MemberList.homepageRow)
+				.font(.caption.weight(.semibold))
+				.foregroundStyle(.secondary)
+				.gridColumnAlignment(.trailing)
+			Link(destination: homepage.url) {
+				Text(verbatim: homepage.host)
+					.lineLimit(1)
+					.truncationMode(.head)
+			}
+			.environment(\.openURL, SystemHandoff.linkAction)
+			.help(homepage.url.absoluteString)
+			.frame(maxWidth: .infinity, alignment: .leading)
+		}
 	}
 
 	private func infoRow(_ label: String, _ value: String) -> some View {

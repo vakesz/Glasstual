@@ -68,6 +68,10 @@ nonisolated struct AlertRequest: Sendable {
 	/// `false` for a question that stays a dialog whatever the reader chose,
 	/// because answering it needs what only a dialog shows.
 	var allowsInline: Bool
+	/// `true` for a question that is never an alert, whatever the reader chose,
+	/// because someone else decides how often it comes. With no conversation to
+	/// show it in it is not asked.
+	var isConversationOnly: Bool
 	/// An identifier the asker's own typed command answers the question by,
 	/// such as the `d1` of `/dcc trust d1 remember`.
 	var reference: String?
@@ -87,6 +91,7 @@ nonisolated struct AlertRequest: Sendable {
 		sensitivity: PromptSensitivity = .routine,
 		keywords: [AlertResponse: PromptKeyword] = [:],
 		allowsInline: Bool = true,
+		isConversationOnly: Bool = false,
 		reference: String? = nil,
 		accessibilityIdentifier: String? = nil
 	) {
@@ -104,6 +109,7 @@ nonisolated struct AlertRequest: Sendable {
 		self.sensitivity = sensitivity
 		self.keywords = keywords
 		self.allowsInline = allowsInline
+		self.isConversationOnly = isConversationOnly
 		self.reference = reference
 		self.accessibilityIdentifier = accessibilityIdentifier
 	}
@@ -242,13 +248,14 @@ nonisolated enum PromptKeyword: String, Sendable, CaseIterable {
 	case yes, no, ok, cancel
 	case send, dontSend = "dont-send"
 	case open, delete, remove
-	case accept, decline
+	case accept, decline, ignore
 	case remember, once, replace, reject
 	case oneMessage = "one-message", lineByLine = "line-by-line", truncate
 	case existing, new
 	case retry, reload, keep
 	case kick, ban, kickban, banAccount = "ban-account"
 	case submit, connect
+	case signIn = "sign-in", register
 	case alternative = "other"
 
 	/// The word for a button the request did not name one for.

@@ -24,6 +24,27 @@ struct MetadataInboundTests {
 		#expect(session.findUser("stranger") == nil)
 	}
 
+	@Test("What a person says about themselves is stored as one plain line")
+	func aboutKeys() throws {
+		let session = try makeMetadataSession()
+
+		try session.receive(":irc.example.net METADATA peer pronouns * :\u{02}they\u{02}/them")
+		try session.receive(":irc.example.net METADATA peer status * :Writing   code")
+		try session.receive(":irc.example.net METADATA peer homepage * :https://example.org/peer")
+		try session.receive(":irc.example.net METADATA peer bot * :Example Bot 1.0")
+
+		let profile = try #require(session.findUser("peer")?.profile)
+		#expect(profile.pronouns?.text == "they/them")
+		#expect(profile.status?.text == "Writing code")
+		#expect(profile.homepage?.host == "example.org")
+		#expect(profile.bot?.text == "Example Bot 1.0")
+
+		try session.receive(":irc.example.net METADATA peer homepage * :http://example.org/peer")
+		try session.receive(":irc.example.net METADATA peer pronouns *")
+		#expect(session.findUser("peer")?.profile.homepage == nil)
+		#expect(session.findUser("peer")?.profile.pronouns == nil)
+	}
+
 	@Test("Keys other than the profile keys are not stored")
 	func unknownKeys() throws {
 		let session = try makeMetadataSession()

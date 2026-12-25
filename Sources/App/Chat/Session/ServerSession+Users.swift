@@ -7,9 +7,6 @@ import Foundation
 /// How long a user with no channels in common is kept before it is reaped.
 private nonisolated let removeUserTimerInterval: TimeInterval = 60 * 5
 
-/// How often the same away user's RPL_AWAY (301) may be shown.
-private nonisolated let presentAwayMessageFor301Threshold: CFAbsoluteTime = 300.0
-
 extension ServerSession {
 	var myself: User? {
 		findUser(userNickname)
@@ -250,23 +247,20 @@ extension ServerSession {
 		toggleRemoveUserTimer(for: user)
 	}
 
-	/** Whether the RPL_AWAY (301) reply for `user` should be shown, taking the
-	 slot when it is.
+	/** Whether the RPL_AWAY (301) reply for `user` should be printed in
+	 `conversation`, or the console for `nil`, recording it when it should.
 
-	 A server repeats 301 for every message sent to an away user, so it is rate
-	 limited. Asking is what opens the next window, which is why this is a method
-	 rather than a property: reading it moves the clock. */
-	func claimAwayMessagePresentation(for user: User) -> Bool {
-		let store = persistentStore(for: user)
-		let now = CFAbsoluteTimeGetCurrent()
+	 A server repeats 301 for every message sent to an away person, so the same
+	 text is printed once per conversation until it changes or they return. */
+	func claimAwayTextPrinting(_ text: String, about user: User, in conversation: Conversation?) -> Bool {
+		let place = conversation?.uniqueIdentifier ?? uniqueIdentifier
 
-		guard (store.presentAwayMessageFor301LastEvent + presentAwayMessageFor301Threshold) < now else {
-			return false
-		}
+		return persistentStore(for: user).printedAwayTexts.updateValue(text, forKey: place) != text
+	}
 
-		store.presentAwayMessageFor301LastEvent = now
-
-		return true
+	/// The person is back: their next absence is news again.
+	func forgetPrintedAwayTexts(about user: User) {
+		userStores[user.id]?.printedAwayTexts.removeAll()
 	}
 
 	/// Writes `user` into the member every channel it is in holds for it, so a
@@ -361,19 +355,26 @@ extension ServerSession {
 }
 
 extension ServerSession {
-	func modifyUser(withNickname nickname: String, asAway away: Bool) {
+	func modifyUser(withNickname nickname: String, asAway away: Bool, wireText: String? = nil) {
 		guard let user = findUser(nickname) else { return }
-		modify(user, asAway: away)
+		modify(user, asAway: away, wireText: wireText)
 	}
 
-	func modify(_ user: User, asAway away: Bool) {
+	/// Marks `user` away or back. `wireText` is what they said about it; without
+	/// one, a person who was away already keeps the text they had.
+	func modify(_ user: User, asAway away: Bool, wireText: String? = nil) {
+		if away == false {
+			forgetPrintedAwayTexts(about: user)
+		}
 		guard monitorAwayStatus else { return }
 
 		modify(user) { edited in
-			if away {
-				edited.markAsAway()
-			} else {
+			if away == false {
 				edited.markAsReturned()
+			} else if let wireText {
+				edited.markAsAway(wireText: wireText)
+			} else {
+				edited.markAsAway()
 			}
 		}
 

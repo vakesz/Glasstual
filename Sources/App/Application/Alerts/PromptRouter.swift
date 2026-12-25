@@ -31,16 +31,18 @@ final class PromptRouter: PromptPresenting {
 		self.dialogs = dialogs
 	}
 
-	/// Asks `request` in the form the reader chose and `scope` allows.
+	/// Asks `request` in the form the reader chose and `scope` allows. One kept
+	/// to the conversation with none to show it in gets its Escape answer.
 	func ask(_ request: AlertRequest, about scope: PromptScope) async -> PromptAnswer {
 		await ask(request, scope: scope) { prepared in
-			let route = PromptRouting.route(
+			guard let route = PromptRouting.route(
 				style: style(),
 				allowsInline: prepared.allowsInline,
+				isConversationOnly: prepared.isConversationOnly,
 				origin: scope.origin,
 				anchor: resolveAnchor(scope),
 				revealsMainWindow: scope.revealsMainWindow
-			)
+			) else { return nil }
 			let presentation: AlertPresentation = scope.revealsMainWindow ? .mainWindow : .anyVisibleWindow
 			return (route, route.itemID == nil ? presentation : nil)
 		}
@@ -78,11 +80,11 @@ final class PromptRouter: PromptPresenting {
 	}
 
 	/// `place` names the route a question takes, and the alert's place when it
-	/// is one.
+	/// is one. `nil` leaves the question unasked.
 	private func ask(
 		_ request: AlertRequest,
 		scope: PromptScope,
-		place: (AlertRequest) -> (route: PromptRoute, presentation: AlertPresentation?)
+		place: (AlertRequest) -> (route: PromptRoute, presentation: AlertPresentation?)?
 	) async -> PromptAnswer {
 		guard Task.isCancelled == false else { return .escape(for: request) }
 		let prepared: AlertRequest
@@ -95,7 +97,7 @@ final class PromptRouter: PromptPresenting {
 			suppressionKey = key
 		}
 
-		let (route, presentation) = place(prepared)
+		guard let (route, presentation) = place(prepared) else { return .escape(for: prepared) }
 		let (prompt, isNew) = registry.register(prepared, scope: scope, route: route)
 		if isNew {
 			show(prompt, in: presentation)

@@ -259,6 +259,11 @@ extension ServerSession {
 			if let direct = directConversation(named: sender) {
 				process(direct)
 			}
+			/* They can come back while the directory still holds them, and what
+			 they said about being away ended with this connection. */
+			if user.isAway {
+				modifyUser(withNickname: sender, asAway: false)
+			}
 			output?.updateTitle(for: self)
 		}
 	}

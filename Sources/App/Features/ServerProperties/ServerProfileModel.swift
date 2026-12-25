@@ -7,7 +7,7 @@ import Combine
 import Foundation
 import Observation
 
-/** The Profile pane: the name, picture and colour the user shows on one server.
+/** The Profile pane: what the user shows about themselves on one server.
 
  It edits live values. Update sends only the keys that changed, straight to
  the server and outside the sheet's Save; the server's reply is what the pane
@@ -25,12 +25,18 @@ final class ServerProfileModel {
 
 	enum Field: Hashable, CaseIterable {
 		case displayName
+		case pronouns
+		case status
+		case homepage
 		case avatar
 		case color
 
 		var key: String {
 			switch self {
 			case .displayName: MetadataKey.displayName
+			case .pronouns: MetadataKey.pronouns
+			case .status: MetadataKey.status
+			case .homepage: MetadataKey.homepage
 			case .avatar: MetadataKey.avatar
 			case .color: MetadataKey.color
 			}
@@ -47,14 +53,17 @@ final class ServerProfileModel {
 		case updated(rewritten: Bool)
 	}
 
-	/// The display name a server accepts when it advertises no limit.
-	static let defaultMaximumDisplayNameBytes = 256
+	/// The longest line of text a server takes when it advertises no limit.
+	static let defaultMaximumTextBytes = 256
 
 	private(set) var availability = Availability.disconnected
 	let networkName: String
 	private(set) var nickname: String
 
 	var displayName = ""
+	var pronouns = ""
+	var status = ""
+	var homepage = ""
 	var avatarURL = ""
 	var usesColor = false
 	var color = ProfileColor(red: 0x30, green: 0x70, blue: 0xC0)
@@ -100,15 +109,19 @@ final class ServerProfileModel {
 	/// The wire value each field would send; `nil` removes the key.
 	func editedValue(_ field: Field) -> String? {
 		switch field {
-		case .displayName:
-			let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-			return trimmed.isEmpty ? nil : trimmed
-		case .avatar:
-			let trimmed = avatarURL.trimmingCharacters(in: .whitespacesAndNewlines)
-			return trimmed.isEmpty ? nil : trimmed
+		case .displayName: trimmedValue(displayName)
+		case .pronouns: trimmedValue(pronouns)
+		case .status: trimmedValue(status)
+		case .homepage: trimmedValue(homepage)
+		case .avatar: trimmedValue(avatarURL)
 		case .color:
-			return usesColor ? color.hexString : nil
+			usesColor ? color.hexString : nil
 		}
+	}
+
+	private func trimmedValue(_ text: String) -> String? {
+		let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+		return trimmed.isEmpty ? nil : trimmed
 	}
 
 	/// The fields whose edited value differs from the server's.
@@ -139,8 +152,8 @@ final class ServerProfileModel {
 		guard let value = editedValue(field) else { return nil }
 
 		switch field {
-		case .displayName:
-			let maximum = maximumValueBytes ?? Self.defaultMaximumDisplayNameBytes
+		case .displayName, .pronouns, .status:
+			let maximum = maximumValueBytes ?? Self.defaultMaximumTextBytes
 			if value.utf8.count > maximum {
 				return String(localized: .ServerProperties.profileErrorTooLong(maximum))
 			}
@@ -149,6 +162,14 @@ final class ServerProfileModel {
 			}
 			if ProfileDisplayName(wireValue: value) == nil {
 				return String(localized: .ServerProperties.profileErrorBlank)
+			}
+		case .homepage:
+			let maximum = maximumValueBytes ?? ProfileHomepage.maximumWireBytes
+			if value.utf8.count > maximum {
+				return String(localized: .ServerProperties.profileErrorTooLong(maximum))
+			}
+			if ProfileHomepage(wireValue: value) == nil {
+				return String(localized: .ServerProperties.profileErrorHomepage)
 			}
 		case .avatar:
 			let maximum = maximumValueBytes ?? ProfileAvatar.maximumWireBytes
@@ -357,6 +378,12 @@ final class ServerProfileModel {
 		switch field {
 		case .displayName:
 			displayName = value ?? ""
+		case .pronouns:
+			pronouns = value ?? ""
+		case .status:
+			status = value ?? ""
+		case .homepage:
+			homepage = value ?? ""
 		case .avatar:
 			avatarURL = value ?? ""
 		case .color:

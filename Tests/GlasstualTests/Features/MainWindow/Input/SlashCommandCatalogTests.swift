@@ -42,6 +42,14 @@ struct SlashCommandCatalogTests {
 	}
 
 	@Test
+	func acceptIsOfferedWithItsNickname() throws {
+		let accept = try #require(suggestions("/acc").first)
+		#expect(accept.name == "accept")
+		#expect(accept.isScript == false)
+		#expect(accept.syntax.count > "/accept".count)
+	}
+
+	@Test
 	func typingArgumentsKeepsOnlyTheExactCommandsHelp() {
 		#expect(suggestions("/me waves").map(\.name) == ["me"])
 		#expect(suggestions("/Jo #chat").isEmpty)

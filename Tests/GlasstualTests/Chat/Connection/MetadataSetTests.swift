@@ -152,6 +152,27 @@ struct MetadataSetTests {
 		#expect(session.wireLines.contains { $0.contains("SET avatar") } == false)
 	}
 
+	@Test("A remembered profile without the newer fields leaves the server's values for them alone")
+	func unsetFieldsAreNotRemoved() throws {
+		var settings = ChatSettings.current()
+		settings.showsServerProfiles = true
+		let session = TestServerSession(
+			configDictionary: [:], nicknamePassword: nil, fixture: ChatEnvironmentFixture(settings: settings)
+		)
+		session.config.nickname = "ada"
+		session.config.serverProfile = ServerProfilePreference(displayName: "Ada")
+		session.setConnectionTransportForTesting(.connected)
+		session.userNickname = "ada"
+		try session.negotiate("batch draft/metadata-2")
+		try session.receive(":irc.example.net 001 ada :Welcome")
+		try session.receive(":irc.example.net BATCH +own metadata ada")
+		try session.receive("@batch=own :irc.example.net METADATA ada pronouns * :she/her")
+		try session.receive(":irc.example.net BATCH -own")
+
+		#expect(session.wireLines.contains("METADATA * SET display-name Ada"))
+		#expect(session.wireLines.contains { $0.contains("SET pronouns") } == false)
+	}
+
 	@Test("A query pushed out of a full table fails once")
 	func evictedQueryCompletes() throws {
 		let session = try makeMetadataSession(joined: false)

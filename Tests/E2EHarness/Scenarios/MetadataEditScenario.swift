@@ -1,7 +1,7 @@
 import ApplicationServices
 import Foundation
 
-/// The Profile pane of Server Properties sets the user's own display name
+/// The Profile pane of Server Properties sets the user's own display name and pronouns
 /// through `draft/metadata-2`: the server stores it, the pane has nothing left
 /// to update, and the member list names the user by it.
 struct MetadataEditScenario: Scenario {
@@ -26,9 +26,13 @@ struct MetadataEditScenario: Scenario {
 			AccessibilityIdentifier.serverProfileDisplayName, inWindow: AccessibilityIdentifier.serverProperties,
 			with: MetadataFixture.displayName
 		)
+		try await context.driver.fill(
+			AccessibilityIdentifier.serverProfilePronouns, inWindow: AccessibilityIdentifier.serverProperties,
+			with: MetadataFixture.pronouns
+		)
 		try await context.driver.button(AccessibilityIdentifier.serverProfileUpdate, inWindow: AccessibilityIdentifier.serverProperties)
 		try await context.scriptedEvidence(MetadataFixture.expectedEvidence)
-		try await context.until("the pane shows the name the server stored") {
+		try await context.until("the pane shows the values the server stored") {
 			try context.profileButton(AccessibilityIdentifier.serverProfileClear) == true && context
 				.profileButton(AccessibilityIdentifier.serverProfileUpdate) == false
 		}

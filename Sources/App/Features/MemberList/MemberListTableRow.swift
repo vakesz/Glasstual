@@ -9,6 +9,9 @@ struct MemberRowProfile {
 	var displayName: String?
 	var color: ProfileColor?
 	var avatar: NSImage?
+	/// What the person says about themselves, for the profile. Empty when
+	/// profiles are not shown.
+	var details = UserProfile()
 
 	init() {}
 
@@ -21,6 +24,7 @@ struct MemberRowProfile {
 	) {
 		displayName = presentation.displayName(for: user)
 		color = presentation.color(for: user)
+		details = presentation.showsProfiles ? user.profile : UserProfile()
 		let requested = presentation.avatar(for: user.profile, pixelSize: pixelSize)
 		avatar = if requested == nil, pixelSize != ServerProfilePresentation.memberListPixelSize {
 			presentation.avatar(for: user.profile, pixelSize: ServerProfilePresentation.memberListPixelSize)

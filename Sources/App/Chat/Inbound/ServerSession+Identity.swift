@@ -39,7 +39,7 @@ extension ServerSession {
 	func receiveAwayNotifyCapability(_ message: Message) {
 		guard isCapabilityEnabled(.awayNotify), let nickname = message.senderNickname else { return }
 		let isAway = !message.sequence.isEmpty
-		modifyUser(withNickname: nickname, asAway: isAway)
+		modifyUser(withNickname: nickname, asAway: isAway, wireText: isAway ? message.sequence : nil)
 		presence.recordMonitoredActivity(of: nickname, away: isAway)
 	}
 

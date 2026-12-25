@@ -8,7 +8,7 @@ import Testing
 @MainActor
 @Suite("Metadata subscription")
 struct MetadataSubscriptionTests {
-	private let subscribe = "METADATA * SUB display-name avatar color"
+	private let subscribe = "METADATA * SUB display-name avatar color pronouns status homepage bot"
 
 	@Test("The profile keys are subscribed after the welcome, before joining")
 	func subscribedAfterWelcome() throws {
@@ -67,19 +67,19 @@ struct MetadataSubscriptionTests {
 		try session.receive(":irc.example.net FAIL METADATA KEY_INVALID color :Invalid")
 		try session.receive(":irc.example.net FAIL METADATA KEY_NO_PERMISSION * avatar :No permission")
 
-		#expect(session.metadata.requestedSubscription == ["display-name", "avatar"])
+		#expect(session.metadata.requestedSubscription == ["display-name", "avatar", "pronouns", "status", "homepage", "bot"])
 	}
 
 	@Test("Turning the setting off unsubscribes and forgets other people's profiles")
 	func unsubscribeOnToggle() throws {
 		let session = try makeMetadataSession()
-		try session.receive(":irc.example.net 770 ada display-name avatar color")
+		try session.receive(":irc.example.net 770 ada display-name avatar color pronouns status homepage bot")
 		try session.receive(":irc.example.net METADATA peer display-name * :Peer")
 
 		session.environment.settings.showsServerProfiles = false
 		session.metadata.serverProfilesSettingDidChange()
 
-		#expect(session.wireLines.last == "METADATA * UNSUB display-name avatar color")
+		#expect(session.wireLines.last == "METADATA * UNSUB display-name avatar color pronouns status homepage bot")
 		#expect(session.findUser("peer")?.profile.isEmpty == true)
 	}
 

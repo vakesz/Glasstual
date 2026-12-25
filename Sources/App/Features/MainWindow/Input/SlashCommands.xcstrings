@@ -7632,6 +7632,54 @@
           }
         }
       }
+    },
+    "description-accept": {
+      "comment": "Slash-command discovery for /accept, which puts someone on the server's caller ID accept list. Keep “+g” unchanged.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let someone message you while your user mode is +g"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Üzenetek engedélyezése valakitől +g felhasználói mód mellett"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nachrichten einer Person trotz Benutzermodus +g zulassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Permitir que alguien te escriba mientras tu modo de usuario es +g"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Autoriser quelqu’un à vous écrire malgré le mode utilisateur +g"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ユーザモード+gのときに特定の相手からのメッセージを許可します"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Permitir que alguém envie mensagens a você no modo de usuário +g"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

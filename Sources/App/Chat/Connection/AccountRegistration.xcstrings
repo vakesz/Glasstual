@@ -2880,6 +2880,198 @@
           }
         }
       }
+    },
+    "account-required-title": {
+      "comment": "Title of the question asked after a server refused the connection because it requires an account. %@ is the network's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ requires an account"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@: fiók szükséges"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ verlangt einen Account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ requiere una cuenta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ exige un compte"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@にはアカウントが必要です"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ exige uma conta"
+          }
+        }
+      }
+    },
+    "account-required-body": {
+      "comment": "Body of the question asked after a server refused the connection because it requires an account.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server closed the connection because you are not signed in. Glasstual won’t reconnect by itself. Set up your account, then connect again."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A kiszolgáló bontotta a kapcsolatot, mert nem vagy bejelentkezve. A Glasstual nem csatlakozik újra magától. Állítsd be a fiókodat, majd csatlakozz újra."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Der Server hat die Verbindung geschlossen, weil du nicht angemeldet bist. Glasstual verbindet sich nicht von selbst erneut. Richte deinen Account ein und verbinde dich dann wieder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "El servidor cerró la conexión porque no has iniciado sesión. Glasstual no volverá a conectarse por sí solo. Configura tu cuenta y vuelve a conectarte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le serveur a fermé la connexion parce que vous n’êtes pas connecté à un compte. Glasstual ne se reconnectera pas de lui-même. Configurez votre compte, puis reconnectez-vous."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "サインインしていないため、サーバが接続を閉じました。Glasstualは自動では再接続しません。アカウントを設定してから、もう一度接続してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O servidor encerrou a conexão porque você não iniciou sessão. O Glasstual não vai se reconectar sozinho. Configure sua conta e conecte-se novamente."
+          }
+        }
+      }
+    },
+    "account-required-sign-in": {
+      "comment": "Button of the question “… requires an account”: opens the connection's properties at the account name and password.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign In…"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bejelentkezés…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anmelden…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Iniciar sesión…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Se connecter…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "サインイン…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Iniciar sessão…"
+          }
+        }
+      }
+    },
+    "account-required-register": {
+      "comment": "Button of the question “… requires an account”: opens the sheet that creates an account on the server.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Account…"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fiók létrehozása…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Account erstellen…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Crear cuenta…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Créer un compte…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "アカウントを作成…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Criar conta…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

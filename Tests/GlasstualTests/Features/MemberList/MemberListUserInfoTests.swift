@@ -8,6 +8,13 @@ import Testing
 @MainActor
 @Suite("Member list user information")
 struct MemberListUserInfoTests {
+	private func presentation(_ session: TestServerSession) -> ServerProfilePresentation {
+		ServerProfilePresentation(
+			session: session, conversation: nil, nicknames: ["Ada"], inlineMediaDefault: false,
+			images: RemoteImageStore(configuration: .avatars)
+		)
+	}
+
 	@Test("Available user fields are presented without changing their meaning")
 	func contentPresentsAvailableFields() {
 		var user = User(nickname: "Ada")
@@ -32,6 +39,33 @@ struct MemberListUserInfoTests {
 		#expect(content.privileges == "Operator (\(String(localized: .MemberList.botCaption)))")
 	}
 
+	@Test("Away text and profile details are shown beside the real nickname")
+	func contentPresentsAwayTextAndProfile() throws {
+		var user = User(nickname: "Ada")
+		user.markAsAway(wireText: "At lunch")
+		user.profile.apply(key: "display-name", value: "Grace")
+		user.profile.apply(key: "pronouns", value: "she/her")
+		user.profile.apply(key: "homepage", value: "https://example.org/ada")
+		let member = Member(user: user)
+
+		let shown = try MemberListUserInfoContent(
+			member: member, privileges: "",
+			profile: MemberRowProfile(user, presentation: presentation(makeMetadataSession()))
+		)
+		#expect(shown.nickname == "Ada")
+		#expect(shown.profile.displayName == "Grace")
+		#expect(shown.awayText == "At lunch")
+		#expect(shown.profile.details.pronouns?.text == "she/her")
+		#expect(shown.profile.details.homepage?.host == "example.org")
+
+		let hidden = try MemberListUserInfoContent(
+			member: member, privileges: "",
+			profile: MemberRowProfile(user, presentation: presentation(makeMetadataSession(showsServerProfiles: false)))
+		)
+		#expect(hidden.profile.details.isEmpty)
+		#expect(hidden.awayText == "At lunch")
+	}
+
 	@Test("Missing identity fields use the feature-owned fallback labels")
 	func contentUsesFallbackLabels() {
 		let content = MemberListUserInfoContent(
@@ -39,6 +73,7 @@ struct MemberListUserInfoTests {
 			privileges: ""
 		)
 
+		#expect(content.awayText == nil)
 		#expect(content.username == String(localized: .MemberList.informationUnavailable))
 		#expect(String(content.address.characters) == String(localized: .MemberList.informationUnavailable))
 		#expect(String(content.realName.characters) == String(localized: .MemberList.informationUnavailable))

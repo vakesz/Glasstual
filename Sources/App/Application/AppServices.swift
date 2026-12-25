@@ -257,6 +257,20 @@ extension AppServices {
 		services.chatSession = chatSession
 		services.themeNicknameFormat = { [theme] in theme.theme.nicknameFormat }
 		services.updateDockBadge = { [weak self] in DockIcon.updateDockIcon(for: self?.chatSession) }
+		services.openAccountWindow = { [weak self] session, window in self?.open(window, for: session) }
+	}
+
+	private func open(_ window: AccountWindow, for session: ServerSession) {
+		switch window {
+		case .signIn:
+			serverProperties.open(for: session, at: .identity)
+		case .registration:
+			guard let mainWindow else { return }
+			/* The registration opens on the selected connection. */
+			mainWindow.select(session)
+			ApplicationForeground.bringForward(mainWindow)
+			MenuSheetPresenter(services: self).presentAccountRegistration(for: session)
+		}
 	}
 
 	/// Tells the prompt router where a question can appear in the window and

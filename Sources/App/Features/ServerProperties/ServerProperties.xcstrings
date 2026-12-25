@@ -11717,46 +11717,46 @@
       "comment" : "Body of the confirmation before removing the profile.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alle Angaben in deinem Profil werden vom Server entfernt."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your display name, picture and color are removed from the server."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A megjelenített neved, a képed és a színed törlődik a kiszolgálóról."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Anzeigename, dein Bild und deine Farbe werden vom Server entfernt."
+            "value" : "Everything in your profile is removed from the server."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se eliminan del servidor tu nombre visible, tu imagen y tu color."
+            "state" : "needs_review",
+            "value" : "Todo lo que contiene tu perfil se elimina del servidor."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre nom affiché, votre image et votre couleur sont supprimés du serveur."
+            "state" : "needs_review",
+            "value" : "Tout le contenu de votre profil est supprimé du serveur."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A profilod teljes tartalma törlődik a kiszolgálóról."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "表示名、画像、色がサーバから削除されます。"
+            "state" : "needs_review",
+            "value" : "プロフィールの内容がすべてサーバから削除されます。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seu nome de exibição, sua imagem e sua cor são removidos do servidor."
+            "state" : "needs_review",
+            "value" : "Todo o conteúdo do seu perfil é removido do servidor."
           }
         }
       }
@@ -11906,49 +11906,49 @@
       }
     },
     "profile-error-blank" : {
-      "comment" : "Profile pane error: the display name would show as blank.",
+      "comment" : "Profile pane error: the display name, pronouns or status message would show as blank.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das würde leer angezeigt."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This name would show as blank."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ez a név üresen jelenne meg."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Name würde leer angezeigt."
+            "value" : "This would show as blank."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este nombre se mostraría en blanco."
+            "state" : "needs_review",
+            "value" : "Esto se mostraría en blanco."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce nom s’afficherait vide."
+            "state" : "needs_review",
+            "value" : "Ce texte s’afficherait vide."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ez üresen jelenne meg."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "この名前は空白として表示されます。"
+            "state" : "needs_review",
+            "value" : "空白として表示されます。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este nome apareceria em branco."
+            "state" : "needs_review",
+            "value" : "Isso apareceria em branco."
           }
         }
       }
@@ -12002,49 +12002,49 @@
       }
     },
     "profile-error-control-characters" : {
-      "comment" : "Profile pane error: the display name holds control characters.",
+      "comment" : "Profile pane error: the display name, pronouns or status message holds control characters.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hier sind keine Steuerzeichen erlaubt."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Names can’t contain control characters."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A nevek nem tartalmazhatnak vezérlőkaraktereket."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Namen dürfen keine Steuerzeichen enthalten."
+            "value" : "This can’t contain control characters."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los nombres no pueden contener caracteres de control."
+            "state" : "needs_review",
+            "value" : "No puede contener caracteres de control."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les noms ne peuvent pas contenir de caractères de contrôle."
+            "state" : "needs_review",
+            "value" : "Ce texte ne peut pas contenir de caractères de contrôle."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ez nem tartalmazhat vezérlőkaraktereket."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "名前に制御文字は使用できません。"
+            "state" : "needs_review",
+            "value" : "制御文字は使用できません。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os nomes não podem conter caracteres de controle."
+            "state" : "needs_review",
+            "value" : "Isso não pode conter caracteres de controle."
           }
         }
       }
@@ -12717,6 +12717,198 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não Salvar"
+          }
+        }
+      }
+    },
+    "profile-pronouns-label" : {
+      "comment" : "Profile pane label of the pronouns field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pronomen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronouns"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pronombres"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pronoms"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Névmások"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "代名詞"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pronomes"
+          }
+        }
+      }
+    },
+    "profile-status-label" : {
+      "comment" : "Profile pane label of the status message field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Statusnachricht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status Message"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mensaje de estado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Message de statut"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Állapotüzenet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ステータスメッセージ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mensagem de status"
+          }
+        }
+      }
+    },
+    "profile-homepage-label" : {
+      "comment" : "Profile pane label of the field for the user's own web page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Homepage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homepage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Página web"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Page web"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Honlap"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ホームページ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Página web"
+          }
+        }
+      }
+    },
+    "profile-error-homepage" : {
+      "comment" : "Profile pane error: the homepage is not an https address, or it holds a user name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gib eine https-Adresse ohne Benutzernamen ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an https address without a user name."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Introduce una dirección https sin nombre de usuario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisissez une adresse https sans nom d’utilisateur."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adj meg egy https-címet felhasználónév nélkül."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ユーザ名を含まないhttpsのアドレスを入力してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Digite um endereço https sem nome de usuário."
           }
         }
       }

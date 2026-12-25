@@ -66,6 +66,19 @@ struct SessionWindowPresenterTests {
 		}
 	}
 
+	@Test("Server Properties opens at the pane that was asked for")
+	func opensAtAPane() throws {
+		let fixture = Fixture()
+		let editor = try #require(fixture.serverProperties.editor(forWindow: fixture.kept.uniqueIdentifier))
+
+		fixture.serverProperties.open(for: fixture.kept, at: .identity)
+		#expect(editor.model.selection == .identity)
+		fixture.serverProperties.open(for: fixture.kept)
+		#expect(editor.model.selection == .identity)
+
+		fixture.presenter.closeSheets(for: fixture.kept)
+	}
+
 	@Test("A connection that goes away closes its own windows and sheets, and no other's")
 	func closesOnlyItsOwn() {
 		let fixture = Fixture()

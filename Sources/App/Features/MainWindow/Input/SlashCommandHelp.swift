@@ -200,6 +200,7 @@ struct SlashCommandHelp {
 			.SlashCommands.descriptionServerUserRestriction,
 			.SlashCommands.hintOperator
 		),
+		.init([.accept], .SlashCommands.descriptionAccept, .SlashCommands.hintNickname),
 		.init([.silence], .SlashCommands.descriptionSilence, .SlashCommands.hintAddRemoveMask),
 		.init([.sme], .SlashCommands.descriptionSecretAction, .SlashCommands.hintTargets),
 		.init([.smsg], .SlashCommands.descriptionSecretMessage, .SlashCommands.hintTargets),
