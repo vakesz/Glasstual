@@ -46,6 +46,10 @@ extension SettingsRiskyChange {
 			case .restore:
 				String(localized: .SettingsTransfer.riskyNewDestinationRemoved(server, destination.previewDescription))
 			}
+		case let .routeAbandoned(server, .tor):
+			String(localized: .SettingsTransfer.riskyTorAbandoned(server))
+		case let .routeAbandoned(server, .proxy(host, port)):
+			String(localized: .SettingsTransfer.riskyProxyAbandoned(server, host, String(port)))
 		}
 	}
 }

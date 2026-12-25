@@ -181,6 +181,117 @@ struct SettingsTransferPlanTests {
 		)))
 	}
 
+	@Test("Turning encryption off for a server that is not the first is shown")
+	func laterServerEncryptionChangeIsShown() throws {
+		var existing = existingSession()
+		existing.serverList.append(
+			ServerEndpoint(serverAddress: "backup.example.test", serverPort: 6697, prefersSecuredConnection: true)
+		)
+		var imported = existing
+		imported.serverList[1].prefersSecuredConnection = false
+
+		let plan = try makePlan(importing: imported, over: [existing])
+
+		#expect(plan.riskyChanges == [.serverEndpoint(
+			server: "Example",
+			from: .init(host: "backup.example.test", port: 6697, isEncrypted: true),
+			to: .init(host: "backup.example.test", port: 6697, isEncrypted: false),
+			outcome: .sameServer
+		)])
+		#expect(try makePlan(importing: existing, over: [imported]).riskyChanges.isEmpty)
+	}
+
+	@Test("A WebSocket server that moves is named once")
+	func movedWebSocketServerIsNamedOnce() throws {
+		var existing = existingSession()
+		existing.serverList[0].transport = .webSocket
+		let imported = moved(existing, to: "irc.other.test")
+
+		let plan = try makePlan(importing: imported, over: [existing])
+
+		#expect(hasEndpointLine(plan))
+		#expect(newDestinations(in: plan).isEmpty)
+	}
+
+	@Test("A new session cannot take over the password of a server this Mac knows")
+	func foreignServerIdentifierIsReplaced() throws {
+		let existing = existingSession()
+		var imported = ServerConfig(connectionName: "Other")
+		imported.serverList = existing.serverList
+		imported.serverList[0].serverAddress = "irc.other.test"
+
+		let plan = try makePlan(importing: imported, over: [existing])
+
+		let sessions = try #require(plan.result.sessions)
+		#expect(sessions.count == 2)
+		#expect(sessions[0] == existing)
+		#expect(sessions[1].serverList[0].serverAddress == "irc.other.test")
+		#expect(sessions[1].serverList[0].uniqueIdentifier != existing.serverList[0].uniqueIdentifier)
+	}
+
+	@Test("A new session cannot take over the key of a channel this Mac knows")
+	func foreignChannelIdentifierIsReplaced() throws {
+		let existing = existingSession()
+		var imported = ServerConfig(connectionName: "Other")
+		imported.serverList = [ServerEndpoint(serverAddress: "irc.other.test")]
+		imported.conversationList = existing.conversationList
+
+		let sessions = try #require(try makePlan(importing: imported, over: [existing]).result.sessions)
+
+		#expect(sessions[1].conversationList[0].uniqueIdentifier != existing.conversationList[0].uniqueIdentifier)
+	}
+
+	@Test("Two known servers that trade identifiers do not trade passwords")
+	func swappedServerIdentifiersAreReplaced() throws {
+		var existing = existingSession()
+		existing.serverList.append(ServerEndpoint(serverAddress: "backup.example.test", serverPort: 6697))
+		var imported = existing
+		imported.serverList[0].uniqueIdentifier = existing.serverList[1].uniqueIdentifier
+		imported.serverList[1].uniqueIdentifier = existing.serverList[0].uniqueIdentifier
+		var reordered = existing
+		reordered.serverList.swapAt(0, 1)
+
+		let sessions = try #require(try makePlan(importing: imported, over: [existing]).result.sessions)
+		#expect(sessions.count == 2)
+		#expect(sessions[0] == existing)
+		#expect(Set(sessions[1].serverList.map(\.uniqueIdentifier))
+			.isDisjoint(with: existing.serverList.map(\.uniqueIdentifier)))
+		#expect(try makePlan(importing: reordered, over: [existing]).result.sessions?.count == 1)
+	}
+
+	private func abandonedRoutes(
+		from existing: ConnectionProxyKind, to imported: ConnectionProxyKind
+	) throws -> [SettingsRiskyChange.Route] {
+		var before = existingSession()
+		before.proxyType = existing
+		before.proxyAddress = "proxy.example.test"
+		var after = before
+		after.proxyType = imported
+		return try makePlan(importing: after, over: [before]).riskyChanges.compactMap {
+			if case let .routeAbandoned(_, route) = $0 {
+				route
+			} else {
+				nil
+			}
+		}
+	}
+
+	@Test("Giving up Tor is shown whatever replaces it", arguments: [ConnectionProxyKind.none, .automatic, .socks5, .HTTP])
+	func abandonedTorIsShown(_ replacement: ConnectionProxyKind) throws {
+		#expect(try abandonedRoutes(from: .tor, to: replacement) == [.tor])
+		#expect(try abandonedRoutes(from: .tor, to: .tor).isEmpty)
+		#expect(try abandonedRoutes(from: replacement, to: .tor).isEmpty)
+	}
+
+	@Test("Giving up a proxy is shown", arguments: [ConnectionProxyKind.none, .automatic])
+	func abandonedProxyIsShown(_ replacement: ConnectionProxyKind) throws {
+		let port = existingSession().proxyPort
+
+		#expect(try abandonedRoutes(from: .socks5, to: replacement) == [.proxy(host: "proxy.example.test", port: port)])
+		#expect(try abandonedRoutes(from: .HTTP, to: replacement) == [.proxy(host: "proxy.example.test", port: port)])
+		#expect(try abandonedRoutes(from: replacement, to: .socks5).isEmpty)
+	}
+
 	@Test("Turning certificate checking off is shown, and leaving it on is not")
 	func certificateValidationIsShown() throws {
 		let existing = existingSession()

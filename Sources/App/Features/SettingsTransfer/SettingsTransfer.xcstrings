@@ -3036,6 +3036,104 @@
           }
         }
       }
+    },
+    "risky-tor-abandoned": {
+      "comment": "Import preview. The file makes a server that this Mac reaches through Tor connect some other way, which can show the server this Mac's address. The argument is the server's name.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server “%1$@” will no longer connect through Tor."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A(z) \"%1$@\" kiszolgáló a továbbiakban nem Toron keresztül csatlakozik."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Der Server \"%1$@\" verbindet sich nicht mehr über Tor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "El servidor «%1$@» dejará de conectarse a través de Tor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le serveur « %1$@ » ne se connectera plus via Tor."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "サーバ「%1$@」はTor経由で接続しなくなります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O servidor “%1$@” não se conectará mais pelo Tor."
+          }
+        }
+      }
+    },
+    "risky-proxy-abandoned": {
+      "comment": "Import preview. The file makes a server that this Mac reaches through a proxy connect without it, which can show the server this Mac's address. Arguments: the server's name, the proxy's host name, the proxy's port number.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server “%1$@” will no longer connect through the proxy %2$@ port %3$@."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A(z) \"%1$@\" kiszolgáló a továbbiakban nem a következő proxyn keresztül csatlakozik: %2$@, %3$@ port."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Der Server \"%1$@\" verbindet sich nicht mehr über den Proxy %2$@ Port %3$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "El servidor «%1$@» dejará de conectarse a través del proxy %2$@ puerto %3$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le serveur « %1$@ » ne se connectera plus via le proxy %2$@ port %3$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "サーバ「%1$@」はプロキシ %2$@、ポート%3$@経由で接続しなくなります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O servidor “%1$@” não se conectará mais pelo proxy %2$@ porta %3$@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

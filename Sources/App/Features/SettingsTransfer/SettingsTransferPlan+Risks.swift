@@ -14,19 +14,19 @@ nonisolated extension SettingsTransferPlan {
 	) -> [SettingsRiskyChange] {
 		var risks: [SettingsRiskyChange] = []
 		var shownKey: String?
-		if let existing,
-		   let from = SettingsCredentialDestinations.firstEndpoint(of: existing),
-		   let to = SettingsCredentialDestinations.firstEndpoint(of: imported),
+		let outcome: SettingsRiskyChange.EndpointOutcome = switch mode {
+		case .merge?: .newServerExistingKept
+		case .restore?: .newServerExistingRemoved
+		case nil: .sameServer
+		}
+		if let existing, let first = imported.serverList.first,
+		   let from = existing.serverList.first.map(SettingsCredentialDestinations.endpoint),
+		   case let to = SettingsCredentialDestinations.endpoint(of: first),
 		   from.host.caseInsensitiveCompare(to.host) != .orderedSame || from.port != to.port
 		   || from.isEncrypted != to.isEncrypted || from.webSocketURL != to.webSocketURL
 		{
-			let outcome: SettingsRiskyChange.EndpointOutcome = switch mode {
-			case .merge?: .newServerExistingKept
-			case .restore?: .newServerExistingRemoved
-			case nil: .sameServer
-			}
 			risks.append(.serverEndpoint(server: imported.connectionName, from: from, to: to, outcome: outcome))
-			shownKey = "\(to.host.lowercased()):\(to.port)"
+			shownKey = SettingsCredentialDestinations.key(of: first)
 		}
 		/* The line above already names the first server's new address; every
 		 other place the file adds gets a line of its own. */
@@ -35,6 +35,21 @@ nonisolated extension SettingsTransferPlan {
 				where key != shownKey
 			{
 				risks.append(.newDestination(server: imported.connectionName, destination: destination, mode: mode))
+			}
+		}
+		if let existing {
+			for (server, previous) in SettingsCredentialDestinations.decrypted(by: imported, from: existing)
+				where SettingsCredentialDestinations.key(of: server) != shownKey
+			{
+				risks.append(.serverEndpoint(
+					server: imported.connectionName,
+					from: SettingsCredentialDestinations.endpoint(of: previous),
+					to: SettingsCredentialDestinations.endpoint(of: server),
+					outcome: outcome
+				))
+			}
+			if let route = SettingsCredentialDestinations.abandonedRoute(from: existing, to: imported) {
+				risks.append(.routeAbandoned(server: imported.connectionName, route: route))
 			}
 		}
 		if imported.validateServerCertificateChain == false,

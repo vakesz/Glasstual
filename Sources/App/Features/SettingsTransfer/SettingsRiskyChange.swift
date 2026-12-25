@@ -26,6 +26,14 @@ nonisolated enum SettingsRiskyChange: Hashable, Sendable {
 	case certificateValidationDisabled(server: String)
 	/// A place the file would send a known server's credentials that this Mac's copy never does.
 	case newDestination(server: String, destination: Destination, mode: SettingsTransferMode)
+	/// A server that would no longer connect through Tor or the proxy this Mac's copy uses.
+	case routeAbandoned(server: String, route: Route)
+
+	/// What carries a connection in place of this Mac's own address.
+	enum Route: Hashable, Sendable {
+		case tor
+		case proxy(host: String, port: UInt16)
+	}
 
 	/// Somewhere credentials would go: another server, or the proxy that carries the connection.
 	enum Destination: Hashable, Sendable {

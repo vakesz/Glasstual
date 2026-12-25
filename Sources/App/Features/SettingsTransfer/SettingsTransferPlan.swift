@@ -45,11 +45,13 @@ nonisolated struct SettingsTransferPlan: Sendable {
 			var session = imported
 			/* Secrets are filed under the identifiers of the session that owns
 			 them, so a file that sends a known session somewhere new would carry
-			 its passwords there. That one becomes a different network, with
-			 identities nothing is stored under. A backup this app wrote itself
+			 its passwords there, and so would one that gives a known server's or
+			 channel's identifier to something else. That one becomes a different
+			 network, with identities nothing is stored under. A backup this app wrote itself
 			 is restoring its own history and is left alone. */
 			let reidentified = archive.source == .portable
-				&& existing.map { SettingsCredentialDestinations.areWidened(from: $0, to: imported) } == true
+				&& (existing.map { SettingsCredentialDestinations.areWidened(from: $0, to: imported) } == true
+					|| SettingsCredentialDestinations.claimsForeignSecrets(imported, among: currentSessions))
 			if reidentified {
 				session = imported.reidentified(derivedFrom: SettingsCredentialDestinations.fingerprint(of: imported))
 			}
