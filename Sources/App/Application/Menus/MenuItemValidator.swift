@@ -175,7 +175,7 @@ struct MenuItemValidator {
 		case .deleteServer:
 			MenuServerActionRules(session: session).canDeleteServer
 		case .signInAgainWithSASL:
-			session?.canBeginSASLReauthentication == true
+			session?.sasl.canBeginReauthentication == true
 		case .registerAccount:
 			session?.accountRegistration.availability.isAvailable == true
 		default:

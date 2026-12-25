@@ -50,12 +50,14 @@ struct ServerSessionDCCTrustPromptsTests {
 		questions: Int = 1
 	) async -> Task<Bool, Never> {
 		let context = context ?? self.context()
-		let decision = Task { await session.decideDCCPeer(certificate, context: context) }
-		while session.dccDecisions.decisions.count < questions, session.recordedOutput.presentedAlerts.count < questions {
+		let decision = Task { await session.directConnections.questions.decide(about: certificate, context: context) }
+		while session.directConnections.questions.pending.decisions.count < questions,
+		      session.recordedOutput.presentedAlerts.count < questions
+		{
 			await Task.yield()
 		}
 		/* The question is put to the user from a task of its own. */
-		while session.recordedOutput.presentedAlerts.count < min(questions, session.dccDecisions.decisions.count) {
+		while session.recordedOutput.presentedAlerts.count < min(questions, session.directConnections.questions.pending.decisions.count) {
 			await Task.yield()
 		}
 		return decision
@@ -96,7 +98,7 @@ struct ServerSessionDCCTrustPromptsTests {
 		#expect(alert.defaultButton == PromptStrings.DCC.trustAndRemember)
 		#expect(alert.otherButton == PromptStrings.DCC.trustOnce)
 		#expect(alert.escapeButton == .alternate)
-		session.answerDCCTrustQuestion("d1", with: .reject)
+		session.directConnections.questions.answer("d1", with: .reject)
 		#expect(await decision.value == false)
 	}
 
@@ -106,7 +108,7 @@ struct ServerSessionDCCTrustPromptsTests {
 		let presented = try certificate()
 		let decision = await ask(presented, on: session)
 
-		#expect(session.answerDCCTrustQuestion("d1", with: remember ? .remember : .once) == .answered)
+		#expect(session.directConnections.questions.answer("d1", with: remember ? .remember : .once) == .answered)
 
 		#expect(await decision.value)
 		if remember {
@@ -126,7 +128,7 @@ struct ServerSessionDCCTrustPromptsTests {
 			caseMapping: .rfc1459, account: nil, at: .now
 		)
 
-		#expect(await session.decideDCCPeer(presented, context: context()))
+		#expect(await session.directConnections.questions.decide(about: presented, context: context()))
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)
 	}
 
@@ -148,8 +150,8 @@ struct ServerSessionDCCTrustPromptsTests {
 		#expect(alert.destructiveButton == .alternate)
 		#expect(alert.returnButton == .default)
 		#expect(alert.escapeButton == .default)
-		#expect(ServerSession.trustAnswer(for: .default, kind: .changed) == .reject)
-		#expect(ServerSession.trustAnswer(for: .alternate, kind: .changed) == .replace)
+		#expect(DCCTrustRequests.answer(for: .default, kind: .changed) == .reject)
+		#expect(DCCTrustRequests.answer(for: .alternate, kind: .changed) == .replace)
 
 		let completion = try #require(session.recordedOutput.presentedAlertCompletions.first)
 		completion(AlertOutcome(response: .default, isSuppressed: false))
@@ -169,8 +171,8 @@ struct ServerSessionDCCTrustPromptsTests {
 		let presented = try certificate()
 		let decision = await ask(presented, on: session)
 
-		#expect(session.answerDCCTrustQuestion("d1", with: .once) == .wrongAnswer)
-		#expect(session.answerDCCTrustQuestion("d1", with: .replace) == .answered)
+		#expect(session.directConnections.questions.answer("d1", with: .once) == .wrongAnswer)
+		#expect(session.directConnections.questions.answer("d1", with: .replace) == .answered)
 
 		#expect(await decision.value)
 		try await Eventually.untilResolved("the replacement to be the only pin") {
@@ -183,10 +185,10 @@ struct ServerSessionDCCTrustPromptsTests {
 		let session = makeSession()
 		let decision = try await ask(certificate(), on: session)
 
-		#expect(session.answerDCCTrustQuestion("d1", with: .replace) == .wrongAnswer)
-		#expect(session.answerDCCTrustQuestion("d2", with: .reject) == .unknown)
-		#expect(session.answerDCCTrustQuestion("d1", with: .reject) == .answered)
-		#expect(session.answerDCCTrustQuestion("d1", with: .remember) == .unknown)
+		#expect(session.directConnections.questions.answer("d1", with: .replace) == .wrongAnswer)
+		#expect(session.directConnections.questions.answer("d2", with: .reject) == .unknown)
+		#expect(session.directConnections.questions.answer("d1", with: .reject) == .answered)
+		#expect(session.directConnections.questions.answer("d1", with: .remember) == .unknown)
 		#expect(await decision.value == false)
 	}
 
@@ -196,7 +198,7 @@ struct ServerSessionDCCTrustPromptsTests {
 		let decision = try await ask(certificate(), on: session)
 
 		session.startup = StartupState()
-		#expect(session.answerDCCTrustQuestion("d1", with: .remember) == .answered)
+		#expect(session.directConnections.questions.answer("d1", with: .remember) == .answered)
 
 		#expect(await decision.value == false)
 		#expect(await pins(on: session).isEmpty)
@@ -209,7 +211,7 @@ struct ServerSessionDCCTrustPromptsTests {
 		let decision = try await ask(certificate(), on: session, context: context(isCurrent: { current.value }))
 
 		current.value = false
-		session.answerDCCTrustQuestion("d1", with: .once)
+		session.directConnections.questions.answer("d1", with: .once)
 
 		#expect(await decision.value == false)
 	}
@@ -219,13 +221,15 @@ struct ServerSessionDCCTrustPromptsTests {
 		let session = makeSession()
 		let presented = try certificate()
 		let first = await ask(presented, on: session)
-		let second = Task { await session.decideDCCPeer(presented, context: context(nickname: "ALICE")) }
-		while case let .trust(question)? = session.dccDecisions.decisions.first?.question, question.waiters.count < 2 {
+		let second = Task { await session.directConnections.questions.decide(about: presented, context: context(nickname: "ALICE")) }
+		while case let .trust(question)? = session.directConnections.questions.pending.decisions.first?.question,
+		      question.waiters.count < 2
+		{
 			await Task.yield()
 		}
 
 		#expect(session.recordedOutput.presentedAlerts.count == 1)
-		session.answerDCCTrustQuestion("d1", with: .once)
+		session.directConnections.questions.answer("d1", with: .once)
 
 		#expect(await first.value)
 		#expect(await second.value)
@@ -243,11 +247,11 @@ struct ServerSessionDCCTrustPromptsTests {
 
 		let second = await ask(presented, on: session, questions: 2)
 
-		#expect(session.dccDecisions.decisions.map(\.id) == ["d1", "d2"])
-		session.answerDCCTrustQuestion("d1", with: .once)
+		#expect(session.directConnections.questions.pending.decisions.map(\.id) == ["d1", "d2"])
+		session.directConnections.questions.answer("d1", with: .once)
 		#expect(await first.value)
-		#expect(session.answerDCCTrustQuestion("d2", with: .once) == .wrongAnswer)
-		session.answerDCCTrustQuestion("d2", with: .reject)
+		#expect(session.directConnections.questions.answer("d2", with: .once) == .wrongAnswer)
+		session.directConnections.questions.answer("d2", with: .reject)
 		#expect(await second.value == false)
 	}
 
@@ -259,10 +263,10 @@ struct ServerSessionDCCTrustPromptsTests {
 			try await decisions.append(ask(certificate(), on: session, context: context(nickname: "peer\(index)"), questions: index))
 		}
 
-		#expect(try await session.decideDCCPeer(certificate(), context: context(nickname: "late")) == false)
+		#expect(try await session.directConnections.questions.decide(about: certificate(), context: context(nickname: "late")) == false)
 		#expect(session.recordedOutput.presentedAlerts.count == DCCPendingDecisions.capacity)
 
-		session.refuseDCCDecisions()
+		session.directConnections.connectionDidReset()
 		for decision in decisions {
 			#expect(await decision.value == false)
 		}
@@ -275,11 +279,11 @@ struct ServerSessionDCCTrustPromptsTests {
 		let decision = try await ask(certificate(), on: session, context: context(awaiting: { awaiting.value = $0 }))
 		#expect(awaiting.value)
 
-		session.refuseDCCDecisions()
+		session.directConnections.connectionDidReset()
 
 		#expect(await decision.value == false)
 		#expect(awaiting.value == false)
-		#expect(session.dccDecisions.isEmpty)
+		#expect(session.directConnections.questions.pending.isEmpty)
 	}
 
 	@Test("A handshake that ends while waiting withdraws its question")
@@ -290,7 +294,7 @@ struct ServerSessionDCCTrustPromptsTests {
 		decision.cancel()
 
 		#expect(await decision.value == false)
-		while session.dccDecisions.isEmpty == false {
+		while session.directConnections.questions.pending.isEmpty == false {
 			await Task.yield()
 		}
 		let bodies = session.printedLines.compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
@@ -301,7 +305,7 @@ struct ServerSessionDCCTrustPromptsTests {
 	func noCertificate(required: Bool) async {
 		let session = makeSession(requirePeerCertificate: required)
 
-		#expect(await session.decideDCCPeer(nil, context: context()) == !required)
+		#expect(await session.directConnections.questions.decide(about: nil, context: context()) == !required)
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)
 	}
 
@@ -330,8 +334,8 @@ struct ServerSessionDCCTrustPromptsTests {
 
 		let second = await ask(nil, on: session, questions: 2)
 		#expect(session.recordedOutput.presentedAlerts.count == 2)
-		#expect(session.answerDCCTrustQuestion("d2", with: .remember) == .wrongAnswer)
-		#expect(session.answerDCCTrustQuestion("d2", with: .replace) == .wrongAnswer)
+		#expect(session.directConnections.questions.answer("d2", with: .remember) == .wrongAnswer)
+		#expect(session.directConnections.questions.answer("d2", with: .replace) == .wrongAnswer)
 		let secondCompletion = try #require(session.recordedOutput.presentedAlertCompletions.last)
 		secondCompletion(AlertOutcome(response: .alternate, isSuppressed: false))
 		#expect(await second.value)
@@ -342,7 +346,7 @@ struct ServerSessionDCCTrustPromptsTests {
 		(AlertResponse.default, DCCTrustAnswer.reject), (.alternate, .once), (.other, .reject),
 	])
 	func noCertificateDespitePinAnswers(_ testCase: (response: AlertResponse, answer: DCCTrustAnswer)) {
-		#expect(ServerSession.trustAnswer(for: testCase.response, kind: .unidentified) == testCase.answer)
+		#expect(DCCTrustRequests.answer(for: testCase.response, kind: .unidentified) == testCase.answer)
 	}
 
 	@Test("/dcc trust answers a peer that presented no certificate with once or reject only")
@@ -353,7 +357,7 @@ struct ServerSessionDCCTrustPromptsTests {
 			certificate(), network: session.config.uniqueIdentifier, nickname: "alice",
 			caseMapping: .rfc1459, account: nil, at: .now
 		)
-		let decision = Task { await session.decideDCCPeer(nil, context: context()) }
+		let decision = Task { await session.directConnections.questions.decide(about: nil, context: context()) }
 		try await Eventually.until("the question") { router.registry.pending.count == 1 }
 
 		let refused = try type("/dcc trust d1 remember", on: session, router: router)
@@ -375,7 +379,7 @@ struct ServerSessionDCCTrustPromptsTests {
 			certificate(), network: session.config.uniqueIdentifier, nickname: "alice",
 			caseMapping: .rfc1459, account: nil, at: .now
 		)
-		let decision = Task { await session.decideDCCPeer(try? certificate(), context: context()) }
+		let decision = Task { await session.directConnections.questions.decide(about: try? certificate(), context: context()) }
 		try await Eventually.until("the question") { router.registry.pending.count == 1 }
 		let number = try #require(router.registry.pending.first?.number)
 
@@ -400,10 +404,10 @@ struct ServerSessionDCCTrustPromptsTests {
 		let changed = try await ask(certificate(), on: session)
 		let unidentified = await ask(nil, on: session, questions: 2)
 
-		#expect(session.dccDecisions.decisions.map(\.id) == ["d1", "d2"])
-		session.answerDCCTrustQuestion("d2", with: .reject)
+		#expect(session.directConnections.questions.pending.decisions.map(\.id) == ["d1", "d2"])
+		session.directConnections.questions.answer("d2", with: .reject)
 		#expect(await unidentified.value == false)
-		session.answerDCCTrustQuestion("d1", with: .reject)
+		session.directConnections.questions.answer("d1", with: .reject)
 		#expect(await changed.value == false)
 	}
 
@@ -413,7 +417,7 @@ struct ServerSessionDCCTrustPromptsTests {
 		let der = try await PeerCertificateFixture.rsa(bits: 1024)
 		let weak = try #require(DCCPeerCertificate(der: der))
 
-		#expect(await session.decideDCCPeer(weak, context: context()) == false)
+		#expect(await session.directConnections.questions.decide(about: weak, context: context()) == false)
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)
 	}
 
@@ -421,7 +425,7 @@ struct ServerSessionDCCTrustPromptsTests {
 	func trustCommand() async throws {
 		let session = makeSession()
 		let router = typedAnswers(on: session)
-		let decision = Task { await session.decideDCCPeer(try? certificate(), context: context()) }
+		let decision = Task { await session.directConnections.questions.decide(about: try? certificate(), context: context()) }
 		try await Eventually.until("the question") { router.registry.pending.count == 1 }
 
 		#expect(try type("/dcc trust d9 once", on: session, router: router) == .feedback(
@@ -446,8 +450,8 @@ struct ServerSessionDCCTrustPromptsTests {
 
 		let bodies = session.printedLines.compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
 		#expect(bodies.contains(String(localized: .IRC.promptAnswerTypedOnly)))
-		#expect(session.dccDecisions.isEmpty == false)
-		session.answerDCCTrustQuestion("d1", with: .reject)
+		#expect(session.directConnections.questions.pending.isEmpty == false)
+		session.directConnections.questions.answer("d1", with: .reject)
 		#expect(await decision.value == false)
 	}
 
@@ -459,7 +463,7 @@ struct ServerSessionDCCTrustPromptsTests {
 			caseMapping: .rfc1459, account: nil, at: .now
 		)
 
-		session.handleDCCCommand(CommandArguments("forget Alice"), command: "DCC", targetConversation: nil)
+		session.directConnections.perform(CommandArguments("forget Alice"), command: "DCC", targetConversation: nil)
 
 		try await waitForPinCount(0, on: session)
 	}
@@ -467,9 +471,9 @@ struct ServerSessionDCCTrustPromptsTests {
 	@Test("/dcc fingerprint prints this network's own certificate fingerprint")
 	func fingerprintCommand() async throws {
 		let session = makeSession()
-		let identity = try await session.dccLocalIdentity()
+		let identity = try await session.directConnections.questions.localIdentity()
 
-		session.handleDCCCommand(CommandArguments("fingerprint"), command: "DCC", targetConversation: nil)
+		session.directConnections.perform(CommandArguments("fingerprint"), command: "DCC", targetConversation: nil)
 
 		let expected = String(localized: .IRC.dccOwnFingerprint(identity.fingerprint.formatted))
 		try await Eventually.until("the printed fingerprint") {

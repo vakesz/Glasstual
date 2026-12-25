@@ -275,13 +275,13 @@ struct IRCSpecWhoTests {
 	func endOfWhoClosesTheRequest() throws {
 		let session = session()
 
-		session.requestedCommands.recordWhoRequestOpenedAsVisible(for: "#chan")
+		session.presence.requests.recordWhoRequestOpenedAsVisible(for: "#chan")
 
-		#expect(session.requestedCommands.visibleWhoRequest(for: "#chan"))
+		#expect(session.presence.requests.visibleWhoRequest(for: "#chan"))
 
 		try receive(":irc.example.net 315 me #chan :End of /WHO list", on: session)
 
-		#expect(session.requestedCommands.visibleWhoRequest(for: "#chan") == false)
+		#expect(session.presence.requests.visibleWhoRequest(for: "#chan") == false)
 	}
 
 	/// Solanum answers a rate limited `WHO` with `RPL_TRYAGAIN` and no `315`.
@@ -292,16 +292,16 @@ struct IRCSpecWhoTests {
 	func rateLimitRefusalClosesTheWhoRequest() throws {
 		let session = session()
 
-		session.requestedCommands.recordWhoRequestOpened(for: "#sweep")
-		session.requestedCommands.recordWhoRequestOpenedAsVisible(for: "#visible")
+		session.presence.requests.recordWhoRequestOpened(for: "#sweep")
+		session.presence.requests.recordWhoRequestOpenedAsVisible(for: "#visible")
 
 		try receive(
 			":irc.example.net 263 me WHO :You have attempted to initiate too many requests",
 			on: session
 		)
 
-		#expect(session.requestedCommands.visibleWhoRequest(for: "#visible"))
-		#expect(session.requestedCommands.hasOpenHiddenWhoRequest == false)
+		#expect(session.presence.requests.visibleWhoRequest(for: "#visible"))
+		#expect(session.presence.requests.hasOpenHiddenWhoRequest == false)
 	}
 
 	/// ircd-seven's `ERR_TOOMANYMATCHES` alias is a terminator-less WHO refusal.
@@ -309,11 +309,11 @@ struct IRCSpecWhoTests {
 	func tooManyMatchesRefusalClosesTheWhoRequest() throws {
 		let session = session()
 
-		session.requestedCommands.recordWhoRequestOpened(for: "#big")
+		session.presence.requests.recordWhoRequestOpened(for: "#big")
 
 		try receive(":irc.example.net 736 me WHO #big :Too many matches", on: session)
 
-		#expect(session.requestedCommands.hasOpenHiddenWhoRequest == false)
+		#expect(session.presence.requests.hasOpenHiddenWhoRequest == false)
 	}
 
 	/// The standard `ERR_TOOMANYMATCHES` has the command then its mask. Closing
@@ -322,25 +322,25 @@ struct IRCSpecWhoTests {
 	func standardTooManyMatchesClosesTheNamedWhoRequest() throws {
 		let session = session()
 
-		session.requestedCommands.recordWhoRequestOpened(for: "#first")
-		session.requestedCommands.recordWhoRequestOpened(for: "#second")
+		session.presence.requests.recordWhoRequestOpened(for: "#first")
+		session.presence.requests.recordWhoRequestOpened(for: "#second")
 
 		try receive(":irc.example.net 416 me WHO #second :Too many matches", on: session)
 
-		#expect(session.requestedCommands.hasOpenHiddenWhoRequest)
+		#expect(session.presence.requests.hasOpenHiddenWhoRequest)
 
 		try receive(":irc.example.net 315 me #first :End of /WHO list", on: session)
 
-		#expect(session.requestedCommands.hasOpenHiddenWhoRequest == false)
+		#expect(session.presence.requests.hasOpenHiddenWhoRequest == false)
 	}
 
 	@Test("416 for another command does not close a WHO request")
 	func standardTooManyMatchesForAnotherCommandLeavesWhoOpen() throws {
 		let session = session()
-		session.requestedCommands.recordWhoRequestOpened(for: "#channel")
+		session.presence.requests.recordWhoRequestOpened(for: "#channel")
 
 		try receive(":irc.example.net 416 me NAMES * :Too many matches", on: session)
 
-		#expect(session.requestedCommands.hasOpenHiddenWhoRequest)
+		#expect(session.presence.requests.hasOpenHiddenWhoRequest)
 	}
 }

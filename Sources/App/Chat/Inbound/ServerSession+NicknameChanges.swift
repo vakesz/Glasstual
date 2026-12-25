@@ -66,10 +66,10 @@ extension ServerSession {
 				output?.updateTitle(for: self)
 			} else {
 				if let oldIgnore {
-					updateUserTrackingStatus(for: oldIgnore, message: message)
+					presence.updateStatus(for: oldIgnore, message: message)
 				}
 				if let newEntry = findUserTrackingAddressBookEntry(forNickname: newNickname) {
-					updateUserTrackingStatus(for: newEntry, message: message)
+					presence.updateStatus(for: newEntry, message: message)
 				}
 			}
 		}
@@ -80,7 +80,7 @@ extension ServerSession {
 				subject: self, oldNickname: oldNickname, newNickname: newNickname
 			).post()
 		}
-		noteXDCCNicknameChange(from: oldNickname, to: newNickname, message: message)
+		xdcc.noteNicknameChange(from: oldNickname, to: newNickname, message: message)
 		let user = printOnly ? nil : findUser(oldNickname)
 		if !printOnly, user == nil {
 			return
@@ -156,12 +156,12 @@ extension ServerSession {
 			return
 		}
 
-		stopTrackingDirectPeer(oldNickname)
-		applyPresence(false, to: directConversation)
+		presence.stopTrackingDirectPeer(oldNickname)
+		presence.applyPresence(false, to: directConversation)
 		output?.sidebarNeedsRefresh()
 
 		if existing.isDirect {
-			applyPresence(true, to: existing)
+			presence.applyPresence(true, to: existing)
 		}
 	}
 
@@ -178,13 +178,13 @@ extension ServerSession {
 		let peerChanged = casefoldNickname(oldNickname) != casefoldNickname(newNickname)
 
 		if peerChanged {
-			stopTrackingDirectPeer(oldNickname)
+			presence.stopTrackingDirectPeer(oldNickname)
 		}
 
 		directConversation.name = newNickname
 
 		if peerChanged {
-			trackDirectPeer(newNickname)
+			presence.trackDirectPeer(newNickname)
 		}
 
 		output?.sidebarNeedsRefresh()

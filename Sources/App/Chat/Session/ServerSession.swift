@@ -5,10 +5,6 @@
 import CocoaExtensions
 import Foundation
 
-/* Portions of the SASL implementation originated in Colloquy's Chat Core.
- Copyright © 2000 - 2012 the Colloquy IRC Client. Redistribution is permitted
- under the three-clause BSD license reproduced in Acknowledgements.pdf. */
-
 struct ServerSessionConfigWasUpdated: SubjectMessage {
 	typealias Subject = ServerSession
 
@@ -202,9 +198,8 @@ class ServerSession: ChatItem {
 	}
 
 	var socket: Connection?
-	/// The SASL exchange, from the mechanisms the server offered to the reply
-	/// it is waiting on.
-	var sasl: SASLSession
+	/// Signs this connection in with SASL, during registration and again later.
+	private(set) lazy var sasl = SASLNegotiator(host: self)
 	/// An account registration on this connection, beside the SASL exchange.
 	private(set) lazy var accountRegistration = AccountRegistrar(host: self)
 	/// The profiles people set on the server through `draft/metadata-2`.
@@ -235,7 +230,7 @@ class ServerSession: ChatItem {
 			reconnect.isEnabledForSleepMode = false
 			stopAllTimers()
 			removeTimedCommands()
-			removeRequestedCommands()
+			presence.requests.removeCommands()
 		}
 	}
 
@@ -295,14 +290,13 @@ class ServerSession: ChatItem {
 	/// What the connection knows about soju's bouncer networks.
 	var soju = SojuSession()
 	var successfulConnects: UInt = 0
-	/// ISON and WHO polling for tracked users and away status.
-	var presencePolling: PresencePolling
+	/// Who is online among the tracked people and the peers of direct conversations.
+	private(set) lazy var presence = PresenceTracker(host: self)
 	/// The channels waiting to be joined, and the pacing they are joined at.
 	var autojoin: AutojoinSchedule
 	/// When the server was last heard from, and the PING timer that watches it.
 	var liveness: ConnectionLiveness
 	let retryTimer: SessionTimer
-	let requestedCommands = SessionRequestedCommands()
 	var rawDataLogConsole: Conversation?
 	var hiddenCommandResponsesConsole: Conversation?
 	lazy var typingTracker = TypingTracker(session: self)
@@ -315,7 +309,6 @@ class ServerSession: ChatItem {
 	private(set) lazy var readMarkers = ReadMarkerSync(host: self)
 	/// The messages whose labelled answer has not arrived yet.
 	var labeledResponses = LabeledResponseRegistry()
-	let trackedUsers = AddressBookUserTrackingContainer()
 	/// Users the session has seen, keyed by their casefolded nickname.
 	var userIndex = CasefoldedIndex<User>()
 	/** The state that belongs to a person rather than to one `User` value: the
@@ -327,17 +320,10 @@ class ServerSession: ChatItem {
 	/// How many CTCP queries this connection has answered lately. Main-actor
 	/// state on the session that answers them, so it goes when the session does.
 	var ctcpReplyThrottle = CTCPReplyThrottle()
-	/// How many unsolicited DCC offers this connection has taken lately.
-	var dccOfferThrottle = DCCOfferThrottle()
-	/// The questions about DCC connections waiting on the user.
-	var dccDecisions = DCCPendingDecisions()
-	/// The packs this connection asked XDCC bots for and is waiting on. The
-	/// file-transfer window lists them, so it hears of every change.
-	var xdccRequests = XDCCRequestLedger() {
-		didSet {
-			fileTransfers?.xdccRequestsDidChange(on: self)
-		}
-	}
+	/// The files and chats offered over DCC, and the questions they raise.
+	private(set) lazy var directConnections = DirectConnectionCoordinator(host: self, xdcc: xdcc)
+	/// The packs this connection asked XDCC bots for and is waiting on.
+	private(set) lazy var xdcc = XDCCRequester(host: self)
 
 	/// Messages sent without a local print, whose echo is dropped rather than shown.
 	var unprintedEchoes = UnprintedEchoRegistry()
@@ -366,10 +352,6 @@ class ServerSession: ChatItem {
 		 superclass has run. */
 		let timerOwner = SessionTimerOwner()
 		self.timerOwner = timerOwner
-		presencePolling = PresencePolling(
-			isonTimer: timerOwner.makeTimer { $0.onISONTimer() },
-			whoTimer: timerOwner.makeTimer { $0.onWhoTimer() }
-		)
 		liveness = ConnectionLiveness(pongTimer: timerOwner.makeTimer { $0.onPongTimer() })
 		retryTimer = timerOwner.makeTimer { $0.onRetryTimer() }
 		autojoin = AutojoinSchedule(
@@ -377,7 +359,6 @@ class ServerSession: ChatItem {
 			delayedWarningTimer: timerOwner.makeTimer { $0.onAutojoinDelayedWarningTimer() }
 		)
 		reconnect = ReconnectSchedule(timer: timerOwner.makeTimer { $0.onReconnectTimer() })
-		sasl = SASLSession(timeoutTimer: timerOwner.makeTimer { $0.onSASLTimeoutTimer() })
 		self.config = config
 		self.environment = environment
 		super.init()
@@ -393,17 +374,14 @@ class ServerSession: ChatItem {
 	 touched here: creating one would take a weak reference to a session that is
 	 already going away, which traps. Each one ends its own work. */
 	isolated deinit {
-		sasl.scramTask?.cancel()
 		scheduled.cancelAll()
 		outboundTextProducer?.cancel()
 		[
 			autojoin.timer, autojoin.delayedWarningTimer,
-			presencePolling.isonTimer, liveness.pongTimer, reconnect.timer, retryTimer, presencePolling.whoTimer,
-			sasl.timeoutTimer,
+			liveness.pongTimer, reconnect.timer, retryTimer,
 		].forEach { timer in timer.stop() }
 		startup.cancel()
 		scriptTasks.cancelAll()
-		presencePolling.populationTask?.stop()
 		labeledResponses.deadlineTask?.cancel()
 	}
 

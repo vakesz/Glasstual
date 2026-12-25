@@ -13,7 +13,7 @@ extension ServerSession {
 			reconnect(toServerAddress: arguments.next().lowercased())
 
 		case .sasl:
-			dispatchSASLCommand(parsed)
+			sasl.perform(parsed)
 
 		case .back:
 			guard isLoggedIn else { return }

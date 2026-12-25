@@ -73,11 +73,11 @@ struct ServerSessionOutboundPolicyTests {
 		session.markAsLoggedIn()
 		session.enableCapability(.watchCommand)
 
-		session.modifyWatchList(byAdding: true, nicknames: ["alice", "bob"])
+		session.presence.modifyWatchList(byAdding: true, nicknames: ["alice", "bob"])
 
 		#expect(session.sentLines.contains("WATCH +alice +bob"))
 
-		session.modifyWatchList(byAdding: false, nicknames: ["alice"])
+		session.presence.modifyWatchList(byAdding: false, nicknames: ["alice"])
 
 		#expect(session.sentLines.contains("WATCH -alice"))
 	}
@@ -193,7 +193,7 @@ struct ServerSessionOutboundPolicyTests {
 		let session = loggedInSession()
 		let nicknames = (1 ... 17).map { "nick\($0)" }
 
-		session.sendIson(forNicknames: nicknames, hideResponse: true)
+		session.presence.sendIson(forNicknames: nicknames, hideResponse: true)
 
 		#expect(sentLines(of: session) == [
 			"ISON " + nicknames.prefix(15).joined(separator: " "),
@@ -330,7 +330,7 @@ struct ServerSessionOutboundPolicyTests {
 		session.enableCapability(.watchCommand)
 		session.supportInfo.processConfigurationData("WATCH=3")
 
-		session.modifyWatchList(byAdding: true, nicknames: ["a", "b", "c", "d", "e"])
+		session.presence.modifyWatchList(byAdding: true, nicknames: ["a", "b", "c", "d", "e"])
 
 		#expect(sentLines(of: session) == ["WATCH +a +b +c"])
 	}
@@ -341,7 +341,7 @@ struct ServerSessionOutboundPolicyTests {
 		session.enableCapability(.monitorCommand)
 		session.supportInfo.processConfigurationData("MONITOR=2")
 
-		session.modifyWatchList(byAdding: true, nicknames: ["a", "b", "c"])
+		session.presence.modifyWatchList(byAdding: true, nicknames: ["a", "b", "c"])
 
 		#expect(sentLines(of: session) == ["MONITOR + a,b"])
 	}
@@ -355,7 +355,7 @@ struct ServerSessionOutboundPolicyTests {
 		session.enableCapability(.watchCommand)
 		session.supportInfo.processConfigurationData("WATCH=3")
 
-		session.modifyWatchList(byAdding: true, nicknames: ["a", "b", "c", "d", "e"])
+		session.presence.modifyWatchList(byAdding: true, nicknames: ["a", "b", "c", "d", "e"])
 
 		expectPrintedLineContaining(
 			String(localized: .IRC.presenceListIsFull(2, arg2: Int(clamping: 3))),

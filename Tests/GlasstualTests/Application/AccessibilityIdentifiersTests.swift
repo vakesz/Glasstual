@@ -69,7 +69,7 @@ struct AccessibilityIdentifiersTests {
 			DirectChatOffer(address: "203.0.113.5", port: 5000, token: nil),
 		]
 		for offer in offers {
-			#expect(ServerSession.directChatOfferRequest(offer, from: "fixture", id: "d1").accessibilityIdentifier
+			#expect(DirectChatPolicy.offerRequest(offer, from: "fixture", id: "d1").accessibilityIdentifier
 				== "dcc-chat-offer")
 		}
 	}
@@ -80,13 +80,13 @@ struct AccessibilityIdentifiersTests {
 		#expect(AccessibilityIdentifier.dccCertificateChanged == "dcc-certificate-changed")
 		let certificate = try #require(DCCPeerCertificate(der: PeerCertificateFixture.ellipticCurve()))
 		let pin = DCCPeerPin(certificate: certificate, nickname: "fixture", account: nil, at: .now)
-		#expect(ServerSession.dccFirstUseRequest("d1", peer: "fixture", network: "E2E", fingerprint: certificate.fingerprint)
+		#expect(DCCTrustRequests.firstUse("d1", peer: "fixture", network: "E2E", fingerprint: certificate.fingerprint)
 			.accessibilityIdentifier == "dcc-certificate-first-use")
-		#expect(ServerSession.dccChangedCertificateRequest(
+		#expect(DCCTrustRequests.changedCertificate(
 			"d2", peer: "fixture", saved: pin, presented: certificate.fingerprint
 		).accessibilityIdentifier == "dcc-certificate-changed")
 		// A missing certificate has no card of its own: it is asked by number.
-		#expect(ServerSession.dccUnidentifiedPeerRequest("d3", peer: "fixture", saved: pin).accessibilityIdentifier == nil)
+		#expect(DCCTrustRequests.unidentifiedPeer("d3", peer: "fixture", saved: pin).accessibilityIdentifier == nil)
 	}
 
 	@Test("Register Account, Sign In Again and the Profile pane")

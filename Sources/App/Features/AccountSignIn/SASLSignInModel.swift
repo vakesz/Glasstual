@@ -58,7 +58,7 @@ final class SASLSignInModel {
 	}
 
 	var canSignIn: Bool {
-		state != .inProgress && session?.canBeginSASLReauthentication == true
+		state != .inProgress && session?.sasl.canBeginReauthentication == true
 	}
 
 	func refresh() {
@@ -92,12 +92,12 @@ final class SASLSignInModel {
 		} else {
 			nil
 		}
-		if session.canBeginSASLReauthentication {
+		if session.sasl.canBeginReauthentication {
 			// The last attempt's outcome is not this one's.
-			session.setSASLExchangeStatus(.idle)
+			session.sasl.clearStatus()
 		}
 		hasStarted = true
-		if let refusal = session.beginSASLReauthentication(using: explicit) {
+		if let refusal = session.sasl.beginReauthentication(using: explicit) {
 			state = .failed(refusal.localizedDescription)
 		} else {
 			state = .inProgress

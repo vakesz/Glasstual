@@ -28,7 +28,7 @@ extension ServerSession {
 	 the two loses is decided by nickname, so the same 005 always produces the
 	 same directory. */
 	func rekeyUserList() {
-		trackedUsers.caseMapping = supportInfo.caseMapping
+		presence.caseMappingDidChange(to: supportInfo.caseMapping)
 
 		for user in userIndex.rekeyed(by: casefoldNickname, naming: \.nickname) {
 			discardDisplacedUser(user)

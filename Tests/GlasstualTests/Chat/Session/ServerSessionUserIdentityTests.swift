@@ -170,11 +170,11 @@ struct ServerSessionUserIdentityTests {
 		let session = makeSession(named: "me")
 		session.markAsLoggedIn()
 
-		session.sendWho(toChannelNamed: "#chat")
+		session.presence.who.send(toChannelNamed: "#chat")
 		#expect(sentLines(of: session).last == "WHO #chat")
 
 		session.supportInfo.processConfigurationData("WHOX")
-		session.sendWho(toChannelNamed: "#chat")
+		session.presence.who.send(toChannelNamed: "#chat")
 
 		#expect(sentLines(of: session).last == "WHO #chat %tcuhnfar,152")
 	}

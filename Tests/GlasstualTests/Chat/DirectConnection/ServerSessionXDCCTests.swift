@@ -93,7 +93,7 @@ struct ServerSessionXDCCTests {
 	}
 
 	private func xdcc(_ arguments: String, on session: TestServerSession) {
-		session.handleXDCCCommand(CommandArguments(arguments), command: "XDCC", targetConversation: nil)
+		session.xdcc.perform(CommandArguments(arguments), command: "XDCC", targetConversation: nil)
 	}
 
 	private func receive(_ line: String, on session: TestServerSession, replayed: Bool = false) throws {
@@ -155,7 +155,7 @@ struct ServerSessionXDCCTests {
 		xdcc(arguments, on: session)
 
 		#expect(sent(session).isEmpty)
-		#expect(session.xdccRequests.isEmpty)
+		#expect(session.xdcc.requests.isEmpty)
 		#expect(printed(session).isEmpty == false)
 	}
 
@@ -167,7 +167,7 @@ struct ServerSessionXDCCTests {
 		xdcc("list Bot", on: session)
 		xdcc("info Bot #6", on: session)
 
-		#expect(session.xdccRequests.requests.map(\.kind) == [.pack(5), .list])
+		#expect(session.xdcc.requests.map(\.kind) == [.pack(5), .list])
 		#expect(printed(session).first == String(localized: .IRC.xdccRequested(String(localized: .IRC.xdccPackLabel("5")), "Bot")))
 	}
 
@@ -188,10 +188,10 @@ struct ServerSessionXDCCTests {
 		xdcc("send Bot #6", on: session)
 
 		xdcc("remove Bot #5", on: session)
-		#expect(session.xdccRequests.requests.map(\.pack) == [6])
+		#expect(session.xdcc.requests.map(\.pack) == [6])
 
 		xdcc("cancel bot", on: session)
-		#expect(session.xdccRequests.isEmpty)
+		#expect(session.xdcc.requests.isEmpty)
 		#expect(fileTransfers.stoppedBots == ["bot"])
 	}
 
@@ -209,7 +209,7 @@ struct ServerSessionXDCCTests {
 		}
 		#expect(pack == 5)
 		#expect(receiver.peerIsKnown == false)
-		#expect(session.xdccRequests.isEmpty)
+		#expect(session.xdcc.requests.isEmpty)
 		#expect(printed(session).contains(String(localized: .IRC.xdccOfferMatched("Bot", String(localized: .IRC.xdccPackLabel("5"))))))
 	}
 
@@ -283,7 +283,7 @@ struct ServerSessionXDCCTests {
 		try receive(":Bot!bot@host.example PRIVMSG me :\u{01}DCC SEND file.mkv 3232235777 5000 1000\u{01}", on: session)
 
 		#expect(fileTransfers.receivers.isEmpty)
-		#expect(session.xdccRequests.requests.count == 1)
+		#expect(session.xdcc.requests.count == 1)
 	}
 
 	@Test("The bot's queue notice updates the request; a replayed one does not")
@@ -295,14 +295,14 @@ struct ServerSessionXDCCTests {
 			":Bot!bot@host.example NOTICE me :** All Slots Full, Added you to the main queue for pack 5 (\"file.mkv\") in position 3.",
 			on: session, replayed: true
 		)
-		#expect(session.xdccRequests.requests.first?.status == .sent)
+		#expect(session.xdcc.requests.first?.status == .sent)
 
 		try receive(
 			":Bot!bot@host.example NOTICE me :** All Slots Full, Added you to the main queue for pack 5 (\"file.mkv\") in position 3.",
 			on: session
 		)
-		#expect(session.xdccRequests.requests.first?.status == .queued(position: 3))
-		#expect(session.xdccRequests.requests.first?.packDescription == "file.mkv")
+		#expect(session.xdcc.requests.first?.status == .queued(position: 3))
+		#expect(session.xdcc.requests.first?.packDescription == "file.mkv")
 	}
 
 	@Test("Requests follow the bot's NICK and go when it quits")
@@ -313,21 +313,21 @@ struct ServerSessionXDCCTests {
 		xdcc("send Bot #5", on: session)
 
 		try receive(":Bot!bot@host.example NICK :Bot2", on: session)
-		#expect(session.xdccRequests.requests.first?.bot == "Bot2")
+		#expect(session.xdcc.requests.first?.bot == "Bot2")
 
 		try receive(":Bot2!bot@host.example QUIT :bye", on: session)
-		#expect(session.xdccRequests.isEmpty)
+		#expect(session.xdcc.requests.isEmpty)
 	}
 
 	@Test("Losing the connection forgets what was asked for")
 	func disconnectForgets() {
 		let session = makeSession()
 		xdcc("send Bot #5", on: session)
-		#expect(session.xdccRequests.isEmpty == false)
+		#expect(session.xdcc.requests.isEmpty == false)
 
 		session.resetAllPropertyValues()
 
-		#expect(session.xdccRequests.isEmpty)
+		#expect(session.xdcc.requests.isEmpty)
 	}
 
 	@Test("/xdcc requests lists what is waiting")
@@ -373,9 +373,9 @@ struct ServerSessionXDCCTests {
 		try receive(":bob!x@trusted.example JOIN #chan", on: session)
 		session.modifyUser(withNickname: "bob") { $0.account = "bobby" }
 
-		#expect(session.cachedAccount(of: "bob", ifSender: "BOB!x@Trusted.example") == "bobby")
-		#expect(session.cachedAccount(of: "bob", ifSender: "bob!evil@attacker.host") == nil)
-		#expect(session.cachedAccount(of: "bob", ifSender: nil) == nil)
+		#expect(session.directConnections.cachedAccount(of: "bob", ifSender: "BOB!x@Trusted.example") == "bobby")
+		#expect(session.directConnections.cachedAccount(of: "bob", ifSender: "bob!evil@attacker.host") == nil)
+		#expect(session.directConnections.cachedAccount(of: "bob", ifSender: nil) == nil)
 	}
 
 	// MARK: - The offer throttle
@@ -395,7 +395,7 @@ struct ServerSessionXDCCTests {
 		}
 
 		#expect(fileTransfers.receivers.count == packs)
-		#expect(session.xdccRequests.isEmpty)
+		#expect(session.xdcc.requests.isEmpty)
 	}
 
 	@Test("A throttled unsolicited offer is dropped and says so")

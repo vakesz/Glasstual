@@ -34,8 +34,8 @@ struct DirectChatSessionTests {
 		session: TestServerSession,
 		port: UInt16
 	) throws -> (session: DirectChatSession, conversation: Conversation) {
-		session.openDirectChat(withNickname: "alice", address: TransferFixture.loopbackHost, port: port)
-		let conversation = try #require(session.directChatConversation(forNickname: "alice"))
+		session.directConnections.chats.open(withNickname: "alice", address: TransferFixture.loopbackHost, port: port)
+		let conversation = try #require(session.directConnections.chats.conversation(forNickname: "alice"))
 		let connection = try #require(conversation.directChatConnection)
 
 		return (connection, conversation)
@@ -96,7 +96,7 @@ struct DirectChatSessionTests {
 	@Test("A peer who changes their nickname keeps their chat, under the new name")
 	func peerNicknameIsFollowed() async throws {
 		try await withPeer { peer, session in
-			let conversation = try #require(session.directChatConversation(forNickname: "alice"))
+			let conversation = try #require(session.directConnections.chats.conversation(forNickname: "alice"))
 			let chat = try #require(conversation.directChatConnection)
 			session.forwardsProcessedMessages = true
 

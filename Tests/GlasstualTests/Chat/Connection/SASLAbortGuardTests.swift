@@ -13,7 +13,7 @@ struct SASLAbortGuardTests {
 		let session = TestServerSession(configDictionary: ["nickname": "me", "username": "me"])
 		session.enableCapability(.isIdentifiedWithSASL)
 
-		session.abortUnverifiedSASLSuccess()
+		session.sasl.abortUnverifiedSuccess()
 
 		#expect(session.sentLines.contains("AUTHENTICATE *") == false)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL))

@@ -151,11 +151,11 @@ struct ServerSessionSecureDCCOfferTests {
 		#expect(try handler.perform(#require(PromptCommand(line: "/dcc accept d1"))) == .feedback(
 			String(localized: .IRC.dccQuestionUnknown("d1"))
 		))
-		try await Eventually.until("the answer") { session.dccDecisions.isEmpty }
+		try await Eventually.until("the answer") { session.directConnections.questions.pending.isEmpty }
 
 		let bodies = printedBodies(of: session)
 		#expect(bodies.filter { $0 == String(localized: .IRC.declinedDirectChatRequest("alice")) }.count == 1)
-		#expect(session.directChatConversation(forNickname: "alice") == nil)
+		#expect(session.directConnections.chats.conversation(forNickname: "alice") == nil)
 	}
 
 	@Test("With secure offers turned off, a secure chat offer is declined by name")
@@ -191,7 +191,7 @@ struct ServerSessionSecureDCCOfferTests {
 		) == false)
 		#expect(bodies.contains(String(localized: .IRC.wantsToStartASecureDirectChat("alice"))) == false)
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)
-		#expect(session.dccDecisions.isEmpty)
+		#expect(session.directConnections.questions.pending.isEmpty)
 	}
 
 	@Test("Secure offers share the offer throttle, so a flood is bounded")

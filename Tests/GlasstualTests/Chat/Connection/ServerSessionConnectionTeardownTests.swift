@@ -74,14 +74,14 @@ struct ServerSessionConnectionTeardownTests {
 		let question = Task { await router.ask(consent, about: scope) }
 		let certificate = try #require(DCCPeerCertificate(der: PeerCertificateFixture.ellipticCurve()))
 		let transfer = Task {
-			await session.decideDCCPeer(certificate, context: DCCPeerContext(
+			await session.directConnections.questions.decide(about: certificate, context: DCCPeerContext(
 				nickname: { "peer" }, isCurrent: { true }, awaitingDecision: { _ in }
 			))
 		}
 		try await Eventually.until("both questions") { router.registry.pending.count == 2 }
 
-		session.handleXDCCCommand(CommandArguments("send peer #5"), command: "XDCC", targetConversation: nil)
-		#expect(session.xdccRequests.isEmpty == false)
+		session.xdcc.perform(CommandArguments("send peer #5"), command: "XDCC", targetConversation: nil)
+		#expect(session.xdcc.requests.isEmpty == false)
 
 		let log = ReportLog()
 		let history = ServerHistoryRequest(id: UUID(), before: Date(timeIntervalSince1970: 1_700_000_000), oldestLineNumber: nil)
@@ -93,13 +93,21 @@ struct ServerSessionConnectionTeardownTests {
 		#expect(session.accountRegistration.stage.isIdle == false)
 
 		let timers = [
-			session.autojoin.timer, session.autojoin.delayedWarningTimer, session.presencePolling.isonTimer,
-			session.presencePolling.whoTimer, session.liveness.pongTimer, session.retryTimer,
-			session.sasl.timeoutTimer,
+			session.autojoin.timer, session.autojoin.delayedWarningTimer,
+			session.liveness.pongTimer, session.retryTimer,
 		]
 		for timer in timers {
 			timer.start(600)
 		}
+		session.config.usesSASL = true
+		session.config.pendingNicknamePassword = .set("correct horse")
+		#expect(session.sasl.selectMechanism(fromOffered: ["PLAIN"]))
+		#expect(session.sasl.startExchange())
+		#expect(session.sasl.isDeadlineRunning)
+		session.presence.updateTracking()
+		session.presence.who.startPolling()
+		#expect(session.presence.isPolling)
+		#expect(session.presence.who.isPolling)
 		session.readMarkers.schedule(for: channel, date: Date(timeIntervalSince1970: 1_700_000_000))
 		#expect(session.readMarkers.isSendScheduled)
 		log.observe(session)
@@ -109,8 +117,12 @@ struct ServerSessionConnectionTeardownTests {
 		#expect(await question.value.response == consent.escapeButton)
 		#expect(await transfer.value == false)
 		#expect(router.registry.pending.isEmpty)
-		#expect(session.xdccRequests.isEmpty)
+		#expect(session.xdcc.requests.isEmpty)
 		#expect(timers.allSatisfy { $0.isActive == false })
+		#expect(session.sasl.isDeadlineRunning == false)
+		#expect(session.sasl.exchange == nil)
+		#expect(session.presence.isPolling == false)
+		#expect(session.presence.who.isPolling == false)
 		#expect(session.readMarkers.isSendScheduled == false)
 		#expect(session.readMarkers.pendingDates.isEmpty)
 

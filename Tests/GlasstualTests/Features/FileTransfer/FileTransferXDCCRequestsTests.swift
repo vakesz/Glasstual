@@ -28,13 +28,13 @@ struct FileTransferXDCCRequestsTests {
 	func requestsFollowTheSession() {
 		let session = makeSession()
 
-		session.askXDCCBot("Bot", for: .pack(5, filename: "file.mkv"))
-		session.askXDCCBot("Bot", for: .list)
+		session.xdcc.ask("Bot", for: .pack(5, filename: "file.mkv"))
+		session.xdcc.ask("Bot", for: .list)
 
 		#expect(center.model.xdccRequests.map(\.request.kind) == [.pack(5), .list])
 		#expect(center.model.xdccRequests.first?.request.packDescription == "file.mkv")
 
-		session.resetXDCCRequests()
+		session.xdcc.connectionDidReset()
 		#expect(center.model.xdccRequests.isEmpty)
 	}
 
@@ -43,9 +43,9 @@ struct FileTransferXDCCRequestsTests {
 		let first = makeSession()
 		let second = makeSession()
 
-		first.askXDCCBot("Bot", for: .pack(1, filename: nil))
-		second.askXDCCBot("Bot", for: .pack(2, filename: nil))
-		first.resetXDCCRequests()
+		first.xdcc.ask("Bot", for: .pack(1, filename: nil))
+		second.xdcc.ask("Bot", for: .pack(2, filename: nil))
+		first.xdcc.connectionDidReset()
 
 		#expect(center.model.xdccRequests.map(\.request.kind) == [.pack(2)])
 	}
@@ -53,7 +53,7 @@ struct FileTransferXDCCRequestsTests {
 	@Test("Cancelling a queued request removes it from the bot's queue")
 	func cancelQueued() throws {
 		let session = makeSession()
-		session.askXDCCBot("Bot", for: .pack(5, filename: nil))
+		session.xdcc.ask("Bot", for: .pack(5, filename: nil))
 		let pending = try #require(center.model.xdccRequests.first)
 
 		center.cancelXDCCRequest(pending)
@@ -69,7 +69,7 @@ struct FileTransferXDCCRequestsTests {
 	func cancelSending(notice: String) throws {
 		let session = makeSession()
 		session.forwardsProcessedMessages = true
-		session.askXDCCBot("Bot", for: .pack(5, filename: nil))
+		session.xdcc.ask("Bot", for: .pack(5, filename: nil))
 		let message = try #require(Message(line: ":Bot!bot@host NOTICE me :\(notice)", on: session))
 		session.processIncomingMessage(message)
 		let pending = try #require(center.model.xdccRequests.first)

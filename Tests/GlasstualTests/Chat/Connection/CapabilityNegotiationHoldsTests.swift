@@ -61,19 +61,26 @@ struct CapabilityNegotiationHoldsTests {
 		session.pauseCapabilityNegotiation(.sasl)
 		session.pauseCapabilityNegotiation(.accountRegistration)
 
-		session.resetSASLNegotiation()
+		session.sasl.reset()
 
 		#expect(session.capabilityNegotiation.holds == .accountRegistration)
 	}
 
 	@Test("A finished re-authentication lifts only its own hold", arguments: [true, false])
-	func reauthenticationKeepsRegistrationHold(failed: Bool) {
-		let session = TestServerSession()
+	func reauthenticationKeepsRegistrationHold(failed: Bool) throws {
+		let session = TestServerSession(configDictionary: [:], nicknamePassword: "secret")
 		defer { session.stopAllTimers() }
+		session.capabilityNegotiation.offer("sasl", values: ["PLAIN"])
+		_ = session.capabilityNegotiation.acknowledge("sasl")
+		session.markAsLoggedIn()
 		session.pauseCapabilityNegotiation(.sasl)
 		session.pauseCapabilityNegotiation(.accountRegistration)
+		#expect(session.sasl.beginReauthentication(using: .plain) == nil)
 
-		session.finishSASLReauthentication(failed: failed, wasIdentified: false, mechanism: .plain)
+		let line = ":irc.example.net \(failed ? "904 me :Refused" : "903 me :Authenticated")"
+		let result = try #require(Message(line: line, on: session))
+		session.handleAuthenticationTrackingNumeric(failed ? .saslfail : .saslsuccess, message: result, shouldPrint: false)
+		#expect(session.sasl.isNegotiating == false)
 
 		#expect(session.capabilityNegotiation.holds == .accountRegistration)
 		#expect(capabilityCommands(of: session).isEmpty)

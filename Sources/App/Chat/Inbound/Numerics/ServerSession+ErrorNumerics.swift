@@ -47,7 +47,7 @@ extension ServerSession {
 			return
 		}
 		if numeric.errorKind == .whoFailure {
-			requestedCommands.recordWhoRequestClosed()
+			presence.requests.recordWhoRequestClosed()
 			if shouldPrint {
 				printErrorReply(message)
 			}
@@ -55,8 +55,8 @@ extension ServerSession {
 		}
 		if numeric.errorKind == .commandFailure {
 			switch message.param(at: 1) {
-			case "ISON": requestedCommands.recordIsonRequestClosed()
-			case "WHO": requestedCommands.recordWhoRequestClosed()
+			case "ISON": presence.requests.recordIsonRequestClosed()
+			case "WHO": presence.requests.recordWhoRequestClosed()
 			/* A refused LIST sends no RPL_LISTEND, and a list left waiting for
 			 one spins with its Refresh button disabled. */
 			case "LIST": channelListPresentation?.channelListDidFinish(for: self)
@@ -112,9 +112,9 @@ extension ServerSession {
 			let requestWasHidden: Bool? = if message.commandNumeric != ServerNumeric.tryagain.rawValue,
 			                                 message.params.count > 3
 			{
-				requestedCommands.recordWhoRequestClosed(for: supportInfo.casefoldString(message.param(at: 2)))
+				presence.requests.recordWhoRequestClosed(for: supportInfo.casefoldString(message.param(at: 2)))
 			} else {
-				requestedCommands.recordWhoRequestClosed()
+				presence.requests.recordWhoRequestClosed()
 			}
 			if requestWasHidden == false, shouldPrint {
 				printReplyToHiddenCommandResponsesConsole(message)

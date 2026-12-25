@@ -92,7 +92,7 @@ extension MenuActionController {
 	}
 
 	@objc func showSASLSignInSheet(_: Any?) {
-		guard let session = context.selectedSession, session.canBeginSASLReauthentication else { return }
+		guard let session = context.selectedSession, session.sasl.canBeginReauthentication else { return }
 		MenuSheetPresenter.presentSASLSignIn(for: session)
 	}
 

@@ -21,7 +21,8 @@ struct ServerSessionExtendedMonitorTests {
 		if extendedMonitor {
 			session.enableCapability(.extendedMonitor)
 		}
-		session.trackedUsers.addTrackedUser(canonical: "alice")
+		session.presence.setTracked("alice", status: .signedOn, notify: false)
+		session.presence.setTracked("alice", status: .signedOff, notify: false)
 		return session
 	}
 
@@ -37,11 +38,11 @@ struct ServerSessionExtendedMonitorTests {
 	])
 	func monitoredActivityMarksAvailable(_ line: String) throws {
 		let session = session()
-		#expect(session.trackedUsers.status(ofUser: "alice") == .notAvailable)
+		#expect(session.presence.status(ofUser: "alice") == .notAvailable)
 
 		try receive(line, on: session)
 
-		#expect(session.trackedUsers.status(ofUser: "alice") == .available)
+		#expect(session.presence.status(ofUser: "alice") == .available)
 	}
 
 	@Test("A nickname the address book does not track is left alone")
@@ -50,7 +51,7 @@ struct ServerSessionExtendedMonitorTests {
 
 		try receive(":bob!b@h AWAY :gone", on: session)
 
-		#expect(session.trackedUsers.status(ofUser: "bob") == .unknown)
+		#expect(session.presence.status(ofUser: "bob") == .unknown)
 	}
 
 	@Test("Without the capability the tracker is not touched")
@@ -59,7 +60,7 @@ struct ServerSessionExtendedMonitorTests {
 
 		try receive(":alice!a@h AWAY :gone", on: session)
 
-		#expect(session.trackedUsers.status(ofUser: "alice") == .notAvailable)
+		#expect(session.presence.status(ofUser: "alice") == .notAvailable)
 	}
 
 	@Test("An AWAY report shows a tracked person as online, away or not")
@@ -67,9 +68,9 @@ struct ServerSessionExtendedMonitorTests {
 		let session = session()
 
 		try receive(":alice!a@h AWAY :gone", on: session)
-		#expect(session.trackedUsers.status(ofUser: "alice") == .available)
+		#expect(session.presence.status(ofUser: "alice") == .available)
 
 		try receive(":alice!a@h AWAY", on: session)
-		#expect(session.trackedUsers.status(ofUser: "alice") == .available)
+		#expect(session.presence.status(ofUser: "alice") == .available)
 	}
 }

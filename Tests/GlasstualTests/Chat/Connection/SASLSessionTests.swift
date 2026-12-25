@@ -32,7 +32,7 @@ struct SASLSessionTests {
 	}
 
 	private func session(running mechanism: ProvingMechanism) -> SASLSession {
-		var session = SASLSession(timeoutTimer: SessionTimer { _ in })
+		var session = SASLSession()
 		session.begin(mechanism.mechanism, phase: .registration)
 		session.exchange?.isRunning = true
 		session.exchange?.proof = mechanism.proof

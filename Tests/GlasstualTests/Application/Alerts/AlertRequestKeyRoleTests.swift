@@ -85,7 +85,7 @@ struct AlertRequestKeyRoleTests {
 		},
 		PromptKind(name: "virtual host", roles: routine) { MenuActionController.virtualHostRequest },
 		PromptKind(name: "SASL token", roles: routine) {
-			ServerSession.saslBearerTokenRequest(connectionName: "Example")
+			SASLNegotiator.bearerTokenRequest(connectionName: "Example")
 		},
 		PromptKind(name: "registration password", roles: routine) {
 			AccountRegistrar.passwordRequest(account: "alice", connectionName: "Example")
@@ -122,18 +122,18 @@ struct AlertRequestKeyRoleTests {
 			MenuActionController.dropSendRequest(names: ["a.txt"], nickname: "alice")
 		},
 		PromptKind(name: "direct chat offer", roles: securityCancelSecond) {
-			ServerSession.directChatOfferRequest(
+			DirectChatPolicy.offerRequest(
 				DirectChatOffer(address: "192.0.2.1", port: 5000, token: nil), from: "alice", id: "d1"
 			)
 		},
 		PromptKind(name: "secure DCC first use", roles: securityCancelSecond) {
-			try ServerSession.dccFirstUseRequest("d1", peer: "alice", network: "Example", fingerprint: fingerprint())
+			try DCCTrustRequests.firstUse("d1", peer: "alice", network: "Example", fingerprint: fingerprint())
 		},
 		PromptKind(name: "secure DCC changed certificate", roles: securityCancelFirst) {
-			try ServerSession.dccChangedCertificateRequest("d1", peer: "alice", saved: pin(), presented: fingerprint())
+			try DCCTrustRequests.changedCertificate("d1", peer: "alice", saved: pin(), presented: fingerprint())
 		},
 		PromptKind(name: "secure DCC without certificate", roles: securityCancelFirst) {
-			try ServerSession.dccUnidentifiedPeerRequest("d1", peer: "alice", saved: pin())
+			try DCCTrustRequests.unidentifiedPeer("d1", peer: "alice", saved: pin())
 		},
 	]
 

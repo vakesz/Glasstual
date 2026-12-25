@@ -17,8 +17,8 @@ import Security
 /// ``SASLprep`` before the key is derived, as RFC 5802 defines `Normalize`; the
 /// username is sent as typed.
 ///
-/// The exchange is driven from the server session's `SASLSession`, which is
-/// main-actor state, so this state machine belongs to the same domain. Only the
+/// The exchange is driven from the server session's SASL state, which is on
+/// the main actor, so this state machine belongs to the same domain. Only the
 /// PBKDF2 derivation leaves it, and that is a pure function.
 final class SCRAMClient {
 	/// The exchange, in the order it runs.

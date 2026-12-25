@@ -55,14 +55,14 @@ struct InboundPresenceTrackingTests {
 		let session = session()
 		session.config.ignoreList = [trackingEntry(forNickname: "bob")]
 		session.markAsLoggedIn()
-		session.populateISONTrackedUsersList()
+		session.presence.updateTracking()
 
-		#expect(session.trackedUsers.status(ofUser: "bob") == .notAvailable)
+		#expect(session.presence.status(ofUser: "bob") == .notAvailable)
 
 		try receive(":alice!ali@example.org NICK bob", on: session)
 
-		#expect(session.trackedUsers.status(ofUser: "bob") == .available)
-		#expect(session.trackedUsers.status(ofUser: "alice") == .unknown)
+		#expect(session.presence.status(ofUser: "bob") == .available)
+		#expect(session.presence.status(ofUser: "alice") == .unknown)
 	}
 
 	/** An `/ignore spammer` compiles to the same `spammer!*@*` mask a tracking
@@ -161,7 +161,7 @@ struct InboundPresenceTrackingTests {
 
 		session.markAsLoggedIn()
 		peerQuery.deactivate()
-		session.onISONTimer()
+		session.presence.poll()
 
 		try receive(":irc.example.net 303 me :nick{home}", on: session)
 
@@ -177,7 +177,7 @@ struct InboundPresenceTrackingTests {
 
 		session.setConnectionTransportForTesting(.connected)
 		session.markAsLoggedIn()
-		session.onISONTimer()
+		session.presence.poll()
 
 		let isonLines = session.sentLines.compactMap { $0 as? String }.filter { $0.hasPrefix("ISON ") }
 		try #require(isonLines.count == 2)
@@ -203,11 +203,11 @@ struct InboundPresenceTrackingTests {
 		session.setConnectionTransportForTesting(.connected)
 		session.markAsLoggedIn()
 
-		session.onISONTimer()
-		session.onISONTimer()
+		session.presence.poll()
+		session.presence.poll()
 		#expect(session.sentLines.compactMap { $0 as? String }.filter { $0.hasPrefix("ISON ") }.count == 1)
 
-		session.onISONTimer()
+		session.presence.poll()
 		#expect(session.sentLines.compactMap { $0 as? String }.filter { $0.hasPrefix("ISON ") }.count == 2)
 		try receive(":irc.example.net 303 me :peer", on: session)
 		#expect(peer.isActive)
@@ -221,7 +221,7 @@ struct InboundPresenceTrackingTests {
 		session.setConnectionTransportForTesting(.connected)
 		session.markAsLoggedIn()
 		session.enableCapability(.monitorCommand)
-		session.onISONTimer()
+		session.presence.poll()
 
 		let sent = session.sentLines.compactMap { $0 as? String }
 		#expect(sent.contains { $0.hasPrefix("ISON") } == false)

@@ -167,7 +167,7 @@ extension ServerSession {
 			channelContext = channelName
 		}
 		if !isSelfMessage {
-			noteXDCCBotText(text, from: message)
+			xdcc.noteText(text, from: message)
 		}
 		let textToDeliver = deliveredText
 		// Capture the read state before asynchronous rendering.
@@ -204,7 +204,7 @@ extension ServerSession {
 			      completionBlock: completion)
 		}
 		if !isNotice, !filedInChannel, let destination {
-			applyPresence(true, to: destination)
+			presence.applyPresence(true, to: destination)
 		}
 	}
 

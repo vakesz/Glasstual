@@ -103,7 +103,7 @@ extension ServerSession {
 			}
 			if targetConversation.isDirectChat {
 				// An empty action still has to carry a body onto the wire.
-				sendDirectChatText(Self.actionBody(cursor.attributedRest), as: .privmsgAction, to: targetConversation)
+				directConnections.chats.send(Self.actionBody(cursor.attributedRest), as: .privmsgAction, to: targetConversation)
 				return .sentDirectly
 			}
 			return .named(targetConversation.name)

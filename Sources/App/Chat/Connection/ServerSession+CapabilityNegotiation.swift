@@ -14,7 +14,7 @@ private let negotiationLogger = Logger(
 extension ServerSession {
 	func resetCapabilityNegotiation() {
 		capabilityNegotiation.reset()
-		sasl.resetForTeardown()
+		sasl.capabilitiesDidReset()
 		failPendingDeliveriesForDisconnect()
 		SessionCapabilitiesDidChange(subject: self).post()
 	}
@@ -54,7 +54,7 @@ extension ServerSession {
 
 			if capability.negotiation == .sasl {
 				let offered = offer[name] ?? []
-				let mechanism = nextSASLMechanism(from: offered)
+				let mechanism = sasl.nextMechanism(from: offered)
 				/* Said only when `PLAIN` is what was left out and nothing else will
 				 log in: a password SCRAM never sends in clear was not withheld. */
 				if mechanism == nil, config.usesSASL,
@@ -157,8 +157,8 @@ extension ServerSession {
 			requestISupportBeforeRegistration(acknowledging: name)
 		} else {
 			capabilityNegotiation.revoke(name)
-			if isSASL, sasl.isNegotiating {
-				finishSASLNegotiation(failed: true)
+			if isSASL {
+				sasl.capabilityRevoked()
 			}
 		}
 
@@ -166,10 +166,10 @@ extension ServerSession {
 		 mid-exchange: a `CAP NEW sasl` arriving during an in-flight SCRAM would
 		 otherwise replace the mechanism the exchange is already speaking. */
 		if enabled, isSASL, isLoggedIn, sasl.isNegotiating == false {
-			receivedSASLAcknowledgementAfterRegistration()
+			sasl.receivedAcknowledgementAfterRegistration()
 		} else if enabled, isSASL, sasl.isNegotiating == false,
-		          selectSASLMechanism(fromOffered: capabilityNegotiation.offeredCapabilities[name] ?? []),
-		          sendSASLIdentificationRequest()
+		          sasl.selectMechanism(fromOffered: capabilityNegotiation.offeredCapabilities[name] ?? []),
+		          sasl.startExchange()
 		{
 			pauseCapabilityNegotiation(.sasl)
 		}
@@ -213,9 +213,8 @@ extension ServerSession {
 				// The state already recorded the name to ask for alone.
 				break
 			case let .refused(name):
-				if name == "sasl", sasl.pendingReauthentication != nil {
-					sasl.pendingReauthentication = nil
-					reportSASLReauthenticationRefusal(.saslNotOffered)
+				if name == "sasl" {
+					sasl.capabilityRequestFailed()
 				}
 			}
 		}
@@ -230,7 +229,7 @@ extension ServerSession {
 		case .cap:
 			handleCapabilitySubcommand(message)
 		case .authenticate:
-			receiveSASLAuthenticatePayload(message.param(at: 0))
+			sasl.receiveAuthenticate(message.param(at: 0))
 		default:
 			break
 		}
@@ -296,9 +295,8 @@ extension ServerSession {
 			toggleCapability(name, enabled: false)
 			/* A sign-in waiting on `CAP REQ sasl` loses its answer: the late
 			 ACK is refused once the name is withdrawn. */
-			if name == "sasl", sasl.pendingReauthentication != nil {
-				sasl.pendingReauthentication = nil
-				reportSASLReauthenticationRefusal(.saslNotOffered)
+			if name == "sasl" {
+				sasl.capabilityRequestFailed()
 			}
 		}
 	}
@@ -311,7 +309,7 @@ extension ServerSession {
 		let merged = capabilityNegotiation.mergeAdvertisement(offered)
 
 		if let saslChange = merged.saslChange {
-			noteSASLMechanismsChanged(from: saslChange.from, to: saslChange.to)
+			sasl.offerChanged(from: saslChange.from, to: saslChange.to)
 		}
 
 		return handleSTSCapability(from: offered) == false

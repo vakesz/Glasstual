@@ -12,11 +12,14 @@ extension ServerSession {
 		case .topicwhotime: handleTopicMetadataNumeric(message)
 		case .creationtime: break
 		case .inviting: handleInvitingNumeric(message, shouldPrint: shouldPrint)
-		case .ison: handleISONNumeric(message, shouldPrint: shouldPrint)
+		case .ison:
+			if presence.receiveIsonReply(message), shouldPrint {
+				printReplyToHiddenCommandResponsesConsole(message)
+			}
 		case .whoreply: handleWHONumeric(message, shouldPrint: shouldPrint)
 		case .whospcrpl: handleWHOXNumeric(message, shouldPrint: shouldPrint)
 		case .endofwho:
-			let requestWasHidden = requestedCommands.recordWhoRequestClosed(for: supportInfo.casefoldString(message.param(at: 1)))
+			let requestWasHidden = presence.requests.recordWhoRequestClosed(for: supportInfo.casefoldString(message.param(at: 1)))
 			if requestWasHidden == false, shouldPrint {
 				printReplyToHiddenCommandResponsesConsole(message)
 			}
@@ -93,52 +96,9 @@ extension ServerSession {
 		)
 	}
 
-	/** Reconciles presence with one `RPL_ISON`.
-
-	 The reply names who is online among the nicknames its own command asked
-	 about, and says nothing about anyone else: a poll longer than one command
-	 draws one reply per command. Only those nicknames are reconciled. */
-	private func handleISONNumeric(_ message: Message, shouldPrint: Bool) {
-		let visible = requestedCommands.visibleIsonRequest
-		let asked = Set(requestedCommands.recordIsonRequestClosed().map(casefoldNickname))
-		if visible {
-			if shouldPrint {
-				printReplyToHiddenCommandResponsesConsole(message)
-			}
-			return
-		}
-		let online = LineParser.wireTokens(in: message.sequence)
-		let tracked = supportsAdvancedTracking ? [:] : trackedUsers.trackedUsers
-		let foldedOnline = Set(online.map(casefoldNickname))
-		for (nickname, previousValue) in tracked where asked.contains(casefoldNickname(nickname)) {
-			let isOnline = foldedOnline.contains(casefoldNickname(nickname))
-			let status: AddressBookUserTrackingStatus = if previousValue, !isOnline,
-			                                               !presencePolling.isFirstISONReply
-			{
-				.signedOff
-			} else if !previousValue, isOnline {
-				presencePolling.isFirstISONReply ? .available : .signedOn
-			} else {
-				.unknown
-			}
-			if status != .unknown {
-				setTrackedNickname(nickname, status: status, notify: true)
-			}
-		}
-		/* The first poll is every command it sent, not just the first reply. */
-		if requestedCommands.hasOpenIsonRequest == false {
-			presencePolling.isFirstISONReply = false
-		}
-		for directConversation in conversationList where directConversation.isDirect {
-			let foldedName = casefoldNickname(directConversation.name)
-			guard asked.contains(foldedName) else { continue }
-			applyPresence(foldedOnline.contains(foldedName), to: directConversation)
-		}
-	}
-
 	private func handleWHONumeric(_ message: Message, shouldPrint: Bool) {
 		guard message.params.count >= 8 else { return }
-		if requestedCommands.visibleWhoRequest(for: supportInfo.casefoldString(message.params[1])) {
+		if presence.requests.visibleWhoRequest(for: supportInfo.casefoldString(message.params[1])) {
 			if shouldPrint {
 				printReplyToHiddenCommandResponsesConsole(message)
 			}
@@ -157,7 +117,7 @@ extension ServerSession {
 	private func handleWHOXNumeric(_ message: Message, shouldPrint: Bool) {
 		guard message.params.count >= 9 else { return }
 		guard message.params[1] == ServerQuirks.whoxToken,
-		      !requestedCommands.visibleWhoRequest(for: supportInfo.casefoldString(message.params[2]))
+		      !presence.requests.visibleWhoRequest(for: supportInfo.casefoldString(message.params[2]))
 		else {
 			if shouldPrint {
 				printReplyToHiddenCommandResponsesConsole(message)
@@ -233,7 +193,7 @@ extension ServerSession {
 		}
 		guard let channel = findConversation(message.params[1]), !channel.channelNamesReceived else { return }
 		channel.channelNamesReceived = true
-		sendInitialWhoRequest(to: channel)
+		presence.who.sendInitialRequest(to: channel)
 		if channel.numberOfMembers == 1, !isBrokenIRCdKnownAsTwitch {
 			if let defaultModes = channel.config.defaultModes, !defaultModes.isEmpty {
 				sendModes(defaultModes, withParametersString: nil, inChannelNamed: channel.name)

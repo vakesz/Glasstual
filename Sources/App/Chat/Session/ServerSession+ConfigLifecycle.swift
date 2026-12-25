@@ -108,7 +108,7 @@ extension ServerSession {
 		writePasswordsToKeychain()
 		output?.updateTitle(for: self)
 		clearAddressBookCache()
-		populateISONTrackedUsersList()
+		presence.updateTracking()
 		ServerSessionConfigWasUpdated(subject: self).post()
 		chatSession?.propagateBouncerParentSettings(from: self)
 	}
@@ -173,7 +173,7 @@ extension ServerSession {
 		sessionTerminationLogger.debug("[\(sessionIdentifier, privacy: .public)] Emptying Address Book cache")
 		clearAddressBookCache()
 		sessionTerminationLogger.debug("[\(sessionIdentifier, privacy: .public)] Removing all tracked users")
-		clearTrackedUsers()
+		presence.forgetTrackedUsers()
 		let conversations = conversationList
 		sessionTerminationLogger.debug(
 			"[\(sessionIdentifier, privacy: .public)] Preparing conversations: \(conversations.count, privacy: .public)"
@@ -195,7 +195,7 @@ extension ServerSession {
 		closeDialogs()
 		closeLogFile()
 		clearAddressBookCache()
-		clearTrackedUsers()
+		presence.forgetTrackedUsers()
 		if !preservingLocalData {
 			sessionCredentials.delete(config.ownedKeychainItems)
 			config.forgetDCCPeerCertificates()
@@ -252,7 +252,7 @@ extension ServerSession {
 		guard conversation.associatedSession === self else { return }
 		readMarkers.forget(conversation)
 		if conversation.isDirect {
-			stopTrackingDirectPeer(conversation.name)
+			presence.stopTrackingDirectPeer(conversation.name)
 		}
 		clearZNCPlayback(for: conversation)
 		if hiddenCommandResponsesConsole === conversation {

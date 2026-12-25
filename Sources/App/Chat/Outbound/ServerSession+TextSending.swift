@@ -30,7 +30,7 @@ extension ServerSession {
 			return
 		}
 		guard conversation.isDirectChat == false else {
-			sendDirectChatText(text, as: command, to: conversation)
+			directConnections.chats.send(text, as: command, to: conversation)
 			return
 		}
 		guard let policy = OutboundMessageOptions(remoteCommand: command) else { return }

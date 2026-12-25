@@ -33,14 +33,14 @@ extension ServerSession {
 		      let nickname = message.senderNickname else { return }
 		let account = IdentityPolicy.account(fromWireValue: wireAccount)
 		modifyUser(withNickname: nickname) { $0.account = account }
-		recordMonitoredActivity(of: nickname, away: nil)
+		presence.recordMonitoredActivity(of: nickname, away: nil)
 	}
 
 	func receiveAwayNotifyCapability(_ message: Message) {
 		guard isCapabilityEnabled(.awayNotify), let nickname = message.senderNickname else { return }
 		let isAway = !message.sequence.isEmpty
 		modifyUser(withNickname: nickname, asAway: isAway)
-		recordMonitoredActivity(of: nickname, away: isAway)
+		presence.recordMonitoredActivity(of: nickname, away: isAway)
 	}
 
 	/// IRCv3 `setname`, gated the same way `account-notify` is.
@@ -67,7 +67,7 @@ extension ServerSession {
 			$0.username = username
 			$0.address = address
 		}
-		recordMonitoredActivity(of: nickname, away: nil)
+		presence.recordMonitoredActivity(of: nickname, away: nil)
 	}
 
 	/** IRCv3 `account-tag` and the ISUPPORT `BOT` token's `bot` tag.

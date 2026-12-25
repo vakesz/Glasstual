@@ -71,7 +71,7 @@ extension ServerSession {
 		}
 		let nickname = message.params[1]
 		let isOnline = numeric == .logon || numeric == .nowon
-		applyPresence(isOnline, toDirectWith: nickname)
+		presence.applyPresence(isOnline, toDirectWith: nickname)
 		guard findUserTrackingAddressBookEntry(forNickname: nickname) != nil else { return }
 		let status: AddressBookUserTrackingStatus
 		let notify: Bool
@@ -81,7 +81,7 @@ extension ServerSession {
 		case .nowon: status = .available; notify = false
 		default: status = .notAvailable; notify = false
 		}
-		setTrackedNickname(nickname, status: status, notify: notify)
+		presence.setTracked(nickname, status: status, notify: notify)
 	}
 
 	private func handleMonitorStatusNumeric(_ numeric: ServerNumeric, message: Message, shouldPrint: Bool) {
@@ -92,9 +92,9 @@ extension ServerSession {
 		let isOnline = numeric == .mononline
 		for changedUser in message.params[1].components(separatedBy: ",") {
 			let nickname = changedUser.nicknameFromHostmask
-			applyPresence(isOnline, toDirectWith: nickname)
+			presence.applyPresence(isOnline, toDirectWith: nickname)
 			guard findUserTrackingAddressBookEntry(forNickname: nickname) != nil else { continue }
-			setTrackedNickname(nickname, status: isOnline ? .signedOn : .signedOff, notify: true)
+			presence.setTracked(nickname, status: isOnline ? .signedOn : .signedOff, notify: true)
 		}
 	}
 }

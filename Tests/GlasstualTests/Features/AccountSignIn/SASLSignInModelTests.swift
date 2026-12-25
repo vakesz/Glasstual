@@ -57,7 +57,7 @@ struct SASLSignInModelTests {
 		model.signIn()
 		#expect(model.state == .inProgress)
 
-		session.resetSASLNegotiation()
+		session.sasl.reset()
 
 		#expect(model.state == .failed(String(localized: .AccountSignIn.connectionClosed)))
 		#expect(model.isFinished == false)

@@ -367,7 +367,7 @@ final class ChatSession {
 		let conversation = createConversation(with: config, on: session, add: true, adjust: true, reload: true)
 		if session.isLoggedIn, conversation.isDirect {
 			conversation.activate()
-			session.trackDirectPeer(nickname)
+			session.presence.trackDirectPeer(nickname)
 		}
 
 		return conversation

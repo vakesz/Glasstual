@@ -21,7 +21,7 @@ enum SASLExchangeStatus: Equatable {
 /** What one connection knows about signing in with SASL.
 
  The mechanisms the server offered, the ones it refused, and the exchange
- being run. It is a value the session owns, and a reset clears all of it. */
+ being run. It is a value ``SASLNegotiator`` owns, and a reset clears all of it. */
 struct SASLSession {
 	/// Raw, because sasl-3.2 has clients tolerate names they do not know.
 	var offeredMechanisms: [String]?
@@ -35,13 +35,6 @@ struct SASLSession {
 	var exchange: SASLExchange?
 	/// The SCRAM key derivation of the current exchange.
 	var scramTask: Task<Void, Never>?
-
-	/** Bounds the exchange.
-
-	 A server that acknowledges `sasl` and then never answers `AUTHENTICATE`
-	 leaves registration paused, and nothing else would notice before the
-	 four-minute retry timer takes the whole connection down. */
-	let timeoutTimer: SessionTimer
 
 	/// Whether a mechanism has been named to the server and its verdict is due.
 	var isNegotiating: Bool {

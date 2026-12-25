@@ -83,7 +83,7 @@ struct FileTransferSecurityPresentationTests {
 	@Test("A secure direct chat says so under the window title")
 	func secureDirectChatSubtitle() throws {
 		let session = TestServerSession()
-		let conversation = try #require(session.prepareDirectChatConversation(forNickname: "alice"))
+		let conversation = try #require(session.directConnections.chats.prepareConversation(forNickname: "alice"))
 		conversation.directChatConnection = DirectChatSession.connection(
 			toPeer: "alice", address: "203.0.113.5", port: 5000, secure: true, onSession: session
 		)

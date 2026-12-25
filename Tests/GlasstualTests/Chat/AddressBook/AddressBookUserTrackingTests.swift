@@ -30,15 +30,15 @@ struct AddressBookUserTrackingTests {
 	@Test("Tracking matches without regard to case but keeps the nickname as added")
 	func trackingIsCaseInsensitiveAndPreservesOriginalNickname() {
 		let session = loggedInSession(tracking: ["Alice", "ALICE"])
-		let tracker = session.trackedUsers
+		let tracker = session.presence
 
-		session.populateISONTrackedUsersList()
+		tracker.updateTracking()
 
 		#expect(tracker.trackedUsers.count == 1)
 		#expect(tracker.trackedUsers["Alice"] != nil)
 		#expect(tracker.status(ofUser: "alice") == .notAvailable)
 
-		tracker.status(ofTrackedNickname: "aLiCe", changedTo: .available)
+		tracker.setTracked("aLiCe", status: .available, notify: false)
 
 		#expect(tracker.status(ofUser: "ALICE") == .available)
 		#expect(tracker.trackedUsers["Alice"] == true)
@@ -56,16 +56,16 @@ struct AddressBookUserTrackingTests {
 	@Test("Respelling a tracked nickname keeps it, and removing the rule forgets it")
 	func removalFollowsTheRules() {
 		let session = loggedInSession(tracking: ["Alice"])
-		session.populateISONTrackedUsersList()
+		session.presence.updateTracking()
 		session.config.ignoreList = [trackingEntry(forNickname: "ALICE")]
-		session.populateISONTrackedUsersList()
-		#expect(session.trackedUsers.status(ofUser: "Alice") == .notAvailable)
+		session.presence.updateTracking()
+		#expect(session.presence.status(ofUser: "Alice") == .notAvailable)
 
 		session.config.ignoreList = []
-		session.populateISONTrackedUsersList()
+		session.presence.updateTracking()
 
-		#expect(session.trackedUsers.trackedUsers.isEmpty)
-		#expect(session.trackedUsers.status(ofUser: "Alice") == .unknown)
+		#expect(session.presence.trackedUsers.isEmpty)
+		#expect(session.presence.status(ofUser: "Alice") == .unknown)
 	}
 
 	@Test("Clearing leaves nobody tracked")
@@ -85,17 +85,17 @@ struct AddressBookUserTrackingTests {
 		var mute = AddressBookEntry.newIgnoreEntry(forHostmask: "bob!*@*")
 		mute.muteMessages = true
 		session.config.ignoreList.append(mute)
-		session.populateISONTrackedUsersList()
-		#expect(session.trackedUsers.status(ofUser: "bob") == .notAvailable)
+		session.presence.updateTracking()
+		#expect(session.presence.status(ofUser: "bob") == .notAvailable)
 
 		let message = try #require(Message(line: ":bob!u@h JOIN #room", on: session))
 		let match = session.findAddressBookEntry(forHostmask: "bob!u@h")
 		#expect(match?.entryType == .mixed)
 
 		let entry = try #require(match)
-		session.updateUserTrackingStatus(for: entry, message: message)
+		session.presence.updateStatus(for: entry, message: message)
 
-		#expect(session.trackedUsers.status(ofUser: "bob") == .available)
+		#expect(session.presence.status(ofUser: "bob") == .available)
 	}
 
 	/// A batch is the starting channel plus four more; a start index that no

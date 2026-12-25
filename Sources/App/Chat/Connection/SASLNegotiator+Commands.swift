@@ -72,39 +72,36 @@ enum SASLCommandRequest: Equatable {
 	}
 }
 
-extension ServerSession {
-	func dispatchSASLCommand(_ parsed: ParsedUserCommand) {
+extension SASLNegotiator {
+	func perform(_ parsed: ParsedUserCommand, on host: any SASLHost) {
 		switch SASLCommandRequest(parsed.arguments) {
 		case .status:
-			printSASLStatus()
+			for line in statusLines(on: host) {
+				host.printDebugInformation(toConsole: line)
+			}
 		case let .mechanism(mechanism, only):
-			setSASLMechanismPreference(mechanism, only: only)
+			setMechanismPreference(mechanism, only: only, on: host)
 		case let .unknownMechanism(name):
 			let names = SASLMechanism.defaultOrder.map(\.wireName).joined(separator: ", ")
-			printDebugInformation(toConsole: String(localized: .IRC.saslMechanismUnknown(name, names)))
+			host.printDebugInformation(toConsole: String(localized: .IRC.saslMechanismUnknown(name, names)))
 		case let .setToken(token):
-			guard OAuthBearerClient.isValidToken(token) else {
-				printDebugInformation(toConsole: String(localized: .IRC.saslTokenInvalid))
-				return
-			}
-			storeSASLBearerToken(.set(token))
-			printDebugInformation(toConsole: String(localized: .IRC.saslTokenSaved))
+			setBearerToken(token, on: host)
 		case .askToken:
-			askForSASLBearerToken()
+			askForBearerToken(on: host)
 		case .clearToken:
-			storeSASLBearerToken(.cleared)
-			printDebugInformation(toConsole: String(localized: .IRC.saslTokenCleared))
+			storeBearerToken(.cleared, on: host)
+			host.printDebugInformation(toConsole: String(localized: .IRC.saslTokenCleared))
 		case let .authenticate(mechanism):
-			if let refusal = beginSASLReauthentication(using: mechanism) {
-				reportSASLReauthenticationRefusal(refusal)
+			if let refusal = beginReauthentication(using: mechanism) {
+				report(refusal, on: host)
 			}
 		case .invalid:
-			printInvalidSyntaxMessage(for: parsed.command)
+			host.printInvalidSyntaxMessage(for: parsed.command)
 		}
 	}
 
 	/// The question asking for an OAuth token, in a secure field.
-	static func saslBearerTokenRequest(connectionName: String) -> AlertRequest {
+	static func bearerTokenRequest(connectionName: String) -> AlertRequest {
 		AlertRequest(
 			title: String(localized: .IRC.saslTokenPromptTitle(connectionName)),
 			body: String(localized: .IRC.saslTokenPromptBody),
@@ -116,78 +113,73 @@ extension ServerSession {
 	}
 
 	/** Asks for an OAuth token in a secure field, as an alert or in the
-	 conversation the command was typed in, and saves it. The token goes from the field to the keychain and
-	 nowhere else. */
-	private func askForSASLBearerToken() {
-		let request = Self.saslBearerTokenRequest(connectionName: config.connectionName)
-		requestAnswer(request, boundToConnection: false, unattended: .alternate) { session, answer in
-			guard answer.response == .default, let token = answer.text, token.isEmpty == false else { return }
-			guard OAuthBearerClient.isValidToken(token) else {
-				session.printDebugInformation(toConsole: String(localized: .IRC.saslTokenInvalid))
-				return
-			}
-			session.storeSASLBearerToken(.set(token))
-			session.printDebugInformation(toConsole: String(localized: .IRC.saslTokenSaved))
+	 conversation the command was typed in, and saves it. The token goes from
+	 the field to the keychain and nowhere else. */
+	private func askForBearerToken(on host: any SASLHost) {
+		host.askForSASLBearerToken { [weak self, weak host] token in
+			guard let host else { return }
+			self?.setBearerToken(token, on: host)
 		}
+	}
+
+	private func setBearerToken(_ token: String, on host: any SASLHost) {
+		guard OAuthBearerClient.isValidToken(token) else {
+			host.printDebugInformation(toConsole: String(localized: .IRC.saslTokenInvalid))
+			return
+		}
+		storeBearerToken(.set(token), on: host)
+		host.printDebugInformation(toConsole: String(localized: .IRC.saslTokenSaved))
 	}
 
 	/// Hands the token to the keychain through the same path the connection
 	/// sheet uses. It is never printed, logged or kept in input history.
-	private func storeSASLBearerToken(_ edit: PendingKeychainSecret) {
-		var mutableConfig = config
-		mutableConfig.pendingSASLBearerToken = edit
-		updateConfig(mutableConfig)
-		chatSession?.save()
+	private func storeBearerToken(_ edit: PendingKeychainSecret, on host: any SASLHost) {
+		var config = host.config
+		config.pendingSASLBearerToken = edit
+		host.saveConfig(config)
 	}
 
 	/// Writes the preference the way the connection sheet does, so it persists
 	/// and reaches the next authentication.
-	private func setSASLMechanismPreference(_ mechanism: SASLMechanism?, only: Bool) {
-		var mutableConfig = config
-		mutableConfig.saslMechanismPreference = mechanism
-		mutableConfig.saslUsesOnlyPreferredMechanism = mechanism != nil && only
-		updateConfig(mutableConfig)
-		chatSession?.save()
+	private func setMechanismPreference(_ mechanism: SASLMechanism?, only: Bool, on host: any SASLHost) {
+		var config = host.config
+		config.saslMechanismPreference = mechanism
+		config.saslUsesOnlyPreferredMechanism = mechanism != nil && only
+		host.saveConfig(config)
 
 		let text = switch (mechanism, only) {
 		case (nil, _): String(localized: .IRC.saslMechanismSetAutomatic)
 		case let (mechanism?, false): String(localized: .IRC.saslMechanismSet(mechanism.wireName))
 		case let (mechanism?, true): String(localized: .IRC.saslMechanismSetOnly(mechanism.wireName))
 		}
-		printDebugInformation(toConsole: text)
+		host.printDebugInformation(toConsole: text)
 	}
 
 	/// The account, what the server offers, the preference, and what each
 	/// mechanism would do on this connection, one line each.
-	func printSASLStatus() {
-		for line in saslStatusLines() {
-			printDebugInformation(toConsole: line)
-		}
-	}
-
-	func saslStatusLines() -> [String] {
+	private func statusLines(on host: any SASLHost) -> [String] {
 		var lines: [String] = []
 
-		if let account = identity.account {
+		if let account = host.signedInAccount {
 			lines.append(String(localized: .IRC.saslStatusAccount(account)))
 		} else {
 			lines.append(String(localized: .IRC.saslStatusNotSignedIn))
 		}
-		if let mechanism = sasl.lastAuthenticatedMechanism {
+		if let mechanism = lastAuthenticatedMechanism {
 			lines.append(String(localized: .IRC.saslStatusLastMechanism(mechanism.wireName)))
 		}
 
-		if let offered = capabilityNegotiation.offeredCapabilities["sasl"] {
+		if let offered = host.offeredSASLMechanisms {
 			let names = offered.isEmpty ? String(localized: .IRC.saslStatusOfferedUnlisted) : offered.joined(separator: ", ")
 			lines.append(String(localized: .IRC.saslStatusOffered(names)))
 		} else {
 			lines.append(String(localized: .IRC.saslStatusNotOffered))
 		}
 
-		lines.append(saslPreferenceStatusLine)
+		lines.append(Self.preferenceStatusLine(for: host.config))
 
 		for mechanism in SASLMechanism.defaultOrder {
-			let availability = saslAvailability(of: mechanism)
+			let availability = host.saslAvailability(of: mechanism)
 			lines.append(String(localized: .IRC.saslStatusMechanismLine(
 				mechanism.wireName,
 				SASLAvailabilityText.describe(availability)
@@ -197,7 +189,7 @@ extension ServerSession {
 		return lines
 	}
 
-	private var saslPreferenceStatusLine: String {
+	private static func preferenceStatusLine(for config: ServerConfig) -> String {
 		guard let preference = config.saslMechanismPreference else {
 			return String(localized: .IRC.saslStatusPreferenceAutomatic)
 		}

@@ -165,10 +165,6 @@ final class SessionRequestedCommands {
 /// The "Hidden Responses" window, where a reply this session asked for
 /// without showing the command is printed instead of being dropped.
 extension ServerSession {
-	func removeRequestedCommands() {
-		requestedCommands.removeCommands()
-	}
-
 	func createHiddenCommandResponses() {
 		guard !isTerminating, hiddenCommandResponsesConsole == nil,
 		      let console = findConversationOrCreate("Hidden Responses", isConsole: true)

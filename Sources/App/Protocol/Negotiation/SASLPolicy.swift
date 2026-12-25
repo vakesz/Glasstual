@@ -98,7 +98,8 @@ nonisolated enum SASLPolicy {
 		}
 	}
 
-	private static func clearCredentialAvailability(over transport: SASLTransportAssurance) -> SASLAvailability {
+	/// Whether a credential may go out as it is over this transport.
+	static func clearCredentialAvailability(over transport: SASLTransportAssurance) -> SASLAvailability {
 		switch transport {
 		case let .plaintext(clearCredentialsAllowed):
 			clearCredentialsAllowed ? .usable : .unavailable(.clearTextNotPermitted)

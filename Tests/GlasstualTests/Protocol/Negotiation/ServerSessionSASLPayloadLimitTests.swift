@@ -12,9 +12,10 @@ struct ServerSessionSASLPayloadLimitTests {
 	/// keeps a server from growing it without end.
 	@Test
 	func oversizedSASLPayloadsAbortNegotiation() throws {
-		let session = TestServerSession()
-		session.sasl.begin(.plain, phase: .registration)
-		session.sasl.exchange?.isRunning = true
+		let session = TestServerSession(configDictionary: ["usesSASL": true], nicknamePassword: "secret")
+		defer { session.stopAllTimers() }
+		#expect(session.sasl.selectMechanism(fromOffered: ["PLAIN"]))
+		#expect(session.sasl.startExchange())
 
 		let chunk = String(repeating: "A", count: 400)
 		let chunksBeforeOverflow = SASLPolicy.maximumPayloadLength / 400

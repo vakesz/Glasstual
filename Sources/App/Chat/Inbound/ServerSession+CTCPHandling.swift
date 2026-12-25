@@ -82,7 +82,7 @@ extension ServerSession {
 			return
 		}
 		if parsed.verb == .dcc {
-			receivedDCCQuery(message, text: parsed.arguments, ignoreInfo: ignore)
+			directConnections.receive(message, text: parsed.arguments, ignoreInfo: ignore)
 			return
 		}
 

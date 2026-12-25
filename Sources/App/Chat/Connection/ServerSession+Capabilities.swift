@@ -48,7 +48,7 @@ extension ServerSession {
 		 before the tracked-user list is built ten seconds in. An ISUPPORT before
 		 registration leaves that to 001, which asks once it is registered. */
 		if couldTrackPresence == false, supportsAdvancedTracking, isLoggedIn {
-			modifyWatchList(byAdding: true, nicknames: directPeerNicknames)
+			presence.watchDirectPeers()
 		}
 	}
 
@@ -107,7 +107,7 @@ extension ServerSession {
 		capabilityNegotiation.deferredLegacyCapabilities.removeAll()
 		apply(ISupportEffects(legacyCapabilities: deferred))
 		if supportsAdvancedTracking {
-			modifyWatchList(byAdding: true, nicknames: directPeerNicknames)
+			presence.watchDirectPeers()
 		}
 	}
 }

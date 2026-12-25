@@ -68,11 +68,11 @@ struct ServerSessionSASLNegotiationTests {
 		))
 
 		#expect(session.sasl.isNegotiating)
-		#expect(session.sasl.timeoutTimer.isActive)
+		#expect(session.sasl.isDeadlineRunning)
 
-		session.finishSASLNegotiation(failed: false)
+		try receiveAuthenticationNumeric(":irc.example.net 903 me :SASL authentication successful", on: session)
 
-		#expect(session.sasl.timeoutTimer.isActive == false)
+		#expect(session.sasl.isDeadlineRunning == false)
 	}
 
 	/** The deadline bounds the wait for the server's next word, not the exchange
@@ -94,13 +94,13 @@ struct ServerSessionSASLNegotiationTests {
 			on: session
 		))
 
-		#expect(session.sasl.timeoutTimer.isActive)
+		#expect(session.sasl.isDeadlineRunning)
 
 		/* Stopped so that the next round having its own deadline is what the
 		 assertion sees, rather than the one the request already armed. */
-		session.stopSASLTimeoutTimer()
+		session.sasl.cancelScheduledWork()
 
-		#expect(session.sasl.timeoutTimer.isActive == false)
+		#expect(session.sasl.isDeadlineRunning == false)
 
 		try session.handleCapabilityOrAuthenticationRequest(message(
 			":irc.example.net AUTHENTICATE +",
@@ -108,7 +108,7 @@ struct ServerSessionSASLNegotiationTests {
 		))
 
 		#expect(session.sasl.isNegotiating)
-		#expect(session.sasl.timeoutTimer.isActive)
+		#expect(session.sasl.isDeadlineRunning)
 	}
 
 	/// Giving up has to leave registration able to finish: the deadline aborts
@@ -127,11 +127,11 @@ struct ServerSessionSASLNegotiationTests {
 			on: session
 		))
 
-		session.onSASLTimeoutTimer()
+		session.sasl.deadlinePassed()
 
 		#expect(session.sasl.isNegotiating == false)
 		#expect(session.isCapabilityEnabled(.isIdentifiedWithSASL) == false)
-		#expect(session.sasl.timeoutTimer.isActive == false)
+		#expect(session.sasl.isDeadlineRunning == false)
 		#expect(sentLines(of: session).contains { $0.hasPrefix("AUTHENTICATE") && $0.hasSuffix("*") })
 		#expect(capabilityCommands(of: session).contains("END"))
 		expectPrintedLineContaining(ConnectionSafetyStrings.SASL.timedOut, on: session)
@@ -336,9 +336,11 @@ struct ServerSessionSASLNegotiationTests {
 		try session.handleCapabilityOrAuthenticationRequest(message(":irc.example.net CAP * LS :sasl=PLAIN", on: session))
 
 		#expect(capabilityCommands(of: session) == (serverPrefersTLS ? ["END"] : ["REQ sasl"]))
-		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
+		#expect(session.sasl.selectMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
 		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
-		#expect(session.retrySASLNegotiation() == (serverPrefersTLS == false))
+		#expect(session.sasl.startExchange())
+		try receiveAuthenticationNumeric(":irc.example.net 904 me :SASL authentication failed", on: session)
+		#expect(session.sasl.exchange?.mechanism == (serverPrefersTLS ? nil : .plain))
 		let bodies = session.printedLines.compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
 		#expect(bodies.contains(ConnectionSafetyStrings.Credentials.withheldOverPlaintext) == serverPrefersTLS)
 	}

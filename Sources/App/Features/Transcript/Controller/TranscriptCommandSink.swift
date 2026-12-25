@@ -95,7 +95,7 @@ struct TranscriptCommandSink {
 				menuActionController?.privateReplyItem(nickname: nickname, messageIdentifier: identifier, excerpt: excerpt)
 			},
 			requestXDCCPack: { session, pack, info in
-				session.askXDCCBot(pack.bot, for: info ? .info(pack.pack) : .pack(pack.pack, filename: pack.filename))
+				session.xdcc.ask(pack.bot, for: info ? .info(pack.pack) : .pack(pack.pack, filename: pack.filename))
 			},
 			prefillInput: { command, selection, conversation in
 				guard let window = AppServices.delegate?.mainWindow else { return false }

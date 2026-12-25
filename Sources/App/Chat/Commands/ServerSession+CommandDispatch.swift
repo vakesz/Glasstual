@@ -36,8 +36,10 @@ extension ServerSession {
 		let group = command.group
 
 		switch group {
-		case .directChat, .xdcc:
-			dispatchDirectConnectionCommand(group, parsed: parsed, targetConversation: targetConversation)
+		case .directChat:
+			directConnections.perform(parsed.arguments, command: parsed.command, targetConversation: targetConversation)
+		case .xdcc:
+			xdcc.perform(parsed.arguments, command: parsed.command, targetConversation: targetConversation)
 		case .message:
 			dispatchMessageCommand(parsed, targetConversation: targetConversation)
 		case .broadcast:

@@ -248,14 +248,14 @@ extension FileTransferStore {
 
 	func xdccRequestsDidChange(on session: ServerSession) {
 		model.replaceXDCCRequests(
-			session.xdccRequests.requests.map { PendingXDCCRequest(request: $0, session: session) },
+			session.xdcc.requests.map { PendingXDCCRequest(request: $0, session: session) },
 			of: session.uniqueIdentifier
 		)
 	}
 
 	/// Withdraws a request the Waiting for Bots section lists.
 	func cancelXDCCRequest(_ pending: PendingXDCCRequest) {
-		pending.session?.cancelXDCCRequest(pending.id)
+		pending.session?.xdcc.cancel(pending.id)
 	}
 
 	func stopRequestedTransfers(from bot: String, on session: ServerSession) {

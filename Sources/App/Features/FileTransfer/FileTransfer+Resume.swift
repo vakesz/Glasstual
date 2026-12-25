@@ -17,7 +17,7 @@ extension FileTransfer {
 			resumeTimeoutExpired(for: run)
 		}
 		enter(.negotiating(.awaitingResumeAccept))
-		session?.sendFileResume(
+		session?.directConnections.sendFileResume(
 			peerNickname,
 			port: negotiatedPort ?? 0,
 			filename: wireFilename,
@@ -79,7 +79,7 @@ extension FileTransfer {
 			}
 			guard let self, isCurrent(run) else { return }
 			processedFilesize = position
-			session?.sendFileResumeAccept(
+			session?.directConnections.sendFileResumeAccept(
 				peerNickname,
 				port: negotiatedPort ?? 0,
 				filename: wireFilename,

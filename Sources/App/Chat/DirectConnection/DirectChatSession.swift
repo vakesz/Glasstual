@@ -218,7 +218,7 @@ final class DirectChatSession {
 			guard let session = self?.session else { return }
 			let identity: DCCLocalIdentity
 			do {
-				identity = try await session.dccLocalIdentity()
+				identity = try await session.directConnections.questions.localIdentity()
 			} catch {
 				DirectConnectionLog.chat.error(
 					"Could not load the identity for a secure direct chat: \(error.localizedDescription, privacy: .public)"
@@ -228,7 +228,9 @@ final class DirectChatSession {
 			}
 			guard let self, state == .listening || state == .connecting else { return }
 			var secured = config
-			secured.security = .tls(session.dccTLSConfiguration(identity: identity, context: peerContext))
+			secured.security = .tls(
+				session.directConnections.questions.tlsConfiguration(identity: identity, context: peerContext)
+			)
 			start(secured)
 		}
 	}
@@ -240,11 +242,11 @@ final class DirectChatSession {
 			nickname: { [weak self] in self?.peerNickname ?? "" },
 			isCurrent: { [weak self] in
 				guard let self, state == .listening || state == .connecting else { return false }
-				return session?.directChatConversation(for: self) != nil
+				return session?.directConnections.chats.conversation(for: self) != nil
 			},
 			conversation: { [weak self] in
 				guard let self else { return nil }
-				return session?.directChatConversation(for: self)
+				return session?.directConnections.chats.conversation(for: self)
 			}
 		)
 	}
@@ -292,7 +294,7 @@ final class DirectChatSession {
 		}
 
 		close()
-		session?.directChatConnection(self, didCloseWithError: error)
+		session?.directConnections.chats.connection(self, didCloseWithError: error)
 	}
 
 	private func tearDown() {
@@ -335,7 +337,7 @@ final class DirectChatSession {
 			// The wait can be long, and the chat may be closed or connected by now.
 			guard let self, Task.isCancelled == false, state == .listening else { return }
 			hostPort = endpoint?.port ?? port
-			self.session?.directChatConnection(self, isReachableAt: endpoint?.address)
+			self.session?.directConnections.chats.connection(self, isReachableAt: endpoint?.address)
 		}
 	}
 
@@ -385,7 +387,7 @@ final class DirectChatSession {
 
 			self.secureSession = secureSession
 			state = .connected
-			session?.directChatConnectionDidConnect(self)
+			session?.directConnections.chats.connectionDidConnect(self)
 		case let .lines(_, acknowledged):
 			acknowledged.finish()
 		case let .closed(error):
@@ -415,6 +417,6 @@ final class DirectChatSession {
 			isAction = true
 		}
 
-		session.directChatConnection(self, didReceiveMessage: line, isAction: isAction)
+		session.directConnections.chats.connection(self, didReceiveMessage: line, isAction: isAction)
 	}
 }

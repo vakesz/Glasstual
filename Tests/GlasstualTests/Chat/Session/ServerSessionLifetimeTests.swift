@@ -113,4 +113,101 @@ struct ServerSessionLifetimeTests {
 		#expect(releasedMarkers == nil)
 		#expect(timeout == nil)
 	}
+
+	@Test("A session waiting on an XDCC bot and a chat offer is released with them")
+	func directConnectionsDoNotKeepSession() {
+		weak var released: ServerSession?
+		weak var releasedCoordinator: DirectConnectionCoordinator?
+		weak var releasedQuestions: DCCQuestions?
+		weak var releasedChats: DirectChatRouter?
+		weak var releasedRequester: XDCCRequester?
+
+		do {
+			let session = TestServerSession()
+			session.isLoggedIn = true
+			released = session
+			releasedCoordinator = session.directConnections
+			releasedQuestions = session.directConnections.questions
+			releasedChats = session.directConnections.chats
+			releasedRequester = session.xdcc
+			#expect(session.xdcc.ask("bot", for: .pack(5, filename: nil)))
+			session.directConnections.receiveChatOffer(from: "alice", text: "CHAT CHAT 1568397154 5000")
+			#expect(session.directConnections.questions.pending.isEmpty == false)
+		}
+
+		#expect(released == nil)
+		#expect(releasedCoordinator == nil)
+		#expect(releasedQuestions == nil)
+		#expect(releasedChats == nil)
+		#expect(releasedRequester == nil)
+	}
+
+	/// The exchange holds the password, and its derivation runs off the main actor.
+	@Test("A session deriving a SCRAM proof is released with it, and the derivation is cancelled", .timeLimit(.minutes(1)))
+	func signingInDoesNotKeepSession() async {
+		weak var released: ServerSession?
+		weak var releasedNegotiator: SASLNegotiator?
+		weak var releasedClient: SCRAMClient?
+		var derivation: Task<Void, Never>?
+		let (started, signal) = AsyncStream<Void>.makeStream()
+		let (never, hold) = AsyncStream<Void>.makeStream()
+		defer { hold.finish() }
+
+		do {
+			let session = TestServerSession(configDictionary: ["nickname": "me", "usesSASL": true], nicknamePassword: "secret")
+			session.setConnectionTransportForTesting(.connected)
+			session.socket = Connection(config: ConnectionConfig(), onSession: session)
+			released = session
+			releasedNegotiator = session.sasl
+			session.sasl.makeSCRAMClient = { hash, username, password in
+				SCRAMClient(hash: hash, username: username, password: password, clientNonce: "nonce") { _, _, _ in
+					signal.yield()
+					for await _ in never {
+						break
+					}
+					return nil
+				}
+			}
+			#expect(session.sasl.selectMechanism(fromOffered: ["SCRAM-SHA-256"]))
+			#expect(session.sasl.startExchange())
+			session.sasl.receiveAuthenticate("+")
+			session.sasl.receiveAuthenticate(Data("r=nonce-server,s=c2FsdA==,i=4096".utf8).base64EncodedString())
+			releasedClient = session.sasl.exchange?.scramClient
+			derivation = session.sasl.scramTask
+			for await _ in started {
+				break
+			}
+			#expect(session.sasl.isDeadlineRunning)
+		}
+
+		#expect(released == nil)
+		#expect(releasedNegotiator == nil)
+		#expect(derivation?.isCancelled == true)
+		await derivation?.value
+		derivation = nil
+		#expect(releasedClient == nil)
+	}
+
+	@Test("A session polling for presence is released with its polls")
+	func presencePollingDoesNotKeepSession() {
+		weak var released: ServerSession?
+		weak var releasedTracker: PresenceTracker?
+		weak var releasedPoller: WhoPoller?
+
+		do {
+			let session = TestServerSession()
+			session.isLoggedIn = true
+			released = session
+			releasedTracker = session.presence
+			releasedPoller = session.presence.who
+			session.presence.updateTracking()
+			session.presence.who.startPolling()
+			#expect(session.presence.isPolling)
+			#expect(session.presence.who.isPolling)
+		}
+
+		#expect(released == nil)
+		#expect(releasedTracker == nil)
+		#expect(releasedPoller == nil)
+	}
 }

@@ -14,7 +14,7 @@ extension ServerSession {
 			createHiddenCommandResponses()
 			/* One nickname per parameter, and split over as many commands as the
 			 list needs. `sendIson` opens a request for each of them. */
-			sendIson(forNicknames: LineParser.wireTokens(in: arguments), hideResponse: false)
+			presence.sendIson(forNicknames: LineParser.wireTokens(in: arguments), hideResponse: false)
 
 		case .names:
 			guard isLoggedIn, requireArguments(parsed.arguments, for: parsed.command) else { return }

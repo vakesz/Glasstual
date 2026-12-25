@@ -83,7 +83,7 @@ extension FileTransfer {
 	 nothing in that connection says who it is, so the listener takes one
 	 connection within a bounded window and closes. */
 	func sendOffer(address: String, port: UInt16) {
-		session?.sendFile(
+		session?.directConnections.sendFile(
 			peerNickname,
 			address: address,
 			port: port,
@@ -186,7 +186,7 @@ extension FileTransfer {
 			await stopping?.value
 			let identity: DCCLocalIdentity
 			do {
-				identity = try await session.dccLocalIdentity()
+				identity = try await session.directConnections.questions.localIdentity()
 			} catch {
 				DirectConnectionLog.transfer.error(
 					"Could not load the identity for a secure transfer: \(error.localizedDescription, privacy: .public)"
@@ -198,7 +198,9 @@ extension FileTransfer {
 			guard let self, isCurrent(run) else { return }
 
 			var secured = config
-			secured.security = .tls(session.dccTLSConfiguration(identity: identity, context: context))
+			secured.security = .tls(
+				session.directConnections.questions.tlsConfiguration(identity: identity, context: context)
+			)
 			let transfer = DCCTransfer(config: secured)
 			negotiation.transfer = transfer
 			await transfer.start()

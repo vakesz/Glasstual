@@ -100,14 +100,14 @@ struct ServerSessionCredentialConsentTests {
 	func plainWaitsForTheQuestion() async throws {
 		let session = try await securedSession(validatingChain: false)
 
-		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN"]))
+		#expect(session.sasl.selectMechanism(fromOffered: ["PLAIN"]))
 		#expect(session.sasl.exchange?.mechanism == .plain)
-		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
+		#expect(session.sasl.selectMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
 		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
 
 		session.sessionCredentials.reportedWithheldCredentials = true
 
-		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN"]) == false)
+		#expect(session.sasl.selectMechanism(fromOffered: ["PLAIN"]) == false)
 	}
 
 	@Test("Offering SCRAM asks nothing and says nothing")

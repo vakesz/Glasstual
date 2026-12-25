@@ -18,44 +18,6 @@ extension ServerSession {
 		send(.part, arguments: [channel.name, comment ?? config.normalLeavingComment])
 	}
 
-	func sendWho(
-		to channel: Conversation,
-		hideResponse: Bool = false,
-		expiresWithNextSweep: Bool = false,
-		sentAt: Date = .now
-	) {
-		guard channel.isChannel else { return }
-		sendWho(
-			toChannelNamed: channel.name,
-			hideResponse: hideResponse,
-			expiresWithNextSweep: expiresWithNextSweep,
-			sentAt: sentAt
-		)
-	}
-
-	func sendWho(
-		toChannelNamed channelName: String,
-		hideResponse: Bool = false,
-		expiresWithNextSweep: Bool = false,
-		sentAt: Date = .now
-	) {
-		guard isLoggedIn, channelName.isEmpty == false else { return }
-		if hideResponse {
-			requestedCommands.recordWhoRequestOpened(
-				for: supportInfo.casefoldString(channelName),
-				sentAt: sentAt,
-				expiresWithNextSweep: expiresWithNextSweep
-			)
-		} else {
-			requestedCommands.recordWhoRequestOpenedAsVisible(for: supportInfo.casefoldString(channelName))
-		}
-		if supportInfo.whoxSupported {
-			send(.who, arguments: [channelName, "%tcuhnfar,\(ServerQuirks.whoxToken)"])
-		} else {
-			send(.who, arguments: [channelName])
-		}
-	}
-
 	func sendWhois(_ nickname: String) {
 		guard isLoggedIn, nickname.isEmpty == false else { return }
 		send(.whois, arguments: [nickname, nickname])

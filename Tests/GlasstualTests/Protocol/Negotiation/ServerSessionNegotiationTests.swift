@@ -30,7 +30,7 @@ struct ServerSessionNegotiationTests {
 		#expect(session.sasl.exchange?.mechanism == nil)
 		#expect(session.config.pendingNicknamePassword == .set("secret"))
 		// Nothing was asked of the server, so no SASL deadline runs.
-		#expect(session.sasl.timeoutTimer.isActive == false)
+		#expect(session.sasl.isDeadlineRunning == false)
 	}
 
 	@Test("A standard reply is printed to the channel it names, or to the console")

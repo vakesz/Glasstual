@@ -15,7 +15,6 @@ extension ServerSession {
 		isLoggedIn = true
 		socket?.config.diagnostics?.record(.registered)
 		supportInfo.serverAddress = message.senderHostmask
-		presencePolling.isFirstISONReply = true
 		reconnect.isEnabledForSleepMode = false
 		registration.nicknameRetry.sentNickname = nil
 		userNickname = nickname
@@ -34,12 +33,7 @@ extension ServerSession {
 		requestBouncerNetworks()
 
 		let output = output
-		/* Presumed present until a MONITOR reply or the ISON poll says otherwise;
-		 activating now is what asks the server for each direct conversation's
-		 history. */
-		for directConversation in conversationList where directConversation.isDirect {
-			applyPresence(true, to: directConversation)
-		}
+		presence.didReceiveWelcome()
 		output?.sidebarNeedsRefresh()
 		output?.updateTitle(for: self)
 		flushPreRegistrationISupportEffects()
@@ -48,10 +42,6 @@ extension ServerSession {
 		metadata.didReceiveWelcome()
 		performAutoJoin()
 		chatHistory.scheduleTargetsSweep()
-
-		presencePolling.populationTask?.stop()
-		presencePolling.populationTask = SessionTimer.once(after: 10) { [weak self] in
-			self?.populateISONTrackedUsersList()
-		}
+		presence.scheduleTracking()
 	}
 }

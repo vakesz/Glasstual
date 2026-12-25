@@ -125,9 +125,11 @@ struct SASLCommandTests {
 		session.config.saslMechanismPreference = .scramSHA256
 		session.config.saslUsesOnlyPreferredMechanism = true
 
-		#expect(session.selectSASLMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
+		#expect(session.sasl.selectMechanism(fromOffered: ["PLAIN", "SCRAM-SHA-256"]))
 		#expect(session.sasl.exchange?.mechanism == .scramSHA256)
-		#expect(session.retrySASLNegotiation() == false)
+		#expect(session.sasl.startExchange())
+		session.sasl.receiveResult(.saslfail)
+		#expect(session.sasl.exchange == nil)
 	}
 
 	@Test("A token is stored as a pending keychain edit and never printed")

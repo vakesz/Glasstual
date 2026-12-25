@@ -76,11 +76,12 @@ extension ServerSession {
 			output?.updateTitle(for: self)
 		}
 		scheduled.cancelPending()
+		xdcc.cancelScheduledWork()
 		readMarkers.discardPending()
-		resetSASLNegotiation()
+		sasl.reset()
 		sessionCredentials.forget()
 		cancelConnectCommandSettling()
-		presencePolling.cancelPopulation()
+		presence.cancelScheduledTracking()
 		typingSender.removeAll()
 	}
 

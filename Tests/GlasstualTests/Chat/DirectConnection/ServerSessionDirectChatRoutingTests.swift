@@ -26,14 +26,14 @@ struct ServerSessionDirectChatRoutingTests {
 		session.recordedOutput.answersManually = true
 		let conversationsBefore = session.conversationList.count
 
-		session.receivedDCCChatQuery("alice", text: text)
+		session.directConnections.receiveChatOffer(from: "alice", text: text)
 
 		#expect(session.printedLines.count == 1)
 		let line = try #require(session.printedLines.firstObject as? [String: Any])
 		#expect(line["messageBody"] as? String == String(localized: .IRC.glasstualHasReceivedADccRequest("alice")))
 		#expect((line["lineType"] as? NSNumber)?.uintValue == ChatLineKind.dccFileTransfer.rawValue)
-		#expect(session.dccDecisions.isEmpty)
-		#expect(session.directChatConversation(forNickname: "alice") == nil)
+		#expect(session.directConnections.questions.pending.isEmpty)
+		#expect(session.directConnections.chats.conversation(forNickname: "alice") == nil)
 		#expect(session.conversationList.count == conversationsBefore)
 	}
 
@@ -63,7 +63,7 @@ struct ServerSessionDirectChatRoutingTests {
 		session.recordedOutput.answersManually = true
 
 		for _ in 0 ..< DCCOfferThrottle.perSenderLimit + 2 {
-			session.receivedDCCChatQuery("alice", text: "garbage")
+			session.directConnections.receiveChatOffer(from: "alice", text: "garbage")
 		}
 
 		#expect(session.printedLines.count == DCCOfferThrottle.perSenderLimit)
@@ -76,16 +76,16 @@ struct ServerSessionDirectChatRoutingTests {
 		let budget = DCCOfferThrottle.perSenderLimit
 
 		for index in 0 ..< budget {
-			session.receivedDCCChatQuery(index.isMultiple(of: 2) ? "alice" : "ALICE", text: Self.activeOffer)
+			session.directConnections.receiveChatOffer(from: index.isMultiple(of: 2) ? "alice" : "ALICE", text: Self.activeOffer)
 		}
 
-		#expect(session.dccDecisions.decisions.count == budget)
+		#expect(session.directConnections.questions.pending.decisions.count == budget)
 		let printedBefore = session.printedLines.count
 
-		session.receivedDCCChatQuery("alice", text: Self.activeOffer)
-		session.receivedDCCChatQuery("Alice", text: Self.activeOffer)
+		session.directConnections.receiveChatOffer(from: "alice", text: Self.activeOffer)
+		session.directConnections.receiveChatOffer(from: "Alice", text: Self.activeOffer)
 
-		#expect(session.dccDecisions.decisions.count == budget)
+		#expect(session.directConnections.questions.pending.decisions.count == budget)
 		#expect(session.printedLines.count == printedBefore)
 	}
 
@@ -98,16 +98,16 @@ struct ServerSessionDirectChatRoutingTests {
 		let session = TestServerSession()
 		session.recordedOutput.answersManually = true
 		session.markAsLoggedIn()
-		session.receivedDCCChatQuery("alice", text: Self.passiveOffer)
+		session.directConnections.receiveChatOffer(from: "alice", text: Self.passiveOffer)
 		try await Eventually.until("the question") { session.recordedOutput.presentedAlertCompletions.isEmpty == false }
 		let completion = try #require(session.recordedOutput.presentedAlertCompletions.first)
 
 		// A reconnect starts a new startup, and the session is logged in again.
 		session.startup = StartupState()
 		completion(AlertOutcome(response: .default, isSuppressed: false))
-		try await Eventually.until("the answer") { session.dccDecisions.isEmpty }
+		try await Eventually.until("the answer") { session.directConnections.questions.pending.isEmpty }
 
-		#expect(session.directChatConversation(forNickname: "alice") == nil)
+		#expect(session.directConnections.chats.conversation(forNickname: "alice") == nil)
 	}
 
 	@Test("Declining an offer still says so after a reconnect")
@@ -115,18 +115,18 @@ struct ServerSessionDirectChatRoutingTests {
 		let session = TestServerSession()
 		session.recordedOutput.answersManually = true
 		session.markAsLoggedIn()
-		session.receivedDCCChatQuery("alice", text: Self.passiveOffer)
+		session.directConnections.receiveChatOffer(from: "alice", text: Self.passiveOffer)
 		try await Eventually.until("the question") { session.recordedOutput.presentedAlertCompletions.isEmpty == false }
 		let completion = try #require(session.recordedOutput.presentedAlertCompletions.first)
 		session.startup = StartupState()
 		let printedBefore = session.printedLines.count
 
 		completion(AlertOutcome(response: .alternate, isSuppressed: false))
-		try await Eventually.until("the answer") { session.dccDecisions.isEmpty }
+		try await Eventually.until("the answer") { session.directConnections.questions.pending.isEmpty }
 
 		#expect(session.printedLines.count == printedBefore + 1)
 		let line = try #require(session.printedLines.lastObject as? [String: Any])
 		#expect(line["messageBody"] as? String == String(localized: .IRC.declinedDirectChatRequest("alice")))
-		#expect(session.directChatConversation(forNickname: "alice") == nil)
+		#expect(session.directConnections.chats.conversation(forNickname: "alice") == nil)
 	}
 }

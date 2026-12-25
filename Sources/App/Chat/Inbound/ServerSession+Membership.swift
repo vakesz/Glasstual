@@ -78,7 +78,7 @@ extension ServerSession {
 
 		let ignore = isLocalUser ? nil : message.senderHostmask.flatMap(findAddressBookEntry(forHostmask:))
 		if let ignore, !printOnly {
-			updateUserTrackingStatus(for: ignore, message: message)
+			presence.updateStatus(for: ignore, message: message)
 		}
 		if applyMessageRules(to: message, text: nil, destination: channel),
 		   collapseNetsplitMessage(message, in: channel) == false,
@@ -195,7 +195,7 @@ extension ServerSession {
 		let comment = layout.payload ?? ""
 		let isLocalUser = nicknameIsMyself(sender)
 		if !isLocalUser {
-			noteXDCCQuit(of: sender, message: message)
+			xdcc.noteQuit(of: sender, message: message)
 		}
 		let user = printOnly ? nil : findUser(sender)
 		if !printOnly, user == nil {
@@ -203,7 +203,7 @@ extension ServerSession {
 		}
 		let ignore = isLocalUser ? nil : message.senderHostmask.flatMap(findAddressBookEntry(forHostmask:))
 		if let ignore, !printOnly {
-			updateUserTrackingStatus(for: ignore, message: message)
+			presence.updateStatus(for: ignore, message: message)
 		}
 
 		var quitText = String(localized: .IRC.leftIrc(
@@ -224,7 +224,7 @@ extension ServerSession {
 					guard let member = userAssociated(user, with: conversation) else { return }
 					conversation.memberInfo?.removeMember(member)
 				} else if conversation.isDirect, casefoldNickname(sender) == casefoldNickname(conversation.name) {
-					applyPresence(false, to: conversation)
+					presence.applyPresence(false, to: conversation)
 				} else {
 					return
 				}

@@ -138,7 +138,7 @@ struct WHOXCorpusTests {
 	func requestsWhoxFieldsWhenTheServerAdvertisesIt() {
 		let session = Self.loggedInSession(supporting: "WHOX")
 
-		session.sendWho(toChannelNamed: "#chat")
+		session.presence.who.send(toChannelNamed: "#chat")
 
 		#expect(Self.sentLines(of: session) == ["WHO #chat %tcuhnfar,152"])
 	}
@@ -147,7 +147,7 @@ struct WHOXCorpusTests {
 	func fallsBackToPlainWhoWithoutWhox() {
 		let session = Self.loggedInSession(supporting: nil)
 
-		session.sendWho(toChannelNamed: "#chat")
+		session.presence.who.send(toChannelNamed: "#chat")
 
 		#expect(Self.sentLines(of: session) == ["WHO #chat"])
 	}
@@ -156,7 +156,7 @@ struct WHOXCorpusTests {
 	func sendsNothingBeforeLogin() {
 		let session = TestServerSession(configDictionary: ["nickname": "me", "username": "me"])
 
-		session.sendWho(toChannelNamed: "#chat")
+		session.presence.who.send(toChannelNamed: "#chat")
 
 		#expect(Self.sentLines(of: session).isEmpty)
 	}
@@ -165,7 +165,7 @@ struct WHOXCorpusTests {
 	func sendsNothingForAnEmptyChannelName() {
 		let session = Self.loggedInSession(supporting: "WHOX")
 
-		session.sendWho(toChannelNamed: "")
+		session.presence.who.send(toChannelNamed: "")
 
 		#expect(Self.sentLines(of: session).isEmpty)
 	}

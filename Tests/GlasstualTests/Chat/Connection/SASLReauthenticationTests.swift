@@ -5,6 +5,26 @@ import Foundation
 @testable import Glasstual
 import Testing
 
+@MainActor
+private extension TestServerSession {
+	/// Signs in with `PLAIN` during registration, and forgets what that sent
+	/// and printed.
+	func signInWithPlain(account: String) throws {
+		for line in ["CAP * LS :sasl=PLAIN", "CAP * ACK :sasl"] {
+			try handleCapabilityOrAuthenticationRequest(#require(Message(line: ":irc.example.net \(line)", on: self)))
+		}
+		let login = try #require(Message(line: ":irc.example.net 900 me me!u@h \(account) :Logged in", on: self))
+		handleAuthenticationTrackingNumeric(.loggedin, message: login, shouldPrint: false)
+		let success = try #require(Message(line: ":irc.example.net 903 me :Authenticated", on: self))
+		handleAuthenticationTrackingNumeric(.saslsuccess, message: success, shouldPrint: false)
+		try #require(sasl.lastAuthenticatedMechanism == .plain)
+		try #require(isCapabilityEnabled(.isIdentifiedWithSASL))
+		sentLines.removeAllObjects()
+		sentCapabilityCommands.removeAllObjects()
+		printedLines.removeAllObjects()
+	}
+}
+
 /// SASL 3.2 re-authentication on a registered connection: it never pauses
 /// negotiation, never ends the connection, and a failure keeps the account.
 @MainActor
@@ -15,23 +35,21 @@ struct SASLReauthenticationTests {
 		acknowledged: Bool = true,
 		identified: Bool = true,
 		configuration: [String: Any] = [:]
-	) -> TestServerSession {
+	) throws -> TestServerSession {
 		let session = TestServerSession(
 			configDictionary: ["nickname": "me", "username": "me", "usesSASL": true].merging(configuration) { $1 },
 			nicknamePassword: "secret"
 		)
 		session.userNickname = "me"
 		session.setConnectionTransportForTesting(.connected)
+		if identified {
+			try session.signInWithPlain(account: "old")
+		}
 		session.capabilityNegotiation.offer("sasl", values: mechanisms)
 		if acknowledged {
 			_ = session.capabilityNegotiation.acknowledge("sasl")
 		}
 		session.markAsLoggedIn()
-		if identified {
-			session.enableCapability(.isIdentifiedWithSASL)
-			session.identity.account = "old"
-			session.sasl.lastAuthenticatedMechanism = .plain
-		}
 		return session
 	}
 
@@ -53,11 +71,11 @@ struct SASLReauthenticationTests {
 	}
 
 	@Test("Signing in again sends AUTHENTICATE without pausing negotiation")
-	func beginsWithoutPausing() {
-		let session = session()
+	func beginsWithoutPausing() throws {
+		let session = try session()
 		defer { session.stopAllTimers() }
 
-		#expect(session.beginSASLReauthentication(using: nil) == nil)
+		#expect(session.sasl.beginReauthentication(using: nil) == nil)
 
 		#expect(sent(by: session).last == "AUTHENTICATE SCRAM-SHA-256")
 		#expect(session.capabilityNegotiation.isPaused == false)
@@ -68,10 +86,10 @@ struct SASLReauthenticationTests {
 
 	@Test("Success records the new account and mechanism")
 	func successRecordsAccount() throws {
-		let session = session()
+		let session = try session()
 		defer { session.stopAllTimers() }
 
-		#expect(session.beginSASLReauthentication(using: .plain) == nil)
+		#expect(session.sasl.beginReauthentication(using: .plain) == nil)
 		try receive(":irc.example.net AUTHENTICATE +", on: session)
 		#expect(sent(by: session).last == "AUTHENTICATE " + Data("me\0me\0secret".utf8).base64EncodedString())
 		try receive(":irc.example.net 900 me me!u@h new :You are now logged in as new", on: session)
@@ -87,10 +105,10 @@ struct SASLReauthenticationTests {
 
 	@Test("A refused explicit mechanism gets no fallback, never quits and keeps the account")
 	func failureKeepsTheAccount() throws {
-		let session = session(configuration: ["disconnectOnSASLFailure": true])
+		let session = try session(configuration: ["disconnectOnSASLFailure": true])
 		defer { session.stopAllTimers() }
 
-		#expect(session.beginSASLReauthentication(using: .scramSHA256) == nil)
+		#expect(session.sasl.beginReauthentication(using: .scramSHA256) == nil)
 		try receive(":irc.example.net 904 me :SASL authentication failed", on: session)
 
 		#expect(sent(by: session).contains("AUTHENTICATE PLAIN") == false)
@@ -102,10 +120,10 @@ struct SASLReauthenticationTests {
 
 	@Test("Automatic choice falls back to the next mechanism after a refusal")
 	func automaticFallsBack() throws {
-		let session = session()
+		let session = try session()
 		defer { session.stopAllTimers() }
 
-		session.beginSASLReauthentication(using: nil)
+		session.sasl.beginReauthentication(using: nil)
 		try receive(":irc.example.net 904 me :SASL authentication failed", on: session)
 
 		#expect(sent(by: session).last == "AUTHENTICATE PLAIN")
@@ -113,10 +131,10 @@ struct SASLReauthenticationTests {
 
 	@Test("907 says the server does not allow it and keeps the account")
 	func alreadyAuthenticatedIsNotAllowed() throws {
-		let session = session()
+		let session = try session()
 		defer { session.stopAllTimers() }
 
-		session.beginSASLReauthentication(using: .plain)
+		session.sasl.beginReauthentication(using: .plain)
 		try receive(":irc.example.net 907 me :You have already authenticated using SASL", on: session)
 
 		#expect(printed(by: session).contains(String(localized: .IRC.saslReauthenticationNotAllowed)))
@@ -125,33 +143,33 @@ struct SASLReauthenticationTests {
 	}
 
 	@Test("Refusals: not registered, in progress, not offered, unusable")
-	func refusals() {
+	func refusals() throws {
 		let unregistered = TestServerSession(configDictionary: [:], nicknamePassword: "secret")
-		#expect(unregistered.beginSASLReauthentication(using: nil) == .notRegistered)
+		#expect(unregistered.sasl.beginReauthentication(using: nil) == .notRegistered)
 
-		let session = session()
+		let session = try session()
 		defer { session.stopAllTimers() }
-		#expect(session.beginSASLReauthentication(using: .external) == .mechanismNotOffered(.external))
+		#expect(session.sasl.beginReauthentication(using: .external) == .mechanismNotOffered(.external))
 
-		let withExternal = self.session(offering: ["EXTERNAL", "PLAIN"])
-		#expect(withExternal.beginSASLReauthentication(using: .external) == .mechanismUnavailable(.external, .noClientCertificate))
+		let withExternal = try self.session(offering: ["EXTERNAL", "PLAIN"])
+		#expect(withExternal.sasl.beginReauthentication(using: .external) == .mechanismUnavailable(.external, .noClientCertificate))
 
-		#expect(session.beginSASLReauthentication(using: nil) == nil)
-		#expect(session.beginSASLReauthentication(using: nil) == .exchangeInProgress)
+		#expect(session.sasl.beginReauthentication(using: nil) == nil)
+		#expect(session.sasl.beginReauthentication(using: nil) == .exchangeInProgress)
 
 		let unoffered = TestServerSession(configDictionary: [:], nicknamePassword: "secret")
 		unoffered.markAsLoggedIn()
-		#expect(unoffered.beginSASLReauthentication(using: nil) == .saslNotOffered)
+		#expect(unoffered.sasl.beginReauthentication(using: nil) == .saslNotOffered)
 	}
 
 	@Test("An unacknowledged sasl is requested first and the exchange starts on the ACK")
 	func requestsSASLFirst() throws {
-		let session = session(acknowledged: false, identified: false)
+		let session = try session(acknowledged: false, identified: false)
 		defer { session.stopAllTimers() }
 
-		#expect(session.beginSASLReauthentication(using: nil) == nil)
+		#expect(session.sasl.beginReauthentication(using: nil) == nil)
 		#expect((session.sentCapabilityCommands as NSArray).contains("REQ sasl"))
-		#expect(session.canBeginSASLReauthentication == false)
+		#expect(session.sasl.canBeginReauthentication == false)
 
 		try receive(":irc.example.net CAP me ACK :sasl", on: session)
 
@@ -161,8 +179,8 @@ struct SASLReauthenticationTests {
 
 	@Test("A refused sasl request reports and clears the pending sign-in")
 	func refusedRequestClears() throws {
-		let session = session(acknowledged: false, identified: false)
-		session.beginSASLReauthentication(using: nil)
+		let session = try session(acknowledged: false, identified: false)
+		session.sasl.beginReauthentication(using: nil)
 
 		try receive(":irc.example.net CAP me NAK :sasl", on: session)
 
@@ -172,9 +190,9 @@ struct SASLReauthenticationTests {
 
 	@Test("CAP DEL sasl before the ACK clears the pending sign-in, so it can be asked again")
 	func withdrawalBeforeAcknowledgementClears() throws {
-		let session = session(acknowledged: false, identified: false, configuration: ["usesSASL": false])
+		let session = try session(acknowledged: false, identified: false, configuration: ["usesSASL": false])
 		defer { session.stopAllTimers() }
-		#expect(session.beginSASLReauthentication(using: nil) == nil)
+		#expect(session.sasl.beginReauthentication(using: nil) == nil)
 
 		try receive(":irc.example.net CAP me DEL :sasl", on: session)
 
@@ -183,9 +201,9 @@ struct SASLReauthenticationTests {
 
 		try receive(":irc.example.net CAP me NEW :sasl=PLAIN", on: session)
 
-		#expect(session.canBeginSASLReauthentication)
+		#expect(session.sasl.canBeginReauthentication)
 		session.sentCapabilityCommands.removeAllObjects()
-		#expect(session.beginSASLReauthentication(using: nil) == nil)
+		#expect(session.sasl.beginReauthentication(using: nil) == nil)
 		#expect((session.sentCapabilityCommands as NSArray).contains("REQ sasl"))
 	}
 
@@ -209,19 +227,18 @@ struct SASLReauthenticationTests {
 @MainActor
 @Suite("SASL re-offered after registration")
 struct SASLCapabilityNotifyTests {
-	private func session(identified: Bool, automatic: Bool = true) -> TestServerSession {
+	private func session(identified: Bool, automatic: Bool = true) throws -> TestServerSession {
 		let session = TestServerSession(
 			configDictionary: ["nickname": "me", "usesSASL": true, "saslReauthenticatesAutomatically": automatic],
 			nicknamePassword: "secret"
 		)
 		session.setConnectionTransportForTesting(.connected)
+		if identified {
+			try session.signInWithPlain(account: "old")
+		}
 		session.capabilityNegotiation.offer("sasl", values: ["EXTERNAL"])
 		_ = session.capabilityNegotiation.acknowledge("sasl")
 		session.markAsLoggedIn()
-		if identified {
-			session.enableCapability(.isIdentifiedWithSASL)
-			session.sasl.lastAuthenticatedMechanism = .plain
-		}
 		return session
 	}
 
@@ -239,7 +256,7 @@ struct SASLCapabilityNotifyTests {
 
 	@Test("A usable mechanism re-offered to a session that is not signed in signs it in")
 	func reofferedSignsIn() throws {
-		let session = session(identified: false)
+		let session = try session(identified: false)
 		defer { session.stopAllTimers() }
 
 		try receive(":irc.example.net CAP me NEW :sasl=PLAIN,SCRAM-SHA-256", on: session)
@@ -249,7 +266,7 @@ struct SASLCapabilityNotifyTests {
 
 	@Test("With the setting off nothing happens")
 	func settingOffDoesNothing() throws {
-		let session = session(identified: false, automatic: false)
+		let session = try session(identified: false, automatic: false)
 
 		try receive(":irc.example.net CAP me NEW :sasl=PLAIN,SCRAM-SHA-256", on: session)
 
@@ -258,7 +275,7 @@ struct SASLCapabilityNotifyTests {
 
 	@Test("A signed-in session only hears about a stronger mechanism")
 	func signedInHearsAboutStronger() throws {
-		let session = session(identified: true)
+		let session = try session(identified: true)
 
 		try receive(":irc.example.net CAP me NEW :sasl=PLAIN", on: session)
 		#expect(printed(by: session).isEmpty)
@@ -271,10 +288,10 @@ struct SASLCapabilityNotifyTests {
 
 	@Test("CAP DEL sasl during re-authentication ends it without quitting")
 	func withdrawalEndsReauthentication() throws {
-		let session = session(identified: true)
+		let session = try session(identified: true)
 		session.capabilityNegotiation.offer("sasl", values: ["PLAIN"])
 		session.config.disconnectOnSASLFailure = true
-		session.beginSASLReauthentication(using: nil)
+		session.sasl.beginReauthentication(using: nil)
 		try #require(session.sasl.isNegotiating)
 
 		try receive(":irc.example.net CAP me DEL :sasl", on: session)

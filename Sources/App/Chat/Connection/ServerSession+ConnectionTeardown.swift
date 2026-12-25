@@ -24,12 +24,11 @@ extension ServerSession {
 		stopAutojoinTimer()
 		stopAutojoinDelayedWarningTimer()
 		cancelPendingAutojoin()
-		stopISONTimer()
+		presence.cancelScheduledWork()
 		stopReconnectTimer()
 		stopRetryTimer()
 		stopPongTimer()
-		stopSASLTimeoutTimer()
-		stopWhoTimer()
+		sasl.cancelScheduledWork()
 		readMarkers.cancelScheduledWork()
 	}
 
@@ -46,7 +45,7 @@ extension ServerSession {
 
 		replies = PendingReplies()
 		reconnect.connectDelay = 0
-		presencePolling.resetForTeardown()
+		presence.connectionDidReset()
 		cancelConnectCommandSettling()
 		autojoin.delayedWarningCount = 0
 		connectionState.clearTransport()
@@ -57,11 +56,9 @@ extension ServerSession {
 		unprintedEchoes.removeAll()
 		away.resetForTeardown()
 		znc = ZNCSession()
-		refuseDCCDecisions()
+		directConnections.connectionDidReset()
 		prompts?.withdrawPrompts(inSession: uniqueIdentifier, connectionBoundOnly: true)
-		resetXDCCRequests()
-
-		for collaborator in [chatHistory, readMarkers] as [any ConnectionScoped] {
+		for collaborator in [xdcc, chatHistory, readMarkers] as [any ConnectionScoped] {
 			collaborator.connectionDidReset()
 		}
 		// Reconnect intent belongs to the pending schedule, which survives this reset.
@@ -70,8 +67,7 @@ extension ServerSession {
 		sessionCredentials.deleteRetired()
 		identity = SessionIdentity()
 
-		resetSASLNegotiation()
-		for collaborator in [accountRegistration, metadata] as [any ConnectionScoped] {
+		for collaborator in [sasl, accountRegistration, metadata] as [any ConnectionScoped] {
 			collaborator.connectionDidReset()
 		}
 		resetCapabilityNegotiation()
@@ -84,11 +80,11 @@ extension ServerSession {
 		let terminating = isTerminating
 		socket = nil
 		removeTimedCommands()
-		removeRequestedCommands()
+		presence.requests.removeCommands()
 		stopAutojoinTimer()
 		cancelPendingAutojoin()
 		stopAutojoinDelayedWarningTimer()
-		stopISONTimer()
+		presence.cancelScheduledWork()
 		stopPongTimer()
 		stopRetryTimer()
 		cancelDelayedDisconnect()
@@ -110,7 +106,7 @@ extension ServerSession {
 
 		apply(supportInfo.reset())
 		clearAddressBookCache()
-		clearTrackedUsers()
+		presence.forgetTrackedUsers()
 
 		if !terminating {
 			presentDisconnect(disconnectError)
