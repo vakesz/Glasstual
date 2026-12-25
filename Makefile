@@ -21,6 +21,9 @@ XCODEBUILD   := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -destination '$
 GLASSTUAL_TOOLS_DIR ?= $(HOME)/Library/Caches/Glasstual/Tools
 export GLASSTUAL_TOOLS_DIR
 TOOLS_BIN := $(GLASSTUAL_TOOLS_DIR)/bin
+# SwiftLint and SwiftFormat keep the results of unchanged files here. Both drop them when the
+# tool version or the configuration changes; delete the folder to check every file again.
+LINT_CACHE := $(GLASSTUAL_TOOLS_DIR)/lint-cache
 
 .PHONY: help generate validate-generated-metadata build archive run test tsan website-screenshots e2e e2e-fixtures lint format format-check ensure-xcodegen ensure-formatters ensure-linters clean
 
@@ -89,6 +92,7 @@ website-screenshots: generate ## Regenerate website/assets from a seeded demo (n
 
 ensure-formatters:
 	@scripts/ensure-tool.sh swiftformat
+	@mkdir -p "$(LINT_CACHE)"
 
 ensure-linters: ensure-formatters
 	@scripts/ensure-tool.sh swiftlint
@@ -107,7 +111,7 @@ ensure-linters: ensure-formatters
 # every tracked file, committed or not. SwiftFormat indents with a space before
 # a tab in places, so that check is off.
 lint: ensure-linters format-check ## Run whole-tree linters and format checks
-	"$(TOOLS_BIN)/swiftlint" lint --strict --no-cache --config .swiftlint.yml Sources Tests
+	"$(TOOLS_BIN)/swiftlint" lint --strict --cache-path "$(LINT_CACHE)/swiftlint" --config .swiftlint.yml Sources Tests
 	"$(TOOLS_BIN)/actionlint" -shellcheck "$(TOOLS_BIN)/shellcheck" -pyflakes=
 	"$(TOOLS_BIN)/shellcheck" --external-sources --source-path=SCRIPTDIR scripts/*.sh
 	@set -euo pipefail; git ls-files --cached --others --exclude-standard -z -- '*.plist' '*.xcprivacy' | while IFS= read -r -d '' file; do if [ -f "$$file" ] && [ ! -L "$$file" ]; then plutil -lint "$$file" >/dev/null || exit 1; fi; done
@@ -117,7 +121,7 @@ format: ensure-formatters ## Format Swift sources in place
 	"$(TOOLS_BIN)/swiftformat" --cache ignore Sources Tests
 
 format-check: ensure-formatters ## Verify formatting without changing files
-	"$(TOOLS_BIN)/swiftformat" --lint --cache ignore Sources Tests
+	"$(TOOLS_BIN)/swiftformat" --lint --cache "$(LINT_CACHE)/swiftformat" Sources Tests
 
 clean: ## Clean this project's build products and generated files
 	@if [ -d "$(PROJECT)" ]; then $(XCODEBUILD) -configuration $(CONFIG) clean; fi
