@@ -1,6 +1,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import ConnectionCore
 import Foundation
 import Network
 import Synchronization
@@ -37,12 +38,14 @@ final nonisolated class InlineImageTransfer: NSObject, Sendable { // nonisolated
 	 A proxied route sends the host name to the proxy: it is not looked up here,
 	 and the address the connection reached is the proxy's, so only the spelling
 	 of the host is checked, and on the reader's own proxy a redirect may not
-	 leave the host the link named. An unavailable route fails before any work. */
+	 leave the host the link named. An unavailable route fails before any work,
+	 and a Tor route fails when `torPort` finds no Tor running. */
 	@concurrent
 	static func download(_ url: URL, limits: InlineImageLimits,
 	                     route: InlineImageRoute,
 	                     protocolClasses: [URLProtocol.Type],
-	                     resolver: InlineImageHostResolver = .system) async throws -> Data
+	                     resolver: InlineImageHostResolver = .system,
+	                     torPort: @Sendable () async -> UInt16? = TorListener.acceptingPort) async throws -> Data
 	{
 		try Task.checkCancellation()
 		guard route != .unavailable else { throw InlineImageError.proxyUnavailable }
@@ -53,7 +56,9 @@ final nonisolated class InlineImageTransfer: NSObject, Sendable { // nonisolated
 		}
 		try Task.checkCancellation()
 		guard limits.workingByteCount != nil else { throw InlineImageError.resourceLimit }
-		let configuration = configuration(for: route, protocolClasses: protocolClasses)
+		let proxy = try await route.proxy(torPort: torPort)
+		try Task.checkCancellation()
+		let configuration = configuration(through: proxy, protocolClasses: protocolClasses)
 		let delegate = InlineImageTransfer(
 			maximumBytes: limits.maximumEncodedBytes,
 			resolver: localResolver,
@@ -93,10 +98,10 @@ final nonisolated class InlineImageTransfer: NSObject, Sendable { // nonisolated
 		}
 	}
 
-	/// An ephemeral session that keeps nothing, routed through the proxy
-	/// `route` names with no failover to a direct connection.
+	/// An ephemeral session that keeps nothing, routed through `proxy`, if
+	/// any, with no failover to a direct connection.
 	static func configuration(
-		for route: InlineImageRoute,
+		through proxy: InlineImageRoute.Proxy?,
 		protocolClasses: [URLProtocol.Type] = []
 	) -> URLSessionConfiguration {
 		let configuration = URLSessionConfiguration.ephemeral
@@ -106,9 +111,8 @@ final nonisolated class InlineImageTransfer: NSObject, Sendable { // nonisolated
 		configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
 		configuration.timeoutIntervalForRequest = 30
 		configuration.timeoutIntervalForResource = 60
-		let proxies = route.proxyConfigurations
-		if !proxies.isEmpty {
-			configuration.proxyConfigurations = proxies
+		if let proxy {
+			configuration.proxyConfigurations = [proxy.configuration]
 		}
 		if !protocolClasses.isEmpty {
 			configuration.protocolClasses = protocolClasses

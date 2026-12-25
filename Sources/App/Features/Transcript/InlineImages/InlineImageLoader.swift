@@ -26,7 +26,7 @@ nonisolated enum InlineImageError: Error, Sendable {
 		case .bodyTooLarge: "the body exceeds the download limit"
 		case .resourceLimit: "the preview exceeds the resource limits"
 		case .hostNotAllowed: "the address names a local or private host"
-		case .proxyUnavailable: "the session's proxy has no address"
+		case .proxyUnavailable: "the session's proxy has no address or is not running"
 		}
 	}
 }

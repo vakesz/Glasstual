@@ -30,16 +30,19 @@ struct InlineImageRouteTests {
 	@Test("No proxy and the system proxy leave the route to URLSession", arguments: [
 		ConnectionProxyKind.none, .automatic,
 	])
-	func systemRoutes(type: ConnectionProxyKind) {
+	func systemRoutes(type: ConnectionProxyKind) async throws {
 		let route = InlineImageRoute.forConfig(Self.config(type), proxyPassword: "secret")
 
 		#expect(route == .system)
 		#expect(route.resolvesNamesLocally)
-		#expect(route.proxyConfigurations.isEmpty)
+		#expect(try await route.proxy(torPort: { nil }) == nil)
 	}
 
-	@Test("Tor goes to the local Tor listener and never carries a credential")
-	func torRoute() {
+	@Test(
+		"Tor goes to whichever port Tor listens on and never carries a credential",
+		arguments: [9150, 9050] as [UInt16]
+	)
+	func torRoute(port: UInt16) async throws {
 		let route = InlineImageRoute.forConfig(
 			Self.config(.tor, address: "elsewhere.example.org", port: 1, username: "user"),
 			proxyPassword: "secret"
@@ -47,7 +50,14 @@ struct InlineImageRouteTests {
 
 		#expect(route == .tor)
 		#expect(route.resolvesNamesLocally == false)
-		#expect(route.proxyConfigurations.count == 1)
+		#expect(try await route.proxy(torPort: { port }) == .init(kind: .socks5, host: "127.0.0.1", port: port))
+	}
+
+	@Test("A proxy that cannot be reached is never gone around", arguments: [InlineImageRoute.tor, .unavailable])
+	func unreachableProxyFailsClosed(route: InlineImageRoute) async {
+		await #expect(throws: InlineImageError.proxyUnavailable) {
+			try await route.proxy(torPort: { nil })
+		}
 	}
 
 	@Test("SOCKS and HTTP proxies carry their address, port and credential", arguments: [
@@ -84,7 +94,6 @@ struct InlineImageRouteTests {
 		let route = InlineImageRoute.forConfig(Self.config(type, address: address), proxyPassword: nil)
 
 		#expect(route == .unavailable)
-		#expect(route.proxyConfigurations.isEmpty)
 	}
 
 	@Test("A session's route reads the proxy password the session holds")
@@ -99,9 +108,9 @@ struct InlineImageRouteTests {
 	}
 
 	@Test("A proxied session configuration names the proxy and never fails over")
-	func proxiedConfiguration() throws {
+	func proxiedConfiguration() async throws {
 		let route = InlineImageRoute.forConfig(Self.config(.socks5, username: "user"), proxyPassword: "secret")
-		let configuration = InlineImageTransfer.configuration(for: route)
+		let configuration = try await InlineImageTransfer.configuration(through: route.proxy())
 		let proxy = try #require(configuration.proxyConfigurations.first)
 
 		#expect(configuration.proxyConfigurations.count == 1)
@@ -154,6 +163,6 @@ struct InlineImageRouteTests {
 
 	@Test("A system route configures no proxy of its own")
 	func systemConfiguration() {
-		#expect(InlineImageTransfer.configuration(for: .system).proxyConfigurations.isEmpty)
+		#expect(InlineImageTransfer.configuration(through: nil).proxyConfigurations.isEmpty)
 	}
 }

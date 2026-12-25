@@ -11,9 +11,9 @@ extension ConnectionSocket {
 	/** The proxy this connection goes through, or nil when it dials the server
 	 itself.
 
-	 Tor listens on 9150 when Tor Browser runs it and on 9050 as a service of its
-	 own. Which one is there is settled before the dial, and when neither is the
-	 connection fails: it never goes around a proxy the user asked for. */
+	 Which port Tor listens on is settled before the dial, and when it listens
+	 on none the connection fails: it never goes around a proxy the user asked
+	 for. */
 	func chooseProxy() async throws -> ProxyEndpoint? {
 		switch config.proxyType {
 		case .none, .automatic:
@@ -25,14 +25,14 @@ extension ConnectionSocket {
 
 			return ProxyEndpoint(host: host, port: config.proxyPort)
 		case .tor:
-			let port = await LoopbackPortProbe.firstAcceptingPort(among: ProxyEndpoint.torPorts)
+			let port = await TorListener.acceptingPort()
 			try Task.checkCancellation()
 
 			guard let port else {
 				throw ConnectionError.other(message: String(localized: .ConnectionErrors.torNotRunning))
 			}
 
-			return ProxyEndpoint(host: ProxyEndpoint.torAddress, port: port)
+			return ProxyEndpoint(host: TorListener.address, port: port)
 		}
 	}
 

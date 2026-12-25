@@ -26,4 +26,21 @@ struct TranscriptInlineImageTransferTests {
 			try await task.value
 		}
 	}
+
+	@Test("A Tor session's image is not fetched while Tor is not running")
+	func torNotRunningFetchesNothing() async {
+		let url = InlineImageTestProtocol.register(.init(chunk: Data([0x47])))
+		defer { InlineImageTestProtocol.remove(url) }
+
+		await #expect(throws: InlineImageError.proxyUnavailable) {
+			try await InlineImageTransfer.download(
+				url,
+				limits: InlineImageLimits(),
+				route: .tor,
+				protocolClasses: [InlineImageTestProtocol.self],
+				torPort: { nil }
+			)
+		}
+		#expect(InlineImageTestProtocol.startCount(url) == 0)
+	}
 }

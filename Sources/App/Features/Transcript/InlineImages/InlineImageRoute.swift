@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import ConnectionCore
 import Foundation
 import Network
 
@@ -37,11 +38,29 @@ nonisolated enum InlineImageRoute: Sendable, Hashable {
 		var port: UInt16
 		var username: String?
 		var password: String?
-	}
 
-	/// The Tor Browser's SOCKS listener, which `ConnectionParameters` in the
-	/// connection host dials for a Tor session as well.
-	static let torProxy = Proxy(kind: .socks5, host: "127.0.0.1", port: 9150)
+		/// The Network proxy a URLSession must use, with no failover to a
+		/// direct connection.
+		var configuration: ProxyConfiguration {
+			let endpoint = NWEndpoint.hostPort(
+				host: NWEndpoint.Host(host),
+				port: NWEndpoint.Port(integerLiteral: port)
+			)
+
+			var configuration = switch kind {
+			case .socks5: ProxyConfiguration(socksv5Proxy: endpoint)
+			case .httpConnect: ProxyConfiguration(httpCONNECTProxy: endpoint)
+			}
+
+			configuration.allowFailover = false
+
+			if let username, let password {
+				configuration.applyCredential(username: username, password: password)
+			}
+
+			return configuration
+		}
+	}
 
 	/// The route a session with `config` takes, given its proxy password.
 	static func forConfig(_ config: ServerConfig, proxyPassword: String?) -> InlineImageRoute {
@@ -161,36 +180,25 @@ nonisolated enum InlineImageRoute: Sendable, Hashable {
 		}
 	}
 
-	/// The proxy every fetch on this route goes through, if any.
-	private var proxy: Proxy? {
+	/** The proxy a fetch on this route goes through, or nil on the system route.
+
+	 Tor Browser and a Tor service of its own listen on different ports, so
+	 `torPort` is asked when the fetch starts, as the connection host asks
+	 before it dials. A route whose proxy has no address, or a Tor that is not
+	 running, throws: a fetch never goes around the proxy. */
+	func proxy(
+		torPort: @Sendable () async -> UInt16? = TorListener.acceptingPort
+	) async throws(InlineImageError) -> Proxy? {
 		switch self {
-		case .tor: Self.torProxy
-		case let .proxy(proxy): proxy
-		case .system, .unavailable: nil
+		case .system:
+			return nil
+		case let .proxy(proxy):
+			return proxy
+		case .tor:
+			guard let port = await torPort() else { throw .proxyUnavailable }
+			return Proxy(kind: .socks5, host: TorListener.address, port: port)
+		case .unavailable:
+			throw .proxyUnavailable
 		}
-	}
-
-	/// The Network proxy a URLSession on this route must use, with no failover
-	/// to a direct connection.
-	var proxyConfigurations: [ProxyConfiguration] {
-		guard let proxy else { return [] }
-
-		let endpoint = NWEndpoint.hostPort(
-			host: NWEndpoint.Host(proxy.host),
-			port: NWEndpoint.Port(integerLiteral: proxy.port)
-		)
-
-		var configuration = switch proxy.kind {
-		case .socks5: ProxyConfiguration(socksv5Proxy: endpoint)
-		case .httpConnect: ProxyConfiguration(httpCONNECTProxy: endpoint)
-		}
-
-		configuration.allowFailover = false
-
-		if let username = proxy.username, let password = proxy.password {
-			configuration.applyCredential(username: username, password: password)
-		}
-
-		return [configuration]
 	}
 }

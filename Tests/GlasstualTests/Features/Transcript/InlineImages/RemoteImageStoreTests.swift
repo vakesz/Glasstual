@@ -33,6 +33,7 @@ struct RemoteImageStoreTests {
 			configuration: configuration,
 			protocolClasses: stubbed ? [InlineImageTestProtocol.self] : [],
 			hostResolver: hostResolver,
+			torPort: { 9050 },
 			notificationCenter: center,
 			now: now
 		)

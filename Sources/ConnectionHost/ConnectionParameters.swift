@@ -11,10 +11,6 @@ import Security
 struct ProxyEndpoint: Sendable, Equatable {
 	let host: String
 	let port: UInt16
-
-	static let torAddress = "127.0.0.1"
-	/// Tor Browser's port, then the one a Tor service of its own listens on.
-	static let torPorts: [UInt16] = [9150, 9050]
 }
 
 /** The Network.framework parameters a configuration asks for.

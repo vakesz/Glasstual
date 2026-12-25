@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import ConnectionCore
 
 /// Posted after an image arrives, so whatever draws images from the store
 /// draws again.
@@ -65,6 +66,8 @@ final class RemoteImageStore {
 
 	private let protocolClasses: [URLProtocol.Type]
 	private let hostResolver: InlineImageHostResolver
+	/// Where Tor listens when a fetch over the Tor route starts.
+	private let torPort: @Sendable () async -> UInt16?
 	private let now: @MainActor () -> ContinuousClock.Instant
 	private let notificationCenter: NotificationCenter
 
@@ -83,6 +86,7 @@ final class RemoteImageStore {
 		configuration: Configuration,
 		protocolClasses: [URLProtocol.Type] = [],
 		hostResolver: InlineImageHostResolver? = nil,
+		torPort: @escaping @Sendable () async -> UInt16? = TorListener.acceptingPort,
 		notificationCenter: NotificationCenter = .default,
 		now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
 	) {
@@ -90,6 +94,7 @@ final class RemoteImageStore {
 		self.protocolClasses = protocolClasses
 		// A stubbed protocol never reaches the network, so there is nothing to resolve.
 		self.hostResolver = hostResolver ?? (protocolClasses.isEmpty ? .system : .literalOnly)
+		self.torPort = torPort
 		self.notificationCenter = notificationCenter
 		self.now = now
 	}
@@ -226,6 +231,7 @@ final class RemoteImageStore {
 		let limits = configuration.limits
 		let protocolClasses = protocolClasses
 		let hostResolver = hostResolver
+		let torPort = torPort
 		let identifier = UUID()
 		let task = Task { [weak self] in
 			let image: NSImage?
@@ -235,7 +241,8 @@ final class RemoteImageStore {
 					limits: limits,
 					route: request.route,
 					protocolClasses: protocolClasses,
-					resolver: hostResolver
+					resolver: hostResolver,
+					torPort: torPort
 				)
 				let preview = try await InlineImageDecoder.prepare(data, limits: limits)
 				image = NSImage(data: preview.data)

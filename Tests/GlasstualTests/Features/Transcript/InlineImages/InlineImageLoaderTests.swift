@@ -210,7 +210,8 @@ struct InlineImageLoaderTests {
 			link,
 			limits: .init(),
 			route: route,
-			protocolClasses: [InlineImageTestProtocol.self]
+			protocolClasses: [InlineImageTestProtocol.self],
+			torPort: { 9050 }
 		)
 
 		#expect(InlineImageTestProtocol.startCount(target) == (follows ? 1 : 0))
