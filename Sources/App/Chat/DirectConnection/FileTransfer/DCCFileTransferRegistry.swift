@@ -52,8 +52,7 @@ final class DCCFileTransferRegistry {
 	func addReceiver(
 		for session: ServerSession,
 		nickname: String,
-		address: String,
-		port: UInt16,
+		endpoint: DCCPeerEndpoint,
 		filename: String,
 		filesize: UInt64,
 		token: String?,
@@ -67,14 +66,14 @@ final class DCCFileTransferRegistry {
 		if let partial = transfers.first(where: {
 			$0.canAdopt(file, by: identity, filesize: filesize, security: security)
 		}) {
-			partial.adopt(DCCPeerEndpoint(address: address, port: port), from: identity, token: token, origin: origin)
+			partial.adopt(endpoint, from: identity, token: token, origin: origin)
 			transfers.removeAll { $0 === partial }
 			add(partial)
 			return partial
 		}
 
 		let transfer = DCCFileTransfer.receiver(
-			for: session, registry: self, nickname: nickname, address: address, port: port,
+			for: session, registry: self, nickname: nickname, endpoint: endpoint,
 			filename: filename, filesize: filesize, token: token, security: security, origin: origin,
 			identity: identity
 		)

@@ -63,7 +63,7 @@ struct DCCFileTransferConnectionTests {
 		let source = directory.appendingPathComponent("source")
 		try payload.write(to: source)
 		let receiver = try #require(DCCFileTransfer.receiver(
-			for: session, registry: registry, nickname: "alice", address: offered, port: 0,
+			for: session, registry: registry, nickname: "alice", endpoint: DCCPeerEndpoint(address: offered, port: 0),
 			filename: "file.bin", filesize: UInt64(payload.count), token: "42"
 		))
 		receiver.open(withPath: directory.path)

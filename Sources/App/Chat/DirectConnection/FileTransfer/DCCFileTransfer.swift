@@ -165,8 +165,7 @@ final class DCCFileTransfer {
 		for session: ServerSession,
 		registry: DCCFileTransferRegistry,
 		nickname: String,
-		address: String,
-		port: UInt16,
+		endpoint: DCCPeerEndpoint,
 		filename: String,
 		filesize: UInt64,
 		token: String?,
@@ -179,7 +178,7 @@ final class DCCFileTransfer {
 			session: session, registry: registry, role: receivingRole(token: token), peerNickname: nickname,
 			filename: filename, totalFilesize: filesize, security: security, origin: origin
 		)
-		transfer.peerEndpoint = DCCPeerEndpoint(address: address, port: port)
+		transfer.peerEndpoint = endpoint
 		transfer.peerIdentity = identity
 		return transfer
 	}

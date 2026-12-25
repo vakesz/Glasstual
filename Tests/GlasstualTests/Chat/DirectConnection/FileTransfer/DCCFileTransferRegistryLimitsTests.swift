@@ -21,8 +21,7 @@ struct DCCFileTransferRegistryLimitsTests {
 			for: session,
 			registry: registry,
 			nickname: "alice",
-			address: "203.0.113.5",
-			port: 1234,
+			endpoint: DCCPeerEndpoint(address: "203.0.113.5", port: 1234),
 			filename: filename,
 			filesize: filesize,
 			token: nil

@@ -30,7 +30,8 @@ struct DCCTrustWaiter {
 /** A question about a secure DCC peer's certificate.
 
  Two connections from the same peer presenting the same certificate wait on
- one question, so the user answers once for both. */
+ one question, so the user answers once for both. One that presented none
+ always has a question of its own. */
 struct DCCTrustQuestion {
 	/// What the question is about.
 	enum Kind: Equatable {
@@ -129,8 +130,9 @@ struct DCCPendingDecisions {
 	}
 
 	/** Puts a waiter on the question about `certificate` from `peerKey`,
-	 asking a new one only when no identical question is pending. A `nil`
-	 certificate is the question about a peer that presented none. */
+	 asking a new one only when no identical question is pending. Peers that
+	 presented no certificate have nothing in common but the nickname somebody
+	 expected, so each of them is a question of its own. */
 	mutating func addTrustWaiter(
 		_ waiter: DCCTrustWaiter,
 		peerNickname: String,
@@ -146,7 +148,7 @@ struct DCCPendingDecisions {
 			/* Only a question asked under the same verdict: a waiter whose
 			 certificate has become a change must not be let through by an answer
 			 given to a first use, nor the reverse. */
-			return question.certificate?.fingerprint == certificate?.fingerprint
+			return certificate != nil && question.certificate?.fingerprint == certificate?.fingerprint
 				&& casefold(question.peerNickname) == peerKey
 				&& $0.startupIdentifier == startupIdentifier
 				&& question.previous.map(\.fingerprint) == previous.map(\.fingerprint)

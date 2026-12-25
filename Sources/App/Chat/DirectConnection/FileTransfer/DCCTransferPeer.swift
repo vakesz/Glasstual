@@ -27,7 +27,7 @@ struct DCCTransferPeer {
 
  A nickname can be taken by somebody else once its owner leaves, so it does not
  say that two offers come from one person. */
-struct DCCPeerIdentity: Equatable {
+nonisolated struct DCCPeerIdentity: Equatable, Sendable {
 	/// The services account the server reported for them.
 	let account: String?
 	/// Their `user@host`.

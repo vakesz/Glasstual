@@ -314,25 +314,43 @@ struct ServerSessionDCCTrustPromptsTests {
 	])
 	func recipientWithoutCertificate(response: AlertResponse, sends: Bool) async throws {
 		let session = makeSession()
-		let sending = DCCPeerContext(nickname: { "alice" }, isCurrent: { true }, asksAboutMissingCertificate: true)
+		let sending = DCCPeerContext(nickname: { "alice" }, isCurrent: { true }, outgoingFilename: "photo.jpg")
 
 		let decision = await ask(nil, on: session, context: sending)
 		let alert = try #require(session.recordedOutput.presentedAlerts.first)
 		#expect(alert.title == PromptStrings.DCC.unidentifiedRecipientTitle(peer: "alice"))
 		#expect(alert.returnButton == .default)
 		#expect(alert.destructiveButton == .alternate)
-		try #require(session.recordedOutput.presentedAlertCompletions.first)(
-			AlertOutcome(response: response, isSuppressed: false)
-		)
+		let completion = try #require(session.recordedOutput.presentedAlertCompletions.first)
+		completion(AlertOutcome(response: response, isSuppressed: false))
 
 		#expect(await decision.value == sends)
 		#expect(await pins(on: session).isEmpty)
 	}
 
+	@Test("Agreeing to one recipient without a certificate lets no other connection in")
+	func recipientsWithoutCertificateAreAskedAboutSeparately() async {
+		let session = makeSession()
+		func sending(_ filename: String) -> DCCPeerContext {
+			DCCPeerContext(nickname: { "alice" }, isCurrent: { true }, outgoingFilename: filename)
+		}
+		let first = await ask(nil, on: session, context: sending("one.jpg"))
+		let second = await ask(nil, on: session, context: sending("two.jpg"), questions: 2)
+		#expect(session.recordedOutput.presentedAlerts.map(\.body) == ["one.jpg", "two.jpg"].map {
+			PromptStrings.DCC.unidentifiedRecipientBody(peer: "alice", filename: $0)
+		})
+
+		session.directConnections.questions.answer("d1", with: .once)
+		#expect(await first.value)
+		#expect(session.directConnections.questions.pending.decisions.map(\.id) == ["d2"])
+		session.directConnections.questions.answer("d2", with: .reject)
+		#expect(await second.value == false)
+	}
+
 	@Test("A required certificate refuses the recipient without asking")
 	func recipientWithoutRequiredCertificate() async {
 		let session = makeSession(requirePeerCertificate: true)
-		let sending = DCCPeerContext(nickname: { "alice" }, isCurrent: { true }, asksAboutMissingCertificate: true)
+		let sending = DCCPeerContext(nickname: { "alice" }, isCurrent: { true }, outgoingFilename: "photo.jpg")
 
 		#expect(await session.directConnections.questions.decide(about: nil, context: sending) == false)
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)

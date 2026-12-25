@@ -21,22 +21,23 @@ struct DCCPeerContext {
 	/// Where the typed form of a question is printed: a chat's conversation, or
 	/// `nil` for the console.
 	let conversation: @MainActor @Sendable () -> Conversation?
-	/// Whether a peer that shows no certificate is asked about even when none is
-	/// saved for them. A file this side sends goes to whoever connects.
-	let asksAboutMissingCertificate: Bool
+	/// The file the peer is about to receive, or `nil` for anything else. It
+	/// goes to whoever connects, so a recipient that shows no certificate is
+	/// asked about even when none is saved for them.
+	let outgoingFilename: String?
 
 	init(
 		nickname: @escaping @MainActor @Sendable () -> String,
 		isCurrent: @escaping @MainActor @Sendable () -> Bool,
 		awaitingDecision: @escaping @MainActor @Sendable (Bool) -> Void = { _ in },
 		conversation: @escaping @MainActor @Sendable () -> Conversation? = { nil },
-		asksAboutMissingCertificate: Bool = false
+		outgoingFilename: String? = nil
 	) {
 		self.nickname = nickname
 		self.isCurrent = isCurrent
 		self.awaitingDecision = awaitingDecision
 		self.conversation = conversation
-		self.asksAboutMissingCertificate = asksAboutMissingCertificate
+		self.outgoingFilename = outgoingFilename
 	}
 }
 
@@ -111,7 +112,7 @@ final class DCCQuestions {
 			}
 			return true
 		case .unidentified:
-			guard context.asksAboutMissingCertificate else { return true }
+			guard context.outgoingFilename != nil else { return true }
 			return await ask(about: nil, from: nickname, previous: [], context: context, on: host)
 		case .certificateRequired, .weakKey:
 			return false
@@ -281,7 +282,7 @@ final class DCCQuestions {
 				case let .asked(id):
 					context.awaitingDecision(true)
 					presentTrustQuestion(id, certificate: certificate, from: nickname, previous: previous,
-					                     in: context.conversation(), on: host)
+					                     context: context, on: host)
 				case .joined:
 					context.awaitingDecision(true)
 				case .refused:
@@ -312,7 +313,7 @@ final class DCCQuestions {
 		certificate: DCCPeerCertificate?,
 		from nickname: String,
 		previous: [DCCPeerPin],
-		in conversation: Conversation?,
+		context: DCCPeerContext,
 		on host: any DCCQuestionHost
 	) {
 		let request: AlertRequest
@@ -328,10 +329,12 @@ final class DCCQuestions {
 			request = DCCTrustRequests.unidentifiedPeer(id, peer: nickname, saved: saved)
 			kind = .unidentified
 		case (nil, nil):
-			request = DCCTrustRequests.unidentifiedRecipient(id, peer: nickname)
+			request = DCCTrustRequests.unidentifiedRecipient(
+				id, peer: nickname, filename: context.outgoingFilename ?? ""
+			)
 			kind = .unidentified
 		}
-		present(id, request, in: conversation, on: host) { [weak self] response in
+		present(id, request, in: context.conversation(), on: host) { [weak self] response in
 			self?.answer(id, with: DCCTrustRequests.answer(for: response, kind: kind))
 		}
 	}

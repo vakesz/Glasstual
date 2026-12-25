@@ -47,7 +47,7 @@ struct DCCFileTransferSecureNegotiationTests {
 	func secureReceiver() throws {
 		let session = TestServerSession()
 		let transfer = try #require(registry.addReceiver(
-			for: session, nickname: "alice", address: "203.0.113.5", port: 1234,
+			for: session, nickname: "alice", endpoint: DCCPeerEndpoint(address: "203.0.113.5", port: 1234),
 			filename: "file.bin", filesize: 1024, token: nil, security: .secure, origin: .offer
 		))
 

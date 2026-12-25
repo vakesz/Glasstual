@@ -60,8 +60,8 @@ nonisolated extension PromptStrings {
 			String(localized: .Prompts.dccRecipientUnidentifiedTitle(peer))
 		}
 
-		static func unidentifiedRecipientBody(peer: String) -> String {
-			String(localized: .Prompts.dccRecipientUnidentifiedBody(peer))
+		static func unidentifiedRecipientBody(peer: String, filename: String) -> String {
+			String(localized: .Prompts.dccRecipientUnidentifiedBody(peer, filename))
 		}
 
 		static var sendWithoutVerifying: String {

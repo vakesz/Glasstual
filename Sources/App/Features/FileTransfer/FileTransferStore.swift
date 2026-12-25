@@ -114,8 +114,7 @@ extension FileTransferStore: FileTransferPresenting {
 	func addReceiver(
 		for session: ServerSession,
 		nickname: String,
-		address hostAddress: String,
-		port hostPort: UInt16,
+		endpoint: DCCPeerEndpoint,
 		filename: String,
 		filesize totalFilesize: UInt64,
 		token transferToken: String?,
@@ -143,8 +142,7 @@ extension FileTransferStore: FileTransferPresenting {
 		guard let transfer = registry.addReceiver(
 			for: session,
 			nickname: nickname,
-			address: hostAddress,
-			port: hostPort,
+			endpoint: endpoint,
 			filename: filename,
 			filesize: totalFilesize,
 			token: transferToken,

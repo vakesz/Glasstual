@@ -122,8 +122,8 @@ struct DCCFileTransferTests {
 			await DCCFileTransfer.sender(for: session, registry: registry, nickname: "alice", path: source.path)
 		)
 		let incoming = try #require(DCCFileTransfer.receiver(for: session, registry: registry, nickname: "alice",
-		                                                     address: "127.0.0.1",
-		                                                     port: 5000, filename: "empty", filesize: 0, token: nil))
+		                                                     endpoint: DCCPeerEndpoint(address: "127.0.0.1", port: 5000), filename: "empty",
+		                                                     filesize: 0, token: nil))
 		#expect(outgoing.totalFilesize == 0)
 		#expect(incoming.totalFilesize == 0)
 		outgoing.prepareForPermanentDestruction()
@@ -546,8 +546,7 @@ struct DCCFileTransferTests {
 			for: session,
 			registry: registry,
 			nickname: "alice",
-			address: "127.0.0.1",
-			port: port,
+			endpoint: DCCPeerEndpoint(address: "127.0.0.1", port: port),
 			filename: "file.bin",
 			filesize: size,
 			token: nil

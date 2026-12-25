@@ -67,10 +67,10 @@ enum DCCTrustRequests {
 	/// The question before a file goes to a person who presented no certificate
 	/// and has none saved. Cancel is the default; sending is the destructive
 	/// alternate, never on Return.
-	static func unidentifiedRecipient(_ id: String, peer nickname: String) -> AlertRequest {
+	static func unidentifiedRecipient(_ id: String, peer nickname: String, filename: String) -> AlertRequest {
 		AlertRequest(
 			title: PromptStrings.DCC.unidentifiedRecipientTitle(peer: nickname),
-			body: PromptStrings.DCC.unidentifiedRecipientBody(peer: nickname),
+			body: PromptStrings.DCC.unidentifiedRecipientBody(peer: nickname, filename: filename),
 			defaultButton: PromptStrings.Action.cancel,
 			alternateButton: PromptStrings.DCC.sendWithoutVerifying,
 			destructiveButton: .alternate,

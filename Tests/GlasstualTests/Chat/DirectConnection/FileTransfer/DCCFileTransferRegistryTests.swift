@@ -34,8 +34,7 @@ struct DCCFileTransferRegistryTests {
 		try #require(registry.addReceiver(
 			for: session,
 			nickname: "alice",
-			address: "203.0.113.5",
-			port: 1234,
+			endpoint: DCCPeerEndpoint(address: "203.0.113.5", port: 1234),
 			filename: filename,
 			filesize: 1024,
 			token: token,

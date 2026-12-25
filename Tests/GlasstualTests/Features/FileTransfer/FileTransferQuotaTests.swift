@@ -24,7 +24,7 @@ struct FileTransferQuotaTests {
 		let session = TestServerSession()
 		func offer(_ index: Int) -> String? {
 			center.addReceiver(
-				for: session, nickname: "alice", address: "203.0.113.5", port: 1234,
+				for: session, nickname: "alice", endpoint: DCCPeerEndpoint(address: "203.0.113.5", port: 1234),
 				filename: "offer-\(index).jpg", filesize: 1024, token: nil, peerIsKnown: false
 			)
 		}
@@ -69,7 +69,7 @@ struct FileTransferQuotaTests {
 		session.markAsLoggedIn()
 
 		let identifier = try #require(store.addReceiver(
-			for: session, nickname: "alice", address: "203.0.113.5", port: 1234,
+			for: session, nickname: "alice", endpoint: DCCPeerEndpoint(address: "203.0.113.5", port: 1234),
 			filename: "photo.jpg", filesize: 1024, token: nil, peerIsKnown: true
 		))
 

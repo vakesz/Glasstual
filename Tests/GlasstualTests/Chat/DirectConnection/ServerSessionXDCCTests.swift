@@ -20,7 +20,7 @@ private final class RecordingFileTransfers: FileTransferPresenting {
 	private(set) var stoppedBots: [String] = []
 
 	func addReceiver(
-		for _: ServerSession, nickname: String, address _: String, port _: UInt16, filename: String,
+		for _: ServerSession, nickname: String, endpoint _: DCCPeerEndpoint, filename: String,
 		filesize _: UInt64, token _: String?, security: DCCOfferSecurity, origin: FileTransferOrigin,
 		identity _: DCCPeerIdentity, peerIsKnown: Bool
 	) -> String? {

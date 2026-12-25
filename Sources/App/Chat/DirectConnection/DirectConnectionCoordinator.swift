@@ -199,7 +199,7 @@ final class DirectConnectionCoordinator {
 		let peerIsKnown = isKnownPeer(nickname, senderHostmask: hostmask, senderAccount: account, on: host)
 			|| (requested?.isBoundToHost == true && settings.xdccRequestsAreKnownPeers)
 		guard let presenter = host.environment.services.fileTransfers.presenter, let identifier = presenter.addReceiver(
-			for: host.owningSession, nickname: nickname, address: address, port: port,
+			for: host.owningSession, nickname: nickname, endpoint: DCCPeerEndpoint(address: address, port: port),
 			filename: filename, filesize: totalFilesize, token: transferToken, security: security,
 			origin: requested.map { .xdcc(requestID: $0.id, pack: $0.pack) } ?? .offer,
 			identity: DCCPeerIdentity(

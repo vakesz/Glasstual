@@ -19,8 +19,7 @@ protocol FileTransferPresenting: AnyObject {
 	func addReceiver(
 		for session: ServerSession,
 		nickname: String,
-		address: String,
-		port: UInt16,
+		endpoint: DCCPeerEndpoint,
 		filename: String,
 		filesize: UInt64,
 		token: String?,

@@ -21,7 +21,7 @@ struct FileTransferSecurityPresentationTests {
 
 	private func transfer(security: DCCOfferSecurity, on session: ServerSession) throws -> DCCFileTransfer {
 		let transfer = try #require(DCCFileTransfer.receiver(
-			for: session, registry: registry, nickname: "alice", address: "203.0.113.5", port: 1234,
+			for: session, registry: registry, nickname: "alice", endpoint: DCCPeerEndpoint(address: "203.0.113.5", port: 1234),
 			filename: "file.bin", filesize: 1024, token: nil, security: security
 		))
 		registry.add(transfer)

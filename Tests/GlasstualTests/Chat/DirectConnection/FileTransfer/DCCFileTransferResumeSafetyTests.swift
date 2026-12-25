@@ -65,7 +65,7 @@ struct DCCFileTransferResumeSafetyTests {
 
 	private func add(_ offer: Offer, on session: ServerSession, port: UInt16) throws -> DCCFileTransfer {
 		try #require(registry.addReceiver(
-			for: session, nickname: offer.nickname, address: "203.0.113.5", port: port,
+			for: session, nickname: offer.nickname, endpoint: DCCPeerEndpoint(address: "203.0.113.5", port: port),
 			filename: offer.filename, filesize: offer.filesize, token: nil, security: offer.security,
 			origin: .offer, identity: DCCPeerIdentity(account: offer.account, hostmask: offer.hostmask)
 		))
@@ -223,8 +223,7 @@ struct DCCFileTransferResumeSafetyTests {
 			for: TestServerSession(),
 			registry: registry,
 			nickname: "alice",
-			address: "203.0.113.5",
-			port: 1234,
+			endpoint: DCCPeerEndpoint(address: "203.0.113.5", port: 1234),
 			filename: filename,
 			filesize: 2048,
 			token: nil

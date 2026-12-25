@@ -221,7 +221,7 @@ extension DCCFileTransfer {
 				guard let self, negotiation.runID == run else { return }
 				noteAwaitingCertificateDecision(waiting)
 			},
-			asksAboutMissingCertificate: role.isSender
+			outgoingFilename: role.isSender ? filename : nil
 		)
 	}
 
