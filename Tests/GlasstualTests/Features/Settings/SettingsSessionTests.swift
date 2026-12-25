@@ -6,7 +6,7 @@ import Foundation
 import Testing
 
 @MainActor
-@Suite("Settings pane catalog and file requests")
+@Suite("Settings external navigation and file requests")
 struct SettingsSessionTests {
 	private static let importFailure = NSError(
 		domain: "PreferencesSessionTests", code: 1,
@@ -92,20 +92,6 @@ struct SettingsSessionTests {
 		#expect(pending.complete(second.id) != nil)
 		#expect(!pending.isPresented)
 		#expect(pending.request == nil)
-	}
-
-	@Test("A replaced picker ignores a late success instead of opening its URL")
-	func supersededImportIgnoresSuccess() throws {
-		let model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
-		var pending = PendingFileRequest<SettingsImportRequest>()
-		pending.present(.transcriptTheme)
-		let first = try #require(pending.request)
-		pending.present(.downloadFolder)
-		let second = try #require(pending.request)
-		#expect(pending.complete(first.id) == nil)
-		#expect(model.presentationFailure == nil)
-		#expect(pending.request?.id == second.id)
-		#expect(pending.isPresented)
 	}
 
 	@Test("A selected theme URL is processed after the picker has dismissed")

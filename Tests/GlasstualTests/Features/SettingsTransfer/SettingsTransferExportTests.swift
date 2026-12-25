@@ -26,19 +26,6 @@ struct SettingsTransferExportTests {
 		#expect(session.completionMessage != nil)
 	}
 
-	@Test("Cancelling the Save panel releases its workflow without a message")
-	func cancelledExportReleasesWorkflow() async throws {
-		let fixture = try Fixture()
-		defer { fixture.cleanUp() }
-		let session = fixture.session()
-		_ = try await session.exportData()
-		#expect(!session.canStart)
-		session.completeExport(.failure(CocoaError(.userCancelled)))
-		#expect(session.canStart)
-		#expect(session.errorMessage == nil)
-		#expect(session.completionMessage == nil)
-	}
-
 	@Test("A second transfer's busy result cannot release an active export")
 	func busyErrorPreservesExport() async throws {
 		let fixture = try Fixture()
@@ -92,6 +79,7 @@ struct SettingsTransferExportTests {
 		_ = try await session.exportData()
 		session.completeExport(.failure(CocoaError(.userCancelled)))
 		#expect(session.errorMessage == nil)
+		#expect(session.completionMessage == nil)
 	}
 
 	@Test("The encoded export is offered until the panel ends, and abandoning one releases the workflow")

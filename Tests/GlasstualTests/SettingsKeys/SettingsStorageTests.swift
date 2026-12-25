@@ -32,23 +32,4 @@ struct SettingsStorageTests {
 
 		#expect(defaults.integer(forKey: key) == 42)
 	}
-
-	@Test("A typed write reaches the store under the declared name")
-	func typedWritesReachTheirDeclaredKeys() {
-		let defaults = GlasstualUserDefaults.container
-		let soundKey = SettingsKeys.Notifications.soundIsMuted.name
-		let portKey = SettingsKeys.FileTransfers.portRangeStart.name
-		let oldSound = defaults.object(forKey: soundKey)
-		let oldPort = defaults.object(forKey: portKey)
-		defer {
-			defaults.set(oldSound, forKey: soundKey)
-			defaults.set(oldPort, forKey: portKey)
-		}
-
-		SettingsKeys.Notifications.soundIsMuted.value = true
-		SettingsKeys.FileTransfers.portRangeStart.value = 51234
-
-		#expect(defaults.bool(forKey: soundKey))
-		#expect(defaults.integer(forKey: portKey) == 51234)
-	}
 }

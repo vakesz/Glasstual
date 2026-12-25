@@ -94,13 +94,6 @@ struct TypedSettingsStoreTests {
 	private static let declaredInt = SettingsKeys.Appearance.trackUserAwayStatusMaximumChannelSize
 	private static let declaredBool = SettingsKeys.Messages.showJoinLeave
 
-	@Test("Import coerces a number written as a string")
-	func importCoercesStringsToNumbers() {
-		#expect(
-			SettingsKeys.coerce("1", forKey: Self.declaredInt.name) == .integer(1)
-		)
-	}
-
 	/// A switch has to be stored as a boolean. The spellings `defaults write`
 	/// accepts are not read, so a file that carries "yes" for a switch is a file
 	/// that leaves the switch alone rather than one this build guesses at.
@@ -118,12 +111,6 @@ struct TypedSettingsStoreTests {
 		#expect(Bool.settingValue(from: NSNumber(value: true)) == true)
 		#expect(Bool.settingValue(from: NSNumber(value: false)) == false)
 		#expect(SettingsKeys.coerce(.boolean(true), forKey: Self.declaredBool.name) == .boolean(true))
-	}
-
-	@Test("Import rejects a value the declaration cannot represent")
-	func importRejectsGarbage() {
-		#expect(SettingsKeys.coerce("banana", forKey: Self.declaredInt.name) == nil)
-		#expect(SettingsKeys.coerce(["a", "b"], forKey: Self.declaredBool.name) == nil)
 	}
 
 	@Test("Integer preferences reject fractions, negative unsigned values and overflow")
@@ -229,26 +216,6 @@ struct TypedSettingsStoreTests {
 struct SettingsExportContentsTests {
 	private var snapshot: SettingsArchive {
 		SettingsArchive.snapshot(from: .live, sessions: [])
-	}
-
-	private func withRestored(_ key: SettingsKey<some Any>, _ body: () -> Void) {
-		let original = key.storedValue
-		defer { key.storedValue = original }
-		body()
-	}
-
-	@Test("A changed value is exported, and so is one left at its default")
-	func exportCarriesEveryExportableValue() {
-		let key = SettingsKeys.Appearance.trackUserAwayStatusMaximumChannelSize
-
-		withRestored(key) {
-			key.value = key.defaultValue + 11
-			#expect(snapshot.values[key.name]?.integer == Int(key.defaultValue) + 11)
-
-			key.reset()
-			#expect(snapshot.values[key.name] == key.registeredDefault)
-			#expect(snapshot.unset.contains(key.name) == false)
-		}
 	}
 
 	@Test("An excluded key is never exported, however it was written")

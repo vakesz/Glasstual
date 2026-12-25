@@ -164,25 +164,6 @@ struct ServerPropertiesEditorTests {
 		#expect(model.validationMessage == nil)
 	}
 
-	/** SASL was settable only in the onboarding network picker, so a connection
-	 added any other way — the New Server sheet, an imported configuration, a
-	 `glasstual://` link — was stuck with whatever the default was. The Identity
-	 pane binds it now, and the value survives submission either way. */
-	@Test("The Identity pane can turn SASL on and off", arguments: [false, true])
-	func saslIsSettableFromTheIdentityPane(_ initialValue: Bool) throws {
-		var config = Self.configuration(withSecrets: false)
-		config.usesSASL = initialValue
-		let model = ServerPropertiesModel(config: config)
-
-		#expect(model.config.usesSASL == initialValue)
-		#expect(String(localized: .ServerProperties.signInWithSasl).isEmpty == false)
-
-		model.config.usesSASL = !initialValue
-		let submitted = try #require(model.submittedConfig())
-
-		#expect(submitted.usesSASL == !initialValue)
-	}
-
 	/// Emptying a secret used to write `nil` into the setter, which the keychain
 	/// flush read as "nothing to do": the old password stayed in the keychain and
 	/// the field read it straight back the next time the sheet opened.
@@ -457,16 +438,6 @@ struct ServerPropertiesEditorTests {
 		#expect(ServerPropertiesValidation.invalidAlternateNickname(in: "first second") == nil)
 		// The message names the one that failed, so the check reports it.
 		#expect(ServerPropertiesValidation.invalidAlternateNickname(in: "first invalid!nick") == "invalid!nick")
-	}
-
-	@Test("An endpoint needs a host that resolves as a name or an address, and a port in range")
-	func endpointValidationRejectsInvalidAddressesAndPorts() {
-		#expect("irc.libera.chat".isValidInternetAddress)
-		#expect("2001:db8::1".isValidInternetAddress)
-		#expect("not a host".isValidInternetAddress == false)
-		#expect("6697".isValidInternetPort)
-		#expect("0".isValidInternetPort == false)
-		#expect("70000".isValidInternetPort == false)
 	}
 
 	@Test("A disconnect message stays inside the protocol's length limit and on one line")

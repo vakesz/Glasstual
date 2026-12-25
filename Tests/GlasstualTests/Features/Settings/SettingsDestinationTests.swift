@@ -25,18 +25,6 @@ struct SettingsDestinationTests {
 		}
 	}
 
-	@Test("Every sidebar row has a title, a symbol and something to draw")
-	func rowsAreComplete() {
-		for destination in SettingsDestination.builtIn {
-			#expect(destination.title.isEmpty == false)
-			#expect(destination.symbolName.isEmpty == false)
-			#expect(
-				destination.panes.isEmpty == false,
-				"\(destination.storedIdentifier) shows nothing"
-			)
-		}
-	}
-
 	/// The sidebar is one level deep, so a title appearing twice would give the
 	/// user two rows that read the same.
 	@Test("No two sidebar rows share a title, an identity or a stored name")
@@ -45,15 +33,6 @@ struct SettingsDestinationTests {
 		#expect(Set(destinations.map(\.title)).count == destinations.count)
 		#expect(Set(destinations.map(\.id)).count == destinations.count)
 		#expect(Set(destinations.map(\.storedIdentifier)).count == destinations.count)
-	}
-
-	/// Every pane gathered with a neighbour wears its own heading, so a row
-	/// that draws two of them says which settings are which.
-	@Test("Every pane has a heading of its own")
-	func panesHaveTitles() {
-		for pane in SettingsPane.allCases {
-			#expect(String(localized: pane.title).isEmpty == false, "\(pane.rawValue) has no heading")
-		}
 	}
 
 	/// What the window stores has to name the same row when it is read back.

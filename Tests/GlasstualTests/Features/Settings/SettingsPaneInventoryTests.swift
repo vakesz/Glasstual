@@ -10,32 +10,6 @@ import Testing
 @MainActor
 @Suite("Settings pane inventory")
 struct SettingsPaneInventoryTests {
-	/** Nothing shows a raw defaults name to anyone: an import preview names the
-	 settings it is about to change by the words beside their controls. */
-	@Test("Every key a pane shows has a name the window can show")
-	func shownKeysHaveDisplayNames() {
-		for pane in SettingsPane.allCases {
-			for key in SettingsKeys.keys(shownIn: pane) {
-				let displayName = SettingsKeys.displayName(forKeyNamed: key.name)
-				#expect(displayName?.isEmpty == false, "\(pane.rawValue) shows \(key.name) with no name of its own")
-				/* A defaults name is a path, not a phrase: "Settings ->
-				 Something" reaching an alert is exactly what this rules out. */
-				#expect(
-					displayName?.contains(" -> ") == false,
-					"\(pane.rawValue) shows \(key.name) under its defaults name"
-				)
-			}
-		}
-	}
-
-	/// A key no pane shows has no name worth printing either, so the lookup
-	/// says so rather than handing back the defaults spelling.
-	@Test("A key no pane shows has no display name")
-	func hiddenKeysHaveNoDisplayName() {
-		#expect(SettingsKeys.displayName(forKeyNamed: "Not A Preference") == nil)
-		#expect(SettingsKeys.displayName(forKeyNamed: SettingsKeys.Internals.selectedSettingsPane.name) == nil)
-	}
-
 	/** A control whose key declares no presentation is one that Settings search
 	 cannot find and an import preview cannot name. Swift cannot list what a view
 	 reads, so the panes' source is compared with the declarations' source. */

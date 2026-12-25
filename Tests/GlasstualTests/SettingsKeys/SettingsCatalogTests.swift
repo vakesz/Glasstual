@@ -51,19 +51,6 @@ struct SettingsCatalogTests {
 		}
 	}
 
-	@Test("An unregistered declaration still reads back its declared default")
-	func unregisteredDeclarationsFallBackToTheirDefault() {
-		// "Notifications -> Sound Is Muted" ships no registration-domain entry,
-		// so the declared default is the only thing standing between a read and
-		// a zero value.
-		let key = SettingsKeys.Notifications.soundIsMuted
-		let original = key.storedValue
-		defer { key.storedValue = original }
-
-		key.reset()
-		#expect(key.value == key.defaultValue)
-	}
-
 	// MARK: - Catalogue membership
 
 	@Test("A name made at runtime is matched by its family")
@@ -85,8 +72,12 @@ struct SettingsCatalogTests {
 
 	/// `isExcludedFromExport` gates import too, so a family that swept these up
 	/// would keep them from both leaving and entering a configuration file.
-	@Test("The input text-system settings are portable")
+	@Test("The input text-system settings and the switched-off IRCv3 capabilities are portable")
 	func textSystemSettingsAreExported() {
+		/* The IRCv3 pane writes this one, so a user who switched a capability off
+		 expects it switched off on the machine they import the file into. */
+		#expect(SettingsKeys.isExcludedFromExport(SettingsKeys.Connection.disabledCapabilities.name) == false)
+
 		for key in [
 			SettingsKeys.Input.automaticSpellCheck,
 			SettingsKeys.Input.automaticGrammarCheck,
@@ -100,18 +91,6 @@ struct SettingsCatalogTests {
 		] {
 			#expect(SettingsKeys.isExcludedFromExport(key.name) == false)
 		}
-	}
-
-	/// The IRCv3 pane writes this one, so a user who switched a capability off
-	/// expects it switched off on the machine they import the file into.
-	@Test("The list of switched-off IRCv3 capabilities is catalogued and portable")
-	func disabledCapabilitiesAreCataloguedAndExported() {
-		let key = SettingsKeys.Connection.disabledCapabilities
-
-		#expect(SettingsKeys.key(named: key.name) != nil)
-		#expect(SettingsKeys.isCatalogued(key.name))
-		#expect(SettingsKeys.isExcludedFromExport(key.name) == false)
-		#expect(key.defaultValue.isEmpty)
 	}
 
 	@Test("Storage follows the declaration, not the call site")

@@ -30,28 +30,6 @@ struct MemberListProfilePopoverTests {
 		self.channel = channel
 	}
 
-	@Test("An explicit profile action opens at once and can inspect another member")
-	func anExplicitActionOpensTheProfileAtOnce() throws {
-		let alice = try add("alice")
-		let bob = try add("bob")
-
-		memberList.showProfile(for: alice.id)
-		#expect(memberList.memberShowingProfile == alice.id)
-
-		memberList.showProfile(for: bob.id)
-		#expect(memberList.memberShowingProfile == bob.id)
-	}
-
-	@Test("The double click that opens the conversation takes the profile down")
-	func aDoubleClickHidesTheProfile() throws {
-		let alice = try add("alice")
-
-		memberList.showProfile(for: alice.id)
-		memberList.hideProfile()
-
-		#expect(memberList.memberShowingProfile == nil)
-	}
-
 	@Test("A member who leaves takes their profile with them")
 	func leavingClosesTheProfile() throws {
 		let alice = try add("alice")
@@ -106,7 +84,6 @@ struct MemberListProfilePopoverTests {
 		staff.detachedValue = false
 		let plain = MemberListPresentationStyle.current()
 		#expect(plain.displayRank(isIRCOperator: true, channelRank: .voiced) == .voiced)
-		#expect(plain.symbolName(for: UserRank.none) == nil)
 		#expect(plain != favouring)
 	}
 

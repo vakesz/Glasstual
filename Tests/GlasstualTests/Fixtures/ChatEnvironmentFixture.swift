@@ -4,24 +4,14 @@
 import AppKit
 @testable import Glasstual
 
-/// A menu bar that records the sheets it was asked to raise.
+/// A menu bar that raises no sheets.
 @MainActor
-final class RecordingMenuPresenter: MenuPresenting {
-	private(set) var soundsMuted: Bool?
-	private(set) var serverPropertiesSelections: [ServerPropertiesDestination] = []
-	private(set) var nicknameColorSheets: [String] = []
+final class InertMenuPresenter: MenuPresenting {
+	func toggleMuteOnNotificationSoundsShortcut(on _: Bool) {}
 
-	func toggleMuteOnNotificationSoundsShortcut(on muted: Bool) {
-		soundsMuted = muted
-	}
+	func showServerPropertiesSheet(for _: ServerSession, selection _: ServerPropertiesDestination) {}
 
-	func showServerPropertiesSheet(for _: ServerSession, selection: ServerPropertiesDestination) {
-		serverPropertiesSelections.append(selection)
-	}
-
-	func showNicknameColorSheet(forNickname nickname: String) {
-		nicknameColorSheets.append(nickname)
-	}
+	func showNicknameColorSheet(forNickname _: String) {}
 }
 
 /// A notification centre that records what the connection asked it to post
@@ -79,7 +69,7 @@ final class RecordingApplicationState: ApplicationStatePresenting {
 @MainActor
 final class ChatEnvironmentFixture {
 	let output = RecordingSessionOutput()
-	let menu = RecordingMenuPresenter()
+	let menu = InertMenuPresenter()
 	let applicationState = RecordingApplicationState()
 	let notifications = RecordingNotificationPresenter()
 	/// A chat session of this fixture's own, so channel creation works without the

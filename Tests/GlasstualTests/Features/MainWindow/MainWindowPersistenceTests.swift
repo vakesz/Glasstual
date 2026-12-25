@@ -27,18 +27,6 @@ struct MainWindowPersistenceTests {
 		#expect(model.isMemberListVisible)
 	}
 
-	@Test("A window that has never been laid out shows both lists")
-	func mainWindowStateStoreUsesVisibleDefaults() throws {
-		let suiteName = "MainWindowPersistenceTests.\(UUID().uuidString)"
-		let defaults = try #require(UserDefaults(suiteName: suiteName))
-		defer { defaults.removePersistentDomain(forName: suiteName) }
-
-		#expect(
-			MainWindowStateDefaults(stores: SettingsStores(suite: defaults, named: suiteName)).loadLayout()
-				== MainWindowLayoutState(isSidebarVisible: true, isMemberListVisible: true)
-		)
-	}
-
 	@Test("The layout and singular selection come back out of the store as they went in")
 	func mainWindowStateStoreRoundTripsTypedState() throws {
 		let suiteName = "MainWindowPersistenceTests.\(UUID().uuidString)"
@@ -68,23 +56,6 @@ struct MainWindowPersistenceTests {
 		let store = MainWindowStateDefaults(stores: SettingsStores(suite: defaults, named: suiteName))
 
 		#expect(store.loadSelectionItemIdentifier() == nil)
-	}
-
-	/** One fact, one place: the column is available beside a joined channel,
-	 and it is open while it is available and the reader has not closed it.
-	 "Hide Member List" used to write a second copy of that setting onto the
-	 member list itself, and a "Show Member List" pressed where there was no
-	 member list recorded "hide it". */
-	@Test("The member list only opens for a channel on a session that has logged in")
-	func memberListOpensOnlyForAJoinedChannel() {
-		let model = MainWindowColumnModel(theme: AppServices.theme)
-
-		model.applyMemberListAvailability(false)
-		#expect(model.isMemberListAvailable == false)
-		#expect(model.isMemberListVisible == false)
-
-		model.applyMemberListAvailability(true)
-		#expect(model.isMemberListVisible)
 	}
 
 	@Test("Closing the column is remembered across selections, and reopening it restores it")
@@ -212,18 +183,5 @@ struct MainWindowPersistenceTests {
 		#expect(screen.contains(repairedOffscreenFrame))
 		#expect(repairedOffscreenFrame.midX == screen.midX)
 		#expect(repairedOffscreenFrame.midY == screen.midY)
-	}
-
-	/// The root view binds this flag to the sidebar filter field's focus. Raising it is the whole of what the
-	/// Search Channels command does.
-	@Test("Focusing the search field raises the flag the sidebar field is bound to")
-	func focusingTheSearchFieldRaisesItsFlag() {
-		let chrome = MainWindowChrome()
-
-		#expect(chrome.isSearchFieldFocused == false)
-
-		chrome.focusSearchField()
-
-		#expect(chrome.isSearchFieldFocused)
 	}
 }

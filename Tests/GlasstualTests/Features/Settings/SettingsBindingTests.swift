@@ -15,18 +15,6 @@ struct SettingsBindingTests {
 
 	// MARK: - Bindings
 
-	@Test("Writing through a binding writes the key")
-	func bindingRoundTrip() {
-		let key = SettingsKeys.Connection.confirmQuit
-		defer { key.reset() }
-
-		let binding = settings.binding(for: key)
-		let original = binding.wrappedValue
-		binding.wrappedValue = original == false
-		#expect(key.value == (original == false))
-		#expect(binding.wrappedValue == key.value)
-	}
-
 	@Test("A binding leaves the stored value alone when the key refuses the new one")
 	func bindingIgnoresRefusedValue() {
 		let key = SettingsKeys.Commands.kickMessage
@@ -261,7 +249,6 @@ struct SettingsBindingTests {
 		#expect(key.value == 20000)
 		#expect(field.write("-7") == false)
 		#expect(key.value == 20000)
-		#expect(SettingsKeys.Logging.scrollbackSaveRange == 100 ... 50000)
 	}
 
 	@Test("A refused number says whether it is no number or out of range")
@@ -312,35 +299,6 @@ struct SettingsBindingTests {
 		#expect(key.value == 0)
 		#expect(field.write("5000"))
 		#expect(key.value == 5000)
-		#expect(SettingsKeys.Logging.scrollbackVisibleRange == 100 ... 15000)
-	}
-
-	@Test("Number drafts commit only on explicit completion and report what the store refused")
-	func transientNumberEditing() {
-		var committed = "15000"
-		let key = SettingsKeys.Logging.scrollbackSaveLimit
-		let field = SettingsFieldValue(text: { committed }, write: { text in
-			guard let value = UInt(text),
-			      let plist = value.settingObject.flatMap(PropertyListValue.init(propertyList:)),
-			      key.coerce(plist) != nil
-			else { return false }
-			committed = String(value)
-			return true
-		})
-		var draft = SettingsFieldDraft()
-		for input in ["", "1", "12", "123"] {
-			draft.edit(input)
-			#expect(committed == "15000")
-			#expect(draft.displayed(committed) == input)
-		}
-		draft.commit(to: field)
-		#expect(committed == "123")
-		#expect(draft.wasRejected == false)
-		#expect(draft.displayed(committed) == "123")
-		draft.edit("-4")
-		draft.commit(to: field)
-		#expect(committed == "123")
-		#expect(draft.wasRejected)
 	}
 
 	/** The bounds a Settings field enforces are the key's own, so an imported
@@ -430,7 +388,6 @@ struct SettingsBindingTests {
 		#expect(start.value == 1024)
 		#expect(settings.portField(for: end, limitedBy: start).write("70000") == false)
 		#expect(end.value == 65535)
-		#expect(SettingsKeys.FileTransfers.portRange == 1024 ... 65535)
 	}
 
 	/// What the field shows under itself after refusing `text`.

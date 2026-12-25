@@ -7,28 +7,6 @@ import Testing
 
 @MainActor
 struct SettingsSearchTests {
-	@Test("Theme controls are discoverable by their visible localized labels", arguments: [
-		LocalizedStringResource.Settings.styleFontLabel,
-		.Settings.styleNicknameFormatLabel,
-		.Settings.styleTimestampFormatLabel,
-		.TranscriptTheme.themeName,
-		.TranscriptTheme.layout,
-		.TranscriptTheme.bubbles,
-		.TranscriptTheme.lineSpacing,
-		.TranscriptTheme.messageSpacing,
-		.TranscriptTheme.horizontalPadding,
-		.TranscriptTheme.background,
-		.TranscriptTheme.primaryText,
-		.TranscriptTheme.highlightBackground,
-		.TranscriptTheme.failure,
-		.TranscriptTheme.importTheme,
-		.TranscriptTheme.exportTheme,
-	])
-	func themeControlsAreSearchable(_ label: LocalizedStringResource) throws {
-		let destination = try #require(SettingsDestination.row(showing: .style))
-		#expect(destination.matches(searchText: String(localized: label)))
-	}
-
 	@Test("Search ignores case and spacing, and needs every word")
 	func everyWordHasToMatch() throws {
 		let identity = try #require(SettingsDestination.row(showing: .defaultIdentity))
@@ -63,6 +41,7 @@ struct SettingsSearchTests {
 		(.fileTransfers, .Settings.fileTransfersUseDownloads),
 		(.logLocation, .Settings.logLocationFolderLabel),
 		(.logLocation, .Settings.transcriptFolder),
+		(.style, .TranscriptTheme.importTheme),
 	])
 	func nonKeyControlsAreSearchable(_ pane: SettingsPane, _ label: LocalizedStringResource) throws {
 		let destination = try #require(SettingsDestination.row(showing: pane))

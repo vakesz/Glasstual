@@ -63,9 +63,15 @@ struct SettingsDeclarationListTests {
 				domain.registration,
 				"\(domain.name) declares keys but has no list of them"
 			)
+			/* Whole names, so a key that is a prefix of a listed one is still missing. */
+			let listed = Set(
+				registration.prefix { $0 != "]" }
+					.split { $0.isLetter == false && $0.isNumber == false && $0 != "_" }
+					.map(String.init)
+			)
 			for key in domain.declared {
 				#expect(
-					registration.contains(key),
+					listed.contains(key),
 					"SettingsKeys.\(domain.name).\(key) is declared but is in no list"
 				)
 			}
@@ -83,15 +89,6 @@ struct SettingsDeclarationListTests {
 				catalogue.contains("\(domain.name).all"),
 				"SettingsKeys.\(domain.name) is not in SettingsKeys.allDomains"
 			)
-		}
-	}
-
-	/// Every key the code declares is one the catalogue can answer for, which
-	/// is what the two source checks above add up to at runtime.
-	@Test("The catalogue answers for every key it lists")
-	func catalogueAnswersForEveryKey() {
-		for key in SettingsKeys.allKeys {
-			#expect(SettingsKeys.key(named: key.name) != nil, "\(key.name) is not reachable by name")
 		}
 	}
 }

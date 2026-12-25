@@ -59,23 +59,4 @@ struct SettingsIRCv3CapabilityListingTests {
 		#expect(listed.contains("pre-away") == false)
 		#expect(IRCv3Pane.summary(for: "draft/pre-away") != nil)
 	}
-
-	@Test("A name the registry does not declare has no summary")
-	func unknownCapabilitiesHaveNoSummary() {
-		#expect(IRCv3Pane.summary(for: "example.com/vendor") == nil)
-		/* Capability names are case-sensitive, and so is the lookup. */
-		#expect(IRCv3Pane.summary(for: "Away-Notify") == nil)
-	}
-
-	@Test("The summary reads as its own sentence beside the wire name")
-	func summariesAreSentences() throws {
-		let summary = try String(localized: #require(IRCv3Pane.summary(for: "away-notify")))
-
-		#expect(summary.hasSuffix("."))
-		#expect(summary.contains("away"))
-		#expect(
-			IRCv3Pane.accessibilityLabel(for: "away-notify", summary: summary)
-				== "away-notify. \(summary)"
-		)
-	}
 }

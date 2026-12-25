@@ -36,24 +36,6 @@ func expectMainActor(
 	)
 }
 
-/// Records a test failure when the caller *is* on the main actor.
-///
-/// The mirror of ``expectMainActor()``, for the seams whose whole point is that
-/// they no longer block the main thread: a render pass, a socket read, an XPC
-/// fetch. Asserting only the positive direction lets work quietly migrate back
-/// onto the main actor without a test noticing.
-func expectOffMainActor(
-	_ comment: Comment? = nil,
-	isolation: isolated (any Actor)? = #isolation,
-	sourceLocation: SourceLocation = #_sourceLocation
-) async {
-	#expect(
-		!isolationIsMainActor(isolation),
-		comment ?? "expected any domain but the main actor",
-		sourceLocation: sourceLocation
-	)
-}
-
 nonisolated func isolationIsMainActor(_ isolation: (any Actor)?) -> Bool { // nonisolated: pure
 	guard let isolation else {
 		return false
@@ -111,11 +93,6 @@ final class IsolationProbe: Sendable {
 	/// The labels alone, oldest first -- the usual thing an ordering test wants.
 	var labels: [String] {
 		observations.map(\.label)
-	}
-
-	/// Checks that the deliveries arrived in exactly this order.
-	func expectOrder(_ expected: [String], sourceLocation: SourceLocation = #_sourceLocation) {
-		#expect(labels == expected, sourceLocation: sourceLocation)
 	}
 
 	/// Checks that no delivery so far reached the main actor.

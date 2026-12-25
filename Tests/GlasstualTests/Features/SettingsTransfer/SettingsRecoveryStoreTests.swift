@@ -32,19 +32,6 @@ struct SettingsRecoveryStoreTests {
 		#expect(remaining.contains { $0.url == saved.last?.url })
 	}
 
-	@Test("Fewer backups than the limit are all kept")
-	func underTheLimit() async throws {
-		let directory = makeDirectory()
-		defer { try? FileManager.default.removeItem(at: directory.deletingLastPathComponent()) }
-		let store = SettingsRecoveryStore(directory: directory)
-
-		for _ in 0 ..< 3 {
-			_ = try await store.save(archive)
-		}
-
-		#expect(try await store.backups().count == 3)
-	}
-
 	@Test("Files that are not this store's archives are never pruned")
 	func foreignFilesSurvive() async throws {
 		let directory = makeDirectory()

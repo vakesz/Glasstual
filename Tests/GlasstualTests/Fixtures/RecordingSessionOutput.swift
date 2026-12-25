@@ -12,12 +12,7 @@ final class RecordingSessionOutput: ServerSessionPresenting, SessionWindowPresen
 	/// How many coalesced sidebar refreshes were asked for. The port carries
 	/// no item, so there is no identity to record.
 	private(set) var sidebarRefreshCount = 0
-	/// The sessions whose sidebar items were structurally replaced. The port
-	/// method carries no session either; identity comes from `session`, which
-	/// `TestServerSession` wires to itself.
-	private(set) var replacedSidebarSessions: [ServerSession] = []
 	private(set) var titleUpdates: [ChatItem?] = []
-	private(set) var clearedItems: [ChatItem] = []
 	/// Every question the protocol layer asked, in order, whatever form it
 	/// would take. No window is involved, which is the point of the seam.
 	private(set) var presentedAlerts: [AlertRequest] = []
@@ -26,9 +21,6 @@ final class RecordingSessionOutput: ServerSessionPresenting, SessionWindowPresen
 	/// Answers each question in ``presentedAlerts`` at the same index, as the
 	/// user would and as late as a test likes, while ``answersManually`` is on.
 	private(set) var presentedAlertCompletions: [AlertCompletion] = []
-	/// The sessions and conversations whose questions were withdrawn.
-	private(set) var withdrawnSessions: [String] = []
-	private(set) var withdrawnConversations: [String] = []
 	private(set) var closedSheetSessions: [ServerSession] = []
 	/// One `+b`/`+e`/`+I`/`+q` entry a window would have taken, and the list it
 	/// was routed to.
@@ -61,11 +53,6 @@ final class RecordingSessionOutput: ServerSessionPresenting, SessionWindowPresen
 	private(set) var closedSheetChannelIds: [String] = []
 	/// Every highlight offered to an open highlight list, in order.
 	private(set) var loggedHighlights: [HighlightRecord] = []
-
-	/// The session this recorder is wired to, for the argumentless
-	/// `sidebarItemsReplaced` record. `TestServerSession` sets it; a recorder
-	/// used without a test session leaves it `nil` and records no identity.
-	weak var session: ServerSession?
 
 	var selectedItem: ChatItem?
 	var selectedSession: ServerSession?
@@ -137,11 +124,7 @@ final class RecordingSessionOutput: ServerSessionPresenting, SessionWindowPresen
 		sidebarRefreshCount += 1
 	}
 
-	func sidebarItemsReplaced() {
-		if let session {
-			replacedSidebarSessions.append(session)
-		}
-	}
+	func sidebarItemsReplaced() {}
 
 	func updateTitle(for item: ChatItem) {
 		titleUpdates.append(item)
@@ -157,9 +140,7 @@ final class RecordingSessionOutput: ServerSessionPresenting, SessionWindowPresen
 
 	func updateMemberListVisibilityForSelection() {}
 
-	func clearContents(of item: ChatItem) {
-		clearedItems.append(item)
-	}
+	func clearContents(of _: ChatItem) {}
 
 	func destroyInputHistory(for _: ChatItem) {}
 }
@@ -187,13 +168,9 @@ extension RecordingSessionOutput: PromptPresenting {
 		}
 	}
 
-	func withdrawPrompts(inSession sessionID: String, connectionBoundOnly _: Bool) {
-		withdrawnSessions.append(sessionID)
-	}
+	func withdrawPrompts(inSession _: String, connectionBoundOnly _: Bool) {}
 
-	func withdrawPrompts(inConversation conversationID: String) {
-		withdrawnConversations.append(conversationID)
-	}
+	func withdrawPrompts(inConversation _: String) {}
 }
 
 /// One question the recording window was asked, waiting for a test or a

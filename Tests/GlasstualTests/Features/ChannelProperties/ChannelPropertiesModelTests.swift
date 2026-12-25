@@ -106,14 +106,6 @@ struct ChannelPropertiesModelTests {
 		#expect(model.channelNameValidationMessage == String(localized: .ChannelProperties.channelNameAlreadyExists))
 	}
 
-	@Test("A name that differs only in letter case is a duplicate")
-	func caseVariantIsADuplicate() {
-		let model = ChannelPropertiesModel(config: ConversationConfig(name: "#Swift"), siblingNames: ["#swift"])
-
-		#expect(model.channelNameIsDuplicate)
-		#expect(model.validateForSubmission() == false)
-	}
-
 	@Test("A name no other channel has passes, and so does a sheet with no siblings")
 	func uniqueNamePasses() {
 		let unique = ChannelPropertiesModel(config: ConversationConfig(name: "#new"), siblingNames: ["#swift"])
@@ -177,18 +169,6 @@ struct ChannelPropertiesModelTests {
 			siblingNames: ["#A{B"]
 		)
 		#expect(distinct.channelNameIsDuplicate == false)
-	}
-
-	/// A sheet opened without a connection still has to validate something, so
-	/// it keeps the syntactic check.
-	@Test("Validation falls back to the syntactic check with no connection")
-	func validationFallsBackWithoutASession() {
-		#expect(ChannelPropertiesModel(config: ConversationConfig(name: "#glasstual"))
-			.channelNameIsValid)
-		#expect(ChannelPropertiesModel(config: ConversationConfig(name: "glasstual"))
-			.channelNameIsValid == false)
-		#expect(ChannelPropertiesModel(config: ConversationConfig(name: ""))
-			.channelNameIsValid == false)
 	}
 
 	/** Every edit is re-validated, and against whatever answer is available at

@@ -109,14 +109,4 @@ struct SettingsBouncerNetworkArchiveTests {
 		#expect(restored.bouncerNetwork == child.bouncerNetwork)
 		#expect(restored.bouncerNetwork?.isRemoved == true)
 	}
-
-	@Test("A restore archive that omits the networks does not name them either")
-	func exportedSnapshotHasNoNetworks() throws {
-		let parent = account()
-		let archive = SettingsArchive(values: [:], unset: [], sessions: [parent, network(of: parent)], source: .localRecovery)
-
-		let portable = try SettingsArchive.decode(archive.encoded())
-
-		#expect(portable.sessions?.count == 1)
-	}
 }

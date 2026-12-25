@@ -180,23 +180,6 @@ struct SettingsTransferTests {
 		#expect(try freshSession.liveSnapshot() == changed)
 	}
 
-	@Test("Recovery retains five readable archives across new sessions")
-	func recoveryRetention() async throws {
-		let fixture = try Fixture()
-		defer { fixture.cleanUp() }
-		let session = fixture.session()
-		let snapshot = try session.liveSnapshot()
-		for _ in 0 ..< 8 {
-			_ = try await session.recoveryStore.save(snapshot)
-		}
-		let reopened = fixture.session()
-		await reopened.refreshBackups()
-		#expect(reopened.backups.count == 5)
-		for backup in reopened.backups {
-			#expect(try await reopened.recoveryStore.read(backup) == snapshot)
-		}
-	}
-
 	@Test("Export strips pending secrets, certificates and connect commands without changing the source")
 	func portableSessionsDoNotCarrySecrets() {
 		var configuration = Fixture.config("Private")

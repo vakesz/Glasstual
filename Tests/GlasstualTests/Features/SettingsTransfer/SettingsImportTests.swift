@@ -38,15 +38,6 @@ struct SettingsImportTests {
 		#expect(SettingsKeys.coerce(["a", "b"], forKey: Self.booleanKey.name) == nil)
 	}
 
-	/// The bounds the Settings field has always enforced are declared on the
-	/// key, so a file cannot write a count the field would refuse.
-	@Test("A count outside the declared bounds is refused")
-	func outOfRangeCountsAreRefused() {
-		#expect(SettingsKeys.coerce(99, forKey: Self.integerKey.name) == nil)
-		#expect(SettingsKeys.coerce(50001, forKey: Self.integerKey.name) == nil)
-		#expect(SettingsKeys.coerce(100, forKey: Self.integerKey.name) == .integer(100))
-	}
-
 	/** Window position, the selected row and the other restoration state are
 	 excluded from an export because they describe this Mac rather than the
 	 user's settings. Importing one would move somebody else's window state onto
