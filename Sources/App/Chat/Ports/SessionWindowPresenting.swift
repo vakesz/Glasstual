@@ -48,11 +48,4 @@ protocol SessionWindowPresenting: AnyObject {
 		numeric: UInt,
 		text: String
 	) -> Bool
-
-	// MARK: Highlights
-
-	/// Offers a freshly logged highlight to a highlight list that happens to be
-	/// open for the same session, so the list does not have to be reopened to
-	/// show it. A no-op when none is open.
-	func highlightWasLogged(_ entry: HighlightRecord)
 }

@@ -147,7 +147,7 @@ enum MenuCommand: String, CaseIterable, Sendable {
 	case resetWindow
 	case mainWindow
 	case addressBook
-	case highlightList
+	case mentions
 	case browseTranscriptLogs
 	case fileTransfers
 	case bringAllToFront

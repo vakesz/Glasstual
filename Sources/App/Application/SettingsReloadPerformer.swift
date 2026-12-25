@@ -12,17 +12,20 @@ final class SettingsReloadPerformer {
 	private let transcriptSettings: TranscriptSettingsStore
 	private let appearance: Appearance
 	private let theme: ThemeStore
+	private let mentions: () -> Mentions
 	private let chatSession: () -> ChatSession?
 
 	init(
 		transcriptSettings: TranscriptSettingsStore,
 		appearance: Appearance,
 		theme: ThemeStore,
+		mentions: @escaping () -> Mentions,
 		chatSession: @escaping () -> ChatSession?
 	) {
 		self.transcriptSettings = transcriptSettings
 		self.appearance = appearance
 		self.theme = theme
+		self.mentions = mentions
 		self.chatSession = chatSession
 	}
 
@@ -61,6 +64,10 @@ final class SettingsReloadPerformer {
 
 		if reloadAction.contains(.highlightKeywords) {
 			SettingsKeys.Highlights.cleanUpStoredKeywords()
+		}
+
+		if reloadAction.contains(.highlightLogging) {
+			mentions().settingDidChange()
 		}
 
 		chatSession()?.settingsChanged(reloadAction)

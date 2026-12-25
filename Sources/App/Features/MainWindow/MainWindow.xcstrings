@@ -9479,50 +9479,50 @@
         }
       }
     },
-    "menu-window-highlight-list": {
-      "comment": "Window menu item title.",
+    "menu-window-mentions": {
+      "comment": "Window menu item title: opens the list of messages that mention the reader.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Highlights"
+            "value": "Mentions"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "Említések"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Hervorhebungen"
+            "state": "needs_review",
+            "value": "Erwähnungen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "Menciones"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
+            "state": "needs_review",
             "value": "Mentions"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "ハイライト"
+            "state": "needs_review",
+            "value": "メンション"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Destaques"
+            "state": "needs_review",
+            "value": "Menções"
           }
         }
       }

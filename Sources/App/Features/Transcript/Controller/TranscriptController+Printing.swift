@@ -80,8 +80,8 @@ extension TranscriptController {
 				$0,
 				forView: associatedItem.uniqueIdentifier
 			) } == true
-		if result.isHighlight, !isDuplicate, let conversation {
-			session.cacheHighlight(in: conversation, with: chatLine)
+		if result.isHighlight, !isDuplicate, !wasDeletedBeforePrinting(chatLine), let conversation {
+			session.mentions?.recordMention(chatLine, in: conversation)
 		}
 		let projectionAction = transcriptProjection.record(result)
 		forgetRetiredProjectionMessages()
@@ -121,5 +121,13 @@ extension TranscriptController {
 		context.isDisplayed = alreadyDisplayed || backingView?.newestDisplayedLine?
 			.matches(identifier: lineNumber) == true
 		postPrintBlock?(context)
+	}
+
+	/// Whether the server deleted the message while its line was still on its
+	/// way here.
+	private func wasDeletedBeforePrinting(_ chatLine: ChatLine) -> Bool {
+		guard let identifier = chatLine.messageIdentifier, let associatedItem else { return false }
+		return redactions.contains(identifier)
+			|| scrollback.hasPendingRedaction(identifier, inView: associatedItem.uniqueIdentifier)
 	}
 }

@@ -73,7 +73,6 @@ extension ChatSettings {
 			.keywords(in: stores[SettingsKeys.Highlights.matchKeywords])
 		snapshot.highlightExcludeKeywords = SettingsKeys.Highlights
 			.keywords(in: stores[SettingsKeys.Highlights.excludeKeywords])
-		snapshot.logHighlights = stores[SettingsKeys.Logging.logHighlights]
 
 		/* Not `TranscriptFolderAccess.isWritingTranscripts`: the snapshot has to
 		 answer from the store it was handed, which a transfer preview replaces. */

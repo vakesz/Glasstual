@@ -17,6 +17,9 @@ extension AccessibilityIdentifier {
 	/// SwiftUI names the People window itself, so the harness knows it as
 	/// the window that holds the People list.
 	static let addressBookWindow = addressBookList
+	/// SwiftUI names the Mentions window itself, so the harness knows it as
+	/// the window that holds the list of mentions.
+	static let mentionsWindow = mentionsTable
 	/// SwiftUI names the command palette's panel itself, so the harness knows it
 	/// as the window that holds the search field.
 	static let commandPaletteWindow = commandPaletteField

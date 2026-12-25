@@ -40,6 +40,7 @@ final class AppServices {
 		transcriptSettings: transcriptSettings,
 		appearance: appearance,
 		theme: theme,
+		mentions: { [unowned self] in mentions },
 		chatSession: { [weak self] in self?.chatSession }
 	)
 	private(set) lazy var settingsTransfer = SettingsTransferSession(
@@ -63,6 +64,11 @@ final class AppServices {
 
 	/// The lines stored for every conversation. One database file has one owner.
 	lazy var scrollback = Scrollback(location: .standard)
+	/// The messages that mentioned the reader, on every server.
+	private(set) lazy var mentions = Mentions(store: MentionStore(
+		fileURL: ApplicationPaths.groupContainerApplicationSupportURL?
+			.appendingPathComponent("Mentions.plist", isDirectory: false)
+	))
 	private(set) lazy var chatServices = makeChatServices()
 	private(set) lazy var connectionRequests = ServerConnectionRequests(services: chatServices)
 	/// Made here because the scenes ask for the store that lists these before
@@ -94,12 +100,16 @@ final class AppServices {
 	 opens the windows; these own what is inside them. */
 	private(set) lazy var serverChannelLists = ServerChannelListWindowSessions(scenes: scenes, restore: findSession)
 	private(set) lazy var addressBooks = AddressBookWindowSessions(scenes: scenes, restore: findSession)
-	private(set) lazy var highlightLogs = HighlightLogWindowSessions(
-		scenes: scenes,
-		restore: findSession,
-		reveal: { [weak self] in
-			await HighlightLogReveal.show($0, of: self?.chatSession, in: self?.mainWindow)
-		}
+	private(set) lazy var mentionsWindow = MentionsWindow(
+		model: MentionsModel(dependencies: MentionsDependencies(
+			mentions: mentions,
+			servers: { [weak self] in
+				(self?.chatSession?.sessions ?? []).map { MentionServer(id: $0.uniqueIdentifier, name: $0.networkNameAlt) }
+			},
+			conversationExists: { [weak self] in MentionReveal.conversation(of: $0, in: self?.chatSession) != nil },
+			reveal: { [weak self] in await MentionReveal.show($0, of: self?.chatSession, in: self?.mainWindow) }
+		)),
+		scenes: scenes
 	)
 	private(set) lazy var commandPalette = CommandPaletteWindow(scenes: scenes, makeModel: { [unowned self] in
 		CommandPaletteModel(sources: commandPaletteSources)
@@ -134,7 +144,6 @@ final class AppServices {
 	private(set) lazy var sessionWindows = SessionWindowPresenter(
 		mainWindowSheets: { [weak self] in self?.mainWindow?.sheetModel },
 		maskList: channelMaskList,
-		highlightLogs: highlightLogs,
 		addressBooks: addressBooks,
 		serverProperties: serverProperties,
 		applicationIsTerminating: { [weak self] in self?.isTerminating == true }
@@ -251,6 +260,8 @@ extension AppServices {
 		services.notifications = notifications
 		services.fileTransfers.presenter = fileTransfers
 		services.messageRules = messageRules.engine
+		services.mentions = mentions
+		mentions.start()
 		services.runScript = { [scripts] command, input, target, session in
 			scripts.runScript(forOutgoingCommand: command, input: input, target: target, on: session)
 		}

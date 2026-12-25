@@ -51,7 +51,7 @@ final class ApplicationTermination {
 	private unowned let delegate: ApplicationDelegate
 
 	private(set) var stage: ApplicationTerminationStage = .running
-	/// The two log drains still running. Step three waits for both, or for the
+	/// The log drains still running. Step three waits for all of them, or for the
 	/// deadline, whichever comes first.
 	private var pendingLogDrains = 0
 	/// Bounds both scrollback persistence and the independent transcript-file drain.
@@ -299,8 +299,8 @@ final class ApplicationTermination {
 		}
 
 		stage = .savingLogs
-		// One per drain below: the transcript files and the scrollback store.
-		pendingLogDrains = 2
+		// One per drain below: the mentions, the transcript files and the scrollback store.
+		pendingLogDrains = 3
 
 		Self.logger.debug("All sessions finished; saving history and draining transcript files")
 
@@ -310,6 +310,11 @@ final class ApplicationTermination {
 			guard let self else { return }
 			Self.logger.error("Log shutdown deadline expired; pending log data may be lost")
 			finishLogDrains()
+		}
+
+		Task { [weak self, mentions = services.mentions] in
+			await mentions.flush()
+			self?.logDrainDidFinish()
 		}
 
 		services.fileLogAlerts.stop()
@@ -333,7 +338,7 @@ final class ApplicationTermination {
 		finishLogDrains()
 	}
 
-	/// Runs step three once, whether both drains reported in or the deadline
+	/// Runs step three once, whether every drain reported in or the deadline
 	/// expired first.
 	private func finishLogDrains() {
 		guard stage == .savingLogs else { return }

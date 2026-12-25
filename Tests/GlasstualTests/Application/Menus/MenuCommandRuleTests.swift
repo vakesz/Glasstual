@@ -28,7 +28,7 @@ struct MenuCommandRuleTests {
 	}
 
 	private nonisolated static let applicationCommands: [MenuCommand] = [
-		.addressBook, .highlightList, .browseTranscriptLogs, .viewLogs, .fileTransfers, .commandPalette,
+		.addressBook, .mentions, .browseTranscriptLogs, .viewLogs, .fileTransfers, .commandPalette,
 		.findInAllConversations, .addServer, .importSettings, .exportSettings,
 		.appearanceSystem, .appearanceLight, .appearanceDark, .connectToHelpChannel, .connectToTestingChannel,
 		.bringAllToFront, .goToConversation, .muteNotifications, .muteNotificationSounds,

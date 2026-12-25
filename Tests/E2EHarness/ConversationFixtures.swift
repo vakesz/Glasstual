@@ -45,6 +45,28 @@ struct PrivateReplyFixture: ScriptedFixture {
 	}
 }
 
+/// A channel whose first message names the reader.
+struct MentionFixture: ScriptedFixture {
+	static let mention = "E2E_MENTION"
+
+	var registration = CapabilityRegistration(offer: ["message-tags"])
+	private var channel = ScriptedChannel()
+
+	var finished: Bool {
+		channel.joined
+	}
+
+	var evidence: String {
+		"joined=\(channel.joined)"
+	}
+
+	mutating func receive(_ line: ClientLine, pongSeen: Bool) throws -> [String]? {
+		try channel.receive(line.text, pongSeen: pongSeen, burst: [
+			"@msgid=e2e-mention :fixture!fixture@localhost PRIVMSG #e2e :e2euser: \(Self.mention)",
+		])
+	}
+}
+
 /** The server side of `draft/chathistory`, for the missing-messages banner and
  for Show Original Message.
 

@@ -83,8 +83,8 @@ extension MenuCommand {
 			.init(requirements: .writingTranscripts, scope: .application)
 		case .addressBook:
 			.init(requirements: .session, scope: .application)
-		case .highlightList:
-			.init(requirements: [.session, .loggingHighlights], scope: .application)
+		case .mentions:
+			.init(requirements: .loggingHighlights, scope: .application)
 		// Items AppKit or a text view answers, and submenu titles
 		case .services, .hideApplication, .hideOthers, .showAll, .undo, .redo, .delete, .selectAll,
 		     .find, .enterFullScreen, .minimize, .zoom, .navigationServers, .navigationChannels:

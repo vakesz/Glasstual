@@ -6481,50 +6481,98 @@
         }
       }
     },
-    "highlights-log-to-window": {
-      "comment": "Checkbox in the Highlights pane.",
+    "highlights-keep-mentions": {
+      "comment": "Checkbox in the Highlights pane: whether messages that mention the reader are kept in the Mentions window.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log highlights to separate window"
+            "value": "Keep a list of mentions"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Említések naplózása külön ablakba"
+            "state": "needs_review",
+            "value": "Említések listájának megőrzése"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Hervorhebungen in einem eigenen Fenster protokollieren"
+            "state": "needs_review",
+            "value": "Liste der Erwähnungen führen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Registrar las menciones en una ventana aparte"
+            "state": "needs_review",
+            "value": "Guardar una lista de menciones"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Journaliser les mentions dans une fenêtre distincte"
+            "state": "needs_review",
+            "value": "Conserver une liste des mentions"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "ハイライトを別のウインドウにログ記録"
+            "state": "needs_review",
+            "value": "メンションのリストを保存"
           }
         },
         "pt-BR": {
           "stringUnit": {
+            "state": "needs_review",
+            "value": "Manter uma lista de menções"
+          }
+        }
+      }
+    },
+    "highlights-keep-mentions-note": {
+      "comment": "Explanation below the checkbox that keeps a list of mentions. 2,000 is fixed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
             "state": "translated",
-            "value": "Registrar destaques em uma janela separada"
+            "value": "Window > Mentions shows the newest 2,000, with their text, from all servers. They are stored on this Mac. Turning this off deletes them."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Az Ablak > Említések a legújabb 2000 említést mutatja szövegükkel együtt, az összes szerverről. Ezen a Macen tárolódnak. A kikapcsolás törli őket."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Unter „Fenster“ > „Erwähnungen“ findest du die neuesten 2.000 mit ihrem Text, von allen Servern. Sie werden auf diesem Mac gespeichert. Durch Ausschalten werden sie gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ventana > Menciones muestra las 2000 más recientes, con su texto, de todos los servidores. Se guardan en este Mac. Si lo desactivas, se eliminan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fenêtre > Mentions affiche les 2 000 plus récentes, avec leur texte, de tous les serveurs. Elles sont stockées sur ce Mac. Si vous désactivez cette option, elles sont supprimées."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "「ウインドウ」>「メンション」に、すべてのサーバの最新2,000件が本文とともに表示されます。このMacに保存され、オフにすると削除されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Janela > Menções mostra as 2.000 mais recentes, com o texto, de todos os servidores. Elas ficam armazenadas neste Mac. Ao desativar, elas são apagadas."
           }
         }
       }

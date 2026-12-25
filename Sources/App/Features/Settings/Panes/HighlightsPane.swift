@@ -26,11 +26,16 @@ struct HighlightsPane: View {
 			}
 			.accessibilityLabel(Text(SettingsKeys.Highlights.matchingMethod.title))
 
-			SettingsToggle(SettingsKeys.Logging.logHighlights)
 			SettingsToggle(
 				SettingsKeys.Highlights.trackLocalNickname,
 				isEnabled: usesRegularExpression == false
 			)
+		}
+
+		Section {
+			SettingsToggle(SettingsKeys.Logging.logHighlights)
+		} footer: {
+			Text(.Settings.highlightsKeepMentionsNote)
 		}
 
 		Section {

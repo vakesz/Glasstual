@@ -24,7 +24,6 @@ struct SessionWindowPresenterTests {
 		let removed = TestServerSession()
 		let kept = TestServerSession()
 		let sheets = MainWindowSheetModel()
-		let highlightLogs: HighlightLogWindowSessions
 		let addressBooks: AddressBookWindowSessions
 		let serverProperties: ServerPropertiesWindows
 		var isTerminating = false
@@ -37,14 +36,12 @@ struct SessionWindowPresenterTests {
 			let restore: @MainActor (String) -> ServerSession? = { identifier in
 				sessions.first { $0.uniqueIdentifier == identifier }
 			}
-			highlightLogs = HighlightLogWindowSessions(scenes: scenes, restore: restore, reveal: { _ in false })
 			addressBooks = AddressBookWindowSessions(scenes: scenes, restore: restore)
 			serverProperties = ServerPropertiesWindows(
 				scenes: scenes, dependencies: { .host }, restore: restore, save: { _, _ in }
 			)
 			self.scenes = scenes
 			for session in sessions {
-				_ = highlightLogs.log(for: session.uniqueIdentifier)
 				_ = addressBooks.book(for: session.uniqueIdentifier)
 				_ = serverProperties.editor(forWindow: session.uniqueIdentifier)
 			}
@@ -55,7 +52,6 @@ struct SessionWindowPresenterTests {
 		private(set) lazy var presenter = SessionWindowPresenter(
 			mainWindowSheets: { [sheets] in sheets },
 			maskList: ChannelMaskListWindow(scenes: scenes),
-			highlightLogs: highlightLogs,
 			addressBooks: addressBooks,
 			serverProperties: serverProperties,
 			applicationIsTerminating: { [weak self] in self?.isTerminating == true }
@@ -80,19 +76,22 @@ struct SessionWindowPresenterTests {
 	}
 
 	@Test("A connection that goes away closes its own windows and sheets, and no other's")
-	func closesOnlyItsOwn() {
+	func closesOnlyItsOwn() throws {
 		let fixture = Fixture()
+		// Asking for a closed window's book again makes another one.
+		let removed = try #require(fixture.addressBooks.book(for: fixture.removed.uniqueIdentifier))
+		let kept = try #require(fixture.addressBooks.book(for: fixture.kept.uniqueIdentifier))
 		let owner = SheetOwner(sessionId: fixture.removed.uniqueIdentifier)
 		fixture.present(owner)
 
 		fixture.presenter.closeSheets(for: fixture.kept)
 		#expect(fixture.sheets.presentedSheet?.owner === owner)
-		#expect(fixture.highlightLogs.visible(for: fixture.kept.uniqueIdentifier) == nil)
-		#expect(fixture.highlightLogs.visible(for: fixture.removed.uniqueIdentifier) != nil)
+		#expect(fixture.addressBooks.book(for: fixture.kept.uniqueIdentifier) !== kept)
+		#expect(fixture.addressBooks.book(for: fixture.removed.uniqueIdentifier) === removed)
 
 		fixture.presenter.closeSheets(for: fixture.removed)
 		#expect(fixture.sheets.presentedSheet == nil)
-		#expect(fixture.highlightLogs.visible(for: fixture.removed.uniqueIdentifier) == nil)
+		#expect(fixture.addressBooks.book(for: fixture.removed.uniqueIdentifier) !== removed)
 	}
 
 	@Test("Server Properties closes with its connection, except while the application quits", arguments: [false, true])

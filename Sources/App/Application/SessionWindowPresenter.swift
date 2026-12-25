@@ -14,7 +14,6 @@ import Foundation
 final class SessionWindowPresenter: SessionWindowPresenting {
 	private let mainWindowSheets: @MainActor () -> MainWindowSheetModel?
 	private let maskList: ChannelMaskListWindow
-	private let highlightLogs: HighlightLogWindowSessions
 	private let addressBooks: AddressBookWindowSessions
 	private let serverProperties: ServerPropertiesWindows
 	private let applicationIsTerminating: @MainActor () -> Bool
@@ -22,14 +21,12 @@ final class SessionWindowPresenter: SessionWindowPresenting {
 	init(
 		mainWindowSheets: @escaping @MainActor () -> MainWindowSheetModel?,
 		maskList: ChannelMaskListWindow,
-		highlightLogs: HighlightLogWindowSessions,
 		addressBooks: AddressBookWindowSessions,
 		serverProperties: ServerPropertiesWindows,
 		applicationIsTerminating: @escaping @MainActor () -> Bool
 	) {
 		self.mainWindowSheets = mainWindowSheets
 		self.maskList = maskList
-		self.highlightLogs = highlightLogs
 		self.addressBooks = addressBooks
 		self.serverProperties = serverProperties
 		self.applicationIsTerminating = applicationIsTerminating
@@ -39,7 +36,6 @@ final class SessionWindowPresenter: SessionWindowPresenting {
 		let sessionIdentifier = session.uniqueIdentifier
 		mainWindowSheets()?.closeSheets { ($0 as? SessionScoped)?.sessionId == sessionIdentifier }
 		maskList.close { $0.sessionId == sessionIdentifier }
-		highlightLogs.close(for: sessionIdentifier)
 		addressBooks.close(for: sessionIdentifier)
 		/* Quitting leaves the Server Properties windows open, so they are
 		 restored with the connections on the next launch. */
@@ -105,14 +101,5 @@ final class SessionWindowPresenter: SessionWindowPresenting {
 		}
 
 		return list
-	}
-
-	// MARK: - Highlights
-
-	func highlightWasLogged(_ entry: HighlightRecord) {
-		/* Only a window that is already open: nothing else is showing the log,
-		 and building one for every highlight logged would keep a window's worth
-		 of state per connection alive for the life of the process. */
-		highlightLogs.visible(for: entry.sessionId)?.addEntry(entry)
 	}
 }

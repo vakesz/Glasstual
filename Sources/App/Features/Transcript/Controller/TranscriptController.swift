@@ -360,8 +360,8 @@ final class TranscriptController: ChatItemPresenting {
 }
 
 extension TranscriptController {
-	/// Empties the transcript and the history behind it, and starts the view
-	/// over from an empty store.
+	/// Empties the transcript, the history behind it and the mentions kept from
+	/// it, and starts the view over from an empty store.
 	func clear() {
 		guard !terminating else {
 			return
@@ -369,6 +369,9 @@ extension TranscriptController {
 		cancelRenderJobs()
 		inlineImageLoader.cancelLoads(forView: uniqueIdentifier)
 		resetScrollback()
+		if let associatedConversation {
+			associatedSession?.mentions?.forgetMentions(in: associatedConversation)
+		}
 		transcriptProjection.reset()
 		transcriptSessionBoundary.reset()
 		reactions.removeAll()

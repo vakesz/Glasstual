@@ -90,7 +90,6 @@ class ServerSession: ChatItem {
 		supportInfo.userPrefixes
 	}
 
-	var cachedHighlights: [HighlightRecord] = []
 	/// Which server the next connect dials, and which one this connection dialled.
 	var endpoints = EndpointSelection()
 	var connectionState = SessionConnectionState()

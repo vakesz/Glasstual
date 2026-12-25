@@ -144,13 +144,6 @@ extension ThemeStore {
 	}
 }
 
-extension HighlightLogWindow {
-	/// A log whose highlights are revealed nowhere.
-	convenience init(session: ServerSession) {
-		self.init(session: session) { _ in false }
-	}
-}
-
 extension ServerPropertiesDependencies {
 	static var host: Self {
 		let services = TestAppServices.host

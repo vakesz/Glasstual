@@ -102,7 +102,7 @@ struct MenuGraphTests {
 		Shortcut(command: .commandPalette, key: "o", modifiers: [.command, .shift]),
 		Shortcut(command: .mainWindow, key: "1"),
 		Shortcut(command: .addressBook, key: "2"),
-		Shortcut(command: .highlightList, key: "3"),
+		Shortcut(command: .mentions, key: "3"),
 		Shortcut(command: .browseTranscriptLogs, key: "4"),
 		Shortcut(command: .fileTransfers, key: "l", modifiers: [.command, .option]),
 		Shortcut(command: .increaseFont, key: "+"),

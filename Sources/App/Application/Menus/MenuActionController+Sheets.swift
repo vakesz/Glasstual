@@ -60,12 +60,8 @@ extension MenuActionController {
 		services.transcriptLogViewer.open()
 	}
 
-	/// A window rather than a sheet: the list exists to jump into the transcript
-	/// with, and a sheet had to be dismissed to get there and reopened for the
-	/// next highlight.
-	@objc func showHighlightLog(_: Any?) {
-		guard let session = context.selectedSession else { return }
-		services.highlightLogs.open(for: session)
+	@objc func showMentions(_: Any?) {
+		services.mentionsWindow.open(for: context.selectedSession)
 	}
 
 	@objc func showChannelModifyTopicSheet(_: Any?) {

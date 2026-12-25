@@ -20,6 +20,8 @@ final class ChatServices {
 	weak var applicationState: (any ApplicationStatePresenting)?
 	weak var notifications: (any UserNotificationPresenting)?
 	weak var messageRules: (any MessageRuleFiltering)?
+	/// The list of messages that mentioned the reader.
+	weak var mentions: (any MentionRecording)?
 	weak var chatSession: ChatSession?
 
 	/// Runs the user script that claims `command` and answers whether one did.

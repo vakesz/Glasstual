@@ -51,8 +51,6 @@ final class RecordingSessionOutput: ServerSessionPresenting, SessionWindowPresen
 	var showsMaskListSheet = false
 	/// The channels whose sheets the protocol layer asked to have closed.
 	private(set) var closedSheetChannelIds: [String] = []
-	/// Every highlight offered to an open highlight list, in order.
-	private(set) var loggedHighlights: [HighlightRecord] = []
 
 	var selectedItem: ChatItem?
 	var selectedSession: ServerSession?
@@ -96,10 +94,6 @@ final class RecordingSessionOutput: ServerSessionPresenting, SessionWindowPresen
 
 	func closeSheets(forConversationId conversationId: String) {
 		closedSheetChannelIds.append(conversationId)
-	}
-
-	func highlightWasLogged(_ entry: HighlightRecord) {
-		loggedHighlights.append(entry)
 	}
 
 	func selectedConversation(on session: ServerSession) -> Conversation? {

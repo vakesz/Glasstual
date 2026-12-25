@@ -77,7 +77,7 @@ enum FixtureExtensionChecks {
 		case .accountRegistration: ["draft/account-registration"]
 		case .metadataEdit: ["batch", "draft/metadata-2"]
 		case .saslSignInAgain: ["sasl"]
-		case .replyPrivately: ["message-tags"]
+		case .replyPrivately, .mentionsRelaunch: ["message-tags"]
 		case .banAccount: ["account-notify"]
 		case .credentialConsentSend: ["sasl"]
 		case .credentialConsentDecline: []
@@ -135,6 +135,8 @@ enum FixtureExtensionChecks {
 				("@+draft/reply=e2e-original;+draft/channel-context=#e2e PRIVMSG fixture :E2E_PRIVATE_REPLY",
 				 "@+draft/channel-context=#e2e;msgid=e2e-private-ack :fixture!fixture@localhost PRIVMSG e2euser :E2E_PRIVATE_ACK\r\n"),
 			]
+		case .mentionsRelaunch:
+			steps = [("JOIN #e2e", "PRIVMSG #e2e :e2euser: \(MentionFixture.mention)\r\n")]
 		case .historyGapBanner:
 			let forward = (0 ..< 10).map { page in
 				("CHATHISTORY AFTER #e2e msgid=e2e-\(page * 2 + 1) 2", Optional("E2E_HISTORY_\(page * 2 + 3)_\r\n"))

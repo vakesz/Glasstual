@@ -75,6 +75,9 @@ views, models, strings and platform adapters together.
 - `Features/NetworkPicker`: the bundled network list that onboarding and the
   connection sheet share.
 - `Features/ScrollbackSearch`: search across stored history and its window.
+- `Features/Mentions`: the saved list of messages that mentioned the reader, its
+  file and its window. `Chat/Ports/MentionRecording` is how the chat code adds
+  to it and takes from it.
 - `Features/TranscriptLogViewer`: browsing transcript log files.
 - `Features/InlinePrompts`: questions waiting for an answer, their cards in the
   conversation and the commands that answer them.

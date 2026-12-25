@@ -13,7 +13,7 @@ enum ApplicationSceneID {
 	static let scrollbackSearch = "scrollback-search"
 	static let serverChannelList = "server-channel-list"
 	static let serverProperties = "server-properties"
-	static let highlightLog = "highlight-log"
+	static let mentions = "mentions"
 	static let transcriptLogViewer = "transcript-log-viewer"
 }
 
@@ -43,7 +43,7 @@ private struct ApplicationSceneGraph: Scene {
 		ScrollbackSearchScene(window: services.scrollbackSearch)
 		ServerChannelListScene(windows: services.serverChannelLists)
 		ServerPropertiesScene(windows: services.serverProperties)
-		HighlightLogScene(windows: services.highlightLogs)
+		MentionsScene(window: services.mentionsWindow)
 		TranscriptLogViewerScene(window: services.transcriptLogViewer)
 		SettingsScene(request: settingsRequest, makeModel: services.makeSettingsModel)
 	}

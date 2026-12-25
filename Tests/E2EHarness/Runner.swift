@@ -51,6 +51,7 @@ enum Registry {
 		ReplyPrivatelyScenario(),
 		HistoryGapBannerScenario(),
 		ShowOriginalMessageScenario(),
+		MentionsRelaunchScenario(),
 	]
 }
 

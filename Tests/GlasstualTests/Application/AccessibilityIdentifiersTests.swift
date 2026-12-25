@@ -46,6 +46,15 @@ struct AccessibilityIdentifiersTests {
 		#expect(AccessibilityIdentifier.addressBookEntry("troll!*@*") == "address-book-entry-troll!*@*")
 	}
 
+	@Test("The Mentions window")
+	func mentions() {
+		#expect(AccessibilityIdentifier.menu(.mentions) == "menu.mentions")
+		#expect(AccessibilityIdentifier.mentionsTable == "mentions-table")
+		#expect(AccessibilityIdentifier.mentionsServerFilter == "mentions-server-filter")
+		#expect(AccessibilityIdentifier.mentionsClear == "mentions-clear")
+		#expect(AccessibilityIdentifier.mentionsClearConfirm == "mentions-clear-confirm")
+	}
+
 	@Test("Server Properties and Settings")
 	func serverPropertiesAndSettings() {
 		#expect(AccessibilityIdentifier.serverPropertiesConnectionName == "server-properties-connection-name")

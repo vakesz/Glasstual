@@ -201,6 +201,7 @@ extension ServerSession {
 			config.forgetDCCPeerCertificates(in: environment.services.dccPeerCertificates)
 			forgetApprovals(of: config.serverList, keeping: [])
 			output?.destroyInputHistory(for: self)
+			mentions?.forgetMentions(on: self)
 		}
 		conversationList.forEach { $0.prepareForRemoval(preservingLocalData: preservingLocalData) }
 		presentation?.tearDown(preservingLocalData ? .preservingRemoval : .permanentRemoval)
@@ -217,12 +218,6 @@ extension ServerSession {
 
 		if action.contains(.settingsChanged), monitorAwayStatus == false {
 			resetAwayStatusForUsers()
-		}
-
-		/* The cache exists so the highlight sheet can be opened after the fact.
-		 With the sheet turned off there is nothing to open it for. */
-		if action.contains(.highlightLogging), environment.settings.logHighlights == false {
-			clearCachedHighlights()
 		}
 
 		if action.contains(.logTranscripts) {

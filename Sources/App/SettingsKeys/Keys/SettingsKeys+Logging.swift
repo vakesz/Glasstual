@@ -15,10 +15,12 @@ nonisolated extension SettingsKeys {
 			reload: .logTranscripts
 		)
 
+		/// Whether the messages that mention the reader are kept in a list, which
+		/// is a file on disk. Turning it off deletes both.
 		static let logHighlights = SettingsKey(
 			group + "Log Highlights",
 			default: true,
-			shown: .in(.highlights, as: .Settings.highlightsLogToWindow),
+			shown: .in(.highlights, as: .Settings.highlightsKeepMentions),
 			reload: .highlightLogging
 		)
 

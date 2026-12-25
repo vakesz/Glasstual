@@ -358,6 +358,7 @@ class Conversation: ChatItem {
 		associatedSession?.prompts?.withdrawPrompts(inConversation: uniqueIdentifier)
 		if !preservingLocalData {
 			associatedSession?.output?.destroyInputHistory(for: self)
+			associatedSession?.mentions?.forgetMentions(in: self)
 		}
 
 		tearDown(as: preservingLocalData ? .preservingRemoval : .permanentRemoval)

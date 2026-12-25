@@ -12,7 +12,7 @@ Catalog copyright notices:
 - `About.xcstrings`, `Accessibility.xcstrings`,
   `Application.xcstrings`, `CommandPalette.xcstrings`,
   `ChatNotifications.xcstrings`,
-  `FileTransfer.xcstrings`, `HighlightLog.xcstrings`,
+  `FileTransfer.xcstrings`, `Mentions.xcstrings`,
   `MemberList.xcstrings`, `NetworkPicker.xcstrings`,
   `Notifications.xcstrings`, `Onboarding.xcstrings`,
   `ServerChannelList.xcstrings` and `ServerProperties.xcstrings`:

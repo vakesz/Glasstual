@@ -35,6 +35,10 @@ extension ServerSession {
 		environment.services.sessionWindows
 	}
 
+	var mentions: (any MentionRecording)? {
+		environment.services.mentions
+	}
+
 	var menu: (any MenuPresenting)? {
 		environment.services.menu
 	}

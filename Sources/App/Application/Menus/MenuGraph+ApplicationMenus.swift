@@ -256,9 +256,9 @@ extension MenuGraph {
 			key: "2"
 		),
 		.item(
-			String(localized: .MainWindow.menuWindowHighlightList),
-			.highlightList,
-			#selector(MenuActionController.showHighlightLog(_:)),
+			String(localized: .MainWindow.menuWindowMentions),
+			.mentions,
+			#selector(MenuActionController.showMentions(_:)),
 			key: "3"
 		),
 		.item(

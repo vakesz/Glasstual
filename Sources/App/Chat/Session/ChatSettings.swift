@@ -93,7 +93,6 @@ nonisolated struct ChatSettings: Sendable, Equatable {
 	var highlightMatchingMethod: NicknameHighlightMatchMode = .partial
 	var highlightMatchKeywords: [String] = []
 	var highlightExcludeKeywords: [String] = []
-	var logHighlights = false
 
 	// MARK: Logging and transfers
 

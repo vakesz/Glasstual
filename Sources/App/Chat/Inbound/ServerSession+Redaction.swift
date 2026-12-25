@@ -37,7 +37,10 @@ extension ServerSession {
 	func receiveRedact(_ message: Message) {
 		guard isCapabilityEnabled(.messageRedaction), message.params.count >= 2 else { return }
 		let identifier = message.params[1]
-		guard identifier.isEmpty == false, let conversation = conversation(forTargetedMessage: message) else { return }
+		guard identifier.isEmpty == false else { return }
+		// Ahead of the lookup: the conversation it was sent in may be closed.
+		mentions?.forgetMention(ofMessage: identifier, on: self)
+		guard let conversation = conversation(forTargetedMessage: message) else { return }
 
 		/* The view owns the stored line while it exists. Without one, the
 		 conversation's history is redacted directly. */

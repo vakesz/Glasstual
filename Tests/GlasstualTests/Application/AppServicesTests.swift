@@ -36,7 +36,7 @@ struct AppServicesTests {
 
 		#expect(services.lazyObjectNames.isSuperset(of: [
 			"appearance", "theme", "transcriptSettings", "scrollback", "chatServices", "scripts", "notifications",
-			"messageRules",
+			"messageRules", "mentions",
 		]))
 		#expect(services.madeLazyObjects.isEmpty)
 	}
@@ -70,6 +70,7 @@ struct AppServicesTests {
 			_ = services.sessionWindows
 			_ = services.commandPalette
 			_ = services.scrollbackSearch
+			_ = services.mentionsWindow
 			_ = services.configurationCommands
 			_ = services.linkHandler
 			_ = services.conversationIndex

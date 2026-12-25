@@ -361,6 +361,14 @@ enum AccessibilityIdentifier {
 	static let scrollbackSearchSender = "scrollback-search-sender"
 	static let scrollbackSearchDates = "scrollback-search-dates"
 
+	// MARK: - Mentions
+
+	static let mentionsTable = "mentions-table"
+	static let mentionsServerFilter = "mentions-server-filter"
+	/// The toolbar button that asks before it clears, and the button that does.
+	static let mentionsClear = "mentions-clear"
+	static let mentionsClearConfirm = "mentions-clear-confirm"
+
 	// MARK: - Channel list
 
 	static let serverChannelListUpdate = "server-channel-list-update"
