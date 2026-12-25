@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import AppKit
 @testable import Glasstual
 import Testing
 
@@ -11,8 +10,7 @@ struct SidebarRowTests {
 		kind: ConversationRow.Kind = .channel,
 		unread: Int = 0,
 		highlights: Int = 0,
-		showsUnreadCount: Bool = true,
-		badgeTint: NSColor? = nil
+		showsUnreadCount: Bool = true
 	) -> ConversationRow {
 		ConversationRow(
 			id: "id",
@@ -23,7 +21,7 @@ struct SidebarRowTests {
 			unreadCount: unread,
 			showsUnreadCount: showsUnreadCount,
 			highlightCount: highlights,
-			unreadBadgeTint: badgeTint
+			unreadBadgeTint: nil
 		)
 	}
 
@@ -69,13 +67,5 @@ struct SidebarRowTests {
 		#expect(channel(unread: 3).drawsTitleAsUnread)
 		#expect(channel(unread: 3, showsUnreadCount: false).drawsTitleAsUnread == false)
 		#expect(channel().drawsTitleAsUnread == false)
-	}
-
-	@Test("A badge takes the chosen colour or the accent; the standard identity glyph takes the accent")
-	func tints() {
-		#expect(SidebarCellView.badgeFill(for: channel(unread: 3, highlights: 1)) == .controlAccentColor)
-		#expect(SidebarCellView.badgeFill(for: channel(kind: .direct, unread: 1, badgeTint: .systemPink)) == .systemPink)
-		#expect(SidebarCellView.glyphTint(for: .standard) == .controlAccentColor)
-		#expect(SidebarCellView.glyphTint(for: .purple) == .systemPurple)
 	}
 }

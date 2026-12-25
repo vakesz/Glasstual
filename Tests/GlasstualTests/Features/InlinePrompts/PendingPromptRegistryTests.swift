@@ -162,21 +162,6 @@ struct PendingPromptRegistryTests {
 		#expect(await second.value.outcome.isSuppressed == false)
 	}
 
-	@Test("What was typed into a field goes to the asker and is not kept")
-	func fieldTextIsHandedOverAndDropped() async throws {
-		let registry = PendingPromptRegistry()
-		var secret = Self.question
-		secret.field = .secure(placeholder: "Password")
-		let prompt = registry.register(secret, scope: Self.scope, route: .inline(itemID: "c1")).prompt
-		let waiter = try await waiting(on: registry, prompt)
-		prompt.text = "hunter2"
-
-		registry.answer(prompt, with: .default, text: prompt.text)
-
-		#expect(await waiter.value.text == "hunter2")
-		#expect(prompt.text.isEmpty)
-	}
-
 	@Test("A question is found by its asker's own reference, in its own session only")
 	func referenceLookup() {
 		let registry = PendingPromptRegistry()

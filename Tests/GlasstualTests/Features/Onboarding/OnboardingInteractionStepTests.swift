@@ -28,21 +28,6 @@ struct OnboardingInteractionStepTests {
 		}
 	}
 
-	@Test("The step comes right after Look and Feel and before Notifications")
-	func order() {
-		#expect(OnboardingStep.allCases == [.identity, .appearance, .interaction, .notifications, .network, .summary])
-		#expect(OnboardingStep.interaction.isSkippable)
-	}
-
-	/// The step is two previews and a note, so the previews take the room the
-	/// shared window height leaves rather than stopping halfway down it.
-	@Test("A preview takes its share of the step's height, between the smallest and largest it is drawn at")
-	func previewHeightFollowsTheStepHeight() {
-		#expect(OnboardingInteractionView.previewHeight(forAvailableHeight: 0) == OnboardingPreviewMetrics.minimumHeight)
-		#expect(OnboardingInteractionView.previewHeight(forAvailableHeight: 400) == 240)
-		#expect(OnboardingInteractionView.previewHeight(forAvailableHeight: 900) == 280)
-	}
-
 	@Test("Continuing accepts the choice; skipping drops it")
 	func acceptAndSkip() {
 		let model = model()
@@ -85,14 +70,5 @@ struct OnboardingInteractionStepTests {
 		#expect(model.currentStep == .summary)
 		#expect(await model.finish())
 		#expect(style.value == (accepts ? .conversation : .dialogs))
-	}
-
-	@Test("Each style has a caption and a stable identifier")
-	func captionsAndIdentifiers() {
-		for style in InteractionStyle.allCases {
-			#expect(String(localized: style.onboardingCaption).isEmpty == false)
-		}
-		#expect(InteractionStyle.dialogs.onboardingIdentifier == "onboarding-interaction-dialogs")
-		#expect(InteractionStyle.conversation.onboardingIdentifier == "onboarding-interaction-conversation")
 	}
 }

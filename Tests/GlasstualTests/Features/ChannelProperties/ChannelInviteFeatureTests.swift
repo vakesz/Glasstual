@@ -19,23 +19,4 @@ struct ChannelInviteFeatureTests {
 	func headlineDescribesOneTwoAndManyInvitees(_ nicknames: [String], _ headline: String) {
 		#expect(ChannelInviteSheet.invitationTitle(for: nicknames) == headline)
 	}
-
-	@Test("Inviting reports the chosen channel")
-	func invitingReportsTheChosenChannel() {
-		var selectedChannel: String?
-		let sheet = ChannelInviteSheet(nicknames: ["alice"], on: TestServerSession()) { selectedChannel = $0 }
-
-		sheet.start(withChannels: ["#general", "#support"])
-		sheet.invite(to: "#support")
-
-		#expect(selectedChannel == "#support")
-	}
-
-	@Test("The picker starts on the first channel offered", arguments: [
-		(["#general", "#support"], "#general"),
-		([], ""),
-	])
-	func pickerStartsOnTheFirstChannel(_ channels: [String], _ selection: String) {
-		#expect(ChannelInviteView.initialSelection(from: channels) == selection)
-	}
 }

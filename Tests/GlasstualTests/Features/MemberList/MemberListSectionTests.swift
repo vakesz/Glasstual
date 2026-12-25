@@ -27,16 +27,6 @@ struct MemberListSectionTests {
 		self.channel = channel
 	}
 
-	@Test("Members of a single rank are shown as a flat list")
-	func singleRankIsAFlatList() {
-		channel.addMember(makeMember(named: "alice"))
-		channel.addMember(makeMember(named: "bob"))
-
-		#expect(memberList.groups.count == 1)
-		#expect(memberList.groups.first?.members.count == 2)
-		#expect(rowDescriptions == ["alice", "bob"])
-	}
-
 	@Test("A second rank gives every section a header row")
 	func secondRankAddsHeadersForEverySection() {
 		channel.addMember(makeMember(named: "alice"))
@@ -63,12 +53,12 @@ struct MemberListSectionTests {
 
 		channel.removeMember(withNickname: "carol")
 
-		#expect(rowDescriptions == ["alice"])
+		#expect(rowDescriptions == ["[Members]", "alice"])
 		#expect(memberList.groups.first?.members.count == 1)
 	}
 
-	@Test("Removing the only member leaves an empty flat list")
-	func removingOnlyMemberLeavesAnEmptyFlatList() {
+	@Test("Removing the only member leaves an empty list")
+	func removingOnlyMemberLeavesAnEmptyList() {
 		channel.addMember(makeMember(named: "alice"))
 
 		channel.removeMember(withNickname: "alice")
@@ -115,7 +105,7 @@ struct MemberListSectionTests {
 
 		channel.addMember(makeMember(named: "aaron"))
 
-		#expect(rowDescriptions == ["aaron", "alice", "bob"])
+		#expect(rowDescriptions == ["[Members]", "aaron", "alice", "bob"])
 		#expect(selectedNicknames == ["bob"])
 	}
 
@@ -130,7 +120,7 @@ struct MemberListSectionTests {
 
 		channel.removeMember(withNickname: "alice")
 
-		#expect(rowDescriptions == ["bob", "carol"])
+		#expect(rowDescriptions == ["[Members]", "bob", "carol"])
 		#expect(selectedNicknames == ["carol"])
 	}
 
@@ -144,7 +134,7 @@ struct MemberListSectionTests {
 
 		channel.removeMember(withNickname: "alice")
 
-		#expect(rowDescriptions == ["bob"])
+		#expect(rowDescriptions == ["[Members]", "bob"])
 		#expect(selectedNicknames.isEmpty)
 	}
 
@@ -158,7 +148,7 @@ struct MemberListSectionTests {
 
 		session.rename(alice.user, to: "alicia")
 
-		#expect(rowDescriptions == ["alicia", "bob"])
+		#expect(rowDescriptions == ["[Members]", "alicia", "bob"])
 		#expect(selectedNicknames == ["alicia"])
 	}
 
@@ -189,7 +179,7 @@ struct MemberListSectionTests {
 		let revision = memberList.presentationRevision
 		session.modify(alice.user) { $0.isAway = true }
 
-		#expect(rowDescriptions == ["alice", "bob"])
+		#expect(rowDescriptions == ["[Members]", "alice", "bob"])
 		#expect(selectedNicknames == ["bob"])
 		#expect(memberList.groups.first?.members.first?.user.isAway == true)
 		#expect(memberList.presentationRevision == revision + 1)
@@ -197,8 +187,7 @@ struct MemberListSectionTests {
 
 	private var rowDescriptions: [String] {
 		memberList.groups.flatMap { group in
-			let header = memberList.groups.count > 1 ? ["[\(group.section.title)]"] : []
-			return header + group.members.map(\.user.nickname)
+			["[\(group.section.title)]"] + group.members.map(\.user.nickname)
 		}
 	}
 

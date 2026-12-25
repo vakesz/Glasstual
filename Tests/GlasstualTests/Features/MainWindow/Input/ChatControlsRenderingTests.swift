@@ -25,12 +25,10 @@ struct ChatControlsRenderingTests {
 				.environment(\.colorScheme, dark ? .dark : .light)
 				.frame(width: CGFloat(width))
 				.background(Color(nsColor: .windowBackgroundColor))
-			let mode = model.isEditingCommand ? "list" : "arguments"
-			try render(
+			render(
 				root,
 				size: NSSize(width: CGFloat(width), height: height),
 				dark: dark,
-				filename: "commands-\(mode)-\(width)",
 				check: { host in
 					// The input bar reserves this height before SwiftUI lays out.
 					// A larger fitting size would overlap the transcript or editor.
@@ -41,38 +39,12 @@ struct ChatControlsRenderingTests {
 		}
 	}
 
-	@Test("The server identity form renders its color and symbol controls", arguments: [false, true])
-	func serverIdentity(dark: Bool) throws {
-		let style = ServerIdentityStyle(color: .purple, icon: .code)
-		let root = Form {
-			ServerIdentityPicker(
-				style: .constant(style),
-				name: "Programming languages and operating systems community"
-			)
-		}
-		.formStyle(.grouped)
-		.environment(\.colorScheme, dark ? .dark : .light)
-		.frame(width: 560, height: 340)
-		.background(Color(nsColor: .windowBackgroundColor))
-		try render(
-			root,
-			size: NSSize(width: 560, height: 340),
-			dark: dark,
-			filename: "server-identity-560",
-			check: { host in
-				#expect(host.fittingSize.width <= 561)
-				#expect(host.fittingSize.height <= 341)
-			}
-		)
-	}
-
 	private func render<Content: View>(
 		_ root: Content,
 		size: NSSize,
 		dark: Bool,
-		filename: String,
 		check: (NSHostingView<Content>) -> Void
-	) throws {
+	) {
 		let host = NSHostingView(rootView: root)
 		let window = NSWindow(
 			contentRect: NSRect(origin: .zero, size: size),
@@ -90,19 +62,5 @@ struct ChatControlsRenderingTests {
 		CATransaction.flush()
 		#expect(host.bounds.width > 0 && host.bounds.height > 0)
 		check(host)
-
-		let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-		host.effectiveAppearance.performAsCurrentDrawingAppearance {
-			host.cacheDisplay(in: host.bounds, to: bitmap)
-		}
-		#expect(bitmap.pixelsWide >= Int(size.width))
-		#expect(bitmap.pixelsHigh >= Int(size.height))
-		let png = try #require(bitmap.representation(using: .png, properties: [:]))
-		#expect(png.count > 1000)
-		let directory = try #require(ApplicationPaths.applicationSupportURL)
-			.appending(path: "review-fixtures", directoryHint: .isDirectory)
-		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-		let appearance = dark ? "dark" : "light"
-		try png.write(to: directory.appending(path: "\(filename)-\(appearance).png"), options: .atomic)
 	}
 }

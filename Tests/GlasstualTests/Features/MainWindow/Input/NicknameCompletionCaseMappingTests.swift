@@ -51,29 +51,30 @@ struct NicknameCompletionCaseMappingTests {
 		return textField.string
 	}
 
-	@Test("Under rfc1459 a bracket in the pattern completes the brace it is the same letter as")
-	func rfc1459FoldsBrackets() {
-		#expect(completed("[a", among: ["{abc"], casemapping: "rfc1459").hasPrefix("{abc"))
+	struct Attempt: Sendable {
+		let typed: String
+		let nickname: String
+		let casemapping: String?
+		let completes: Bool
 	}
 
-	@Test("A session that advertised no casemapping uses rfc1459")
-	func defaultsToRFC1459() {
-		#expect(completed("[a", among: ["{abc"], casemapping: nil).hasPrefix("{abc"))
-	}
+	/// A session that advertised no casemapping uses rfc1459, under which a
+	/// bracket and a brace are the same letter.
+	@Test("A nickname completes when the casemapping says the typed text is its beginning", arguments: [
+		Attempt(typed: "[a", nickname: "{abc", casemapping: "rfc1459", completes: true),
+		Attempt(typed: "[a", nickname: "{abc", casemapping: nil, completes: true),
+		Attempt(typed: "[a", nickname: "{abc", casemapping: "ascii", completes: false),
+		Attempt(typed: "ál", nickname: "Álice", casemapping: "rfc7613", completes: true),
+		Attempt(typed: "ál", nickname: "Álice", casemapping: "ascii", completes: false),
+		Attempt(typed: "AL", nickname: "alice", casemapping: "rfc1459", completes: true),
+	])
+	func completionFollowsTheCaseMapping(_ attempt: Attempt) {
+		let text = completed(attempt.typed, among: [attempt.nickname], casemapping: attempt.casemapping)
 
-	@Test("Under ascii the same pattern completes nothing")
-	func asciiDoesNotFoldBrackets() {
-		#expect(completed("[a", among: ["{abc"], casemapping: "ascii") == "[a")
-	}
-
-	@Test("Under rfc7613 a non-ASCII nickname completes from its lowercase form, and under ascii it does not")
-	func unicodeFollowsTheMapping() {
-		#expect(completed("ál", among: ["Álice"], casemapping: "rfc7613").hasPrefix("Álice"))
-		#expect(completed("ál", among: ["Álice"], casemapping: "ascii") == "ál")
-	}
-
-	@Test("Case still does not matter for ASCII letters")
-	func asciiLettersFold() {
-		#expect(completed("AL", among: ["alice"], casemapping: "rfc1459").hasPrefix("alice"))
+		if attempt.completes {
+			#expect(text.hasPrefix(attempt.nickname))
+		} else {
+			#expect(text == attempt.typed)
+		}
 	}
 }

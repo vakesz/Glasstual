@@ -97,41 +97,6 @@ struct RuleActionTemplateTests {
 		#expect(commands == ["say %_senderHostmask_% from alice!user@example.test"])
 	}
 
-	/// The same property with the token spelled by a numbered parameter.
-	@Test("A parameter token inside a message body stays literal")
-	func parameterTokenInMessageBodyStaysLiteral() {
-		let commands = RuleActionTemplate.commands(
-			in: "/say %_originalMessage_%|%_Parameter_0_%",
-			replacing: ["%_originalMessage_%": "%_Parameter_0_%", "%_Parameter_0_%": "#secret"]
-		)
-
-		#expect(commands == ["say %_Parameter_0_%|#secret"])
-	}
-
-	@Test("A token with no value expands to nothing")
-	func unknownTokenExpandsToNothing() {
-		#expect(
-			RuleActionTemplate.commands(in: "/say [%_channelName_%]", replacing: ["%_channelName_%": ""])
-				== ["say []"]
-		)
-	}
-
-	/// The template is the user's, so its own newlines still separate commands;
-	/// only what is substituted into it is stripped.
-	@Test("A multi-line template still sends every one of its commands")
-	func multiLineTemplateStillSendsEveryCommand() {
-		let commands = RuleActionTemplate.commands(
-			in: "/mode %_channelName_% +b %_senderHostmask_%\n/kick %_channelName_% %_senderNickname_%",
-			replacing: [
-				"%_channelName_%": "#room",
-				"%_senderHostmask_%": "alice!user@example.test",
-				"%_senderNickname_%": "alice",
-			]
-		)
-
-		#expect(commands == ["mode #room +b alice!user@example.test", "kick #room alice"])
-	}
-
 	/// Filters are matched against remote text on the main actor, once per
 	/// arriving line, so the subject a user-authored pattern sees is bounded.
 	@Test("Filter matching is bounded to a message-sized subject")

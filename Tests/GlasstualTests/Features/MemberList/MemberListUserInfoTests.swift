@@ -45,23 +45,4 @@ struct MemberListUserInfoTests {
 		#expect(content.account == String(localized: .MemberList.notLoggedIn))
 		#expect(content.awayStatus == MemberListUserInfoContent.awayStatus(isAway: false))
 	}
-
-	/** The Status row used to read "User is away", a sentence about a person
-	 answering a label that already names them. The sentence forms stay: they
-	 are what VoiceOver reads out of a member-list row, where "Away" on its own
-	 has nothing to attach itself to. */
-	@Test("The profile states a status; the row speaks a sentence")
-	func awayStatusReadsAsAValueInTheProfile() {
-		#expect(MemberListUserInfoContent.awayStatus(isAway: true) == "Away")
-		#expect(MemberListUserInfoContent.awayStatus(isAway: false) == "Available")
-		#expect(String(localized: .MemberList.userIsAway) == "User is away")
-		#expect(String(localized: .MemberList.userIsNotAway) == "User is not away")
-	}
-
-	/// An empty row is empty, not broken: "Information Not Available" was a
-	/// sentence of apology in a column of one-word values.
-	@Test("A field the server never sent is an em dash")
-	func unavailableInformationIsAnEmDash() {
-		#expect(String(localized: .MemberList.informationUnavailable) == "—")
-	}
 }

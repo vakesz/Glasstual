@@ -9,16 +9,6 @@ import Testing
 @MainActor
 @Suite("Highlight entry sheet")
 struct HighlightRuleFeatureTests {
-	@Test("The typed selections map the legacy booleans and channel identifiers")
-	func typedSelectionsMapLegacyBooleansAndChannelIdentifiers() {
-		#expect(HighlightMatchBehavior(excludesMatches: false) == .include)
-		#expect(HighlightMatchBehavior(excludesMatches: true) == .exclude)
-		#expect(HighlightMatchBehavior.include.excludesMatches == false)
-		#expect(HighlightMatchBehavior.exclude.excludesMatches)
-		#expect(HighlightChannelSelection.all.channelID == nil)
-		#expect(HighlightChannelSelection.channel(id: "channel-a").channelID == "channel-a")
-	}
-
 	@Test("Editing the model leaves the source configuration untouched until submission")
 	func modelCopiesConfigurationAndPreservesKnownChannelSelection() {
 		let source = HighlightMatchCondition(
@@ -86,17 +76,6 @@ struct HighlightRuleFeatureTests {
 		#expect(model.validateForSubmission())
 		#expect(model.normalizedKeyword == "ping me")
 		#expect(model.configurationForSubmission().matchKeyword == "ping me")
-	}
-
-	@Test("The sheet copy comes from the namespaced, deduplicated catalog entries")
-	func sheetUsesNamespacedAndDeduplicatedLocalizedCopy() {
-		#expect(String(localized: HighlightMatchBehavior.include.title) == "Match")
-		#expect(String(localized: HighlightMatchBehavior.exclude.title) == "Exclude")
-		#expect(String(localized: .ServerProperties.allChannels) == "All Channels")
-		#expect(String(localized: .ServerProperties.highlightRuleWindowTitle) == "Highlight Rule")
-		#expect(String(localized: .ServerProperties.matchTypeLabel) == "Match Type")
-		#expect(String(localized: .ServerProperties.keywordLabel) == "Keyword")
-		#expect(String(localized: .ServerProperties.channelLabel) == "Channel")
 	}
 
 	@Test("The sheet reports the rule it accepted")

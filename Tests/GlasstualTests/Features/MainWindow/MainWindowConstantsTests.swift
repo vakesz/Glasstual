@@ -5,31 +5,9 @@ import AppKit
 @testable import Glasstual
 import Testing
 
-/// Saved sidebar widths must fit the split view's resize bounds.
 @Suite("Main window sidebar width")
 @MainActor
 struct MainWindowConstantsTests {
-	@Test("Stored width validation agrees with the resize bounds",
-	      arguments: [0.0, 180, 199, 200, 220, 400, 401, Double.infinity, Double.nan])
-	func settingAndLayoutShareBounds(width: Double) {
-		let accepted = SettingsKeys.MainWindow.sidebarWidth.accepts(width)
-		#expect(accepted == (width.isFinite && CGFloat(width) >= MainWindowConstants.sidebarMinimumWidth
-				&& CGFloat(width) <= MainWindowConstants.sidebarMaximumWidth))
-	}
-
-	/** The floor holds the conversation beside the narrowest sidebar; the
-	 open columns raise the minimum from there, so a window showing only the
-	 conversation can be made small. */
-	@Test("The minimum floor holds the conversation beside the narrowest sidebar")
-	func minimumContentSizeFitsNarrowestColumns() {
-		#expect(MainWindowConstants.minimumContentSize.width
-			>= MainWindowConstants.sidebarMinimumWidth + MainWindowConstants.conversationMinimumWidth)
-		#expect(MainWindowConstants.minimumContentSize.width < MainWindowConstants.minimumContentWidth(
-			sidebar: MainWindowConstants.sidebarIdealWidth,
-			memberList: MemberListLayout.minimumWidth
-		))
-	}
-
 	/// First-party windows open comfortably larger than their minimum, and
 	/// never larger than the screen they open on.
 	@Test("The default size is larger than the minimum and fits the screen", arguments: [

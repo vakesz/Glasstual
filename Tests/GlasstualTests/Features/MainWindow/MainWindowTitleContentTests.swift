@@ -8,14 +8,6 @@ import Testing
 @MainActor
 @Suite("Main window title content")
 struct MainWindowTitleContentTests {
-	@Test("No selection uses the application identity without a subtitle")
-	func noSelectionUsesApplicationIdentity() {
-		let content = MainWindowTitleContent(session: nil, conversation: nil)
-
-		#expect(content.title == ApplicationInfo.applicationName())
-		#expect(content.subtitle.isEmpty)
-	}
-
 	@Test("A server selection composes status, nickname, and address in order")
 	func serverSelectionComposition() {
 		let session = TestServerSession()

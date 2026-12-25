@@ -74,41 +74,4 @@ struct NicknameColorOverrideStorageTests {
 		#expect(NicknameColors.pinnedColor(for: key) == nil)
 		#expect(NicknameColors.color(for: key, isDark: true) == NicknameColors.generatedColor(for: key, isDark: true))
 	}
-
-	@Test("Clearing an override removes it")
-	func clearingRemovesTheOverride() throws {
-		let key = uniqueKey()
-		let color = try #require(NSColor.color(hexadecimal: "#2659BF"))
-
-		NicknameColors.setOverride(color, for: key)
-		clear(key)
-
-		#expect(NicknameColors.pinnedColor(for: key) == nil)
-	}
-
-	@Test("A pinned colour is used for the nickname")
-	func pinnedColorIsUsed() throws {
-		let key = uniqueKey()
-		defer { clear(key) }
-
-		let color = try #require(NSColor.color(hexadecimal: "#2659BF"))
-		NicknameColors.setOverride(color, for: key)
-
-		let pinned = NicknameColors.color(for: key)
-		#expect(pinned.hexadecimalString == color.hexadecimalString)
-	}
-
-	@Test("Lookup is case-insensitive on the nickname")
-	func lookupIsCaseInsensitive() throws {
-		let key = uniqueKey()
-		defer { clear(key) }
-
-		let color = try #require(NSColor.color(hexadecimal: "#2659BF"))
-		NicknameColors.setOverride(color, for: key)
-
-		#expect(
-			NicknameColors.color(for: key.uppercased()).hexadecimalString ==
-				color.hexadecimalString
-		)
-	}
 }

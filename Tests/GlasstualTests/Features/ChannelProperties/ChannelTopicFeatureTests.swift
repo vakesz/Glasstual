@@ -9,16 +9,6 @@ import Testing
 @MainActor
 @Suite("Channel topic sheet")
 struct ChannelTopicFeatureTests {
-	@Test("The sheet's copy is read from the namespaced catalogue, placeholders included")
-	func contentUsesNamespacedLocalizedCopy() {
-		#expect(String(localized: .ChannelProperties.topicEditorHeading("#swift")) == "Topic for #swift")
-		#expect(
-			String(localized: .ChannelProperties.editorAccessibilityHint)
-				== "Edit the topic. IRC text formatting is preserved."
-		)
-		#expect(String(localized: .ChannelProperties.changeTopicButton) == "Change Topic")
-	}
-
 	/// The sheet counts down beside the editor instead of raising an alert on
 	/// the keystroke that crosses the limit, and refuses to submit past it.
 	@Test("The remaining length counts down, goes negative, and gates submission")

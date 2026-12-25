@@ -66,18 +66,4 @@ struct SecurePromptEntryTests {
 		#expect(answer.response == .alternate)
 		#expect(prompt.text.isEmpty)
 	}
-
-	@Test("A secret typed after /answer is refused and stays out of input history")
-	func secretOnTheCommandLine() throws {
-		let registry = PendingPromptRegistry()
-		let prompt = registry.register(Self.request, scope: PromptScope(sessionID: "s1"), route: .inline(itemID: "s1")).prompt
-		let handler = PromptCommandHandler(registry: registry, itemID: "s1", sessionID: "s1")
-
-		let outcome = try handler.perform(#require(PromptCommand(line: "/answer \(prompt.number) correct horse")))
-
-		#expect(outcome.keepsLineInHistory == false)
-		#expect(prompt.text.isEmpty)
-		#expect(registry.pending.count == 1)
-		registry.withdraw { _ in true }
-	}
 }

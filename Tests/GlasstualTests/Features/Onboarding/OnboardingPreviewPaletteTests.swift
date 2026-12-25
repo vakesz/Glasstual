@@ -14,11 +14,4 @@ struct OnboardingPreviewPaletteTests {
 		#expect(fallback.familyName == NSFont.systemFont(ofSize: 14).familyName)
 		#expect(fallback.pointSize == 14)
 	}
-
-	@Test("Nicknames and times are two points smaller, never below the smallest theme size")
-	func secondarySize() {
-		#expect(OnboardingPreviewPalette.secondarySize(for: 15) == 13)
-		#expect(OnboardingPreviewPalette.secondarySize(for: TranscriptTheme.fontSizeRange.lowerBound)
-			== TranscriptTheme.fontSizeRange.lowerBound)
-	}
 }

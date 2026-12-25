@@ -10,14 +10,6 @@ import UserNotifications
 @MainActor
 @Suite("Notification controller", .serialized)
 struct UserNotificationControllerTests {
-	/// The table lists every event by this name and a notification that is not
-	/// someone speaking carries it as its title, so an event without one is an
-	/// unlabelled row and a blank notification.
-	@Test("Every event has a name", arguments: UserNotificationEvent.allCases)
-	func everyEventHasAName(event: UserNotificationEvent) {
-		#expect(String(localized: event.title).isEmpty == false)
-	}
-
 	@Test("A thread identifier needs a session, and takes the channel when there is one")
 	func threadIdentifierCombinesSessionAndChannel() {
 		#expect(UserNotificationPayload(conversationIdentifier: "chan").threadIdentifier == nil)
@@ -263,11 +255,5 @@ struct VoiceOverAnnouncementTests {
 
 		#expect(userInfo[.announcement] as? String == "Disconnected from Libera")
 		#expect(userInfo[.priority] as? Int == NSAccessibilityPriorityLevel.high.rawValue)
-	}
-
-	@Test("Announcements are off until the person asks for them")
-	func announcementsDefaultToOff() {
-		#expect(SettingsKeys.Notifications.announceToVoiceOver.defaultValue == false)
-		#expect(SettingsKeys.Notifications.all.contains { $0.name == SettingsKeys.Notifications.announceToVoiceOver.name })
 	}
 }

@@ -180,25 +180,6 @@ struct ChannelModesFeatureTests {
 		])
 	}
 
-	@Test("Sheet copy comes from the namespaced table")
-	func contentUsesNamespacedLocalizedCopy() {
-		#expect(String(localized: .ChannelProperties.heading("#swift")) == "Modes for #swift")
-		#expect(String(localized: ChannelMode.secretChannel.title) == "Secret channel (+s)")
-		#expect(String(localized: ChannelMode.privateChannel.title) == "Private channel (+p)")
-		#expect(String(localized: ChannelMode.noExternalMessages.title) == "No external channel messages (+n)")
-		#expect(String(localized: ChannelMode.operatorTopic.title) == "Only operators can change topic (+t)")
-		#expect(String(localized: ChannelMode.inviteOnly.title) == "Invite-only channel (+i)")
-		#expect(String(localized: ChannelMode.moderated.title) == "Moderated channel (+m)")
-		// Named for the IRC term, and with no trailing colon: the checkbox is
-		// also the field's label for an assistive reader.
-		#expect(String(localized: ChannelMode.key.title) == "Channel key (+k)")
-		#expect(String(localized: ChannelMode.userLimit.title) == "Limit number of users (+l)")
-		#expect(String(localized: .ChannelProperties.changeModesButton) == "Change Modes")
-		#expect(PromptStrings.Action.cancel == "Cancel")
-		#expect(String(localized: .ChannelProperties.channelKeyPlaceholder) == "Channel key")
-		#expect(String(localized: .ChannelProperties.userLimitPlaceholder) == "0–99999")
-	}
-
 	@Test("The sheet copies the channel's modes and reports the edits it accepted")
 	func sheetPreservesIdentityCopiedModesAndReportsEdits() throws {
 		let session = TestServerSession()

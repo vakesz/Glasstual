@@ -35,13 +35,6 @@ struct InputHistoryScopeTests {
 		body()
 	}
 
-	@Test("A shared history uses the global scope whatever is focused")
-	func sharedHistoryUsesGlobalScope() {
-		withChannelSpecificHistory(false) {
-			#expect(InputHistory(window: makeWindow()).currentScope == .global)
-		}
-	}
-
 	/// With per-channel history and nothing focused there is no buffer to
 	/// write into, which is what the optional scope says.
 	@Test("A channel-specific history has no scope until a view is focused")

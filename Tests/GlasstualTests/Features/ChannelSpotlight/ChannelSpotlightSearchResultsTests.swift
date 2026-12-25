@@ -20,83 +20,74 @@ struct ChannelSpotlightSearchResultsTests {
 		)
 	}
 
-	private func displayed(
-		_ candidates: [ChannelSpotlightSearchResult],
-		restrictedToSession sessionID: String? = nil
-	) -> [String] {
-		ChannelSpotlightSearchResults.displayed(candidates, restrictedToSession: sessionID)
-			.map(\.conversationName)
+	nonisolated struct Candidate: Sendable {
+		let name: String
+		let sessionID: String
+		let distance: Double
+
+		init(_ name: String, _ sessionID: String, _ distance: Double) {
+			self.name = name
+			self.sessionID = sessionID
+			self.distance = distance
+		}
 	}
 
-	@Test("A result that matches too weakly is not shown at all")
-	func weakMatchesAreDropped() {
-		let candidates = [
-			candidate(name: "#swift", sessionID: "a", distance: 0.9),
-			candidate(name: "#nothing", sessionID: "a", distance: 0.49),
-			candidate(name: "#borderline", sessionID: "a", distance: 0.5),
-		]
-
-		#expect(displayed(candidates) == ["#swift", "#borderline"])
+	struct Listing: Sendable, CustomTestStringConvertible {
+		let testDescription: String
+		let candidates: [Candidate]
+		var restrictedSession: String?
+		let shown: [String]
 	}
 
-	@Test("Results are ordered by how well they match, best first")
-	func resultsAreOrderedByDescendingDistance() {
-		let candidates = [
-			candidate(name: "#fair", sessionID: "a", distance: 0.6),
-			candidate(name: "#best", sessionID: "a", distance: 0.95),
-			candidate(name: "#good", sessionID: "a", distance: 0.8),
-		]
+	@Test("Weak matches are dropped, the rest are ordered best first and filtered by server", arguments: [
+		Listing(
+			testDescription: "a result that matches too weakly is not shown",
+			candidates: [.init("#swift", "a", 0.9), .init("#nothing", "a", 0.49), .init("#borderline", "a", 0.5)],
+			shown: ["#swift", "#borderline"]
+		),
+		Listing(
+			testDescription: "results are ordered best first",
+			candidates: [.init("#fair", "a", 0.6), .init("#best", "a", 0.95), .init("#good", "a", 0.8)],
+			shown: ["#best", "#good", "#fair"]
+		),
+		Listing(
+			testDescription: "equal matches keep the order they arrived in",
+			candidates: [.init("#first", "a", 0.7), .init("#second", "a", 0.7), .init("#third", "a", 0.7)],
+			shown: ["#first", "#second", "#third"]
+		),
+		Listing(
+			testDescription: "restricting to a server keeps only its channels",
+			candidates: [.init("#here", "alpha", 0.9), .init("#elsewhere", "beta", 0.95), .init("#also-here", "alpha", 0.7)],
+			restrictedSession: "alpha",
+			shown: ["#here", "#also-here"]
+		),
+		Listing(
+			testDescription: "a server is matched without regard to case",
+			candidates: [.init("#here", "AlPhA", 0.9)],
+			restrictedSession: "alpha",
+			shown: ["#here"]
+		),
+		Listing(
+			testDescription: "no restriction shows every server",
+			candidates: [.init("#alpha", "alpha", 0.9), .init("#beta", "beta", 0.8)],
+			shown: ["#alpha", "#beta"]
+		),
+		Listing(
+			testDescription: "restricting to an empty session shows nothing",
+			candidates: [.init("#alpha", "alpha", 0.9), .init("#beta", "beta", 0.8)],
+			restrictedSession: "",
+			shown: []
+		),
+	])
+	func displayedResults(_ listing: Listing) {
+		let candidates = listing.candidates.map {
+			candidate(name: $0.name, sessionID: $0.sessionID, distance: $0.distance)
+		}
 
-		#expect(displayed(candidates) == ["#best", "#good", "#fair"])
-	}
-
-	@Test("Results that match equally well keep the order they arrived in")
-	func equalMatchesKeepTheirOrder() {
-		let candidates = [
-			candidate(name: "#first", sessionID: "a", distance: 0.7),
-			candidate(name: "#second", sessionID: "a", distance: 0.7),
-			candidate(name: "#third", sessionID: "a", distance: 0.7),
-		]
-
-		#expect(displayed(candidates) == ["#first", "#second", "#third"])
-	}
-
-	@Test("Restricting to a server keeps only that server's channels")
-	func restrictingToASessionFiltersByServer() {
-		let candidates = [
-			candidate(name: "#here", sessionID: "alpha", distance: 0.9),
-			candidate(name: "#elsewhere", sessionID: "beta", distance: 0.95),
-			candidate(name: "#also-here", sessionID: "alpha", distance: 0.7),
-		]
-
-		#expect(displayed(candidates, restrictedToSession: "alpha") == ["#here", "#also-here"])
-	}
-
-	@Test("A server is matched without regard to case, as the predicate did")
-	func sessionMatchingIsCaseInsensitive() {
-		let candidates = [candidate(name: "#here", sessionID: "AlPhA", distance: 0.9)]
-
-		#expect(displayed(candidates, restrictedToSession: "alpha") == ["#here"])
-	}
-
-	@Test("No server at all means every server")
-	func noRestrictionShowsEveryServer() {
-		let candidates = [
-			candidate(name: "#alpha", sessionID: "alpha", distance: 0.9),
-			candidate(name: "#beta", sessionID: "beta", distance: 0.8),
-		]
-
-		#expect(displayed(candidates) == ["#alpha", "#beta"])
-	}
-
-	@Test("Restricting to no server at all — what an unselected session meant — shows nothing")
-	func restrictingToAnEmptySessionShowsNothing() {
-		let candidates = [
-			candidate(name: "#alpha", sessionID: "alpha", distance: 0.9),
-			candidate(name: "#beta", sessionID: "beta", distance: 0.8),
-		]
-
-		#expect(displayed(candidates, restrictedToSession: "").isEmpty)
+		#expect(
+			ChannelSpotlightSearchResults.displayed(candidates, restrictedToSession: listing.restrictedSession)
+				.map(\.conversationName) == listing.shown
+		)
 	}
 }
 

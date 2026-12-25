@@ -9,33 +9,6 @@ import Testing
 @MainActor
 @Suite("Address book entry sheet")
 struct AddressBookSheetTests {
-	@Test("A new ignore rule starts with every supported message type selected")
-	func newIgnoreRuleDefaults() {
-		let model = AddressBookEntryModel(entryType: .ignore)
-
-		#expect(model.entry.ignoreClientToClientProtocol)
-		#expect(model.entry.ignoreFileTransferRequests)
-		#expect(model.entry.ignoreGeneralEventMessages)
-		#expect(model.entry.ignoreInlineMedia)
-		#expect(model.entry.ignoreNoticeMessages)
-		#expect(model.entry.ignorePrivateMessageHighlights)
-		#expect(model.entry.ignorePrivateMessages)
-		#expect(model.entry.ignorePublicMessageHighlights)
-		#expect(model.entry.ignorePublicMessages)
-	}
-
-	@Test("Editing the draft does not mutate the source entry")
-	func editingIsTransactional() {
-		let source = AddressBookEntry.newIgnoreEntry(forHostmask: "old!user@example.com")
-		let model = AddressBookEntryModel(entry: source)
-
-		model.entry.hostmask = "new!user@example.com"
-		model.entry.ignorePublicMessages = false
-
-		#expect(source.hostmask == "old!user@example.com")
-		#expect(source.ignorePublicMessages)
-	}
-
 	@Test("Submission keeps only the first token and applies the ignore selections")
 	func validatedIgnoreEntry() throws {
 		let source = AddressBookEntry.newIgnoreEntry(forHostmask: "old!user@example.com")

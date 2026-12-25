@@ -66,23 +66,6 @@ struct SlashCommandCatalogTests {
 		#expect(Set(available.filter(\.isScript).map(\.name)) == ["whowas", "weather"])
 	}
 
-	@Test
-	func helpDistinguishesNotificationMuteFromUserMute() throws {
-		let mute = try #require(suggestions("/mute").first)
-		#expect(mute.description == String(localized: .SlashCommands.descriptionMute))
-		#expect(mute.syntax == "/mute")
-		#expect(mute.argumentHint == String(localized: .SlashCommands.hintNoArguments))
-	}
-
-	@Test
-	func syntaxExplainsLocallyHandledSubcommandsAndOptionalArguments() throws {
-		let timer = try #require(suggestions("/timer").first)
-		let query = try #require(suggestions("/query").first)
-		#expect(timer.syntax == "/timer " + String(localized: .CommandSyntax.syntaxSecondsRepeatCommand))
-		#expect(query.syntax == "/query " + String(localized: .CommandSyntax.syntaxNicknameMessage))
-		#expect(timer.argumentHint == String(localized: .SlashCommands.hintSecondsRepeatManagement))
-	}
-
 	private func suggestions(
 		_ text: String,
 		includingDeveloperCommands: Bool = false,

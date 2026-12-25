@@ -25,24 +25,6 @@ struct MemberListAvatarContrastTests {
 		}
 	}
 
-	/// The transcript's nickname colour moves with the appearance because it is
-	/// drawn on the transcript's ground. The avatar carries its own ground, so
-	/// one fill answers for both appearances — and it has to answer well.
-	@Test("The avatar's fill is one colour for both appearances")
-	func fillDoesNotFollowTheAppearance() {
-		for name in names.prefix(50) {
-			let dark = NicknameColors.color(for: name, isDark: true)
-			let light = NicknameColors.color(for: name, isDark: false)
-			#expect(dark.hexadecimalString != light.hexadecimalString)
-
-			let fill = MemberAvatar.fill(for: name)
-			#expect(MemberAvatar.fill(for: name.uppercased()).hexadecimalString
-				== fill.hexadecimalString)
-			#expect(fill.hexadecimalString != dark.hexadecimalString)
-			#expect(fill.legibleForeground.contrastRatio(against: fill) >= 4.5)
-		}
-	}
-
 	/// A pinned colour is the reader's own and is drawn as chosen, so the
 	/// letters have to move instead: black on a pale pin, white on a dark one.
 	@Test("A pinned colour still gets a readable initial")

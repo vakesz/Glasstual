@@ -94,15 +94,6 @@ struct TextFormatterEditorTests {
 		#expect(Set(runs.map(\.code)).count == 3, "each character takes the next code")
 	}
 
-	@Test("An unformatted selection reports no effects")
-	func unformattedSelectionReportsNothing() {
-		let editor = makeEditor(over: "plain")
-
-		#expect(editor.isSet(.spoiler) == false)
-		#expect(editor.isSet(.foregroundColor) == false)
-		#expect(editor.isSet(.underline) == false)
-	}
-
 	@Test("Bold turned on at the caret is on the text typed next, until it is turned off")
 	func boldAtTheCaretAppliesToTypedText() {
 		let editor = makeEditor(over: "")

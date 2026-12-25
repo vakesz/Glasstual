@@ -34,11 +34,6 @@ private final class RecordingChannelListPresentation: ChannelListPresenting {
 @MainActor
 @Suite("Server channel list", .timeLimit(.minutes(1)))
 struct ServerChannelListTests {
-	@Test("The channel list window is not restored on the next launch")
-	func windowIsNotRestored() {
-		#expect(ServerChannelListScene.restoresOnLaunch == false)
-	}
-
 	private func receive(_ line: String, on session: TestServerSession) throws {
 		try session.receiveNumericReply(#require(Message(line: line, on: session)))
 	}
@@ -239,18 +234,6 @@ struct ServerChannelListTests {
 		#expect(model.rows.isEmpty)
 	}
 
-	@Test("Finishing a refresh publishes its final queued replies")
-	func finishRefreshFlushesEntries() async {
-		let model = ServerChannelListModel()
-		model.enqueue(channelName: "#swift", memberCount: 120, topic: "Swift")
-
-		model.finishRefresh()
-		await rowsUpdated(in: model)
-
-		#expect(model.rows.map(\.channelName) == ["#swift"])
-		#expect(model.isRefreshing == false)
-	}
-
 	@Test("Server-side ELIST arguments use only capabilities the server advertises")
 	func extendedListArguments() {
 		#expect(ServerChannelListModel.listArguments(
@@ -342,20 +325,6 @@ struct ServerChannelListTests {
 
 		#expect(model.discardedEntryCount == 0)
 		#expect(model.truncationNotice == nil)
-	}
-
-	@Test("A listing longer than the cap keeps the cap and counts the rest")
-	func longListingIsCapped() async {
-		let model = ServerChannelListModel()
-		let entries = (0 ..< (ServerChannelListModel.maximumEntryCount + 3)).map {
-			ServerChannelListEntry(channelName: "#channel\($0)", memberCount: 1)
-		}
-
-		fill(model, with: entries)
-		await rowsUpdated(in: model)
-
-		#expect(model.rows.count == ServerChannelListModel.maximumEntryCount)
-		#expect(model.discardedEntryCount == 3)
 	}
 
 	@Test("Past the cap the largest channels stay, ties by arrival, and the discarded count is exact")

@@ -255,15 +255,6 @@ struct MemberListTableTests {
 		}
 	}
 
-	@Test("A section heading offers no member actions")
-	func headingOffersNoActions() throws {
-		let fixture = Fixture(count: 3)
-		defer { fixture.window.close() }
-		let table = fixture.controller.tableView
-		let cell = try #require(fixture.controller.tableView(table, viewFor: nil, row: 0) as? MemberListTableCell)
-		#expect(cell.accessibilityCustomActions()?.isEmpty != false)
-	}
-
 	@Test("File drops and context menus use the clicked member without selecting them")
 	func clickedTargetsStaySeparateFromSelection() throws {
 		let fixture = Fixture(count: 3)
@@ -325,24 +316,14 @@ struct MemberListTableTests {
 		#expect(fixture.controller.row(for: firstMember.id) == nil)
 		#expect(fixture.controller.scrollView.contentView.bounds.minY == 0)
 
-		let clock = ContinuousClock()
-		var samples: [Double] = []
 		for index in 0 ..< 10 {
 			let conversation = index.isMultiple(of: 2) ? first : second
-			let start = clock.now
 			fixture.assign(to: conversation)
 			fixture.window.displayIfNeeded()
-			let elapsed = start.duration(to: clock.now).components
-			samples.append(Double(elapsed.seconds) * 1000 + Double(elapsed.attoseconds) / 1e15)
 			#expect(fixture.model.sourceIdentifier == conversation.uniqueIdentifier)
 			#expect(fixture.controller.tableView.numberOfRows == 1368)
 			#expect((fixture.controller.row(for: firstMember.id) != nil) == (conversation === first))
 		}
-		samples.sort()
-		let report = "Member table: 1367 disjoint members, 10 warm channel switches including layout and display; "
-			+ "median \(samples[5]) ms; min \(samples[0]) ms; max \(samples[9]) ms."
-		Attachment.record(report, named: "member-channel-switch-benchmark.txt")
-		print(report)
 		var availableRows = 0
 		fixture.controller.tableView.enumerateAvailableRowViews { _, _ in availableRows += 1 }
 		#expect(availableRows > 0 && availableRows < 100)

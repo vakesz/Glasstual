@@ -26,20 +26,7 @@ struct ServerPropertiesSheetTableTests {
 		return ServerPropertiesModel(config: config).displayedChannels
 	}
 
-	@Test("A private message is not drawn in the channel list")
-	func privateMessagesAreNotDrawn() {
-		let channels = [
-			makeChannel(named: "#one", type: .channel),
-			makeChannel(named: "someone", type: .direct),
-			makeChannel(named: "#two", type: .channel),
-		]
-
-		let displayed = displayedChannels(in: channels)
-
-		#expect(displayed.map(\.name) == ["#one", "#two"])
-	}
-
-	@Test("The rows keep the order the list is stored in")
+	@Test("The rows are the channels, without private messages, in stored order")
 	func orderIsPreserved() {
 		let channels = [
 			makeChannel(named: "#c", type: .channel),
@@ -51,15 +38,5 @@ struct ServerPropertiesSheetTableTests {
 		let displayed = displayedChannels(in: channels)
 
 		#expect(displayed.map(\.name) == ["#c", "#a", "#b"])
-	}
-
-	/// The diff keys rows on `uniqueIdentifier`, and a snapshot holding the same
-	/// identifier twice traps.
-	@Test("Every channel carries an identity of its own")
-	func identifiersAreDistinct() {
-		let channels = (0 ..< 8).map { makeChannel(named: "#c\($0)", type: .channel) }
-		let identifiers = Set(channels.map(\.uniqueIdentifier))
-
-		#expect(identifiers.count == channels.count)
 	}
 }

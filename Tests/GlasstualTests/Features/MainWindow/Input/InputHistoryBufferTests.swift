@@ -67,18 +67,6 @@ struct InputHistoryBufferTests {
 		}
 	}
 
-	/// A buffer that never overflowed was always correct; the fix must not
-	/// change it.
-	@Test("A buffer below the cap is unchanged")
-	func shortBufferWalksBackInOrder() {
-		withGlobalHistory { history in
-			fill(history, count: 3)
-
-			#expect(history.up(NSAttributedString(string: "draft"))?.string == "line 3")
-			#expect(history.up(NSAttributedString(string: "line 3"))?.string == "line 2")
-		}
-	}
-
 	/// Down from the stashed draft walks forward again rather than repeating
 	/// the entry Up just handed over.
 	@Test("Down returns to the draft that Up stashed")

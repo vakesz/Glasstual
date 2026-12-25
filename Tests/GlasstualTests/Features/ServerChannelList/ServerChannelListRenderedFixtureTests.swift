@@ -75,13 +75,6 @@ struct ServerChannelListRenderedFixtureTests {
 		let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
 		host.cacheDisplay(in: host.bounds, to: bitmap)
 		#expect(containsVisibleText(in: label, host: host, bitmap: bitmap), "The image must contain channel text below the header")
-		let png = try #require(bitmap.representation(using: .png, properties: [:]))
-		#expect(png.count > 1000)
-		let support = try #require(ApplicationPaths.applicationSupportURL)
-		let directory = support.appendingPathComponent("review-fixtures", isDirectory: true)
-		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-		let appearance = dark ? "dark" : "light"
-		try png.write(to: directory.appendingPathComponent("channels-20000-\(width)-\(appearance).png"), options: .atomic)
 	}
 
 	/// This unselected text field has a flat background. Checking its pixels

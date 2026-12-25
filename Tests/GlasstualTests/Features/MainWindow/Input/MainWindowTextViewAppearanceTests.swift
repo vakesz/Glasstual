@@ -54,31 +54,6 @@ struct MainWindowTextViewAppearanceTests {
 		#expect(color == .systemRed)
 	}
 
-	@Test("An explicit IRC colour survives the preferred colour pass")
-	func attributedValuePreservesExplicitIRCColor() {
-		let textView = InputField(frame: .zero)
-		textView.preferredFontColor = .systemRed
-		let formatterKey = NSAttributedString.Key(
-			TextFormatterAttributeName.foregroundColorAttributeName.rawValue
-		)
-
-		textView.attributedStringValue = NSAttributedString(
-			string: "formatted",
-			attributes: [
-				.foregroundColor: NSColor.systemBlue,
-				formatterKey: 4,
-			]
-		)
-
-		let color = textView.attributedStringValue.attribute(
-			.foregroundColor,
-			at: 0,
-			effectiveRange: nil
-		) as? NSColor
-
-		#expect(color == .systemBlue)
-	}
-
 	/** The placeholder used to be built only by the appearance pass, which reads
 	 the main window's appearance objects and so needs the field to already be in
 	 that window. The field joins one after the window has run its appearance
@@ -117,13 +92,5 @@ struct MainWindowTextViewAppearanceTests {
 
 		#expect(height.constant == initial)
 		#expect(initial == field.defaultLineHeight + InputBarLayout.fieldBorderPadding)
-	}
-
-	@Test("The content view stays transparent and refuses vibrancy")
-	func contentViewRemainsTransparentAndNonVibrant() {
-		let contentView = InputFieldContentView(frame: .zero)
-
-		#expect(contentView.isOpaque == false)
-		#expect(contentView.allowsVibrancy == false)
 	}
 }

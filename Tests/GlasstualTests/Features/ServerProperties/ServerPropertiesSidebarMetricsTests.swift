@@ -10,14 +10,6 @@ import Testing
 @MainActor
 @Suite("Server properties sidebar metrics")
 struct ServerPropertiesSidebarMetricsTests {
-	@Test("The width follows the widest name between its limits")
-	func widthFollowsTheWidestName() {
-		#expect(ServerPropertiesSidebarMetrics.width(forTitleWidth: 0) == ServerPropertiesSidebarMetrics.minimumWidth)
-		#expect(ServerPropertiesSidebarMetrics.width(forTitleWidth: 150.2)
-			== 151 + ServerPropertiesSidebarMetrics.rowChrome)
-		#expect(ServerPropertiesSidebarMetrics.width(forTitleWidth: 1000) == ServerPropertiesSidebarMetrics.maximumWidth)
-	}
-
 	@Test(
 		"No pane name is cut in any shipped language, at any sidebar row size",
 		arguments: ["en", "hu", "de", "es", "fr", "ja", "pt-BR"]

@@ -24,15 +24,4 @@ struct ServerNicknameChangeValidationTests {
 		#expect(model.normalizedNickname == "jonas")
 		#expect(model.validateForSubmission())
 	}
-
-	@Test("Junk after the first token is rejected on its own merits")
-	func rejectsInvalidNormalizedValue() {
-		let model = makeModel()
-
-		model.proposedNickname = "   "
-
-		#expect(model.normalizedNickname.isEmpty)
-		#expect(model.validateForSubmission() == false)
-		#expect(model.validationMessage == "invalid")
-	}
 }

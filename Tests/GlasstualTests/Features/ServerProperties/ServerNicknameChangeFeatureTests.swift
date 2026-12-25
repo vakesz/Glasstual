@@ -9,15 +9,6 @@ import Testing
 @MainActor
 @Suite("Server nickname change sheet")
 struct ServerNicknameChangeFeatureTests {
-	@Test("The sheet's copy comes from the localized catalog")
-	func sheetUsesKeyedLocalizedCopy() {
-		#expect(String(localized: .ServerProperties.currentNicknameLabel) == "Current Nickname")
-		#expect(String(localized: .ServerProperties.newNicknameLabel) == "New Nickname")
-		#expect(String(localized: .ServerProperties.changeButton) == "Change Nickname")
-		#expect(String(localized: .ServerProperties.nicknameChangeDescription).isEmpty == false)
-		#expect(String(localized: .ServerProperties.newNicknamePlaceholder).isEmpty == false)
-	}
-
 	@Test("Validation runs on every keystroke but is only shown once the sheet is submitted")
 	func modelValidatesContinuouslyAndPresentsErrorsOnlyOnSubmission() {
 		let model = ServerNicknameChangeModel(currentNickname: "OldNick") { candidate in

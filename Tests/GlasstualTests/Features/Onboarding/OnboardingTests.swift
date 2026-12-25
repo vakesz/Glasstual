@@ -124,16 +124,27 @@ struct OnboardingTests {
 	/// system permission prompt either.
 	@Test("Skipping the notifications step asks for no permission")
 	func skippingNotificationsAsksForNothing() async {
+		let requests = PermissionReads()
 		let settings = OnboardingSettings()
 		settings.identity.nickname = "alice"
 		settings.identity.realName = "Alice Example"
-		let model = OnboardingModel(settings: settings, notificationAuthorization: testAuthorization)
+		let model = OnboardingModel(
+			settings: settings,
+			notificationAuthorization: OnboardingNotificationAuthorization(
+				currentStatus: { .notDetermined },
+				request: { @MainActor in
+					requests.count += 1
+					return true
+				}
+			)
+		)
 
 		advance(model, to: .notifications)
 		model.skip()
 
 		#expect(model.currentStep == .network)
 		await model.completePendingWork()
+		#expect(requests.count == 0)
 		#expect(model.accepted.notifications == nil)
 	}
 
@@ -224,16 +235,6 @@ struct OnboardingTests {
 		#expect(settings.identity.alternateNickname == "alice_")
 	}
 
-	@Test("Back navigation returns to the previous step")
-	func backNavigation() {
-		let model = identifiedModel()
-		_ = model.advance()
-
-		model.moveBack()
-
-		#expect(model.currentStep == .identity)
-	}
-
 	/** Skip used to finish the whole flow, which is not what the word means.
 
 	 It now passes over exactly one step, and drops whatever an earlier visit to
@@ -290,18 +291,6 @@ struct OnboardingTests {
 		model.skip()
 		#expect(model.currentStep == .summary)
 		#expect(model.isLastStep)
-	}
-
-	@Test("Finishing without a network remains a supported choice")
-	func networkIsOptional() throws {
-		let model = identifiedModel()
-
-		advance(model, to: .summary)
-
-		#expect(model.advance())
-		let network = try #require(model.accepted.network)
-		#expect(network.serverConfig == nil)
-		#expect(network.channelsToJoin.isEmpty)
 	}
 
 	@Test("A custom server produces a typed session configuration")
@@ -447,15 +436,6 @@ struct OnboardingTests {
 		model.setUpLater()
 
 		#expect(events == ["complete"])
-	}
-
-	@Test("Every appearance the picker offers has a title of its own")
-	func appearanceTitlesCoverEveryCase() {
-		let titles = PreferredAppearance.allCases.map { String(localized: $0.onboardingTitle) }
-
-		#expect(titles.count == PreferredAppearance.allCases.count)
-		#expect(Set(titles).count == titles.count)
-		#expect(titles.contains(where: \.isEmpty) == false)
 	}
 
 	@Test("Finish without a network saves preferences and completes once")

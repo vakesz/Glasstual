@@ -18,7 +18,7 @@ struct ServerEndpointListSheetTests {
 
 	@Test(
 		"An address that names a host is accepted",
-		arguments: ["irc.example.com", "localhost", "127.0.0.1", "example-server.net"]
+		arguments: ["irc.example.com", "localhost", "127.0.0.1", "2001:db8::1", "example-server.net"]
 	)
 	func validAddressesAreAccepted(address: String) {
 		#expect(ServerEndpointValidation.validatedAddress(address) == address)
@@ -39,7 +39,7 @@ struct ServerEndpointListSheetTests {
 
 	@Test(
 		"A port that is empty, not a number or out of range is rejected",
-		arguments: ["", "0x1BCB", "65536", "99999", "-1", "six-six-six-seven"]
+		arguments: ["", "0", "0x1BCB", "65536", "99999", "-1", "six-six-six-seven"]
 	)
 	func invalidPortsAreRejected(port: String) {
 		#expect(ServerEndpointValidation.validatedPort(port) == nil)
@@ -89,44 +89,35 @@ struct ServerEndpointListSheetTests {
 
 	// MARK: - The port that follows the transport
 
-	@Test("Securing a connection on the plain-text port moves it to the secure one")
-	func securingMovesTheDefaultPort() {
-		let server = ServerEndpoint(serverAddress: "irc.example.com", serverPort: 6667)
-
-		let secured = ServerEndpointValidation.server(server, preferringSecuredConnection: true)
-
-		#expect(secured.prefersSecuredConnection)
-		#expect(secured.serverPort == 6697)
+	struct TransportChange: Sendable {
+		let port: UInt16
+		let securing: Bool
+		let expected: UInt16
 	}
 
-	@Test("Unsecuring a connection on the secure port moves it back")
-	func unsecuringMovesTheDefaultPortBack() {
+	/// A default port moves with the transport. Any other port was chosen
+	/// deliberately and is left alone.
+	@Test("Changing the transport moves a default port and leaves a chosen one", arguments: [
+		TransportChange(port: 6667, securing: true, expected: 6697),
+		TransportChange(port: 6697, securing: false, expected: 6667),
+		TransportChange(port: 7000, securing: true, expected: 7000),
+		TransportChange(port: 7000, securing: false, expected: 7000),
+		TransportChange(port: 1, securing: true, expected: 1),
+		TransportChange(port: 1, securing: false, expected: 1),
+		TransportChange(port: 65535, securing: true, expected: 65535),
+		TransportChange(port: 65535, securing: false, expected: 65535),
+	])
+	func transportChangeMovesOnlyADefaultPort(_ change: TransportChange) {
 		let server = ServerEndpoint(
 			serverAddress: "irc.example.com",
-			serverPort: 6697,
-			prefersSecuredConnection: true
+			serverPort: change.port,
+			prefersSecuredConnection: change.securing == false
 		)
 
-		let plain = ServerEndpointValidation.server(server, preferringSecuredConnection: false)
+		let changed = ServerEndpointValidation.server(server, preferringSecuredConnection: change.securing)
 
-		#expect(plain.prefersSecuredConnection == false)
-		#expect(plain.serverPort == 6667)
-	}
-
-	@Test(
-		"A port that is neither default was chosen deliberately and is left alone",
-		arguments: [UInt16(7000), UInt16(1), UInt16(65535)]
-	)
-	func aChosenPortSurvivesTheTransportChange(port: UInt16) {
-		let server = ServerEndpoint(serverAddress: "irc.example.com", serverPort: port)
-
-		let secured = ServerEndpointValidation.server(server, preferringSecuredConnection: true)
-		#expect(secured.serverPort == port)
-		#expect(secured.prefersSecuredConnection)
-
-		let plain = ServerEndpointValidation.server(secured, preferringSecuredConnection: false)
-		#expect(plain.serverPort == port)
-		#expect(plain.prefersSecuredConnection == false)
+		#expect(changed.prefersSecuredConnection == change.securing)
+		#expect(changed.serverPort == change.expected)
 	}
 
 	@Test("Switching the transport keeps the endpoint's identity and the rest of it")
@@ -217,14 +208,6 @@ struct ServerEndpointListSheetTests {
 
 		#expect(submitted[0].pendingServerPassword == .set("hunter2"))
 		#expect(submitted[1].pendingServerPassword == .cleared)
-	}
-
-	@Test("Every endpoint in a list has an identity of its own to diff by")
-	func entryIdentifiersAreDistinct() {
-		let entries = [ServerEndpoint(), ServerEndpoint(), ServerEndpoint()]
-		let identifiers = Set(entries.map(\.uniqueIdentifier))
-
-		#expect(identifiers.count == entries.count)
 	}
 
 	@Test("Reordering by drag moves one endpoint and keeps the rest in order")

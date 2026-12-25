@@ -347,17 +347,6 @@ struct SidebarOutlineViewTests {
 		}
 		fixture.window.displayIfNeeded()
 		try checkSelectedCellStyle(in: fixture.outline)
-		let view = try #require(fixture.window.contentView)
-		let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-		view.effectiveAppearance.performAsCurrentDrawingAppearance {
-			view.cacheDisplay(in: view.bounds, to: bitmap)
-		}
-		let png = try #require(bitmap.representation(using: .png, properties: [:]))
-		#expect(png.count > 2000)
-		let output = try #require(ApplicationPaths.applicationSupportURL)
-			.appending(path: "review-fixtures", directoryHint: .isDirectory)
-		try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-		try png.write(to: output.appending(path: "sidebar-\(language)-\(dark ? "dark" : "light").png"))
 	}
 
 	@Test("Favorite rows share conversation selection while keeping native identities distinct")

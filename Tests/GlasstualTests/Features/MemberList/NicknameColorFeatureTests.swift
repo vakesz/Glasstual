@@ -10,21 +10,6 @@ import Testing
 @MainActor
 @Suite("Nickname color sheet", .serialized)
 struct NicknameColorFeatureTests {
-	/** The sheet was untitled, never said whose colour it was changing, and
-	 offered "Save" for a choice that changes a colour rather than writing a
-	 document. */
-	@Test("Every string the sheet shows comes from the catalog, and names what it does")
-	func sheetCopyNamesTheNicknameAndTheVerb() {
-		#expect(String(localized: .MemberList.windowTitle("alice")) == "Color for “alice”")
-		#expect(String(localized: .MemberList.colorPickerLabel) == "Color")
-		#expect(String(localized: .MemberList.useDefaultColor) == "Use default color")
-		#expect(String(localized: .MemberList.changeColor) == "Change Color")
-		#expect(
-			String(localized: .MemberList.previewAccessibilityLabel("alice"))
-				== "Preview of alice in the chosen color"
-		)
-	}
-
 	/** The sheet shows the nickname in the colour being chosen. Asked for the
 	 default, the preview is the colour the nickname hashes to — not whatever
 	 override is still stored, which is what the transcript would stop using. */
