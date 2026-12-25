@@ -16,7 +16,7 @@ struct MentionsRelaunchScenario: Scenario {
 		try await context.transcript(contains: MentionFixture.mention)
 		try await context.quit(peerSeesQuit: true)
 
-		try await context.relaunch()
+		try await context.relaunch(keepsState: true)
 		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.openMentions()
 		try await context.requireMentions(true)
