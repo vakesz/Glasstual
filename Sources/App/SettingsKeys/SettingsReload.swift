@@ -8,43 +8,6 @@ nonisolated extension Notification.Name {
 	static let settingsReloadRequested = Notification.Name("Glasstual.settingsReloadRequested")
 }
 
-/** What the application has to redo, as a set of independent obligations.
-
- The raw values are runtime state only -- nothing persists, exports or sends
- them -- so they are renumbered freely whenever a case comes or goes. */
-nonisolated struct SettingsReloadAction: OptionSet, Sendable {
-	let rawValue: UInt
-
-	static let appearance = Self(rawValue: 1 << 0)
-	static let dockIconBadges = Self(rawValue: 1 << 1)
-	static let highlightKeywords = Self(rawValue: 1 << 2)
-	static let highlightLogging = Self(rawValue: 1 << 3)
-	static let inputHistoryScope = Self(rawValue: 1 << 4)
-	static let logTranscripts = Self(rawValue: 1 << 5)
-	static let memberList = Self(rawValue: 1 << 6)
-	static let memberListSortOrder = Self(rawValue: 1 << 7)
-	static let memberListUserBadges = Self(rawValue: 1 << 8)
-	static let settingsChanged = Self(rawValue: 1 << 9)
-	static let scrollbackSaveLimit = Self(rawValue: 1 << 10)
-	static let scrollbackVisibleLimit = Self(rawValue: 1 << 11)
-	static let sidebar = Self(rawValue: 1 << 12)
-	static let sidebarUnreadBadges = Self(rawValue: 1 << 13)
-	static let style = Self(rawValue: 1 << 14)
-	static let textDirection = Self(rawValue: 1 << 15)
-	static let textFieldFontSize = Self(rawValue: 1 << 16)
-	static let transcriptSettings = Self(rawValue: 1 << 17)
-	static let serverProfiles = Self(rawValue: 1 << 18)
-
-	/** What one write does not ask for.
-
-	 `settingsChanged` is the coarse "read everything again" broadcast, and
-	 `highlightKeywords` rewrites the very list a control may still be editing --
-	 dropping the blank row being typed into and reordering the rest under the
-	 cursor. Both belong to the end of a settings session, which asks for them
-	 when it closes, and to an import, which changes many keys at once. */
-	static let wholeSessionOnly: Self = [.settingsChanged, .highlightKeywords]
-}
-
 /** The announcement each owner of live state listens for.
 
  A `MainActorMessage` rather than a bare notification because the reload has to
@@ -76,106 +39,19 @@ nonisolated struct SettingsReloadRequest: NotificationCenter.MainActorMessage, S
 
 /** What a changed setting makes the running application redo.
 
- A setting is read where it is used, so most changes need nothing. The ones
- that do are listed once, beside the key declaration each names, and a change to
- anything else carries only `settingsChanged`.
+ A setting is read where it is used, so most changes need nothing. The keys
+ that do say so in their declaration, and a change to anything else carries only
+ `settingsChanged`.
 
  Nothing here reaches into a window, a list or a connection: the obligations are
  announced and each owner answers the ones that are its own. Performing them
  lives in `Application` (`SettingsReloadPerformer`), the one place that
  sequences the application-wide services -- the appearance and the transcript
- theme -- which have to have moved before anything redraws against them; this
- type only maps keys to obligations and announces them. */
-@MainActor
-enum SettingsReload {
-	/// What a change to each key has to reload. A key that is not listed needs
-	/// nothing beyond the notification every change carries.
-	private static let actionsByKeyName: [String: SettingsReloadAction] = {
-		var actions: [String: SettingsReloadAction] = [:]
-
-		func reload(_ action: SettingsReloadAction, on keys: [any AnySettingsKey]) {
-			for key in keys {
-				actions[key.name, default: []].formUnion(action)
-			}
+ theme -- which have to have moved before anything redraws against them. */
+nonisolated enum SettingsReload {
+	static func action(forKeys names: [String]) -> SettingsReloadAction {
+		names.reduce(into: .settingsChanged) { action, name in
+			action.formUnion(SettingsKeys.key(named: name)?.reload ?? [])
 		}
-
-		reload(.style, on: [
-			SettingsKeys.Theme.transcriptTheme,
-			SettingsKeys.Messages.filterUnicodeTextSpam,
-			SettingsKeys.Appearance.conversationTrackingIncludesModeSymbol,
-			SettingsKeys.Messages.disableNicknameColorHashing,
-			SettingsKeys.Messages.showDateChanges,
-			SettingsKeys.Messages.showInlineMedia,
-			SettingsKeys.Messages.showJoinLeave,
-			// The transcript lays a line out for the direction it is written in,
-			// so the direction is a style change as well as an input one.
-			SettingsKeys.Messages.rightToLeftFormatting,
-		])
-		/* What a line is rendered against is kept in one snapshot rather than read
-		 from the store for every line. It changes what is printed next, not what
-		 is already on screen, so the keys that also redraw carry `.style` above. */
-		reload(.transcriptSettings, on: SettingsKeys.TranscriptSnapshot.keys)
-		reload(.highlightKeywords, on: [
-			SettingsKeys.Highlights.matchKeywords,
-			SettingsKeys.Highlights.excludeKeywords,
-		])
-		/* Each connection subscribes or unsubscribes, and the names and
-		 pictures already drawn come and go. */
-		reload([.serverProfiles, .style, .memberList], on: [SettingsKeys.Messages.showServerProfiles])
-		/* Profile pictures in the member list follow the inline image setting. */
-		reload(.memberList, on: [SettingsKeys.Messages.showInlineMedia])
-		reload(.highlightLogging, on: [SettingsKeys.Logging.logHighlights])
-		reload(.textDirection, on: [SettingsKeys.Messages.rightToLeftFormatting])
-		reload(.textFieldFontSize, on: [SettingsKeys.Input.textViewFontSize])
-		reload(.inputHistoryScope, on: [SettingsKeys.Input.historyIsPerSelection])
-		reload(.dockIconBadges, on: [
-			SettingsKeys.Notifications.displayDockBadge,
-			SettingsKeys.Notifications.publicMessageCountOnDockBadge,
-		])
-		reload(.appearance, on: [SettingsKeys.Appearance.preferredAppearance])
-		reload(.memberListSortOrder, on: [SettingsKeys.Appearance.memberListSortFavorsServerStaff])
-		reload([.memberList, .memberListUserBadges], on:
-			UserListModeBadge.allCases.map(\.settingsKey) + [SettingsKeys.Appearance.memberListNoModeSymbol])
-		reload(.sidebarUnreadBadges, on: [SettingsKeys.Badges.sidebarUnreadHighlight])
-		reload(.scrollbackSaveLimit, on: [SettingsKeys.Logging.scrollbackSaveLimit])
-		reload(.scrollbackVisibleLimit, on: [SettingsKeys.Logging.scrollbackVisibleLimit])
-		reload(.logTranscripts, on: [SettingsKeys.Logging.logToDisk])
-		reload(.sidebar, on: [SettingsKeys.Sessions.serverSessions])
-		// The sidebar and the member list draw the theme's chrome ground only
-		// when this is on, and their rows resolve against it too.
-		reload([.sidebar, .memberList], on: [SettingsKeys.Appearance.themesWindowChrome])
-
-		return actions
-	}()
-
-	/// The mapping is kept separate from performing it so it can be checked
-	/// without a main window.
-	static func action(forKeys keys: [String]) -> SettingsReloadAction {
-		var action: SettingsReloadAction = .settingsChanged
-
-		for key in keys {
-			action.formUnion(actionsByKeyName[key] ?? [])
-		}
-
-		return action
-	}
-}
-
-nonisolated extension SettingsKeys {
-	/** Every key `TranscriptSettings.current()` reads.
-
-	 One list, so the mapping and the snapshot cannot drift from what is
-	 actually read. */
-	enum TranscriptSnapshot {
-		static let keys: [any AnySettingsKey] = [
-			SettingsKeys.Messages.filterUnicodeTextSpam,
-			SettingsKeys.Messages.detectHighlightSpam,
-			SettingsKeys.Messages.showDateChanges,
-			SettingsKeys.Messages.showInlineMedia,
-			SettingsKeys.Highlights.matchingMethod,
-			SettingsKeys.LinkSchemes.permitAny,
-			SettingsKeys.LinkSchemes.permittedDefault,
-			SettingsKeys.LinkSchemes.permitted,
-		]
 	}
 }

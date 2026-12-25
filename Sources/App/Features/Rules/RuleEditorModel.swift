@@ -79,13 +79,21 @@ final class RuleEditorModel {
 
 		return title.isEmpty == false &&
 			(rule.ignoresContent || action.isEmpty == false || destination.isEmpty == false) &&
-			matchError == nil && senderMatchError == nil && commandsError == nil && forwardDestinationError == nil
+			actionError == nil && matchError == nil && senderMatchError == nil && commandsError == nil &&
+			forwardDestinationError == nil
 	}
 
 	/// Whether the rule answers any of the three events a message arrives as.
 	/// Ignoring operators only means something for those.
 	var hasMessageEvent: Bool {
 		rule.events.isDisjoint(with: [.plainTextMessage, .actionMessage, .noticeMessage]) == false
+	}
+
+	var actionError: String? {
+		let action = rule.action.trimmingCharacters(in: .whitespacesAndNewlines)
+		return action.count > RuleField.maximumActionLength
+			? String(localized: .Rules.actionTooLong(RuleField.maximumActionLength))
+			: nil
 	}
 
 	var matchError: String? {
@@ -122,9 +130,10 @@ final class RuleEditorModel {
 	/** The rule as it is saved, or `nil` where it cannot be.
 
 	 Saving is where the typed text becomes the stored value: the free-text
-	 fields lose the whitespace around them, the command list is normalised, and
-	 a rule that answers no message event stops claiming to ignore operators,
-	 because there is nothing left for that to apply to. */
+	 fields lose the whitespace around them, the command list is normalised, a
+	 command that is one of the listed events selects that event, and a rule that
+	 answers no message event stops claiming to ignore operators, because there
+	 is nothing left for that to apply to. */
 	func ruleForSubmission() -> MessageRule? {
 		guard canSave else { return nil }
 
@@ -132,7 +141,14 @@ final class RuleEditorModel {
 		submitted.title = rule.title.trimmingCharacters(in: .whitespacesAndNewlines)
 		submitted.action = rule.action.trimmingCharacters(in: .whitespacesAndNewlines)
 		submitted.forwardDestination = rule.forwardDestination.trimmingCharacters(in: .whitespacesAndNewlines)
-		submitted.additionalCommands = normalizedCommands(from: commandsText) ?? []
+		submitted.additionalCommands = []
+		for command in normalizedCommands(from: commandsText) ?? [] {
+			if let event = MessageRuleEvent(command: command) {
+				submitted.events.insert(event)
+			} else {
+				submitted.additionalCommands.append(command)
+			}
+		}
 		if hasMessageEvent == false {
 			submitted.ignoresOperators = false
 		}

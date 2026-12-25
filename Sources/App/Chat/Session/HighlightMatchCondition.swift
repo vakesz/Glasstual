@@ -27,7 +27,7 @@ nonisolated struct HighlightMatchCondition: Codable, Sendable, Equatable, Hashab
 		self.matchIsExcluded = matchIsExcluded
 	}
 
-	private enum CodingKeys: String, CodingKey {
+	enum CodingKeys: String, CodingKey {
 		case uniqueIdentifier
 		case matchKeyword
 		case matchChannelId

@@ -9,7 +9,7 @@ import Testing
 struct STSPolicyTrustTests {
 	/// A nil user defaults store keeps everything in memory.
 	private func store() -> STSPolicyStore {
-		STSPolicyStore(userDefaults: nil)
+		STSPolicyStore(stores: nil)
 	}
 
 	private func values(_ list: [String]) throws -> STSCapabilityValues {

@@ -12,13 +12,11 @@ struct ScriptCatalogStoreTests {
 		let manager = FileManager.default
 		let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
 		let custom = root.appendingPathComponent("custom", isDirectory: true)
-		let bundled = root.appendingPathComponent("bundled", isDirectory: true)
 		try manager.createDirectory(at: custom, withIntermediateDirectories: true)
-		try manager.createDirectory(at: bundled, withIntermediateDirectories: true)
 		for name in names {
 			try Data().write(to: custom.appendingPathComponent("\(name).scpt"))
 		}
-		return (ScriptCatalog.discover(customURL: custom, bundledURL: bundled, forbiddenCommands: []), root)
+		return (ScriptCatalog.discover(customURL: custom, forbiddenCommands: ["date", "moti"]), root)
 	}
 
 	@Test("Command names are sorted and follow the published catalog")

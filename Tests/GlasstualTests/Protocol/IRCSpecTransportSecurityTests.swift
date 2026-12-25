@@ -12,7 +12,7 @@ import Testing
 @MainActor
 struct IRCSpecTransportSecurityTests {
 	private func store() -> STSPolicyStore {
-		STSPolicyStore(userDefaults: UserDefaults(suiteName: "com.vakesz.glasstual.tests.sts.\(UUID().uuidString)"))
+		STSPolicyStore(stores: nil)
 	}
 
 	private func values(_ token: String) throws -> STSCapabilityValues {

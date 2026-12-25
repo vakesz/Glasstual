@@ -37,20 +37,12 @@ nonisolated enum SettingsValueRepair {
 		return true
 	}
 
-	/// The title and action of every message rule in a stored rule list, by
-	/// identifier.
-	static func messageRuleActions(in value: PropertyListValue?) -> [String: (title: String, action: String)] {
-		var actions: [String: (title: String, action: String)] = [:]
-		for rule in value?.array ?? [] {
-			guard let dictionary = rule.dictionary, let identifier = dictionary[.uniqueIdentifier]?.string else {
-				continue
-			}
-			actions[identifier] = (
-				title: dictionary[.title]?.string ?? "",
-				action: dictionary[.action]?.string ?? ""
-			)
+	/// Every message rule in a stored rule list, by identifier.
+	static func messageRules(in value: PropertyListValue?) -> [String: MessageRule] {
+		(value?.array ?? []).reduce(into: [:]) { rules, rule in
+			guard let dictionary = rule.dictionary, let identifier = dictionary[.uniqueIdentifier]?.string else { return }
+			rules[identifier] = MessageRule(dictionary: dictionary)
 		}
-		return actions
 	}
 
 	/** Payloads that can lose one bad field instead of a whole rule.
@@ -94,9 +86,7 @@ nonisolated enum SettingsValueRepair {
 		case .uniqueIdentifier, .forwardDestination, .match, .notes, .senderMatch, .title:
 			return value.string == nil ? nil : value
 		case .action:
-			// An action runs per inbound line when flood control is off, so a
-			// multi-megabyte hand edit would amplify into a command flood.
-			guard let text = value.string, text.count <= 4096 else { return nil }
+			guard let text = value.string, text.count <= RuleField.maximumActionLength else { return nil }
 			return value
 		case .limitedChannelIDs, .limitedSessionIDs, .additionalCommands:
 			return value.stringArray == nil ? nil : value

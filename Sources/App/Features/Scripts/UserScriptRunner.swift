@@ -15,11 +15,14 @@ enum UserScriptRunner {
 	nonisolated enum OutputError: LocalizedError, Equatable {
 		case tooLarge
 		case invalidUTF8
+		case timedOut
 
 		var errorDescription: String? {
 			switch self {
 			case .tooLarge: String(localized: .Scripts.scriptOutputTooLarge)
 			case .invalidUTF8: String(localized: .Scripts.scriptOutputInvalidEncoding)
+			case .timedOut:
+				String(localized: .Scripts.scriptTimedOut(Int(UserScriptRunner.executionLimit.components.seconds)))
 			}
 		}
 	}
@@ -27,9 +30,8 @@ enum UserScriptRunner {
 	/// The handler name Glasstual asks a script to run.
 	nonisolated static let handlerName = "glasstualcmd"
 
-	/// `errOSAGeneralError`: what a failure that reports no error number is
-	/// recorded as.
-	nonisolated static let unknownScriptError = -2700
+	/// How long a script may take before its result is given up on.
+	nonisolated static let executionLimit = Duration.seconds(60)
 
 	/** How much of a script's output is kept.
 
@@ -122,6 +124,39 @@ enum UserScriptRunner {
 		}
 		guard exceededLimit == false else { throw OutputError.tooLarge }
 		return accumulated
+	}
+
+	/** What `operation` produces, or ``OutputError/timedOut`` once `limit` has
+	 passed.
+
+	 `NSUserScriptTask` cannot be stopped, so a script that overruns keeps
+	 running with its pipe still drained, and what it produces is dropped. Both
+	 sides are unstructured for that reason: a task group would wait for the
+	 script. Cancelling the caller ends the wait the same way. */
+	@concurrent
+	static func firstResult<Value: Sendable>(
+		within limit: Duration = executionLimit,
+		_ operation: @escaping @Sendable () async throws -> Value
+	) async throws -> Value {
+		try Task.checkCancellation()
+		let (results, continuation) = AsyncStream<Result<Value, any Error>>
+			.makeStream(bufferingPolicy: .bufferingOldest(1))
+		Task {
+			do {
+				try await continuation.yield(.success(operation()))
+			} catch {
+				continuation.yield(.failure(error))
+			}
+		}
+		let deadline = Task {
+			try await Task.sleep(for: limit)
+			continuation.yield(.failure(OutputError.timedOut))
+		}
+		defer { deadline.cancel() }
+		for await result in results {
+			return try result.get()
+		}
+		throw CancellationError()
 	}
 
 	/// Runs the executable at `url` with `arguments` and returns what it wrote
@@ -241,13 +276,5 @@ enum UserScriptRunner {
 		event.setParam(NSAppleEventDescriptor(string: handler), forKeyword: appleScriptSubroutineName)
 		event.setParam(parameters, forKeyword: AEKeyword(keyDirectObject))
 		return event
-	}
-
-	/// Turns the `NSDictionary` that `NSAppleScript` reports failures through
-	/// into an `Error` the shared reporting path understands.
-	static func error(from information: NSDictionary?) -> NSError {
-		let userInfo = (information as? [String: Any]) ?? [:]
-		let code = (userInfo[NSAppleScript.errorNumber] as? Int) ?? unknownScriptError
-		return NSError(domain: NSOSStatusErrorDomain, code: code, userInfo: userInfo)
 	}
 }

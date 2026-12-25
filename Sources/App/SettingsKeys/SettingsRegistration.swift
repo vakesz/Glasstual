@@ -14,7 +14,6 @@ import CocoaExtensions
 enum SettingsRegistration {
 	/// What the application does with its settings at launch, in order.
 	static func prepareForLaunch() {
-		ApplicationInfo.incrementApplicationRunCount()
 		registerDefaults()
 		ApplicationPaths.startUsingTranscriptFolderURL()
 	}
@@ -27,21 +26,17 @@ enum SettingsRegistration {
 			defaults: SettingsKeys.registrationDomain(for: .container).propertyListObject
 		)
 		registerDynamicDefaults()
-		SettingsLaunchRepair.run(
+		// The file it writes carries the result to the Settings window.
+		_ = SettingsLaunchRepair.run(
 			stores: .live,
 			backupDirectory: SettingsRecoveryDirectory.url
 		)
-	}
-
-	/// Everything registered, which is what a removed key is checked against.
-	static var registeredDefaults: [String: PropertyListValue] {
-		GlasstualUserDefaults.container.registeredDefaults
 	}
 
 	/// The one default that is made rather than declared: a starting nickname
 	/// with a number nobody else picked.
 	private static func registerDynamicDefaults() {
 		let nickname = "\(SettingsKeys.Identity.nickname.defaultValue)\(UInt32.random(in: 0 ..< 100))"
-		GlasstualUserDefaults.container.registerDefault(nickname, for: SettingsKeys.Identity.nickname)
+		SettingsStores.live.registerDefault(nickname, for: SettingsKeys.Identity.nickname)
 	}
 }

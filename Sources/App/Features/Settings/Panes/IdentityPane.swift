@@ -10,30 +10,14 @@ struct IdentityPane: View {
 
 	var body: some View {
 		Section {
+			identityField(SettingsKeys.Identity.nickname, rule: .nickname, rejection: .CommonErrors.nicknameInvalid)
 			identityField(
-				.Settings.defaultIdentityNickname,
-				key: SettingsKeys.Identity.nickname,
-				rule: .nickname,
-				rejection: .CommonErrors.nicknameInvalid
-			)
-			identityField(
-				.Settings.defaultIdentityAwayNickname,
-				key: SettingsKeys.Identity.awayNickname,
+				SettingsKeys.Identity.awayNickname,
 				rule: .optionalNickname,
 				rejection: .CommonErrors.nicknameInvalid
 			)
-			identityField(
-				.Settings.defaultIdentityUsername,
-				key: SettingsKeys.Identity.username,
-				rule: .username,
-				rejection: nil
-			)
-			identityField(
-				.Settings.defaultIdentityRealname,
-				key: SettingsKeys.Identity.realName,
-				rule: .realName,
-				rejection: .CommonErrors.realNameInvalid
-			)
+			identityField(SettingsKeys.Identity.username, rule: .username, rejection: nil)
+			identityField(SettingsKeys.Identity.realName, rule: .realName, rejection: .CommonErrors.realNameInvalid)
 		} header: {
 			Text(SettingsPane.defaultIdentity.title)
 		} footer: {
@@ -41,53 +25,29 @@ struct IdentityPane: View {
 		}
 
 		Section {
-			irCopField(.Settings.ircopKillLabel, note: nil, key: SettingsKeys.Commands.irCopKillMessage)
-			irCopField(
-				.Settings.ircopGlineLabel,
-				note: .Settings.ircopIncludesBanLength,
-				key: SettingsKeys.Commands.irCopGlineMessage
-			)
-			irCopField(
-				.Settings.ircopShunLabel,
-				note: .Settings.ircopIncludesBanLength,
-				key: SettingsKeys.Commands.irCopShunMessage
-			)
+			SettingsTextRow(SettingsKeys.Commands.irCopKillMessage)
+			SettingsTextRow(SettingsKeys.Commands.irCopGlineMessage, note: .Settings.ircopIncludesBanLength)
+			SettingsTextRow(SettingsKeys.Commands.irCopShunMessage, note: .Settings.ircopIncludesBanLength)
 		} header: {
 			Text(SettingsPane.defaultIRCopMessages.title)
 		}
 	}
 
 	private func identityField(
-		_ label: LocalizedStringResource,
-		key: SettingsKey<String>,
+		_ key: SettingsKey<String>,
 		rule: IdentityFieldRule,
 		rejection: LocalizedStringResource?
 	) -> some View {
 		LabeledContent {
 			SettingsCommittedField(
-				title: label,
+				title: key.title,
 				value: model.settings.identityField(for: key, rule: rule),
 				rejectionMessage: rejection,
 				prompt: .Settings.defaultIdentityOptional
 			)
 			.accessibilityIdentifier(AccessibilityIdentifier.settingsField(key.name))
 		} label: {
-			Text(label)
+			Text(key.title)
 		}
-	}
-
-	private func irCopField(
-		_ label: LocalizedStringResource,
-		note: LocalizedStringResource?,
-		key: SettingsKey<String>
-	) -> some View {
-		TextField(text: model.settings.binding(for: key)) {
-			Text(label)
-
-			if let note {
-				Text(note)
-			}
-		}
-		.accessibilityLabel(Text(label))
 	}
 }

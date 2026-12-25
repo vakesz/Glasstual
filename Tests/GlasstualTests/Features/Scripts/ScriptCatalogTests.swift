@@ -13,11 +13,9 @@ struct ScriptCatalogTests {
 		let manager = FileManager.default
 		let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
 		let custom = root.appendingPathComponent("custom", isDirectory: true)
-		let bundled = root.appendingPathComponent("bundled", isDirectory: true)
 		try manager.createDirectory(at: custom, withIntermediateDirectories: true)
-		try manager.createDirectory(at: bundled, withIntermediateDirectories: true)
 		defer { try? manager.removeItem(at: root) }
-		for name in ["HELLO.SCPT", "collision.sh", "collision.scpt", "join.scpt", "ignored.txt", ".hidden.scpt"] {
+		for name in ["HELLO.SCPT", "collision.sh", "collision.scpt", "join.scpt", "DATE.scpt", "ignored.txt", ".hidden.scpt"] {
 			try Data().write(to: custom.appendingPathComponent(name))
 		}
 		try manager.setAttributes(
@@ -28,8 +26,6 @@ struct ScriptCatalogTests {
 			[.posixPermissions: 0o755],
 			ofItemAtPath: custom.appendingPathComponent("HELLO.SCPT").path
 		)
-		try Data().write(to: bundled.appendingPathComponent("hello.scpt"))
-		try Data().write(to: bundled.appendingPathComponent("bundled.scpt"))
 		try manager.createDirectory(
 			at: custom.appendingPathComponent("directory.scpt"),
 			withIntermediateDirectories: false
@@ -39,17 +35,21 @@ struct ScriptCatalogTests {
 			withDestinationURL: custom.appendingPathComponent("HELLO.SCPT")
 		)
 
-		let catalog = ScriptCatalog.discover(customURL: custom, bundledURL: bundled, forbiddenCommands: ["join"])
-		#expect(Set(catalog.commandsByName.keys) == ["hello", "collision", "bundled"])
-		#expect(catalog.commandsByName["hello"]?.url.lastPathComponent == "HELLO.SCPT")
-		#expect(catalog.commandsByName["hello"]?.kind == .appleScript)
-		#expect(catalog.commandsByName["hello"]?.origin == .custom)
-		#expect(catalog.commandsByName["bundled"]?.origin == .bundled)
-		#expect(catalog.commandsByName["collision"]?.url.lastPathComponent == "collision.scpt")
-		#expect(UserScript(url: custom.appendingPathComponent("collision.sh"), origin: .custom)?
-			.kind == .unixExecutable)
-		#expect(ScriptCatalog.discover(
-			customURL: custom, bundledURL: bundled, forbiddenCommands: ["join"]
-		).commandsByName == catalog.commandsByName)
+		let catalog = ScriptCatalog.discover(customURL: custom, forbiddenCommands: ["join"])
+		#expect(Set(catalog.commandsByName.keys) == ["hello", "collision", "date", "moti"])
+		let hello = try #require(UserScript(url: custom.appendingPathComponent("HELLO.SCPT")))
+		#expect(hello.kind == .appleScript)
+		#expect(filename(of: catalog.commandsByName["hello"]) == "HELLO.SCPT")
+		#expect(filename(of: catalog.commandsByName["collision"]) == "collision.scpt")
+		#expect(filename(of: catalog.commandsByName["date"]) == "DATE.scpt")
+		#expect(catalog.commandsByName["moti"] == .bundled(.moti))
+		#expect(UserScript(url: custom.appendingPathComponent("collision.sh"))?.kind == .unixExecutable)
+		#expect(ScriptCatalog.discover(customURL: custom, forbiddenCommands: ["join"]).commandsByName ==
+			catalog.commandsByName)
+	}
+
+	private func filename(of command: ScriptCommand?) -> String? {
+		guard case let .custom(script) = command else { return nil }
+		return script.url.lastPathComponent
 	}
 }

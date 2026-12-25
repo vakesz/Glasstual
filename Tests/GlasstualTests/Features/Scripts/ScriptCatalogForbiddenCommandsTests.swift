@@ -30,19 +30,23 @@ struct ScriptCatalogForbiddenCommandsTests {
 	func forbiddenScriptIsSkipped() throws {
 		let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
 		let custom = root.appendingPathComponent("custom", isDirectory: true)
-		let bundled = root.appendingPathComponent("bundled", isDirectory: true)
 		defer { try? FileManager.default.removeItem(at: root) }
-		for directory in [custom, bundled] {
-			try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-		}
+		try FileManager.default.createDirectory(at: custom, withIntermediateDirectories: true)
 		for name in ["KILL.SCPT", "Oper.scpt", "greet.scpt"] {
 			try Data().write(to: custom.appendingPathComponent(name))
 		}
 
-		let catalog = ScriptCatalog.discover(customURL: custom, bundledURL: bundled, forbiddenCommands: Set(bundledList()))
+		let catalog = ScriptCatalog.discover(customURL: custom, forbiddenCommands: Set(bundledList()))
 
 		#expect(catalog.commandsByName["kill"] == nil)
 		#expect(catalog.commandsByName["oper"] == nil)
 		#expect(catalog.commandsByName["greet"] != nil)
+	}
+
+	@Test("A forbidden name applies to the commands Glasstual ships as well")
+	func forbiddenBundledCommandIsSkipped() {
+		let catalog = ScriptCatalog.discover(customURL: nil, forbiddenCommands: ["date"])
+
+		#expect(Set(catalog.commandsByName.keys) == ["moti"])
 	}
 }

@@ -3,6 +3,11 @@
 
 import Foundation
 
+nonisolated enum SettingsTransferMode: String, CaseIterable, Sendable {
+	case merge
+	case restore
+}
+
 struct SettingsTransferPreview: Identifiable {
 	let id = UUID()
 	let filename: String

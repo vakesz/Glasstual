@@ -238,7 +238,7 @@ struct RulesPane: View {
 	private func duplicateSelection() {
 		guard var rule = controller.selectedRule else { return }
 		rule.id = UUID().uuidString
-		rule.title = String(localized: .Rules.duplicateFilterTitle(rule.title))
+		rule.title = String(localized: .Rules.duplicateRuleTitle(rule.title))
 		editor = RuleEditorPresentation(rule: rule, replacingIdentifier: nil)
 	}
 

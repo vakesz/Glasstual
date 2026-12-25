@@ -11,47 +11,50 @@ nonisolated struct SettingsRecoveryBackup: Identifiable, Equatable, Sendable {
 	}
 }
 
+/// One launch repair: the stored settings it could not read, by name.
+nonisolated struct SettingsRepairRecord: Identifiable, Equatable, Sendable {
+	let url: URL
+	let created: Date
+	let names: [String]
+	var id: URL {
+		url
+	}
+}
+
 /// Backups survive process exit. Only this directory's own archives are pruned.
 actor SettingsRecoveryStore {
+	private nonisolated static let backupPrefix = "Configuration-"
+
 	let directory: URL
-	nonisolated static let retentionCount = 5
 
 	init(directory: URL) {
 		self.directory = directory
 	}
 
-	func backups() throws -> [SettingsRecoveryBackup] {
-		guard FileManager.default.fileExists(atPath: directory.path) else { return [] }
-		return try FileManager.default.contentsOfDirectory(
-			at: directory, includingPropertiesForKeys: [.creationDateKey, .isRegularFileKey, .isSymbolicLinkKey],
-			options: [.skipsHiddenFiles]
-		).filter { $0.pathExtension == "plist" && $0.lastPathComponent.hasPrefix("Configuration-") }
-			.compactMap { url in
-				let values = try url.resourceValues(forKeys: [.creationDateKey, .isRegularFileKey, .isSymbolicLinkKey])
-				guard values.isSymbolicLink != true, values.isRegularFile == true else { return nil }
-				return SettingsRecoveryBackup(url: url, created: values.creationDate ?? .distantPast)
-			}
-			.sorted(by: Self.newestFirst)
+	private var folder: SettingsProtectedFolder {
+		SettingsProtectedFolder(url: directory)
 	}
 
-	/// Newest first, with the filename as the tiebreaker so two backups written
-	/// within the same timestamp still have one stable order.
-	private nonisolated static func newestFirst( // nonisolated: pure
-		_ first: SettingsRecoveryBackup, _ second: SettingsRecoveryBackup
-	) -> Bool {
-		guard first.created == second.created else { return first.created > second.created }
-		return first.url.lastPathComponent > second.url.lastPathComponent
+	func backups() throws -> [SettingsRecoveryBackup] {
+		try folder.files(prefix: Self.backupPrefix).map { SettingsRecoveryBackup(url: $0.url, created: $0.created) }
+	}
+
+	/// What the launch repair replaced, newest first. A repair file holds stored
+	/// values as they were refused, so it is shown and never offered to restore.
+	func repairs() throws -> [SettingsRepairRecord] {
+		try folder.files(prefix: SettingsLaunchRepair.backupPrefix).map { file in
+			let values = (try? SettingsArchive.readData(from: file.url))
+				.flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) } as? [String: Any]
+			return SettingsRepairRecord(url: file.url, created: file.created, names: values?.keys.sorted() ?? [])
+		}
 	}
 
 	func save(_ archive: SettingsArchive) throws -> SettingsRecoveryBackup {
 		let data = try archive.recoveryEncoded()
 		// Prove the recovery document is readable before permitting any destructive work.
 		_ = try SettingsArchive.decode(data, source: .localRecovery)
-		let url = try SettingsProtectedFolder(url: directory)
-			.write(data, named: "Configuration-\(UUID().uuidString).plist")
-		for expired in try backups().filter({ $0.url != url }).dropFirst(Self.retentionCount - 1) {
-			try FileManager.default.removeItem(at: expired.url)
-		}
+		let url = try folder.write(data, named: "\(Self.backupPrefix)\(UUID().uuidString).plist")
+		try folder.prune(prefix: Self.backupPrefix, keeping: url)
 		return SettingsRecoveryBackup(url: url, created: Date())
 	}
 
@@ -60,7 +63,7 @@ actor SettingsRecoveryStore {
 	func read(_ backup: SettingsRecoveryBackup) throws -> SettingsArchive {
 		let url = backup.url.standardizedFileURL
 		guard url.deletingLastPathComponent() == directory.standardizedFileURL,
-		      url.lastPathComponent.hasPrefix("Configuration-"), url.pathExtension == "plist"
+		      url.lastPathComponent.hasPrefix(Self.backupPrefix), url.pathExtension == "plist"
 		else {
 			throw SettingsTransferError.invalidDocument
 		}

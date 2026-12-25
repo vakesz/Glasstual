@@ -30,6 +30,19 @@ struct MessageRuleImportTests {
 		}
 	}
 
+	@Test("A rule whose action is over the stored limit is refused")
+	func overlongActionIsRejected() async throws {
+		let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).plist")
+		defer { try? FileManager.default.removeItem(at: url) }
+		var rule = MessageRule()
+		rule.action = String(repeating: "a", count: RuleField.maximumActionLength + 1)
+		try rule.propertyListData().write(to: url)
+
+		await #expect(throws: MessageRuleImportError.actionTooLong) {
+			try await MessageRule.read(from: url)
+		}
+	}
+
 	@Test("Directories are refused as rule documents")
 	func directoryIsRejected() async {
 		await #expect(throws: CocoaError(.fileReadCorruptFile)) {

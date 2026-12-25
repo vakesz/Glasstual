@@ -4,6 +4,17 @@
 import CocoaExtensions
 import Foundation
 
+/// Why a readable rule file cannot be used.
+nonisolated enum MessageRuleImportError: LocalizedError {
+	case actionTooLong
+
+	var errorDescription: String? {
+		switch self {
+		case .actionTooLong: String(localized: .Rules.actionTooLong(RuleField.maximumActionLength))
+		}
+	}
+}
+
 /// One complete, independently editable message rule. The stored property list
 /// names every field after the property it sets; everything above it works with
 /// typed Swift state.
@@ -87,7 +98,11 @@ nonisolated struct MessageRule: Identifiable, Sendable {
 			throw CocoaError(.fileReadCorruptFile)
 		}
 		try Task.checkCancellation()
-		return MessageRule(dictionary: dictionary)
+		let rule = MessageRule(dictionary: dictionary)
+		guard rule.action.count <= RuleField.maximumActionLength else {
+			throw MessageRuleImportError.actionTooLong
+		}
+		return rule
 	}
 
 	var description: String {
@@ -138,20 +153,10 @@ nonisolated struct MessageRule: Identifiable, Sendable {
 	}
 
 	func isCommandEnabled(_ command: String) -> Bool {
-		let mappedEvents: [String: MessageRuleEvent] = [
-			"JOIN": .userJoinedChannel, "PART": .userLeftChannel, "KICK": .userKickedFromChannel,
-			"QUIT": .userDisconnected, "NICK": .userChangedNickname, "TOPIC": .channelTopicChanged,
-			"MODE": .channelModeChanged, "332": .channelTopicReceived, "333": .channelTopicReceived,
-			"324": .channelModeReceived,
-		]
-		if let event = mappedEvents[command] {
+		if let event = MessageRuleEvent(command: command) {
 			return isEventEnabled(event)
 		}
 		return additionalCommands.contains(command)
-	}
-
-	func write(to url: URL) throws {
-		try propertyListData().write(to: url, options: .atomic)
 	}
 
 	func propertyListData() throws -> Data {

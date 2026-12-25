@@ -93,4 +93,33 @@ struct SettingsTransferExportTests {
 		session.completeExport(.failure(CocoaError(.userCancelled)))
 		#expect(session.errorMessage == nil)
 	}
+
+	@Test("The encoded export is offered until the panel ends, and abandoning one releases the workflow")
+	func abandonedExportReleasesWorkflow() async throws {
+		let fixture = try Fixture()
+		defer { fixture.cleanUp() }
+		let session = fixture.session()
+		#expect(session.exportedData == nil)
+		let data = try await session.exportData()
+		#expect(session.exportedData == data)
+
+		session.completeExport(.failure(CocoaError(.userCancelled)))
+
+		#expect(session.exportedData == nil)
+		#expect(session.canStart)
+	}
+
+	@Test("An export cancelled while it is prepared leaves the workflow free")
+	func cancelledPreparationReleasesWorkflow() async throws {
+		let fixture = try Fixture()
+		defer { fixture.cleanUp() }
+		let session = fixture.session()
+		let export = Task { try await session.exportData() }
+		export.cancel()
+
+		await #expect(throws: CancellationError.self) { try await export.value }
+
+		#expect(session.exportedData == nil)
+		#expect(session.canStart)
+	}
 }

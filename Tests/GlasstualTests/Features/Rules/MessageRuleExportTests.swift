@@ -34,7 +34,7 @@ struct MessageRuleExportTests {
 
 		let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).plist")
 		defer { try? FileManager.default.removeItem(at: url) }
-		try filter.write(to: url)
+		try filter.propertyListData().write(to: url)
 		let data = try Data(contentsOf: url)
 		let raw = try PropertyListSerialization.propertyList(from: data, format: nil)
 		let dictionary = try #require([String: PropertyListValue](propertyList: raw))

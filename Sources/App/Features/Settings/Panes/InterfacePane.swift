@@ -11,21 +11,10 @@ struct InterfacePane: View {
 
 	var body: some View {
 		Section {
-			SettingsToggle(
-				title: .Settings.interfaceRightToLeftText,
-				isOn: model.settings.binding(for: SettingsKeys.Messages.rightToLeftFormatting)
-			)
+			SettingsToggle(SettingsKeys.Messages.rightToLeftFormatting)
 			appearancePicker
-			SettingsToggle(
-				title: .Settings.interfaceStaffAtTop,
-				isOn: model.settings.binding(
-					for: SettingsKeys.Appearance.memberListSortFavorsServerStaff
-				)
-			)
-			SettingsToggle(
-				title: .Settings.interfacePopoverUpdatesOnScroll,
-				isOn: model.settings.binding(for: SettingsKeys.Appearance.memberListUpdatesPopoverOnScroll)
-			)
+			SettingsToggle(SettingsKeys.Appearance.memberListSortFavorsServerStaff)
+			SettingsToggle(SettingsKeys.Appearance.memberListUpdatesPopoverOnScroll)
 		} header: {
 			Text(.Settings.headingGeneral)
 		}
@@ -77,7 +66,7 @@ struct InterfacePane: View {
 				Text(appearance.displayName).tag(appearance)
 			}
 		} label: {
-			Text(.Settings.interfaceAppearanceLabel)
+			Text(SettingsKeys.Appearance.preferredAppearance.title)
 		}
 	}
 
@@ -90,7 +79,7 @@ struct InterfacePane: View {
 					),
 					supportsOpacity: false
 				) {
-					Text(.Settings.interfaceUnreadHighlightColorLabel)
+					Text(SettingsKeys.Badges.sidebarUnreadHighlight.title)
 				}
 				.labelsHidden()
 				Button(.Settings.interfaceReset) {
@@ -100,7 +89,7 @@ struct InterfacePane: View {
 				.accessibilityLabel(Text(.Settings.interfaceResetUnreadHighlightColor))
 			}
 		} label: {
-			Text(.Settings.interfaceUnreadHighlightColorLabel)
+			Text(SettingsKeys.Badges.sidebarUnreadHighlight.title)
 		}
 	}
 

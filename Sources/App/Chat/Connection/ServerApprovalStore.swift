@@ -27,11 +27,11 @@ final class ServerApprovalStore {
 	/// The length of a SHA-256 digest.
 	private static let fingerprintLength = 32
 
-	@ObservationIgnored private let userDefaults: UserDefaults?
+	@ObservationIgnored private let stores: SettingsStores?
 	private var approvals: [String: ServerApproval] = [:]
 
-	init(userDefaults: UserDefaults?) {
-		self.userDefaults = userDefaults
+	init(stores: SettingsStores?) {
+		self.stores = stores
 
 		load()
 	}
@@ -75,7 +75,7 @@ final class ServerApprovalStore {
 	}
 
 	private func load() {
-		let stored = userDefaults?.propertyListValue(for: SettingsKeys.Connection.serverApprovals)?.dictionary ?? [:]
+		let stored = stores?.propertyListValue(for: SettingsKeys.Connection.serverApprovals)?.dictionary ?? [:]
 		approvals = stored.compactMapValues(Self.approval(from:))
 	}
 
@@ -102,6 +102,6 @@ final class ServerApprovalStore {
 			}
 			return PropertyListValue.dictionary(fields)
 		}
-		userDefaults?.setPropertyListValue(.dictionary(stored), for: SettingsKeys.Connection.serverApprovals)
+		stores?.set(.dictionary(stored), for: SettingsKeys.Connection.serverApprovals)
 	}
 }

@@ -17,7 +17,7 @@ struct ServerIdentityStyleTests {
 		#expect(restored.sidebarIdentity == config.sidebarIdentity)
 		let transferred = try SettingsSessionArchive.decode(.array([
 			.dictionary(SettingsSessionArchive.portableDictionary(config)),
-		]))
+		])).sessions
 		#expect(transferred.first?.sidebarIdentity == config.sidebarIdentity)
 	}
 

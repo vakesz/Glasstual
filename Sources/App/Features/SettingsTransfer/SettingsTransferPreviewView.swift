@@ -3,33 +3,6 @@
 
 import SwiftUI
 
-/// The one message the transfer workflow is waiting to have acknowledged,
-/// shown by whichever view owns the presentation.
-struct SettingsTransferAlert: ViewModifier {
-	let message: SettingsTransferMessage?
-	let acknowledge: () -> Void
-
-	func body(content: Content) -> some View {
-		content.alert(
-			message?.title ?? "",
-			isPresented: Binding(
-				get: { message != nil },
-				set: { isPresented in
-					if isPresented == false {
-						acknowledge()
-					}
-				}
-			),
-			presenting: message
-		) { _ in
-			Button(PromptStrings.Action.confirmation, action: acknowledge)
-				.accessibilityIdentifier(AccessibilityIdentifier.settingsTransferResultConfirm)
-		} message: { message in
-			Text(verbatim: message.body)
-		}
-	}
-}
-
 /// One setting an import would change, under the name Settings shows it with,
 /// or its stored name when no pane shows it.
 private struct ChangedSetting: Identifiable {
@@ -134,7 +107,7 @@ struct SettingsTransferPreviewView: View {
 			.map { name in
 				ChangedSetting(
 					id: name,
-					displayName: SettingsPaneKeys.displayName(forKeyNamed: name),
+					displayName: SettingsKeys.displayName(forKeyNamed: name),
 					isRemoved: plan.removedKeys.contains(name)
 				)
 			}
@@ -186,7 +159,7 @@ struct SettingsTransferPreviewView: View {
 				Text(.SettingsTransfer.riskyChangesNotice)
 					.font(.callout)
 				ForEach(plan.riskyChanges, id: \.self) { change in
-					Text(verbatim: Self.description(of: change))
+					Text(verbatim: change.previewDescription)
 						.font(.callout.monospaced())
 						.textSelection(.enabled)
 				}
@@ -194,63 +167,6 @@ struct SettingsTransferPreviewView: View {
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.padding(.bottom, UISpacing.regular)
 		}
-	}
-
-	private static func description(of change: SettingsRiskyChange) -> String {
-		switch change {
-		case let .messageRuleAction(title, action):
-			String(localized: .SettingsTransfer.riskyRuleAction(title, action))
-		case let .linkSchemes(schemes):
-			String(localized: .SettingsTransfer.riskyLinkSchemes(schemes.formatted(.list(type: .and))))
-		case .developerMode:
-			String(localized: .SettingsTransfer.riskyDeveloperMode)
-		case let .ctcpVersionReply(reply):
-			String(localized: .SettingsTransfer.riskyCtcpVersionReply(reply))
-		case let .connectCommands(server, commands):
-			String(localized: .SettingsTransfer.riskyConnectCommands(server, commands.joined(separator: "\n")))
-		case let .serverEndpoint(server, from, to, outcome):
-			switch outcome {
-			case .sameServer:
-				String(localized: .SettingsTransfer.riskyServerEndpointSameServer(
-					server, description(of: from), description(of: to)
-				))
-			case .newServerExistingKept:
-				String(localized: .SettingsTransfer.riskyServerEndpointNewKept(
-					server, description(of: from), description(of: to)
-				))
-			case .newServerExistingRemoved:
-				String(localized: .SettingsTransfer.riskyServerEndpointNewRemoved(
-					server, description(of: from), description(of: to)
-				))
-			}
-		case let .certificateValidationDisabled(server):
-			String(localized: .SettingsTransfer.riskyCertificateValidation(server))
-		case let .newDestination(server, destination, mode):
-			switch mode {
-			case .merge:
-				String(localized: .SettingsTransfer.riskyNewDestinationKept(server, description(of: destination)))
-			case .restore:
-				String(localized: .SettingsTransfer.riskyNewDestinationRemoved(server, description(of: destination)))
-			}
-		}
-	}
-
-	private static func description(of destination: SettingsRiskyChange.Destination) -> String {
-		switch destination {
-		case let .server(endpoint):
-			description(of: endpoint)
-		case let .proxy(host, port):
-			String(localized: .SettingsTransfer.destinationProxy(host, String(port)))
-		}
-	}
-
-	private static func description(of endpoint: SettingsRiskyChange.Endpoint) -> String {
-		if let url = endpoint.webSocketURL {
-			return String(localized: .SettingsTransfer.websocketEndpoint(url))
-		}
-		return endpoint.isEncrypted
-			? String(localized: .SettingsTransfer.endpointEncrypted(endpoint.host, String(endpoint.port)))
-			: String(localized: .SettingsTransfer.endpointPlain(endpoint.host, String(endpoint.port)))
 	}
 
 	@ViewBuilder

@@ -64,9 +64,8 @@ nonisolated struct SettingsColor: SettingValue, Codable {
 			guard [red, green, blue, alpha].allSatisfy(\.isFinite) else { return nil }
 			return try PropertyListEncoder().encode(StoredColor(color: self))
 		} catch {
-			/* Nothing is written for a colour that will not archive. The empty
-			 `Data` this used to store read back as unarchivable, so the choice
-			 was lost and the store held a blob that shadowed nothing. */
+			// Nothing is written for a colour that will not archive, so the
+			// stored choice stays as it was.
 			settingsColorLogger.error(
 				"Could not archive a colour setting: \(error.localizedDescription, privacy: .public)"
 			)
@@ -82,7 +81,7 @@ nonisolated struct SettingsColor: SettingValue, Codable {
 	}
 }
 
-nonisolated extension GlasstualUserDefaults { // nonisolated: guarded
+nonisolated extension SettingsStores {
 	/// The stored colour, or the key's declared default when nothing is stored.
 	func color(for key: SettingsKey<SettingsColor>) -> NSColor {
 		self[key].color

@@ -30,6 +30,22 @@ struct SettingsTransferFixture {
 		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 	}
 
+	/// A server with one endpoint and one channel, as a person would set it up.
+	static func config(_ name: String) -> ServerConfig {
+		var config = ServerConfig(connectionName: name)
+		config.nickname = "TestNick"
+		config.username = "test"
+		config.realName = "Test User"
+		config.awayNickname = ""
+		config.serverList = [ServerEndpoint(
+			serverAddress: "irc.example.test",
+			serverPort: 6697,
+			prefersSecuredConnection: true
+		)]
+		config.conversationList = [ConversationConfig(name: "#test")]
+		return config
+	}
+
 	func cleanUp() {
 		stores.container.removePersistentDomain(forName: stores.containerDomain)
 		stores.standard.removePersistentDomain(forName: stores.standardDomain)

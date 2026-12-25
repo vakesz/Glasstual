@@ -76,55 +76,43 @@ struct UserScriptRunnerTests {
 		#expect(arguments.atIndex(2)?.stringValue == "")
 	}
 
-	@Test("An NSAppleScript error dictionary survives the trip into an NSError")
-	func errorDictionaryIsPreserved() {
-		let information: NSDictionary = [
-			NSAppleScript.errorNumber: -2700,
-			NSAppleScript.errorMessage: "boom",
-		]
-		let error = UserScriptRunner.error(from: information)
-		#expect(error.code == -2700)
-		#expect(error.userInfo[NSAppleScript.errorMessage] as? String == "boom")
-	}
+	@Test("An operation that never ends is given up on at the limit", .timeLimit(.minutes(1)))
+	func overrunningOperationTimesOut() async {
+		let (blocker, continuation) = AsyncStream<Void>.makeStream()
+		defer { continuation.finish() }
 
-	@Test("A failure with no error number is recorded as the general script error")
-	func failureWithoutNumberIsTheGeneralError() {
-		let error = UserScriptRunner.error(from: [NSAppleScript.errorMessage: "boom"])
-
-		#expect(error.code == UserScriptRunner.unknownScriptError)
-	}
-
-	@Test("Both bundled scripts define the handler Glasstual asks for", arguments: ["date", "moti"])
-	func bundledScriptsDefineTheHandler(named name: String) throws {
-		let url = try #require(
-			Bundle.main.url(forResource: name, withExtension: "scpt", subdirectory: "Bundled Scripts")
-				?? Bundle.main.url(forResource: name, withExtension: "scpt")
-		)
-		let source = try String(
-			data: #require(try? Data(contentsOf: url)),
-			encoding: .macOSRoman
-		)
-		// The compiled script stores handler names as plain bytes in its data
-		// fork, which is enough to tell the two spellings apart.
-		#expect(source?.contains(UserScriptRunner.handlerName) == true)
-	}
-
-	@Test("The bundled scripts folder contains only commands the loader can execute")
-	func bundledScriptsContainOnlyLoadableCommands() throws {
-		let directory = try #require(Bundle.main.resourceURL?.appendingPathComponent("Bundled Scripts"))
-		let entries = try FileManager.default.contentsOfDirectory(
-			at: directory,
-			includingPropertiesForKeys: [.isExecutableKey],
-			options: [.skipsHiddenFiles]
-		)
-
-		for entry in entries {
-			let isScript = entry.pathExtension.caseInsensitiveCompare(
-				ResourceDocumentKind.scriptFilenameExtension
-			) == .orderedSame
-			let isExecutable = try entry.resourceValues(forKeys: [.isExecutableKey]).isExecutable == true
-			#expect(isScript || isExecutable, "Unsupported bundled script resource: \(entry.lastPathComponent)")
+		await #expect(throws: UserScriptRunner.OutputError.timedOut) {
+			try await UserScriptRunner.firstResult(within: .milliseconds(50)) {
+				// The operation ignores cancellation, as a running script does.
+				await Task.detached { for await _ in blocker {} }.value
+			}
 		}
+	}
+
+	@Test("An operation inside the limit gives its value or its own error")
+	func promptOperationKeepsItsResult() async throws {
+		#expect(try await UserScriptRunner.firstResult { "done" } == "done")
+		await #expect(throws: UserScriptRunner.OutputError.tooLarge) {
+			try await UserScriptRunner.firstResult { throw UserScriptRunner.OutputError.tooLarge }
+		}
+	}
+
+	@Test("Cancelling the caller ends the wait without the operation", .timeLimit(.minutes(1)))
+	func cancellationEndsTheWait() async {
+		let (blocker, blockerContinuation) = AsyncStream<Void>.makeStream()
+		let (started, startedContinuation) = AsyncStream<Void>.makeStream()
+		defer { blockerContinuation.finish() }
+		let waiting = Task {
+			try await UserScriptRunner.firstResult(within: .seconds(3600)) {
+				startedContinuation.finish()
+				await Task.detached { for await _ in blocker {} }.value
+			}
+		}
+		for await _ in started {}
+
+		waiting.cancel()
+
+		await #expect(throws: CancellationError.self) { try await waiting.value }
 	}
 
 	/// Writes `data` and closes the handle. Blocking on purpose: a
@@ -136,9 +124,8 @@ struct UserScriptRunnerTests {
 		try handle.write(contentsOf: data)
 	}
 
-	/// A script's output used to be read only after it had terminated, which
-	/// deadlocked any script writing more than the pipe holds: it blocked in
-	/// `write(2)`, so it never exited, so the read never started.
+	/// Reading only after a script has terminated would deadlock one that writes
+	/// more than the pipe holds: it blocks in `write(2)` and never exits.
 	@Test("Output larger than the pipe buffer is drained while the script still runs")
 	func outputLargerThanThePipeBufferIsDrained() async throws {
 		let pipe = Pipe()

@@ -81,16 +81,18 @@ struct SettingsBouncerNetworkArchiveTests {
 		#expect(throws: SettingsTransferError.self) { try SettingsArchive.decode(data) }
 	}
 
-	@Test("A binding with a field this build does not know is rejected")
-	func unknownBindingFieldIsRejected() throws {
+	@Test("A binding with a field this build does not know keeps the fields it does")
+	func unknownBindingFieldIsIgnored() throws {
 		let parent = account()
 		var dictionary = SettingsSessionArchive.portableDictionary(network(of: parent))
 		dictionary["bouncerNetwork"] = .dictionary([
 			"parentIdentifier": .string("p"), "networkIdentifier": .string("1"), "extra": .string("x"),
 		])
-		let data = try portableDocument([dictionary])
 
-		#expect(throws: SettingsTransferError.self) { try SettingsArchive.decode(data) }
+		let decoded = try SettingsSessionArchive.decode(.array([.dictionary(dictionary)]))
+
+		#expect(decoded.ignoredFields == ["extra"])
+		#expect(decoded.sessions.first?.bouncerNetwork?.networkIdentifier == "1")
 	}
 
 	@Test("A local recovery backup keeps the networks, their binding and their removed state")

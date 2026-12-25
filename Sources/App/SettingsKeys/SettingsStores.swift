@@ -10,27 +10,39 @@ import Foundation
  The standard store is an explicit dependency, including in tests. No suite
  override changes process-global `UserDefaults.standard` or the user's
  registration domain. */
-struct SettingsStores {
+nonisolated struct SettingsStores {
 	let container: UserDefaults
 	let containerDomain: String
 	let standard: UserDefaults
 	let standardDomain: String
 
-	static var live: Self {
-		Self(container: GlasstualUserDefaults.container, containerDomain: GlasstualUserDefaults.container.suiteName,
-		     standard: .standard,
-		     standardDomain: Bundle.main.bundleIdentifier ?? ApplicationInfo.applicationBundleIdentifier())
+	private static let applicationDomain = Bundle.main.bundleIdentifier ?? ApplicationInfo.applicationBundleIdentifier()
+
+	/// The main actor's handles, kept because settings are read on hot paths.
+	@MainActor static let live = Self(container: GlasstualUserDefaults.container)
+
+	/// Handles for the caller's own isolation domain. Making them costs more than
+	/// a read, so a loop keeps one.
+	static func detached() -> Self {
+		Self(container: GlasstualUserDefaults.suite())
+	}
+
+	private init(container: GlasstualUserDefaults) {
+		self.init(
+			container: container, containerDomain: container.suiteName,
+			standard: .standard, standardDomain: Self.applicationDomain
+		)
+	}
+
+	init(container: UserDefaults, containerDomain: String, standard: UserDefaults, standardDomain: String) {
+		self.container = container
+		self.containerDomain = containerDomain
+		self.standard = standard
+		self.standardDomain = standardDomain
 	}
 
 	func store(for key: some AnySettingsKey) -> UserDefaults {
 		key.storage == .standard ? standard : container
-	}
-
-	/// What a store actually holds, without the registration domain that
-	/// `object(forKey:)` falls back to. `nil` means nothing is persisted, which
-	/// is a different answer from "the registered default".
-	func persistedValue(for key: some AnySettingsKey) -> PropertyListValue? {
-		persistentDomain(for: key.storage)[key.name].flatMap(PropertyListValue.init(propertyList:))
 	}
 
 	/** Everything a domain has persisted, read from the current-user, any-host
@@ -52,12 +64,38 @@ struct SettingsStores {
 		return values
 	}
 
+	/// The effective value: what the user chose, or the declared default.
 	subscript<Value>(key: SettingsKey<Value>) -> Value {
-		self[stored: key] ?? key.defaultValue
+		get { self[stored: key] ?? key.defaultValue }
+		nonmutating set { self[stored: key] = newValue }
 	}
 
+	/** The persisted or registered value, without the declaration's default.
+
+	 Writing `nil` removes the value. One that has no storable form leaves the
+	 existing value alone. */
 	subscript<Value>(stored key: SettingsKey<Value>) -> Value? {
-		store(for: key).object(forKey: key.name).flatMap(Value.settingValue(from:))
+		get { store(for: key).object(forKey: key.name).flatMap(Value.settingValue(from:)) }
+		nonmutating set {
+			guard let newValue else {
+				store(for: key).removeObject(forKey: key.name)
+				return
+			}
+			guard let object = newValue.settingObject else { return }
+			store(for: key).set(object, forKey: key.name)
+		}
+	}
+
+	/// The value as a property list, for a key whose owner defines its structure.
+	func propertyListValue(for key: some AnySettingsKey) -> PropertyListValue? {
+		store(for: key).object(forKey: key.name).flatMap(PropertyListValue.init(propertyList:))
+	}
+
+	/// Writes the default into the registration domain rather than the
+	/// persistent one, for a default that is made at launch.
+	func registerDefault<Value>(_ value: Value, for key: SettingsKey<Value>) {
+		guard let object = value.settingObject else { return }
+		store(for: key).register(defaults: [key.name: object])
 	}
 
 	func set(_ value: PropertyListValue?, for key: some AnySettingsKey) {

@@ -21,19 +21,19 @@ struct ServerProfilePreferenceTests {
 
 		let transferred = try SettingsSessionArchive.decode(.array([
 			.dictionary(SettingsSessionArchive.portableDictionary(config)),
-		]))
+		])).sessions
 		#expect(transferred.first?.serverProfile == config.serverProfile)
 	}
 
-	@Test("An import with an unknown profile field is refused")
-	func unknownFieldRefused() {
+	@Test("An import skips and names an unknown profile field")
+	func unknownFieldIsIgnored() throws {
 		var config = ServerConfig(connectionName: "Example")
 		config.serverProfile = ServerProfilePreference(displayName: "Ada")
 		var dictionary = SettingsSessionArchive.portableDictionary(config)
 		dictionary[ServerConfig.CodingKeys.serverProfile.rawValue] = .dictionary(["pronouns": .string("they")])
 
-		#expect(throws: SettingsTransferError.self) {
-			try SettingsSessionArchive.decode(.array([.dictionary(dictionary)]))
-		}
+		let decoded = try SettingsSessionArchive.decode(.array([.dictionary(dictionary)]))
+		#expect(decoded.ignoredFields == ["pronouns"])
+		#expect(decoded.sessions.first?.serverProfile == ServerProfilePreference())
 	}
 }

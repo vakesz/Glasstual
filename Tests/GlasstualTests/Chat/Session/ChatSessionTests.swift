@@ -79,7 +79,7 @@ struct ChatSessionTests {
 		chatSession.addConversation(with: ConversationConfig(name: "#added"), on: session)
 
 		let stored = try #require(key.propertyListValue)
-		let configs = try SettingsSessionArchive.decode(stored)
+		let configs = try SettingsSessionArchive.decode(stored).sessions
 		#expect(configs.count == 1)
 		#expect(configs.first?.conversationList.map(\.name) == ["#added"])
 	}

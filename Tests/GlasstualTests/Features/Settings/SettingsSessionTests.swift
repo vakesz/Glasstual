@@ -16,7 +16,7 @@ struct SettingsSessionTests {
 	private static let cancellation = NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)
 
 	@Test("External Settings navigation clears filters even for the already-selected destination", arguments: [
-		SettingsSceneSelection.notifications, .style, .hiddenSettings,
+		SettingsSceneSelection.notifications, .style, .advanced,
 	])
 	func externalNavigationClearsSearch(_ request: SettingsSceneSelection) {
 		let rememberedSelection = SettingsKeys.Internals.selectedSettingsPane.value
@@ -26,12 +26,12 @@ struct SettingsSessionTests {
 			SettingsKeys.Internals.selectedSettingsPane.value = rememberedSelection
 		}
 		/* The row each request lands on, named by the pane that names the row:
-		 the hidden settings are drawn by the Advanced row, whose first pane is
-		 the transcript location. */
+		 the advanced settings are drawn by a row whose first pane is the
+		 transcript location. */
 		let expected: SettingsPane = switch request {
 		case .notifications: .notifications
 		case .style: .style
-		case .hiddenSettings: .logLocation
+		case .advanced: .logLocation
 		case .default: .general
 		}
 		let unmatchedSearch = "__glasstual_no_settings_destination_7be2a913__"

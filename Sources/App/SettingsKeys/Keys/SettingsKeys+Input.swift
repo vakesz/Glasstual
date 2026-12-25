@@ -8,82 +8,138 @@ nonisolated extension SettingsKeys {
 	enum Input {
 		private static let group = "Input -> "
 
-		static let automaticSpellCheck = SettingsKey(group + "Automatic Spell Check", default: true)
-		static let automaticGrammarCheck = SettingsKey(group + "Automatic Grammar Check", default: true)
-		static let automaticSpellCorrection = SettingsKey(
-			group + "Automatic Spell Correction",
-			default: false
+		static let automaticSpellCheck = SettingsKey(
+			group + "Automatic Spell Check",
+			default: true,
+			shown: .in(.controls, as: .Settings.controlsSpellCheck)
 		)
 
-		static let smartCopyPaste = SettingsKey(group + "Smart Copy Paste", default: true)
-		static let smartQuotes = SettingsKey(group + "Smart Quotes", default: false)
-		static let smartDashes = SettingsKey(group + "Smart Dashes", default: false)
-		static let smartLinks = SettingsKey(group + "Smart Links", default: false)
-		static let dataDetectors = SettingsKey(group + "Data Detectors", default: false)
-		static let textReplacement = SettingsKey(group + "Text Replacement", default: true)
+		static let automaticGrammarCheck = SettingsKey(
+			group + "Automatic Grammar Check",
+			default: true,
+			shown: .in(.controls, as: .Settings.controlsGrammarCheck)
+		)
+
+		static let automaticSpellCorrection = SettingsKey(
+			group + "Automatic Spell Correction",
+			default: false,
+			shown: .in(.controls, as: .Settings.controlsSpellCorrection)
+		)
+
+		static let smartCopyPaste = SettingsKey(
+			group + "Smart Copy Paste",
+			default: true,
+			shown: .in(.controls, as: .Settings.controlsSmartCopyPaste)
+		)
+
+		static let smartQuotes = SettingsKey(
+			group + "Smart Quotes",
+			default: false,
+			shown: .in(.controls, as: .Settings.controlsSmartQuotes)
+		)
+
+		static let smartDashes = SettingsKey(
+			group + "Smart Dashes",
+			default: false,
+			shown: .in(.controls, as: .Settings.controlsSmartDashes)
+		)
+
+		static let smartLinks = SettingsKey(
+			group + "Smart Links",
+			default: false,
+			shown: .in(.controls, as: .Settings.controlsSmartLinks)
+		)
+
+		static let dataDetectors = SettingsKey(
+			group + "Data Detectors",
+			default: false,
+			shown: .in(.controls, as: .Settings.controlsDetectDates)
+		)
+
+		static let textReplacement = SettingsKey(
+			group + "Text Replacement",
+			default: true,
+			shown: .in(.controls, as: .Settings.controlsTextReplacement)
+		)
 
 		static let tabKeyAction = SettingsKey(
 			group + "Tab Key Action",
-			default: TabKeyAction.nicknameComplete
+			default: TabKeyAction.nicknameComplete,
+			shown: .in(.controls, as: .Settings.controlsTabKeyLabel)
 		)
 
 		static let commandWKeyAction = SettingsKey(
 			group + "Command+W Key Action",
-			default: CommandWShortcutAction.closeWindow
+			default: CommandWShortcutAction.closeWindow,
+			shown: .in(.controls, as: .Settings.controlsCommandWLabel)
 		)
 
 		static let tabCompletionSuffix = SettingsKey(
 			group + "Tab Completion Suffix",
 			default: "",
-			traits: .unregistered
+			traits: .unregistered,
+			shown: .in(.controls, as: .Settings.controlsCompletionSuffixLabel)
 		)
 
 		static let tabCompletionNoWhitespace = SettingsKey(
 			group + "Tab Completion No Whitespace",
-			default: false
+			default: false,
+			shown: .in(.controls, as: .Settings.controlsCompletionAddsSpace)
 		)
 
 		static let tabCompletionCutForward = SettingsKey(
 			group + "Tab Completion Cut Forward",
-			default: false
+			default: false,
+			shown: .in(.controls, as: .Settings.controlsCompletionReplacesWord)
 		)
 
 		static let focusTextViewOnSelectionChange = SettingsKey(
 			group + "Focus Text View On Selection Change",
-			default: true
+			default: true,
+			shown: .in(.controls, as: .Settings.controlsFocusMessageField)
 		)
 
 		static let textViewFontSize = SettingsKey(
 			group + "Text View Font Size",
-			default: MainWindowTextFontSize.normal
+			default: MainWindowTextFontSize.normal,
+			shown: .in(.controls, as: .Settings.controlsTextSizeLabel),
+			reload: .textFieldFontSize
 		)
 
 		static let commandReturnSendsAction = SettingsKey(
 			group + "Command Return Sends Action",
-			default: true
+			default: true,
+			shown: .in(.controls, as: .Settings.controlsCommandReturnAction)
 		)
 
 		static let controlEnterSendsMessage = SettingsKey(
 			group + "Control Enter Sends Message",
-			default: false
+			default: false,
+			shown: .in(.controls, as: .Settings.controlsControlEnterSends)
 		)
+
 		/// Whether the input history is kept per sidebar selection -- each server
 		/// and each conversation its own -- rather than one history for the window.
 		static let historyIsPerSelection = SettingsKey(
 			group + "History Is Channel Specific",
-			default: false
+			default: false,
+			shown: .in(.controls, as: .Settings.controlsHistoryPerSelection),
+			reload: .inputHistoryScope
 		)
+
 		/// Whether a sideways trackpad swipe moves between conversations. The
 		/// stored name describes a length because the stored value may be one:
 		/// any number reads as on, and zero as off.
 		static let swipeBetweenConversations = SettingsKey(
 			group + "Swipe Minimum Length",
-			default: true
+			default: true,
+			shown: .in(.controls, as: .Settings.controlsSwipeBetweenConversations)
 		)
 
 		static let userDoubleClickAction = SettingsKey(
 			group + "User Double Click Action",
-			default: UserDoubleClickAction.startDirectConversation
+			default: UserDoubleClickAction.startDirectConversation,
+			shown: .in(.controls, as: .Settings.controlsUserDoubleClickLabel)
 		)
 
 		static let all: [any AnySettingsKey] = [
@@ -136,117 +192,3 @@ enum MainWindowTextFontSize: UInt, Sendable {
 }
 
 extension MainWindowTextFontSize: SettingEnum {}
-
-nonisolated extension SettingsKeys {
-	/// How the application asks the reader something.
-	enum Interaction {
-		private static let group = "Interaction -> "
-
-		/// Whether questions open as dialogs or appear in the conversation, and
-		/// whether editors open as sheets or as a command in the message field.
-		static let style = SettingsKey(group + "Style", default: InteractionStyle.dialogs)
-
-		static let all: [any AnySettingsKey] = [style]
-	}
-}
-
-/// How the application asks the reader something. The case order is the
-/// picker order.
-enum InteractionStyle: UInt, CaseIterable, Sendable {
-	/// Questions open as alerts and editors as sheets.
-	case dialogs = 0
-	/// Questions appear in the conversation, answered by a click or a typed
-	/// command, and editors open as a command in the message field.
-	case conversation = 1
-}
-
-extension InteractionStyle: SettingEnum {}
-
-extension InteractionStyle {
-	/// What the interaction style picker calls this choice.
-	var displayName: LocalizedStringResource {
-		switch self {
-		case .dialogs: .SettingsLabels.interactionStyleDialogs
-		case .conversation: .SettingsLabels.interactionStyleConversation
-		}
-	}
-}
-
-nonisolated extension SettingsKeys {
-	/// Command defaults and the "apply to all connections" switches.
-	enum Commands {
-		private static let group = "Commands -> "
-		private static let maximumCommandMessageLength = 1024
-
-		static let amsgAllConnections = SettingsKey(group + "Amsg All Connections", default: false)
-		static let awayAllConnections = SettingsKey(group + "Away All Connections", default: false)
-		static let clearAllConnections = SettingsKey(group + "Clear All Connections", default: true)
-		static let nickAllConnections = SettingsKey(group + "Nick All Connections", default: false)
-
-		static let kickMessage = SettingsKey(
-			group + "Kick Message",
-			default: "Your behavior is not conducive to the desired environment.",
-			validation: { $0.count <= maximumCommandMessageLength }
-		)
-
-		static let irCopGlineMessage = SettingsKey(
-			group + "IRCop G:Line Message",
-			default: "35d Your behavior is not conducive to the desired environment.",
-			validation: { $0.count <= maximumCommandMessageLength }
-		)
-
-		static let irCopKillMessage = SettingsKey(
-			group + "IRCop Kill Message",
-			default: "Your behavior is not conducive to the desired environment.",
-			validation: { $0.count <= maximumCommandMessageLength }
-		)
-
-		static let irCopShunMessage = SettingsKey(
-			group + "IRCop Shun Message",
-			default: "1d Shunned.",
-			validation: { $0.count <= maximumCommandMessageLength }
-		)
-
-		static let banFormat = SettingsKey(group + "Ban Format", default: HostmaskBanFormat.whainn)
-
-		static let noticeDestination = SettingsKey(
-			group + "Notice Destination",
-			default: NoticeSendLocation.serverConsole
-		)
-
-		static let giveFocusOnMessageCommand = SettingsKey(
-			group + "Give Focus On Message Command",
-			default: true
-		)
-
-		static let developerMode = SettingsKey(group + "Developer Mode", default: false)
-
-		static let all: [any AnySettingsKey] = [
-			amsgAllConnections, awayAllConnections, clearAllConnections, nickAllConnections,
-			kickMessage, irCopGlineMessage, irCopKillMessage, irCopShunMessage, banFormat,
-			noticeDestination, giveFocusOnMessageCommand, developerMode,
-		]
-	}
-}
-
-/** Where a notice that is not addressed to a conversation is shown.
-
- Stored as the integer it declares; a stored value with no matching case falls
- back to the key's declared default. */
-enum NoticeSendLocation: UInt, Sendable {
-	case serverConsole
-	case selectedConversation
-	case directConversation
-}
-
-extension NoticeSendLocation: SettingEnum {}
-
-/// Which parts of a hostmask a generated ban covers.
-enum HostmaskBanFormat: UInt, Sendable {
-	case whnin
-	case whainn
-	case whanni
-	case exact
-}
-
-extension HostmaskBanFormat: SettingEnum {}

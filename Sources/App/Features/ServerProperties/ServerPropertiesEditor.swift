@@ -45,7 +45,7 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 
 	@ObservationIgnored private let notifications = NotificationSubscriptions()
 	@ObservationIgnored var credentialPersistence = KeychainPersistence.shared
-	@ObservationIgnored var settingsSaves = SettingsSaveQueue.shared
+	@ObservationIgnored var settingsSaves = ServerConfigSaveQueue.shared
 	@ObservationIgnored let certificateSelection = ClientCertificateSelection()
 	@ObservationIgnored private var certificatePanelRequest: UUID?
 	@ObservationIgnored private weak var clientCertificatePanel: SFChooseIdentityPanel?

@@ -29,15 +29,13 @@ final class ObservableSettings {
 	private let observations = NotificationSubscriptions()
 
 	private init() {
-		/* Two notifications, because the store posts one and the system posts
-		 the other: `GlasstualUserDefaults` announces its own writes, while
-		 `UserDefaults.didChangeNotification` covers a value another process wrote
-		 into the same suite.
+		/* Two notifications, because each covers writes the other misses.
+		 `GlasstualUserDefaults` announces its own writes; the system posts
+		 `UserDefaults.didChangeNotification` for keys in the standard domain
+		 and for raw writes to the container, both only from this process.
 
-		 No `object` filter: a suite can be open through more than one
-		 `UserDefaults` handle — the bindings controller has its own, and so
-		 does anything writing off the main actor — and a write through any of
-		 them is a change this has to see. */
+		 No `object` filter: code that runs off the main actor writes through a
+		 `UserDefaults` handle of its own, and that change has to be seen too. */
 		for name in [UserDefaults.didChangeNotification, .userDefaultsDidChange] {
 			observations.observe(name) { [weak self] _ in
 				self?.invalidate()
@@ -70,10 +68,15 @@ final class ObservableSettings {
 		}
 	}
 
+	/// A binding that ignores a value the key's declaration refuses, so a
+	/// control cannot store what an import would reject.
 	func binding<Value>(for key: SettingsKey<Value>) -> Binding<Value> {
 		Binding(
 			get: { self[key] },
-			set: { self[key] = $0 }
+			set: { newValue in
+				guard key.accepts(newValue) else { return }
+				self[key] = newValue
+			}
 		)
 	}
 
@@ -86,11 +89,8 @@ final class ObservableSettings {
 	/** Answers the write: whatever the key that was just written obliges the
 	 running application to redo.
 
-	 Derived from the key rather than stated by the control that wrote it. A pane
-	 that had to remember to name the reload itself was a pane that could name
-	 the wrong one, and one of them did: the input-history reload was copied onto
-	 two keyboard toggles and threw the history away whenever either was
-	 flipped. */
+	 Derived from the key rather than stated by the control that wrote it, so a
+	 pane cannot name the wrong reload. */
 	private func reload(_ key: some AnySettingsKey) {
 		/* Every branch the connection code takes on a setting reads the
 		 snapshot, so it is refreshed before anything else reacts to the write. */

@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 
 /// Validates scripts opened from Finder and presents installation instructions.
 @MainActor
-enum ScriptFileImporter {
+enum ScriptInstallGuide {
 	static func open(_ urls: [URL]) {
 		Task { @MainActor in
 			for url in urls {
@@ -57,7 +57,7 @@ enum ScriptFileImporter {
 
 	private static let logger = Logger(
 		subsystem: LogSubsystem.current,
-		category: "ScriptFileImporter"
+		category: "ScriptInstallGuide"
 	)
 
 	/// Opening a script file is not about any conversation: what it has to say
@@ -66,7 +66,7 @@ enum ScriptFileImporter {
 
 	private static func showInstallationInstructions(_ url: URL) async {
 		do {
-			guard UserScript(url: url, origin: .custom)?.kind == .appleScript,
+			guard UserScript(url: url)?.kind == .appleScript,
 			      NSAppleScript(contentsOf: url, error: nil) != nil
 			else { throw ImportError.invalidScript }
 			let defaultScriptsURL = ApplicationPaths.customScriptsURL

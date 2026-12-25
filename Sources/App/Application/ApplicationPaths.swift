@@ -69,10 +69,6 @@ nonisolated enum ApplicationPaths {
 		Bundle.main.bundleURL
 	}
 
-	static var applicationResourcesURL: URL {
-		Bundle.main.resourceURL ?? Bundle.main.bundleURL
-	}
-
 	private static var groupContainerURL: URL? {
 		guard
 			var baseURL = fileManager.containerURL(
@@ -140,10 +136,6 @@ nonisolated enum ApplicationPaths {
 		createDirectory(at: baseURL)
 
 		return baseURL
-	}
-
-	static var bundledScriptsURL: URL {
-		applicationResourcesURL.appendingPathComponent("/Bundled Scripts/")
 	}
 
 	static var customScriptsURL: URL? {

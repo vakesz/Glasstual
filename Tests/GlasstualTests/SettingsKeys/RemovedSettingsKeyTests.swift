@@ -21,7 +21,7 @@ struct RemovedSettingsKeyTests {
 		SettingsRegistration.registerDefaults()
 
 		let declared = Set(SettingsKeys.allKeys.map(\.name))
-		let registered = SettingsRegistration.registeredDefaults.keys.filter { $0.contains(" -> ") }
+		let registered = GlasstualUserDefaults.container.registeredDefaults.keys.filter { $0.contains(" -> ") }
 
 		#expect(registered.isEmpty == false, "the registration domain holds none of our declarations")
 

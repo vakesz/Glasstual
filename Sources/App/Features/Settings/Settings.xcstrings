@@ -6050,7 +6050,7 @@
       }
     },
     "hidden-app-nap": {
-      "comment": "Checkbox in the Hidden pane.",
+      "comment": "Checkbox in the Advanced pane.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6098,7 +6098,7 @@
       }
     },
     "hidden-load-history-lazily": {
-      "comment": "Checkbox in the Hidden pane.",
+      "comment": "Checkbox in the Advanced pane.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6146,7 +6146,7 @@
       }
     },
     "hidden-restart-note": {
-      "comment": "Explanation at the bottom of the Hidden pane.",
+      "comment": "Explanation at the bottom of the Advanced pane.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6290,7 +6290,7 @@
       }
     },
     "hidden-warning": {
-      "comment": "Footer of the Hidden section, warning that the settings above are unsupported.",
+      "comment": "Footer of the last section of the Advanced pane, warning that the settings above are unsupported.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7485,54 +7485,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cores da lista de usuários"
-          }
-        }
-      }
-    },
-    "interface-no-mode-symbol": {
-      "comment": "Checkbox in the Interface pane.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use “x” to indicate user with no mode set in user list"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mód nélküli felhasználók jelölése \"x\" jellel a listában"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Benutzer ohne Modus in der Benutzerliste mit \"x\" kennzeichnen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usar «x» para indicar al usuario sin modo establecido en la lista de usuarios"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utiliser « x » pour indiquer les utilisateurs sans mode dans la liste des utilisateurs"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ユーザリストで、モードが設定されていないユーザを「x」で表示"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usar “x” para indicar usuário sem nenhum modo definido na lista de usuários"
           }
         }
       }
@@ -12337,50 +12289,50 @@
         }
       }
     },
-    "title-of-the-hidden": {
-      "comment": "Title of the Hidden pane in the Settings sidebar. Legacy key: sb-hidden.",
+    "heading-other-settings": {
+      "comment": "Section heading in the Advanced pane above the settings that belong to no other section.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hidden"
+            "value": "Other"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Rejtett"
+            "state": "needs_review",
+            "value": "Egyéb"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Ausgeblendet"
+            "state": "needs_review",
+            "value": "Weitere"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Oculto"
+            "state": "needs_review",
+            "value": "Otros"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Masqué"
+            "state": "needs_review",
+            "value": "Autres"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "非表示"
+            "state": "needs_review",
+            "value": "その他"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Oculto"
+            "state": "needs_review",
+            "value": "Outros"
           }
         }
       }
@@ -16941,6 +16893,1494 @@
           "stringUnit": {
             "state": "translated",
             "value": "Downloads"
+          }
+        }
+      }
+    },
+    "general-disconnect-on-sleep": {
+      "comment": "Toggle in the General pane that disconnects from every server when the Mac goes to sleep.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect when this Mac goes to sleep"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kapcsolat bontása, amikor a Mac alvó állapotba kerül"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verbindung trennen, wenn dieser Mac in den Ruhezustand wechselt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Desconectar cuando este Mac entre en reposo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Se déconnecter lorsque ce Mac se met en veille"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このMacがスリープするときに接続を解除"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Desconectar quando este Mac entrar em repouso"
+          }
+        }
+      }
+    },
+    "general-disconnect-on-sleep-note": {
+      "comment": "Subtitle of the toggle that disconnects when the Mac goes to sleep.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaves each server with your sleep message and reconnects on wake when the server is set to."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Az alvási üzeneteddel lép ki minden szerverről, és ébredéskor újracsatlakozik, ha a szerver így van beállítva."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verlässt jeden Server mit deiner Ruhezustandsnachricht und verbindet sich beim Aufwachen neu, wenn der Server dafür eingerichtet ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sale de cada servidor con tu mensaje de reposo y vuelve a conectarse al despertar si el servidor está configurado para ello."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Quitte chaque serveur avec votre message de mise en veille et se reconnecte au réveil si le serveur est réglé ainsi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スリープ時のメッセージを残して各サーバから切断し、サーバの設定で有効な場合はスリープ解除時に再接続します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sai de cada servidor com a sua mensagem de repouso e reconecta ao despertar se o servidor estiver configurado para isso."
+          }
+        }
+      }
+    },
+    "incoming-data-include-client-version": {
+      "comment": "Toggle in the Connection pane. On, an answer to a CTCP VERSION request names the version of Glasstual.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include the Glasstual version in replies"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A Glasstual verziójának feltüntetése a válaszokban"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Glasstual-Version in Antworten angeben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Incluir la versión de Glasstual en las respuestas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inclure la version de Glasstual dans les réponses"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "応答にGlasstualのバージョンを含める"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Incluir a versão do Glasstual nas respostas"
+          }
+        }
+      }
+    },
+    "incoming-data-include-client-version-note": {
+      "comment": "Subtitle of the toggle that puts the client version in replies.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone can ask which client you use."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bárki megkérdezheti, melyik klienst használod."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jeder kann fragen, welchen Client du verwendest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cualquiera puede preguntar qué cliente usas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "N’importe qui peut demander quel client vous utilisez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "使用しているクライアントは誰でも問い合わせできます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Qualquer pessoa pode perguntar qual cliente você usa."
+          }
+        }
+      }
+    },
+    "incoming-data-version-reply": {
+      "comment": "Label of the field in the Connection pane with the text that answers a CTCP VERSION request.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version reply"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verzióválasz"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Versionsantwort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Respuesta de versión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Réponse de version"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "バージョンの応答"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Resposta de versão"
+          }
+        }
+      }
+    },
+    "incoming-data-version-reply-note": {
+      "comment": "Subtitle of the version reply field. A reply set in Server Properties wins over this one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent instead of the client name. A server’s own reply is used first."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A kliens neve helyett kerül elküldésre. A szerver saját válasza elsőbbséget élvez."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wird anstelle des Client-Namens gesendet. Die eigene Antwort eines Servers hat Vorrang."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Se envía en lugar del nombre del cliente. La respuesta propia de un servidor tiene prioridad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Envoyée à la place du nom du client. La réponse propre à un serveur est prioritaire."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "クライアント名の代わりに送信されます。サーバごとの応答が優先されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Enviada no lugar do nome do cliente. A resposta própria de um servidor tem prioridade."
+          }
+        }
+      }
+    },
+    "incoming-data-user-info-reply": {
+      "comment": "Label of the field in the Connection pane with the text that answers a CTCP USERINFO request.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User info reply"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Felhasználói információ válasza"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Antwort mit Benutzerinformationen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Respuesta de información de usuario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Réponse d’informations utilisateur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ユーザ情報の応答"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Resposta de informações do usuário"
+          }
+        }
+      }
+    },
+    "incoming-data-user-info-reply-note": {
+      "comment": "Subtitle of the user info reply field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone can ask for this. Leave it empty to give nothing away."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bárki lekérdezheti. Hagyd üresen, ha semmit sem szeretnél elárulni."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jeder kann danach fragen. Lass das Feld leer, um nichts preiszugeben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cualquiera puede pedirla. Déjala vacía para no revelar nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "N’importe qui peut la demander. Laissez le champ vide pour ne rien révéler."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "誰でも問い合わせできます。何も知らせない場合は空にしてください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Qualquer pessoa pode pedir isto. Deixe vazio para não revelar nada."
+          }
+        }
+      }
+    },
+    "controls-completion-adds-space": {
+      "comment": "Toggle in the Controls pane. On, completing a nickname with the Tab key also types a space.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a space after a completed name"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Szóköz hozzáadása a kiegészített név után"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nach einem vervollständigten Namen ein Leerzeichen einfügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Añadir un espacio después de un nombre completado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajouter une espace après un nom complété"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "補完した名前の後にスペースを追加"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Adicionar um espaço depois de um nome completado"
+          }
+        }
+      }
+    },
+    "controls-completion-adds-space-note": {
+      "comment": "Subtitle of the toggle that adds a space after a completed name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies when no suffix is set."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Akkor érvényes, ha nincs megadva utótag."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gilt, wenn kein Suffix festgelegt ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Se aplica cuando no hay ningún sufijo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "S’applique lorsqu’aucun suffixe n’est défini."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "接尾辞が設定されていないときに適用されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aplica-se quando nenhum sufixo está definido."
+          }
+        }
+      }
+    },
+    "controls-completion-replaces-word": {
+      "comment": "Toggle in the Controls pane. On, completing a name in the middle of a word replaces the letters after the insertion point too.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace the rest of the word when completing"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A szó hátralévő részének cseréje kiegészítéskor"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Beim Vervollständigen den Rest des Wortes ersetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Reemplazar el resto de la palabra al completar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Remplacer le reste du mot lors de la complétion"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "補完時に単語の残りの部分を置き換える"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Substituir o restante da palavra ao completar"
+          }
+        }
+      }
+    },
+    "controls-focus-message-field": {
+      "comment": "Toggle in the Controls pane. On, selecting another conversation puts the insertion point in the message field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to the message field after changing conversation"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ugrás az üzenetmezőre beszélgetésváltás után"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nach dem Wechsel der Unterhaltung zum Nachrichtenfeld springen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ir al campo de mensaje después de cambiar de conversación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Passer au champ de message après un changement de conversation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "会話を切り替えた後にメッセージ欄へ移動"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ir para o campo de mensagem depois de mudar de conversa"
+          }
+        }
+      }
+    },
+    "controls-focus-message-field-note": {
+      "comment": "Subtitle of the toggle that moves to the message field. VoiceOver keeps its own position.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used while VoiceOver is on."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bekapcsolt VoiceOver mellett nem érvényes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wird nicht verwendet, solange VoiceOver aktiviert ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se usa mientras VoiceOver está activado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Non utilisé lorsque VoiceOver est activé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "VoiceOverがオンの間は使用されません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Não é usado enquanto o VoiceOver está ativado."
+          }
+        }
+      }
+    },
+    "controls-heading-substitutions": {
+      "comment": "Section heading in the Controls pane above the toggles for smart quotes, dashes, links and text replacement.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substitutions"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Helyettesítések"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ersetzungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sustituciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Substitutions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "自動置換"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Substituições"
+          }
+        }
+      }
+    },
+    "controls-smart-copy-paste": {
+      "comment": "Toggle in the Controls pane, named like the macOS text option.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart copy and paste"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Intelligens másolás és beillesztés"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Intelligentes Kopieren und Einsetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Copiar y pegar inteligente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Copier-coller intelligent"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スマートコピー/ペースト"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Copiar e colar inteligente"
+          }
+        }
+      }
+    },
+    "controls-smart-copy-paste-note": {
+      "comment": "Subtitle of the smart copy and paste toggle.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjusts spaces around pasted words."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Igazítja a szóközöket a beillesztett szavak körül."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Passt Leerzeichen um eingesetzte Wörter an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajusta los espacios alrededor de las palabras pegadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajuste les espaces autour des mots collés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ペーストした単語の前後のスペースを調整します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ajusta os espaços ao redor das palavras coladas."
+          }
+        }
+      }
+    },
+    "controls-smart-quotes": {
+      "comment": "Toggle in the Controls pane, named like the macOS text option.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart quotes"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Intelligens idézőjelek"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Intelligente Anführungszeichen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Comillas inteligentes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Guillemets intelligents"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スマート引用符"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aspas inteligentes"
+          }
+        }
+      }
+    },
+    "controls-smart-dashes": {
+      "comment": "Toggle in the Controls pane, named like the macOS text option.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart dashes"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Intelligens gondolatjelek"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Intelligente Bindestriche"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Guiones inteligentes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tirets intelligents"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スマートダッシュ記号"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Travessões inteligentes"
+          }
+        }
+      }
+    },
+    "controls-smart-links": {
+      "comment": "Toggle in the Controls pane, named like the macOS text option.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart links"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Intelligens linkek"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Intelligente Links"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Enlaces inteligentes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Liens intelligents"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スマートリンク"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Links inteligentes"
+          }
+        }
+      }
+    },
+    "controls-detect-dates": {
+      "comment": "Toggle in the Controls pane that finds dates, addresses and similar data in what is typed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detect dates and addresses"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dátumok és címek felismerése"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Datumsangaben und Adressen erkennen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Detectar fechas y direcciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Détecter les dates et les adresses"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "日付や住所を検出"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Detectar datas e endereços"
+          }
+        }
+      }
+    },
+    "controls-text-replacement": {
+      "comment": "Toggle in the Controls pane, named like the macOS text option.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text replacement"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Szövegcsere"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Textersetzung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sustitución de texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Remplacement de texte"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "テキストの置き換え"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Substituição de texto"
+          }
+        }
+      }
+    },
+    "controls-text-replacement-note": {
+      "comment": "Subtitle of the text replacement toggle.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the replacements from System Settings."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A Rendszerbeállításokban megadott cseréket használja."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verwendet die Ersetzungen aus den Systemeinstellungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Usa las sustituciones de Ajustes del Sistema."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Utilise les remplacements définis dans Réglages Système."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "システム設定で登録した置き換えを使用します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Usa as substituições dos Ajustes do Sistema."
+          }
+        }
+      }
+    },
+    "advanced-heading-links": {
+      "comment": "Section heading in the Advanced pane above the settings for which link types messages may open.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Linkek"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Links"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Enlaces"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Liens"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "リンク"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Links"
+          }
+        }
+      }
+    },
+    "advanced-link-types": {
+      "comment": "Label of a comma-separated field in the Advanced pane with the URL schemes, such as irc or sftp, that become links in messages.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link types opened from messages"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Üzenetekből megnyitható linktípusok"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Linktypen, die aus Nachrichten geöffnet werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tipos de enlace que se abren desde los mensajes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Types de liens ouverts depuis les messages"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "メッセージから開くリンクの種類"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tipos de link abertos a partir de mensagens"
+          }
+        }
+      }
+    },
+    "advanced-link-types-note": {
+      "comment": "Subtitle of the link types field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web links always work. Other types can open other apps."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A webes linkek mindig működnek. Más típusok más alkalmazásokat nyithatnak meg."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Weblinks funktionieren immer. Andere Typen können andere Apps öffnen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Los enlaces web siempre funcionan. Otros tipos pueden abrir otras apps."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Les liens web fonctionnent toujours. D’autres types peuvent ouvrir d’autres apps."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Webリンクは常に使用できます。ほかの種類は別のアプリを開くことがあります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Links da web sempre funcionam. Outros tipos podem abrir outros apps."
+          }
+        }
+      }
+    },
+    "advanced-additional-link-types": {
+      "comment": "Label of a comma-separated field in the Advanced pane with more URL schemes that become links in messages.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Additional link types"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "További linktípusok"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zusätzliche Linktypen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tipos de enlace adicionales"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Types de liens supplémentaires"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "追加のリンクの種類"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tipos de link adicionais"
+          }
+        }
+      }
+    },
+    "advanced-allow-every-link-type": {
+      "comment": "Toggle in the Advanced pane that makes a link of every URL scheme found in a message.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow every link type"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Minden linktípus engedélyezése"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alle Linktypen erlauben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Permitir todos los tipos de enlace"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Autoriser tous les types de liens"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "すべての種類のリンクを許可"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Permitir todos os tipos de link"
+          }
+        }
+      }
+    },
+    "advanced-allow-every-link-type-note": {
+      "comment": "Subtitle of the toggle that allows every link type, saying what that risks.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A message can then contain a link that opens any app on this Mac."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Egy üzenet ekkor olyan linket is tartalmazhat, amely bármelyik alkalmazást megnyitja ezen a Macen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Eine Nachricht kann dann einen Link enthalten, der eine beliebige App auf diesem Mac öffnet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un mensaje podrá contener entonces un enlace que abra cualquier app de este Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un message peut alors contenir un lien qui ouvre n’importe quelle app sur ce Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このMac上の任意のアプリを開くリンクがメッセージに含まれる可能性があります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Uma mensagem poderá então conter um link que abre qualquer app neste Mac."
+          }
+        }
+      }
+    },
+    "advanced-reset-link-types": {
+      "comment": "Tooltip and accessibility label of the Reset button beside the link types field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset link types to defaults"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Linktípusok visszaállítása alapértelmezettre"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Linktypen auf Standard zurücksetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Restablecer los tipos de enlace predeterminados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Rétablir les types de liens par défaut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "リンクの種類をデフォルトに戻す"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Redefinir os tipos de link para o padrão"
+          }
+        }
+      }
+    },
+    "link-types-rejected": {
+      "comment": "Shown under a link types field when an entry is not a list of URL schemes. irc and sftp are examples and stay as they are.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter link types separated by commas, such as irc, sftp."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Adj meg vesszővel elválasztott linktípusokat, például irc, sftp."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gib durch Kommas getrennte Linktypen ein, zum Beispiel irc, sftp."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Introduce tipos de enlace separados por comas, como irc, sftp."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Saisissez des types de liens séparés par des virgules, par exemple irc, sftp."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "irc, sftpのように、リンクの種類をカンマで区切って入力してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Digite tipos de link separados por vírgulas, como irc, sftp."
+          }
+        }
+      }
+    },
+    "text-too-long-or-invalid": {
+      "comment": "Shown under a Settings text field, such as the kick message, when the entry is refused.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This text is too long or contains characters that cannot be sent. The saved text has not changed."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ez a szöveg túl hosszú, vagy nem elküldhető karaktereket tartalmaz. A mentett szöveg nem változott."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dieser Text ist zu lang oder enthält Zeichen, die nicht gesendet werden können. Der gespeicherte Text wurde nicht geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Este texto es demasiado largo o contiene caracteres que no se pueden enviar. El texto guardado no ha cambiado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ce texte est trop long ou contient des caractères qui ne peuvent pas être envoyés. Le texte enregistré n’a pas changé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "テキストが長すぎるか、送信できない文字が含まれています。保存されているテキストは変更されていません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Este texto é longo demais ou contém caracteres que não podem ser enviados. O texto salvo não foi alterado."
           }
         }
       }

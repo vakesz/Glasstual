@@ -141,11 +141,4 @@ final nonisolated class GlasstualUserDefaults: UserDefaults { // nonisolated: gu
 	override func removeObject(forKey defaultName: String) {
 		set(nil, forKey: defaultName)
 	}
-
-	/// Registered defaults represented as property-list values.
-	var registeredDefaults: [String: PropertyListValue] {
-		[String: PropertyListValue](
-			propertyList: volatileDomain(forName: UserDefaults.registrationDomain)
-		) ?? [:]
-	}
 }

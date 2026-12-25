@@ -484,7 +484,7 @@
         }
       }
     },
-    "duplicate-filter-title": {
+    "duplicate-rule-title": {
       "comment": "Title assigned to a duplicated rule. The argument is the original title.",
       "extractionState": "manual",
       "localizations": {
@@ -1252,6 +1252,54 @@
         }
       }
     },
+    "action-too-long": {
+      "comment": "Validation message for a rule whose action is over the length limit, in the editor and when importing a rule file. The argument is the most characters an action may hold.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This action is too long. Use at most %lld characters."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ez a művelet túl hosszú. Legfeljebb %lld karaktert használj."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Diese Aktion ist zu lang. Verwende höchstens %lld Zeichen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Esta acción es demasiado larga. Usa como máximo %lld caracteres."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cette action est trop longue. Utilisez au maximum %lld caractères."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このアクションは長すぎます。%lld文字以内にしてください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Esta ação é longa demais. Use no máximo %lld caracteres."
+          }
+        }
+      }
+    },
     "additional-commands-explanation": {
       "comment": "Explanation of the additional IRC command field.",
       "extractionState": "manual",
@@ -1259,43 +1307,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add comma-separated named commands or numerics from 1 through 999 that are not listed above."
+            "value": "Add comma-separated named commands or numerics from 1 through 999 that are not listed above. A listed event’s command selects that event."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Adj meg vesszővel elválasztott parancsneveket vagy 1 és 999 közötti numerikus parancsokat, amelyek nem szerepelnek fent."
+            "state": "needs_review",
+            "value": "Adj meg vesszővel elválasztott parancsneveket vagy 1 és 999 közötti numerikus parancsokat, amelyek nem szerepelnek fent. Ha egy felsorolt esemény parancsát adod meg, az az eseményt jelöli ki."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Gib durch Kommas getrennte Befehlsnamen oder numerische Antworten von 1 bis 999 ein, die oben nicht aufgeführt sind."
+            "state": "needs_review",
+            "value": "Gib durch Kommas getrennte Befehlsnamen oder numerische Antworten von 1 bis 999 ein, die oben nicht aufgeführt sind. Der Befehl eines aufgeführten Ereignisses wählt dieses Ereignis aus."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Añade comandos con nombre o numéricos del 1 al 999 que no figuren arriba, separados por comas."
+            "state": "needs_review",
+            "value": "Añade comandos con nombre o numéricos del 1 al 999 que no figuren arriba, separados por comas. El comando de un evento de la lista selecciona ese evento."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez des commandes nommées ou des codes numériques de 1 à 999, séparés par des virgules, qui ne figurent pas ci-dessus."
+            "state": "needs_review",
+            "value": "Ajoutez des commandes nommées ou des codes numériques de 1 à 999, séparés par des virgules, qui ne figurent pas ci-dessus. La commande d’un événement répertorié sélectionne cet événement."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "上に記載されていない、名前付きコマンドまたは1〜999の数値を、カンマで区切って追加します。"
+            "state": "needs_review",
+            "value": "上に記載されていない、名前付きコマンドまたは1〜999の数値を、カンマで区切って追加します。一覧にあるイベントのコマンドを入力すると、そのイベントが選択されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Adicione comandos nomeados ou códigos numéricos de 1 a 999 que não estejam listados acima, separados por vírgulas."
+            "state": "needs_review",
+            "value": "Adicione comandos nomeados ou códigos numéricos de 1 a 999 que não estejam listados acima, separados por vírgulas. O comando de um evento da lista seleciona esse evento."
           }
         }
       }

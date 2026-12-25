@@ -149,4 +149,60 @@ struct SettingsArchiveTests {
 		#expect(archive.source == .portable)
 		#expect(throws: SettingsTransferError.self) { try archive.recoveryEncoded() }
 	}
+
+	private func document(version: PropertyListValue?, settings: [String: PropertyListValue] = [:]) throws -> Data {
+		var root: [String: PropertyListValue] = [
+			"format": .string(SettingsArchive.format), "preferences": .dictionary(settings), "unset": [], "clients": [],
+		]
+		root["version"] = version
+		return try PropertyListSerialization.data(fromPropertyList: root.propertyListObject, format: .xml, options: 0)
+	}
+
+	@Test("Only a version above this build's is called newer; anything that is not a version is a broken file")
+	func versionErrorsAreToldApart() throws {
+		func failure(_ version: PropertyListValue?) throws -> String? {
+			let data = try document(version: version)
+			do {
+				_ = try SettingsArchive.decode(data)
+				return nil
+			} catch {
+				return error.localizedDescription
+			}
+		}
+
+		#expect(try failure(1) == nil)
+		#expect(try failure(2) == SettingsTransferError.unsupportedVersion.localizedDescription)
+		for broken: PropertyListValue? in [nil, 0, -1, "1", 1.5] {
+			#expect(try failure(broken) == SettingsTransferError.invalidDocument.localizedDescription)
+		}
+	}
+
+	@Test("A name from a runtime family is skipped on the way in like any undeclared one")
+	func familyNamesAreIgnored() throws {
+		let names = SettingsKeys.allFamilies.map { $0.pattern + "Example" }
+		#expect(names.isEmpty == false)
+		let settings = Dictionary(uniqueKeysWithValues: names.map { ($0, PropertyListValue.boolean(true)) })
+
+		let archive = try SettingsArchive.decode(document(version: 1, settings: settings))
+
+		#expect(archive.values.isEmpty)
+		#expect(archive.ignoredKeys == names.sorted())
+	}
+
+	@Test("Approved servers never leave this Mac and never arrive from a file")
+	func serverApprovalsStayLocal() throws {
+		let fixture = try Fixture()
+		defer { fixture.cleanUp() }
+		let key = SettingsKeys.Connection.serverApprovals
+		let approvals = PropertyListValue.dictionary(["irc.example.test:6697": ["certificate"]])
+		fixture.stores.set(approvals, for: key)
+
+		let snapshot = SettingsArchive.snapshot(from: fixture.stores, sessions: [])
+		#expect(snapshot.values[key.name] == nil)
+		#expect(snapshot.unset.contains(key.name) == false)
+
+		let archive = try SettingsArchive.decode(document(version: 1, settings: [key.name: approvals]))
+		#expect(archive.values[key.name] == nil)
+		#expect(archive.ignoredKeys == [key.name])
+	}
 }

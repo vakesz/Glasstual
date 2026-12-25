@@ -99,7 +99,7 @@ struct ServerConfigCodingFieldTests {
 	]
 
 	/// Every setting away from its default, as it is stored.
-	private static var stored: [String: PropertyListValue] {
+	static var stored: [String: PropertyListValue] {
 		var stored = identity
 		stored.merge(connection) { first, _ in first }
 		stored.merge(behaviour) { first, _ in first }

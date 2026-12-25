@@ -10,45 +10,52 @@ struct ControlsPane: View {
 
 	var body: some View {
 		Section {
-			SettingsToggle(
-				title: .Settings.controlsNavigationServerSpecific,
-				isOn: model.settings.binding(
-					for: SettingsKeys.Appearance.conversationNavigationIsServerSpecific
-				)
-			)
+			SettingsToggle(SettingsKeys.Appearance.conversationNavigationIsServerSpecific)
 			commandWPicker
+			SettingsToggle(
+				SettingsKeys.Input.focusTextViewOnSelectionChange,
+				note: .Settings.controlsFocusMessageFieldNote
+			)
 		} header: {
 			Text(.Settings.controlsHeadingKeyboard)
 		}
 
 		Section {
 			doubleClickPicker
-			doubleClickToggles
-			SettingsToggle(
-				title: .Settings.controlsCopyOnSelect,
-				note: .Settings.controlsCopyOnSelectNote,
-				isOn: model.settings.binding(for: SettingsKeys.Messages.copyOnSelect)
-			)
-			SettingsToggle(
-				title: .Settings.controlsOpenLinksInBackground,
-				isOn: model.settings.binding(for: SettingsKeys.Messages.openBrowserInBackground)
-			)
-			SettingsToggle(
-				title: .Settings.controlsSwipeBetweenConversations,
-				isOn: model.settings.binding(for: SettingsKeys.Input.swipeBetweenConversations)
-			)
+			SettingsToggle(SettingsKeys.Appearance.connectOnDoubleClick)
+			SettingsToggle(SettingsKeys.Appearance.disconnectOnDoubleClick)
+			SettingsToggle(SettingsKeys.Appearance.joinOnDoubleClick)
+			SettingsToggle(SettingsKeys.Appearance.leaveOnDoubleClick)
+			SettingsToggle(SettingsKeys.Messages.copyOnSelect, note: .Settings.controlsCopyOnSelectNote)
+			SettingsToggle(SettingsKeys.Messages.openBrowserInBackground)
+			SettingsToggle(SettingsKeys.Input.swipeBetweenConversations)
 		} header: {
 			Text(.Settings.controlsHeadingMouse)
 		}
 
 		Section {
-			spellingToggles
-			sendingToggles
+			SettingsToggle(SettingsKeys.Input.automaticSpellCheck)
+			SettingsToggle(SettingsKeys.Input.automaticGrammarCheck)
+			SettingsToggle(SettingsKeys.Input.automaticSpellCorrection)
+			SettingsToggle(SettingsKeys.Input.historyIsPerSelection)
+			SettingsToggle(SettingsKeys.Input.commandReturnSendsAction)
+			SettingsToggle(SettingsKeys.Input.controlEnterSendsMessage)
 			textSizePicker
 			tabKeyPicker
-			completionSuffixRow
+			completionRows
 		} header: {
 			Text(.Settings.controlsHeadingTextField)
+		}
+
+		Section {
+			SettingsToggle(SettingsKeys.Input.smartCopyPaste, note: .Settings.controlsSmartCopyPasteNote)
+			SettingsToggle(SettingsKeys.Input.smartQuotes)
+			SettingsToggle(SettingsKeys.Input.smartDashes)
+			SettingsToggle(SettingsKeys.Input.smartLinks)
+			SettingsToggle(SettingsKeys.Input.dataDetectors)
+			SettingsToggle(SettingsKeys.Input.textReplacement, note: .Settings.controlsTextReplacementNote)
+		} header: {
+			Text(.Settings.controlsHeadingSubstitutions)
 		}
 	}
 
@@ -61,7 +68,7 @@ struct ControlsPane: View {
 			Text(.Settings.controlsUserDoubleClickInsert)
 				.tag(UserDoubleClickAction.insertTextField)
 		} label: {
-			Text(.Settings.controlsUserDoubleClickLabel)
+			Text(SettingsKeys.Input.userDoubleClickAction.title)
 		}
 	}
 
@@ -76,60 +83,8 @@ struct ControlsPane: View {
 			Text(.Settings.controlsCommandWTerminate)
 				.tag(CommandWShortcutAction.terminate)
 		} label: {
-			Text(.Settings.controlsCommandWLabel)
+			Text(SettingsKeys.Input.commandWKeyAction.title)
 		}
-	}
-
-	@ViewBuilder
-	private var doubleClickToggles: some View {
-		SettingsToggle(
-			title: .Settings.controlsConnectOnDoubleClick,
-			isOn: model.settings.binding(for: SettingsKeys.Appearance.connectOnDoubleClick)
-		)
-		SettingsToggle(
-			title: .Settings.controlsDisconnectOnDoubleClick,
-			isOn: model.settings.binding(for: SettingsKeys.Appearance.disconnectOnDoubleClick)
-		)
-		SettingsToggle(
-			title: .Settings.controlsJoinOnDoubleClick,
-			isOn: model.settings.binding(for: SettingsKeys.Appearance.joinOnDoubleClick)
-		)
-		SettingsToggle(
-			title: .Settings.controlsLeaveOnDoubleClick,
-			isOn: model.settings.binding(for: SettingsKeys.Appearance.leaveOnDoubleClick)
-		)
-	}
-
-	@ViewBuilder
-	private var spellingToggles: some View {
-		SettingsToggle(
-			title: .Settings.controlsSpellCheck,
-			isOn: model.settings.binding(for: SettingsKeys.Input.automaticSpellCheck)
-		)
-		SettingsToggle(
-			title: .Settings.controlsGrammarCheck,
-			isOn: model.settings.binding(for: SettingsKeys.Input.automaticGrammarCheck)
-		)
-		SettingsToggle(
-			title: .Settings.controlsSpellCorrection,
-			isOn: model.settings.binding(for: SettingsKeys.Input.automaticSpellCorrection)
-		)
-	}
-
-	@ViewBuilder
-	private var sendingToggles: some View {
-		SettingsToggle(
-			title: .Settings.controlsHistoryPerSelection,
-			isOn: model.settings.binding(for: SettingsKeys.Input.historyIsPerSelection)
-		)
-		SettingsToggle(
-			title: .Settings.controlsCommandReturnAction,
-			isOn: model.settings.binding(for: SettingsKeys.Input.commandReturnSendsAction)
-		)
-		SettingsToggle(
-			title: .Settings.controlsControlEnterSends,
-			isOn: model.settings.binding(for: SettingsKeys.Input.controlEnterSendsMessage)
-		)
 	}
 
 	private var textSizePicker: some View {
@@ -143,7 +98,7 @@ struct ControlsPane: View {
 			Text(.Settings.controlsTextSizeHumongous)
 				.tag(MainWindowTextFontSize.humongous)
 		} label: {
-			Text(.Settings.controlsTextSizeLabel)
+			Text(SettingsKeys.Input.textViewFontSize.title)
 		}
 	}
 
@@ -156,18 +111,27 @@ struct ControlsPane: View {
 			Text(.Settings.controlsTabKeyComplete)
 				.tag(TabKeyAction.nicknameComplete)
 		} label: {
-			Text(.Settings.controlsTabKeyLabel)
+			Text(SettingsKeys.Input.tabKeyAction.title)
 		}
 	}
 
-	/// The suffix, with what a completed name looks like as the row's subtitle.
-	private var completionSuffixRow: some View {
-		TextField(text: model.settings.binding(for: SettingsKeys.Input.tabCompletionSuffix)) {
-			Text(.Settings.controlsCompletionSuffixLabel)
-			Text(.Settings.controlsCompletionPreview(
-				model.settings[SettingsKeys.Input.tabCompletionSuffix]
-			))
+	/// The suffix, with what a completed name looks like as the row's subtitle,
+	/// and what completion does around the name.
+	@ViewBuilder
+	private var completionRows: some View {
+		let suffix = SettingsKeys.Input.tabCompletionSuffix
+
+		TextField(text: model.settings.binding(for: suffix)) {
+			Text(suffix.title)
+			Text(.Settings.controlsCompletionPreview(model.settings[suffix]))
 		}
 		.accessibilityLabel(Text(.Settings.controlsCompletionSuffixAccessibility))
+		SettingsToggle(
+			SettingsKeys.Input.tabCompletionNoWhitespace,
+			note: .Settings.controlsCompletionAddsSpaceNote,
+			isEnabled: model.settings[suffix].isEmpty,
+			isOn: model.settings.invertedBinding(for: SettingsKeys.Input.tabCompletionNoWhitespace)
+		)
+		SettingsToggle(SettingsKeys.Input.tabCompletionCutForward)
 	}
 }

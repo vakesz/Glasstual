@@ -29,36 +29,48 @@ struct ConnectionPane: View {
 		}
 
 		Section {
+			SettingsToggle(SettingsKeys.Messages.replyToCTCPRequests)
+			clientReplyRows
 			SettingsToggle(
-				title: .Settings.incomingDataReplyCtcp,
-				isOn: model.settings.binding(for: SettingsKeys.Messages.replyToCTCPRequests)
+				SettingsKeys.Messages.detectHighlightSpam,
+				note: .Settings.incomingDataHighlightSpamNote
 			)
 			SettingsToggle(
-				title: .Settings.incomingDataHighlightSpam,
-				note: .Settings.incomingDataHighlightSpamNote,
-				isOn: model.settings.binding(for: SettingsKeys.Messages.detectHighlightSpam)
+				SettingsKeys.Messages.removeAllFormatting,
+				note: .Settings.incomingDataRemoveFormattingNote
 			)
 			SettingsToggle(
-				title: .Settings.incomingDataRemoveFormatting,
-				note: .Settings.incomingDataRemoveFormattingNote,
-				isOn: model.settings.binding(for: SettingsKeys.Messages.removeAllFormatting)
-			)
-			SettingsToggle(
-				title: .Settings.incomingDataUnicodeSpam,
-				note: .Settings.incomingDataUnicodeSpamNote,
-				isOn: model.settings.binding(for: SettingsKeys.Messages.filterUnicodeTextSpam)
+				SettingsKeys.Messages.filterUnicodeTextSpam,
+				note: .Settings.incomingDataUnicodeSpamNote
 			)
 		} header: {
 			Text(SettingsPane.incomingData.title)
 		}
 	}
 
-	private var delayRow: some View {
-		let value = model.settings.binding(
-			for: SettingsKeys.Connection.autojoinDelayAfterIdentification
+	/// What the replies say, which matters only while replies are sent. A
+	/// version reply of the user's own leaves no version to include.
+	@ViewBuilder
+	private var clientReplyRows: some View {
+		let replies = model.settings[SettingsKeys.Messages.replyToCTCPRequests]
+		let hasVersionReply = model.settings[SettingsKeys.Identity.ctcpVersionMasquerade].isEmpty == false
+
+		SettingsToggle(
+			SettingsKeys.Messages.ctcpRevealsClientVersion,
+			note: .Settings.incomingDataIncludeClientVersionNote,
+			isEnabled: replies && hasVersionReply == false
 		)
+		SettingsTextRow(SettingsKeys.Identity.ctcpVersionMasquerade, note: .Settings.incomingDataVersionReplyNote)
+			.disabled(replies == false)
+		SettingsTextRow(SettingsKeys.Messages.ctcpUserInfoReply, note: .Settings.incomingDataUserInfoReplyNote)
+			.disabled(replies == false)
+	}
+
+	private var delayRow: some View {
+		let key = SettingsKeys.Connection.autojoinDelayAfterIdentification
+		let value = model.settings.binding(for: key)
 		return SettingsSliderRow(
-			label: .Settings.floodControlIdentifyDelayLabel,
+			label: key.title,
 			valueText: .Settings.floodControlSecondsValue(Self.secondsText(value.wrappedValue)),
 			range: Self.delayRange,
 			step: Self.delayStep,
@@ -69,11 +81,10 @@ struct ConnectionPane: View {
 	}
 
 	private var channelSizeRow: some View {
-		let value = model.settings.sliderBinding(
-			for: SettingsKeys.Appearance.trackUserAwayStatusMaximumChannelSize
-		)
+		let key = SettingsKeys.Appearance.trackUserAwayStatusMaximumChannelSize
+		let value = model.settings.sliderBinding(for: key)
 		return SettingsSliderRow(
-			label: .Settings.floodControlWhoLimitLabel,
+			label: key.title,
 			valueText: .Settings.floodControlCountValue(Self.countText(value.wrappedValue)),
 			range: Self.channelSizeRange,
 			step: Self.channelSizeStep,

@@ -11,12 +11,18 @@ nonisolated extension SettingsKeys {
 
 		static let requestReplyAction = SettingsKey(
 			group + "Request Reply Action",
-			default: FileTransferRequestBehavior.openDialog
+			default: FileTransferRequestBehavior.openDialog,
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersReplyActionLabel),
+			importRisk: .becomes(
+				.integer(Int(FileTransferRequestBehavior.automaticallyDownload.rawValue)),
+				warning: .SettingsTransfer.riskyAutomaticDownloads
+			)
 		)
 
 		static let ipAddressDetectionMethod = SettingsKey(
 			group + "IP Address Detection Method",
-			default: FileTransferIPAddressSource.routerThenIpify
+			default: FileTransferIPAddressSource.routerThenIpify,
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersDetectionLabel)
 		)
 
 		/** The ports the DCC listener may bind.
@@ -44,28 +50,40 @@ nonisolated extension SettingsKeys {
 		}
 
 		static let portRangeStart: SettingsKey<UInt16> = SettingsKey(
-			group + "Port Range Start", default: UInt16(1115),
+			group + "Port Range Start",
+			default: UInt16(1115),
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersPortRangeFirst),
 			validation: { Self.portRange.contains($0) },
 			relatedValidation: ordered(against: portRangeEnd, <=)
 		)
+
 		static let portRangeEnd: SettingsKey<UInt16> = SettingsKey(
-			group + "Port Range End", default: UInt16(1130),
+			group + "Port Range End",
+			default: UInt16(1130),
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersPortRangeLast),
 			validation: { Self.portRange.contains($0) },
 			relatedValidation: ordered(against: portRangeStart, >=)
 		)
-		static let requestsAreReversed = SettingsKey(group + "Requests Are Reversed", default: false)
+
+		static let requestsAreReversed = SettingsKey(
+			group + "Requests Are Reversed",
+			default: false,
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersReverseDcc)
+		)
 
 		static let manuallyEnteredIPAddress = SettingsKey(
 			group + "Manually Entered IP Address",
 			default: "",
 			traits: [.unregistered, .excludedFromExport],
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersManualAddressLabel),
 			validation: { $0.isEmpty || $0.isIPAddress }
 		)
 
 		static let ipAddressInterfaceName = SettingsKey(
 			group + "IP Address Interface Name",
 			default: "",
-			traits: [.unregistered, .excludedFromExport]
+			traits: [.unregistered, .excludedFromExport],
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersInterfaceLabel)
 		)
 
 		/// A security-scoped bookmark, meaningless in another user account.
@@ -77,29 +95,53 @@ nonisolated extension SettingsKeys {
 
 		static let preventIdleSystemSleep = SettingsKey(
 			group + "Prevent Idle System Sleep",
-			default: true
+			default: true,
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersPreventSleep)
 		)
 
 		/// Whether a peer's `DCC SSEND` or `SCHAT` is listed. Off declines every
 		/// secure offer with a line saying so.
-		static let acceptsSecureOffers = SettingsKey(group + "Accepts Secure Offers", default: true)
+		static let acceptsSecureOffers = SettingsKey(
+			group + "Accepts Secure Offers",
+			default: true,
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersAcceptSecureOffers)
+		)
 
 		/// Whether `/dcc send`, `/dcc chat` and Send File offer over TLS. Few
 		/// clients take secure offers, so plain is the default.
-		static let offersAreSecure = SettingsKey(group + "Offers Are Secure", default: false)
+		static let offersAreSecure = SettingsKey(
+			group + "Offers Are Secure",
+			default: false,
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersOffersAreSecure)
+		)
 
 		/// Whether a secure peer that presents no certificate is refused rather
 		/// than let in encrypted but unverified.
-		static let requirePeerCertificate = SettingsKey(group + "Require Peer Certificate", default: false)
+		static let requirePeerCertificate = SettingsKey(
+			group + "Require Peer Certificate",
+			default: false,
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersRequirePeerCertificate),
+			importRisk: .becomes(false, warning: .SettingsTransfer.riskyPeerCertificateNotRequired)
+		)
 
 		/// Whether a file an XDCC bot sends in answer to the user's own request
 		/// counts as coming from a known person for automatic download.
-		static let xdccRequestsAreKnownPeers = SettingsKey(group + "XDCC Requests Are Known Peers", default: false)
+		static let xdccRequestsAreKnownPeers = SettingsKey(
+			group + "XDCC Requests Are Known Peers",
+			default: false,
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersXdccKnownPeers),
+			importRisk: .becomes(true, warning: .SettingsTransfer.riskyXdccKnownPeers)
+		)
 
 		/** Whether an offer that names an address on a private network or a VPN is
 		 dialled. The peer writes that address, so allowing it lets anyone who
 		 sends an offer point this Mac at a device on the user's own network. */
-		static let allowsPrivateNetworkPeers = SettingsKey(group + "Allows Private Network Peers", default: false)
+		static let allowsPrivateNetworkPeers = SettingsKey(
+			group + "Allows Private Network Peers",
+			default: false,
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersAllowPrivateNetworks),
+			importRisk: .becomes(true, warning: .SettingsTransfer.riskyPrivateNetworkPeers)
+		)
 
 		/// The limits, in KB per second, that an upload can be held to. The lower
 		/// end keeps one write from taking longer than the send timeout allows.
@@ -110,6 +152,7 @@ nonisolated extension SettingsKeys {
 		static let uploadSpeedLimit = SettingsKey(
 			group + "Upload Speed Limit",
 			default: UInt(0),
+			shown: .in(.fileTransfers, as: .Settings.fileTransfersLimitUploadSpeed),
 			validation: { $0 == 0 || Self.uploadSpeedLimitRange.contains($0) }
 		)
 
@@ -148,60 +191,3 @@ enum FileTransferIPAddressSource: UInt, Sendable {
 }
 
 extension FileTransferIPAddressSource: SettingEnum {}
-
-nonisolated extension SettingsKeys {
-	/// Transcript logging and the scrollback the transcript keeps.
-	enum Logging {
-		private static let group = "Logging -> "
-
-		static let logToDisk = SettingsKey(group + "Log To Disk", default: false)
-		static let logHighlights = SettingsKey(group + "Log Highlights", default: true)
-		static let reloadScrollbackOnLaunch = SettingsKey(
-			group + "Reload Scrollback On Launch",
-			default: true
-		)
-		static let loadHistoryLazily = SettingsKey(group + "Load History Lazily", default: true)
-
-		/// How many lines a conversation keeps on disk. The bounds are the ones the
-		/// field has always enforced, declared here so an import obeys them too.
-		static let scrollbackSaveRange: ClosedRange<UInt> = 100 ... 50000
-
-		/// How many lines the transcript draws, where zero means "no limit".
-		static let scrollbackVisibleRange: ClosedRange<UInt> = 100 ... 15000
-
-		static let scrollbackSaveLimit = SettingsKey(
-			group + "Scrollback Save Limit",
-			default: UInt(15000),
-			validation: { Self.scrollbackSaveRange.contains($0) }
-		)
-
-		static let scrollbackVisibleLimit = SettingsKey(
-			group + "Scrollback Visible Limit",
-			default: UInt(0),
-			validation: { $0 == 0 || Self.scrollbackVisibleRange.contains($0) }
-		)
-
-		/// A security-scoped bookmark for the folder the user picked; useless in
-		/// another user account, so it never leaves this one.
-		static let transcriptFolderBookmark = SettingsKey(
-			group + "Transcript Folder Bookmark",
-			default: Data(),
-			traits: [.unregistered, .excludedFromExport]
-		)
-
-		/// The name of the database this installation minted, so the same file is
-		/// reopened on the next launch. A database written by any other schema is
-		/// never named here, so it is left where it is and never opened.
-		static let scrollbackDatabaseFileName = SettingsKey(
-			group + "Scrollback Database File Name",
-			default: "",
-			traits: [.unregistered, .excludedFromExport]
-		)
-
-		static let all: [any AnySettingsKey] = [
-			logToDisk, logHighlights, reloadScrollbackOnLaunch, loadHistoryLazily,
-			scrollbackSaveLimit, scrollbackVisibleLimit, transcriptFolderBookmark,
-			scrollbackDatabaseFileName,
-		]
-	}
-}

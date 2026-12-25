@@ -19,8 +19,11 @@ final class MainWindowSettingsTransferModel {
 
 	fileprivate var importRequest = PendingFileRequest<Void>()
 	fileprivate var isChoosingExportOptions = false
-	fileprivate var isExportingArchive = false
-	fileprivate var archiveData: Data?
+
+	/// The export this window's Save panel offers.
+	fileprivate var exportedData: Data? {
+		session.host == .mainWindow ? session.exportedData : nil
+	}
 
 	func requestImport() {
 		guard importRequest.request == nil, session.canStart else { return }
@@ -29,7 +32,7 @@ final class MainWindowSettingsTransferModel {
 	}
 
 	func requestExport() {
-		guard session.canStart, isExportingArchive == false, isChoosingExportOptions == false else { return }
+		guard session.canStart, isChoosingExportOptions == false else { return }
 		session.host = .mainWindow
 		isChoosingExportOptions = true
 	}
@@ -45,19 +48,15 @@ final class MainWindowSettingsTransferModel {
 	}
 
 	fileprivate func export(includeConnectCommands: Bool) {
-		Task { @MainActor in
+		guard session.canStart else { return }
+		session.host = .mainWindow
+		Task {
 			do {
-				archiveData = try await session.exportData(includeConnectCommands: includeConnectCommands)
-				isExportingArchive = true
+				_ = try await session.exportData(includeConnectCommands: includeConnectCommands)
 			} catch {
 				session.report(error)
 			}
 		}
-	}
-
-	fileprivate func completeExport(_ result: Result<URL, Error>) {
-		archiveData = nil
-		session.completeExport(result)
 	}
 }
 
@@ -77,12 +76,13 @@ private struct MainWindowSettingsTransferPresentation: ViewModifier {
 				model.completeImport(result, requestID: requestID)
 			}
 			.fileExporter(
-				isPresented: $model.isExportingArchive,
-				item: model.archiveData.map(PropertyListExport.init(data:)),
+				// The panel reports its end through its two handlers.
+				isPresented: Binding(get: { model.exportedData != nil }, set: { _ in }),
+				item: model.exportedData.map(PropertyListExport.init(data:)),
 				contentTypes: [.propertyList],
 				defaultFilename: SettingsArchive.defaultArchiveFilename,
-				onCompletion: model.completeExport,
-				onCancellation: { model.completeExport(.failure(CocoaError(.userCancelled))) }
+				onCompletion: model.session.completeExport,
+				onCancellation: { model.session.completeExport(.failure(CocoaError(.userCancelled))) }
 			)
 			.modifier(SettingsTransferPresentation(session: model.session, host: .mainWindow))
 			.modifier(SettingsExportOptionsPresentation(

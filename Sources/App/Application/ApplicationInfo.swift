@@ -40,27 +40,6 @@ nonisolated enum ApplicationInfo {
 		return -launchDate.timeIntervalSinceNow
 	}
 
-	@MainActor static func timeIntervalSinceApplicationInstall() -> TimeInterval {
-		SettingsKeys.Internals.runTime.value + timeIntervalSinceApplicationLaunch()
-	}
-
-	@MainActor static func saveTimeIntervalSinceApplicationInstall() {
-		SettingsKeys.Internals.runTime.value = timeIntervalSinceApplicationInstall()
-	}
-
-	@MainActor static func applicationRunCount() -> UInt {
-		SettingsKeys.Internals.runCount.value
-	}
-
-	/// The stored count is read back before it is raised, and a value a
-	/// hand-edited defaults entry can carry is not a count: the bound on the
-	/// declaration is what keeps one out, and the saturation here is what keeps
-	/// a launch from ending on the increment if one ever gets past it.
-	@MainActor static func incrementApplicationRunCount() {
-		let count = applicationRunCount()
-		SettingsKeys.Internals.runCount.value = count < .max ? count + 1 : count
-	}
-
 	private static func bundleValue(for key: String) -> String {
 		Bundle.main.object(forInfoDictionaryKey: key) as? String ?? ""
 	}

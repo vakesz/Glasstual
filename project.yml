@@ -412,10 +412,6 @@ targets:
       - path: Sources/App/Resources/IRCNetworks.plist
       - path: Sources/App/Resources/PrivacyInfo.xcprivacy
       - path: Sources/App/Resources/StaticStore.plist
-      # The leaf name is a runtime bundle path, so it keeps its spelling and
-      # ships as a folder reference.
-      - path: Sources/App/Resources/Bundled Scripts
-        type: folder
       - path: Sources/App/Resources/Documentation
         type: folder
         buildPhase: resources

@@ -357,7 +357,7 @@ struct ChannelPropertiesModelTests {
 			Issue.record("An unreadable key must not be replaced")
 		}
 		sheet.credentialPersistence = keychain.persistence
-		let saves = SettingsSaveQueue()
+		let saves = ServerConfigSaveQueue()
 		sheet.settingsSaves = saves
 		sheet.model.readSecrets = KeychainReadStub.refusing
 		sheet.model.secretKey = "typed"

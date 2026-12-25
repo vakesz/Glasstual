@@ -10,12 +10,12 @@ views, models, strings and platform adapters together.
 | `Application` | Lifecycle, scenes, menus, alerts, URL handling, Shortcuts intents, Focus filter, resources and service composition. |
 | `Protocol` | IRC wire parsing, command vocabulary, capability definitions, mode grammar, formatting and transport-security policies. |
 | `Chat` | Sessions, conversations, inbound handling, outbound delivery, connection negotiation, history, address book, notifications, local commands, logging, DCC, network catalog and bouncer networks. |
-| `SettingsKeys` | Typed settings, storage, validation, registration, repair and reload requests. |
+| `SettingsKeys` | Typed settings and what each declares: storage, validation, the pane and title that show it, reload requests and import risk. Registration and repair. |
 | `Features` | User-facing features and their presentation state. |
 | `Controls` | Shared controls, keyboard dispatch, text editing, layout metrics, color math and link permissions. |
 | `Localization` | Shared catalogs, typed accessors and text formatting. |
 | `Platform` | Log identifiers and property-list values, used by every other directory. |
-| `Resources` | App icon, documents, scripts and runtime property lists. |
+| `Resources` | App icon, documents and runtime property lists. |
 
 ## Dependencies
 

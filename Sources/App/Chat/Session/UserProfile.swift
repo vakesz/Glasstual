@@ -189,6 +189,12 @@ nonisolated struct ServerProfilePreference: Codable, Sendable, Hashable {
 	var avatar: String?
 	var color: String?
 
+	enum CodingKeys: String, CodingKey {
+		case displayName
+		case avatar
+		case color
+	}
+
 	init(displayName: String? = nil, avatar: String? = nil, color: String? = nil) {
 		self.displayName = displayName
 		self.avatar = avatar

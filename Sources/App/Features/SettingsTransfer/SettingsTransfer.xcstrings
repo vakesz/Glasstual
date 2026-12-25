@@ -1275,6 +1275,55 @@
         }
       }
     },
+    "repaired-settings-reset": {
+      "comment": "Settings, recovery section. Title of a row for settings a launch could not read. The date and the settings' names follow below it, and a button shows the file that keeps the old values.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some settings could not be read and were reset"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Néhány beállítást nem lehetett beolvasni, ezért visszaálltak alapértékre"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Einige Einstellungen konnten nicht gelesen werden und wurden zurückgesetzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Algunos ajustes no se pudieron leer y se restablecieron"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Certains réglages n’ont pas pu être lus et ont été réinitialisés"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "読み取れなかった設定がリセットされました"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alguns ajustes não puderam ser lidos e foram redefinidos"
+          }
+        }
+      }
+    },
     "restore": {
       "comment": "Import mode, and the button that applies it: replace the current configuration.",
       "extractionState": "manual",
@@ -1516,6 +1565,104 @@
           "stringUnit": {
             "state": "translated",
             "value": "A regra “%1$@” executa:\n%2$@"
+          }
+        }
+      }
+    },
+    "risky-rule-hides-messages": {
+      "comment": "Import preview. A rule the file adds or changes that hides the messages it matches. The argument is the rule's title.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule “%@” hides messages."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A(z) \"%@\" szabály üzeneteket rejt el."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Regel \"%@\" blendet Nachrichten aus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La regla «%@» oculta mensajes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La règle « %@ » masque des messages."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ルール「%@」はメッセージを非表示にします。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A regra “%@” oculta mensagens."
+          }
+        }
+      }
+    },
+    "risky-rule-forwards-messages": {
+      "comment": "Import preview. A rule the file adds or changes that forwards the messages it matches. The first argument is the rule's title, the second is the conversation it forwards to.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule “%1$@” forwards messages to “%2$@”."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A(z) \"%1$@\" szabály üzeneteket továbbít ide: \"%2$@\"."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Regel \"%1$@\" leitet Nachrichten an \"%2$@\" weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La regla «%1$@» reenvía mensajes a «%2$@»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La règle « %1$@ » transfère des messages à « %2$@ »."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ルール「%1$@」はメッセージを「%2$@」に転送します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A regra “%1$@” encaminha mensagens para “%2$@”."
           }
         }
       }
@@ -2641,6 +2788,251 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "%@ (WebSocket)"
+          }
+        }
+      }
+    },
+    "value-outside-allowed-range": {
+      "comment": "Validation note under a Settings number field that was given a number it does not accept.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This number is outside the allowed range. The saved value has not changed."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ez a szám a megengedett tartományon kívül esik. A mentett érték nem változott."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Diese Zahl liegt außerhalb des erlaubten Bereichs. Der gespeicherte Wert wurde nicht geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Este número está fuera del intervalo permitido. El valor guardado no ha cambiado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ce nombre est en dehors de la plage autorisée. La valeur enregistrée n’a pas changé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "この数値は許容範囲外です。保存されている値は変更されていません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Este número está fora do intervalo permitido. O valor salvo não foi alterado."
+          }
+        }
+      }
+    },
+    "risky-automatic-downloads": {
+      "comment": "Import preview. The file makes Glasstual accept offered files by itself.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files people send you will download without asking."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A neked küldött fájlok kérdés nélkül letöltődnek."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dateien, die dir gesendet werden, werden ohne Nachfrage geladen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Los archivos que te envíen se descargarán sin preguntar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Les fichiers que l’on vous envoie seront téléchargés sans demander."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "送られてきたファイルは確認なしでダウンロードされます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Os arquivos que enviarem a você serão baixados sem perguntar."
+          }
+        }
+      }
+    },
+    "risky-xdcc-known-peers": {
+      "comment": "Import preview. The file makes files requested from XDCC bots count as sent by a known person, which can let them download automatically.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files from XDCC bots will count as coming from people you know."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Az XDCC-botoktól érkező fájlok ismerőseidtől érkezőnek számítanak majd."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dateien von XDCC-Bots gelten als Dateien von Personen, die du kennst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Los archivos de bots XDCC contarán como enviados por personas que conoces."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Les fichiers des robots XDCC seront considérés comme venant de personnes que vous connaissez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "XDCCボットからのファイルは、知っている人から送られたものとして扱われます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Os arquivos de bots XDCC contarão como vindos de pessoas que você conhece."
+          }
+        }
+      }
+    },
+    "risky-private-network-peers": {
+      "comment": "Import preview. The file allows file transfers to connect to addresses on the local network.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File transfers may connect to devices on your own network."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A fájlátvitelek a saját hálózatodon lévő eszközökhöz is csatlakozhatnak."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dateiübertragungen dürfen sich mit Geräten in deinem eigenen Netzwerk verbinden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Las transferencias de archivos podrán conectarse a dispositivos de tu propia red."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Les transferts de fichiers pourront se connecter à des appareils de votre propre réseau."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ファイル転送が自分のネットワーク上のデバイスに接続することがあります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "As transferências de arquivos poderão se conectar a dispositivos da sua própria rede."
+          }
+        }
+      }
+    },
+    "risky-peer-certificate-not-required": {
+      "comment": "Import preview. The file stops requiring a certificate from the other side of a secure file transfer.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secure transfers will accept people who show no certificate."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A biztonságos átvitelek elfogadják azokat is, akik nem mutatnak be tanúsítványt."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sichere Übertragungen akzeptieren auch Personen, die kein Zertifikat vorweisen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Las transferencias seguras aceptarán a personas que no presenten un certificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Les transferts sécurisés accepteront les personnes qui ne présentent aucun certificat."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "証明書を提示しない相手とも安全な転送が行われます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "As transferências seguras aceitarão pessoas que não apresentarem um certificado."
           }
         }
       }

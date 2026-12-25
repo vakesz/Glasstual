@@ -34,7 +34,7 @@ struct MainWindowPersistenceTests {
 		defer { defaults.removePersistentDomain(forName: suiteName) }
 
 		#expect(
-			MainWindowStateDefaults(defaults: defaults).loadLayout()
+			MainWindowStateDefaults(stores: SettingsStores(suite: defaults, named: suiteName)).loadLayout()
 				== MainWindowLayoutState(isSidebarVisible: true, isMemberListVisible: true)
 		)
 	}
@@ -44,7 +44,7 @@ struct MainWindowPersistenceTests {
 		let suiteName = "MainWindowPersistenceTests.\(UUID().uuidString)"
 		let defaults = try #require(UserDefaults(suiteName: suiteName))
 		defer { defaults.removePersistentDomain(forName: suiteName) }
-		let store = MainWindowStateDefaults(defaults: defaults)
+		let store = MainWindowStateDefaults(stores: SettingsStores(suite: defaults, named: suiteName))
 		let layout = MainWindowLayoutState(isSidebarVisible: false, isMemberListVisible: true)
 
 		store.saveLayout(layout)
@@ -65,7 +65,7 @@ struct MainWindowPersistenceTests {
 		let key = SettingsKeys.MainWindow.sidebarSelection.name
 		defaults.set(["server", "channel"], forKey: key)
 
-		let store = MainWindowStateDefaults(defaults: defaults)
+		let store = MainWindowStateDefaults(stores: SettingsStores(suite: defaults, named: suiteName))
 
 		#expect(store.loadSelectionItemIdentifier() == nil)
 	}

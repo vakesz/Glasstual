@@ -16,7 +16,7 @@ struct GeneralPane: View {
 					Text(language.title).tag(language)
 				}
 			} label: {
-				Text(.Settings.appLanguage)
+				Text(SettingsKeys.Internals.appLanguages.title)
 			}
 			.accessibilityIdentifier("settings-app-language")
 		} footer: {
@@ -30,7 +30,7 @@ struct GeneralPane: View {
 						.accessibilityIdentifier(AccessibilityIdentifier.settingsInteractionStyle(String(describing: style)))
 				}
 			} label: {
-				Text(.Settings.generalShowQuestions)
+				Text(SettingsKeys.Interaction.style.title)
 			}
 			.accessibilityIdentifier(AccessibilityIdentifier.settingsInteractionStyle)
 		} header: {
@@ -40,71 +40,47 @@ struct GeneralPane: View {
 		}
 
 		Section {
+			SettingsToggle(SettingsKeys.Connection.confirmQuit)
+				.accessibilityIdentifier(AccessibilityIdentifier.settingsConfirmQuit)
 			SettingsToggle(
-				title: .Settings.generalConfirmQuit,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.confirmQuit)
+				SettingsKeys.Connection.preventSleepWhileConnected,
+				note: .Settings.preventSleepExplanation
 			)
-			.accessibilityIdentifier(AccessibilityIdentifier.settingsConfirmQuit)
 			SettingsToggle(
-				title: .Settings.preventSleepWhileConnected,
-				note: .Settings.preventSleepExplanation,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.preventSleepWhileConnected)
+				SettingsKeys.Connection.disconnectOnSleep,
+				note: .Settings.generalDisconnectOnSleepNote
 			)
 		}
 
 		Section {
-			SettingsToggle(
-				title: .Settings.generalAwayOnScreenSleep,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.awayOnScreenSleep)
-			)
-			SettingsToggle(
-				title: .Settings.generalAwayOnIdle,
-				note: .Settings.generalAwayOnIdleNote,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.awayOnIdle)
-			)
+			SettingsToggle(SettingsKeys.Connection.awayOnScreenSleep)
+			SettingsToggle(SettingsKeys.Connection.awayOnIdle, note: .Settings.generalAwayOnIdleNote)
 			idleAwayRows
 		} header: {
 			Text(.Settings.generalHeadingAway)
 		}
 
 		Section {
+			SettingsToggle(SettingsKeys.Spotlight.indexConversations, note: .Settings.generalSpotlightNote)
 			SettingsToggle(
-				title: .Settings.generalSpotlightConversations,
-				note: .Settings.generalSpotlightNote,
-				isOn: model.settings.binding(for: SettingsKeys.Spotlight.indexConversations)
-			)
-			SettingsToggle(
-				title: .Settings.generalSpotlightDirectMessages,
+				SettingsKeys.Spotlight.indexDirectMessages,
 				note: .Settings.generalSpotlightDirectMessagesNote,
-				isEnabled: model.settings[SettingsKeys.Spotlight.indexConversations],
-				isOn: model.settings.binding(for: SettingsKeys.Spotlight.indexDirectMessages)
+				isEnabled: model.settings[SettingsKeys.Spotlight.indexConversations]
 			)
 		} header: {
 			Text(.Settings.generalHeadingSpotlight)
 		}
 
 		Section {
-			SettingsToggle(
-				title: .Settings.generalRejoinOnKick,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.rejoinOnKick)
-			)
-			SettingsToggle(
-				title: .Settings.generalAutojoinOnInvite,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.autojoinOnInvite)
-			)
+			SettingsToggle(SettingsKeys.Connection.rejoinOnKick)
+			SettingsToggle(SettingsKeys.Connection.autojoinOnInvite)
 		} header: {
 			Text(.Settings.generalHeadingChannels)
 		}
 
 		Section {
-			SettingsToggle(
-				title: .Settings.generalReloadScrollback,
-				isOn: model.settings.binding(for: SettingsKeys.Logging.reloadScrollbackOnLaunch)
-			)
-			SettingsToggle(
-				title: .Settings.generalRememberQueries,
-				isOn: model.settings.binding(for: SettingsKeys.Appearance.rememberDirectConversations)
-			)
+			SettingsToggle(SettingsKeys.Logging.reloadScrollbackOnLaunch)
+			SettingsToggle(SettingsKeys.Appearance.rememberDirectConversations)
 		} header: {
 			Text(.Settings.generalHeadingOnLaunch)
 		}
@@ -117,6 +93,7 @@ struct GeneralPane: View {
 	private var idleAwayRows: some View {
 		let isEnabled = model.settings[SettingsKeys.Connection.awayOnIdle]
 		let minutes = model.settings.binding(for: SettingsKeys.Connection.idleAwayMinutes)
+		let message = SettingsKeys.Connection.idleAwayMessage
 
 		Stepper(
 			value: minutes,
@@ -127,10 +104,10 @@ struct GeneralPane: View {
 		}
 		.disabled(isEnabled == false)
 
-		TextField(text: model.settings.binding(for: SettingsKeys.Connection.idleAwayMessage)) {
-			Text(.Settings.generalAwayIdleMessage)
+		TextField(text: model.settings.binding(for: message)) {
+			Text(message.title)
 		}
-		.accessibilityLabel(Text(.Settings.generalAwayIdleMessage))
+		.accessibilityLabel(Text(message.title))
 		.disabled(isEnabled == false)
 	}
 }

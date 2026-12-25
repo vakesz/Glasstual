@@ -3,62 +3,40 @@
 
 import Foundation
 
-/// One user script the application can run as a command.
-nonisolated struct UserScript: Equatable, Sendable {
-	enum Kind: Sendable {
-		case appleScript
-		case unixExecutable
-	}
-
-	enum Origin: Sendable {
-		case custom
-		case bundled
-	}
-
-	let url: URL
-	let kind: Kind
-	let origin: Origin
-
-	init?(url: URL, origin: Origin) {
-		guard url.isFileURL,
-		      let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
-		      values.isRegularFile == true, values.isSymbolicLink != true
-		else { return nil }
-		if url.pathExtension.lowercased() == "scpt" {
-			kind = .appleScript
-		} else if FileManager.default.isExecutableFile(atPath: url.path) {
-			kind = .unixExecutable
-		} else {
-			return nil
-		}
-		self.url = url
-		self.origin = origin
-	}
+/// What runs when a catalogued command is typed.
+nonisolated enum ScriptCommand: Equatable, Sendable {
+	case bundled(BundledScriptCommand)
+	case custom(UserScript)
 }
 
 nonisolated struct ScriptCatalog: Sendable {
-	var commandsByName: [String: UserScript] = [:]
+	var commandsByName: [String: ScriptCommand] = [:]
 	var customScriptsURL: URL?
 
-	static func discover(customURL: URL?, bundledURL: URL, forbiddenCommands: Set<String>) -> Self {
+	/// The scripts in `customURL`, then the bundled commands whose names no
+	/// script took.
+	static func discover(customURL: URL?, forbiddenCommands: Set<String>) -> Self {
 		var result = Self(customScriptsURL: customURL)
-		let locations: [(URL?, UserScript.Origin)] = [(customURL, .custom), (bundledURL, .bundled)]
-		for (directory, origin) in locations {
-			guard let directory,
-			      let entries = try? FileManager.default.contentsOfDirectory(
-			      	at: directory,
-			      	includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
-			      	options: [.skipsHiddenFiles]
-			      ) else { continue }
-			// Custom commands win; within one directory the literal filename wins.
-			for url in entries.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-				let command = url.deletingPathExtension().lastPathComponent.lowercased()
-				guard !command.isEmpty, !forbiddenCommands.contains(command),
-				      result.commandsByName[command] == nil,
-				      let script = UserScript(url: url, origin: origin)
-				else { continue }
-				result.commandsByName[command] = script
-			}
+		let entries = customURL.flatMap {
+			try? FileManager.default.contentsOfDirectory(
+				at: $0,
+				includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey],
+				options: [.skipsHiddenFiles]
+			)
+		} ?? []
+		// Of two files with one command name, the literal filename wins.
+		for url in entries.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+			let command = url.deletingPathExtension().lastPathComponent.lowercased()
+			guard !command.isEmpty, !forbiddenCommands.contains(command),
+			      result.commandsByName[command] == nil,
+			      let script = UserScript(url: url)
+			else { continue }
+			result.commandsByName[command] = .custom(script)
+		}
+		for bundled in BundledScriptCommand.allCases
+			where !forbiddenCommands.contains(bundled.rawValue) && result.commandsByName[bundled.rawValue] == nil
+		{
+			result.commandsByName[bundled.rawValue] = .bundled(bundled)
 		}
 		return result
 	}

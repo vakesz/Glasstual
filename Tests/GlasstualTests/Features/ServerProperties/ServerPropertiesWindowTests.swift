@@ -125,7 +125,7 @@ struct ServerPropertiesWindowTests {
 		let editor = ServerPropertiesEditor(session: session) { config, _ in saved.append(config) }
 		defer { editor.windowDidClose() }
 		editor.credentialPersistence = KeychainPersistence { _ in }
-		editor.settingsSaves = SettingsSaveQueue()
+		editor.settingsSaves = ServerConfigSaveQueue()
 		editor.model.config.nickname = "someone-else"
 
 		#expect(await editor.answerCloseReview(.save))
@@ -142,7 +142,7 @@ struct ServerPropertiesWindowTests {
 		}
 		defer { editor.windowDidClose() }
 		editor.credentialPersistence = KeychainPersistence { _ in throw CocoaError(.fileWriteUnknown) }
-		editor.settingsSaves = SettingsSaveQueue()
+		editor.settingsSaves = ServerConfigSaveQueue()
 		editor.model.config.nickname = "someone-else"
 		editor.model.setSecretText("secret", for: .nicknamePassword)
 
@@ -160,7 +160,7 @@ struct ServerPropertiesWindowTests {
 		}
 		defer { editor.windowDidClose() }
 		editor.credentialPersistence = KeychainPersistence { _ in }
-		editor.settingsSaves = SettingsSaveQueue()
+		editor.settingsSaves = ServerConfigSaveQueue()
 		editor.model.serverPort = "70000"
 
 		#expect(await editor.answerCloseReview(.save) == false)
@@ -349,7 +349,7 @@ struct ServerPropertiesWindowTests {
 		let editor = ServerPropertiesEditor(session: session) { config, _ in saved.append(config) }
 		defer { editor.windowDidClose() }
 		editor.credentialPersistence = KeychainPersistence { _ in }
-		editor.settingsSaves = SettingsSaveQueue()
+		editor.settingsSaves = ServerConfigSaveQueue()
 		editor.model.config.nickname = "someone-else"
 
 		let joined = ConversationConfig(name: "#joined")
@@ -374,7 +374,7 @@ struct ServerPropertiesWindowTests {
 		editor.credentialPersistence = KeychainPersistence { _ in
 			await MainActor.run { session.config.conversationList = [joined] }
 		}
-		editor.settingsSaves = SettingsSaveQueue()
+		editor.settingsSaves = ServerConfigSaveQueue()
 		editor.model.readSecrets = KeychainReadStub.empty
 		editor.model.setSecretText("secret", for: .nicknamePassword)
 

@@ -67,6 +67,34 @@ struct SettingsThemeImportTests {
 		#expect(model.presentationFailure == nil)
 	}
 
+	@Test("A preset replaces the colours and the name, and keeps layout, font and formats")
+	func presetKeepsEverythingButColours() throws {
+		let fixture = try SettingsTransferFixture()
+		defer { fixture.cleanUp() }
+		let store = ThemeStore(stores: fixture.stores)
+		let model = SettingsModel(themeStore: store, fileTransfers: AppServices.fileTransfers)
+		var own = TranscriptTheme.bubbles
+		own.name = "Mine"
+		own.fontSize += 3
+		own.nicknameFormat = "<%n> "
+		own.timestampFormat = "[%H:%M]"
+		own.lineSpacing += 1
+		try #require(store.apply(own))
+		#expect(model.hasCustomPalette == false)
+		#expect(model.hasCustomTranscriptTheme)
+
+		model.applyTranscriptPreset(.nord)
+
+		var expected = own
+		expected.name = TranscriptThemePreset.nord.title
+		expected.palette = TranscriptThemePreset.nord.theme().palette
+		#expect(store.theme == expected)
+		#expect(model.hasCustomPalette == false)
+
+		model.updateTheme { $0.palette.link = $0.palette.failure }
+		#expect(model.hasCustomPalette)
+	}
+
 	@Test("Closing Settings or resetting the theme cancels a pending import", arguments: [false, true])
 	func cancelledImportDoesNotApply(reset: Bool) async throws {
 		let fixture = try SettingsTransferFixture()

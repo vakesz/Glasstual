@@ -6,7 +6,7 @@ import AppKit
 
 /// A pinned nickname colour, as it is written to the defaults store: sRGB
 /// components a plist editor can read, rather than an `NSKeyedArchiver` blob.
-nonisolated struct NicknameColorComponents: Codable, Equatable, Sendable {
+nonisolated struct NicknameColorComponents: Equatable, Sendable {
 	var red: Double
 	var green: Double
 	var blue: Double

@@ -390,4 +390,138 @@ struct SettingsTransferPlanTests {
 		#expect(preview(merge: risky, restore: nil).commitIsDefaultAction == false)
 		#expect(preview(merge: nil, restore: nil).commitIsDefaultAction == false)
 	}
+
+	// MARK: - Settings
+
+	private func settingRisks(
+		importing imported: [String: PropertyListValue], over current: [String: PropertyListValue] = [:],
+		mode: SettingsTransferMode = .merge
+	) throws -> [SettingsRiskyChange] {
+		try SettingsTransferPlan(
+			archive: SettingsArchive(values: imported, unset: [], sessions: []),
+			current: SettingsArchive(values: current, unset: [], sessions: []),
+			mode: mode
+		).riskyChanges
+	}
+
+	private nonisolated struct RiskySetting: CustomTestStringConvertible {
+		let name: String
+		let risky: PropertyListValue
+		let safe: PropertyListValue
+
+		var testDescription: String {
+			name
+		}
+	}
+
+	private nonisolated static let riskySettings = [
+		RiskySetting(name: SettingsKeys.Commands.developerMode.name, risky: true, safe: false),
+		RiskySetting(name: SettingsKeys.FileTransfers.xdccRequestsAreKnownPeers.name, risky: true, safe: false),
+		RiskySetting(name: SettingsKeys.FileTransfers.allowsPrivateNetworkPeers.name, risky: true, safe: false),
+		RiskySetting(name: SettingsKeys.FileTransfers.requirePeerCertificate.name, risky: false, safe: true),
+		RiskySetting(
+			name: SettingsKeys.FileTransfers.requestReplyAction.name,
+			risky: .integer(Int(FileTransferRequestBehavior.automaticallyDownload.rawValue)),
+			safe: .integer(Int(FileTransferRequestBehavior.openDialog.rawValue))
+		),
+	]
+
+	@Test("A setting that widens trust is shown when a file brings it in, and only then", arguments: riskySettings)
+	private func riskySettingIsShown(_ setting: RiskySetting) throws {
+		let risky = [setting.name: setting.risky]
+		let safe = [setting.name: setting.safe]
+
+		#expect(try settingRisks(importing: risky, over: safe) == [.setting(name: setting.name)])
+		#expect(try settingRisks(importing: safe, over: risky).isEmpty)
+		#expect(try settingRisks(importing: risky, over: risky).isEmpty)
+	}
+
+	@Test("Every setting with an import risk has a warning for the preview")
+	func riskySettingsHaveWarnings() {
+		let risky = SettingsKeys.allKeys.filter { $0.importRisk != nil }
+
+		#expect(Set(risky.map(\.name)) == Set(Self.riskySettings.map(\.name)))
+		for key in risky {
+			#expect(SettingsRiskyChange.setting(name: key.name).previewDescription != key.name)
+		}
+	}
+
+	@Test("A setting a restored file leaves out is judged by the default it returns to")
+	func restoredDefaultIsJudged() throws {
+		let key = SettingsKeys.FileTransfers.requirePeerCertificate
+		let returnsToRisk = key.defaultValue == false
+
+		let risks = try settingRisks(importing: [:], over: [key.name: .boolean(true)], mode: .restore)
+		let expected: [SettingsRiskyChange] = returnsToRisk ? [.setting(name: key.name)] : []
+		#expect(risks == expected)
+	}
+
+	// MARK: - Rules
+
+	private func rule(_ configure: (inout MessageRule) -> Void = { _ in }) -> MessageRule {
+		var rule = MessageRule()
+		rule.id = "rule"
+		rule.title = "Rule"
+		configure(&rule)
+		return rule
+	}
+
+	private func ruleRisks(importing imported: MessageRule, over existing: MessageRule?) throws -> [SettingsRiskyChange] {
+		let fixture = try SettingsTransferFixture()
+		defer { fixture.cleanUp() }
+		let key = SettingsKeys.Rules.messageRules
+		if let existing {
+			fixture.stores.set([.dictionary(existing.dictionaryValue)], for: key)
+		}
+		return try SettingsTransferPlan(
+			archive: SettingsArchive(values: [key.name: [.dictionary(imported.dictionaryValue)]], unset: [], sessions: []),
+			current: SettingsArchive.snapshot(from: fixture.stores, sessions: []),
+			mode: .merge
+		).riskyChanges
+	}
+
+	@Test("A rule that starts hiding messages, or hides different ones, is shown")
+	func hidingRuleIsShown() throws {
+		let hiding = rule { $0.ignoresContent = true; $0.match = "spam" }
+		let shown: [SettingsRiskyChange] = [.messageRuleHides(title: "Rule")]
+
+		#expect(try ruleRisks(importing: hiding, over: nil) == shown)
+		#expect(try ruleRisks(importing: hiding, over: rule { $0.match = "spam" }) == shown)
+		#expect(try ruleRisks(importing: hiding, over: rule { $0.ignoresContent = true; $0.match = "scam" }) == shown)
+		#expect(try ruleRisks(importing: hiding, over: hiding).isEmpty)
+	}
+
+	@Test("A rule that forwards somewhere new is shown with the destination")
+	func forwardingRuleIsShown() throws {
+		let forwarding = rule { $0.forwardDestination = "elsewhere" }
+
+		#expect(try ruleRisks(importing: forwarding, over: nil) == [
+			.messageRuleForwards(title: "Rule", destination: "elsewhere"),
+		])
+		#expect(try ruleRisks(importing: forwarding, over: rule { $0.forwardDestination = "here" }).count == 1)
+		#expect(try ruleRisks(importing: forwarding, over: forwarding).isEmpty)
+		#expect(try ruleRisks(importing: rule(), over: forwarding).isEmpty)
+	}
+
+	@Test("A rule that keeps its effects but answers other messages is shown", arguments: [
+		{ $0.senderMatch = "trusted!*@*" },
+		{ $0.isLimitedToMyself = true },
+		{ $0.ignoresOperators = false },
+		{ $0.ageLimit = 60 },
+		{ $0.additionalCommands = ["WALLOPS"] },
+		{ $0.destination = .specificItems },
+		{ $0.limitedChannelIDs = ["channel"] },
+		{ $0.limitedSessionIDs = ["session"] },
+	] as [@Sendable (inout MessageRule) -> Void])
+	func widenedRuleIsShown(_ limit: @Sendable (inout MessageRule) -> Void) throws {
+		let imported = rule { $0.ignoresContent = true; $0.action = "/op %n"; $0.forwardDestination = "elsewhere" }
+		var limited = imported
+		limit(&limited)
+
+		#expect(try ruleRisks(importing: imported, over: limited) == [
+			.messageRuleAction(title: "Rule", action: "/op %n"),
+			.messageRuleHides(title: "Rule"),
+			.messageRuleForwards(title: "Rule", destination: "elsewhere"),
+		])
+	}
 }

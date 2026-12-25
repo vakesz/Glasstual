@@ -249,10 +249,6 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 			.crayonModeMask,
 		])
 
-		Task {
-			await ScriptCatalogStore.linkCustomScriptsIntoGroupContainer()
-		}
-
 		// The script scan reads directories, so it runs off the main actor and
 		// lands whenever it lands; nothing at launch waits for it.
 		AppServices.scripts.refreshCommands()
@@ -376,7 +372,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
 	func application(_: NSApplication, open urls: [URL]) {
 		guard applicationIsTerminating == false else { return }
-		ScriptFileImporter.open(urls)
+		ScriptInstallGuide.open(urls)
 	}
 
 	func applicationDockMenu(_: NSApplication) -> NSMenu? {

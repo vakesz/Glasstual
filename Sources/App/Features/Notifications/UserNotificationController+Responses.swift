@@ -135,9 +135,8 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 
 	 The one the notification came from, when it is still open. A one-to-one
 	 conversation closed since the notification arrived opens again under the
-	 nickname the notification carries: the reply used to go nowhere, without a
-	 word, once that conversation was gone. `nil` when the connection is gone as
-	 well. */
+	 nickname the notification carries, so the reply is still sent. `nil` when
+	 the connection is gone as well. */
 	static func replyDestination(for payload: UserNotificationPayload, in chatSession: ChatSession) -> Conversation? {
 		guard let sessionId = payload.sessionIdentifier else {
 			return nil

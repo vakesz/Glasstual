@@ -70,12 +70,19 @@ nonisolated enum SettingsSessionArchive {
 		sessions.filter { $0.bouncerNetwork == nil }
 	}
 
-	static func decode(_ value: PropertyListValue) throws -> [ServerConfig] {
+	/** The stored connections, and the names of the fields this build does not
+	 declare.
+
+	 An undeclared field is left out and named, the way an undeclared setting
+	 is, so a file written by a build with other settings still imports. A
+	 declared field with a value it cannot hold rejects the document. */
+	static func decode(_ value: PropertyListValue) throws -> (sessions: [ServerConfig], ignoredFields: Set<String>) {
 		guard let array = value.array, array.count <= 1000 else { throw SettingsTransferError.invalidDocument }
 		var identifiers: Set<String> = []
-		return try array.map { value in
+		var ignored: Set<String> = []
+		let sessions = try array.map { value in
 			guard let dictionary = value.dictionary else { throw SettingsTransferError.invalidDocument }
-			let validated = try validate(dictionary, kind: .session)
+			let validated = try validate(dictionary, kind: .session, ignoring: &ignored)
 			guard let config = PropertyListModel.decode(ServerConfig.self, from: validated),
 			      identifiers.insert(config.uniqueIdentifier).inserted,
 			      config.proxyPort > 0,
@@ -89,6 +96,7 @@ nonisolated enum SettingsSessionArchive {
 			else { throw SettingsTransferError.invalidValue(SettingsKeys.Sessions.serverSessions.name) }
 			return withoutPendingSecrets(config)
 		}
+		return (sessions, ignored)
 	}
 
 	/// A highlight entry the decoder dropped is a rejected archive, not a
@@ -97,27 +105,22 @@ nonisolated enum SettingsSessionArchive {
 		validated[ServerConfig.CodingKeys.highlightList.rawValue]?.array?.count ?? 0
 	}
 
-	private enum Record {
-		case session, server, channel, highlight, ignore, binding, profile
-	}
-
-	private enum Field {
-		case text, flag, unsigned, port, real, bytes, texts
-		case records(Record)
-		case nested(Record)
-	}
-
-	private static func validate(_ dictionary: [String: PropertyListValue],
-	                             kind: Record) throws -> [String: PropertyListValue]
-	{
-		if kind != .binding, kind != .profile {
-			guard let identifier = dictionary["uniqueIdentifier"]?.string, !identifier.isEmpty else {
-				throw SettingsTransferError.invalidValue("uniqueIdentifier")
+	private static func validate(
+		_ dictionary: [String: PropertyListValue],
+		kind: SettingsArchiveRecord,
+		ignoring ignored: inout Set<String>
+	) throws -> [String: PropertyListValue] {
+		if let name = kind.identifierName {
+			guard let identifier = dictionary[name]?.string, !identifier.isEmpty else {
+				throw SettingsTransferError.invalidValue(name)
 			}
 		}
 		var result: [String: PropertyListValue] = [:]
 		for (name, value) in dictionary {
-			guard let field = field(named: name, kind: kind) else { throw SettingsTransferError.invalidValue(name) }
+			guard let field = kind.field(named: name) else {
+				ignored.insert(name)
+				continue
+			}
 			let coerced: PropertyListValue?
 			switch field {
 			case .text: coerced = value.string.map(PropertyListValue.string)
@@ -129,16 +132,16 @@ nonisolated enum SettingsSessionArchive {
 			case .texts: coerced = value.stringArray.map(PropertyListValue.init)
 			case let .nested(record):
 				guard let entry = value.dictionary else { throw SettingsTransferError.invalidValue(name) }
-				coerced = try .dictionary(validate(entry, kind: record))
+				coerced = try .dictionary(validate(entry, kind: record, ignoring: &ignored))
 			case let .records(record):
 				guard let array = value.array else { throw SettingsTransferError.invalidValue(name) }
 				var identifiers: Set<String> = []
 				coerced = try .array(array.map {
 					guard let entry = $0.dictionary,
-					      let identifier = entry["uniqueIdentifier"]?.string,
+					      let identifier = record.identifierName.flatMap({ entry[$0]?.string }),
 					      identifiers.insert(identifier).inserted
 					else { throw SettingsTransferError.invalidValue(name) }
-					return try .dictionary(validate(entry, kind: record))
+					return try .dictionary(validate(entry, kind: record, ignoring: &ignored))
 				})
 			}
 			guard let coerced else { throw SettingsTransferError.invalidValue(name) }
@@ -148,127 +151,66 @@ nonisolated enum SettingsSessionArchive {
 		return result
 	}
 
-	private static func validateDomain(_ values: [String: PropertyListValue], kind: Record) throws {
-		func unsigned(_ name: String) -> UInt? {
-			values[name].flatMap { UInt.settingValue(from: $0.propertyListObject) }
-		}
-		if kind == .server, let path = values["webSocketPath"]?.string, ServerTransport.isValidWebSocketPath(path) == false {
+	private static func validateDomain(_ values: [String: PropertyListValue], kind: SettingsArchiveRecord) throws {
+		let record = ArchivedValues(values: values)
+		if kind == .server, let path = record.text(ServerEndpoint.CodingKeys.webSocketPath),
+		   ServerTransport.isValidWebSocketPath(path) == false
+		{
 			throw SettingsTransferError.invalidWebSocketPath
 		}
-		let valid: Bool = switch kind {
-		case .session:
-			(unsigned("dictionaryVersion") ?? 0) <= ServerConfigDefaults.dictionaryVersion
-				// Validate the archive before the legacy decoder clamps this delay.
-				&& values[ServerConfig.CodingKeys.autojoinDelayAfterConnectCommands.rawValue]?.double.map {
-					(0 ... ServerConfigDefaults.maximumAutojoinConnectCommandDelay).contains($0)
-				} != false
-				&& values[ServerConfig.CodingKeys.sidebarColor.rawValue]?.string.map {
-					ServerIdentityStyle.Color(rawValue: $0) != nil
-				} != false
-				&& values[ServerConfig.CodingKeys.sidebarIcon.rawValue]?.string.map {
-					ServerIdentityStyle.Icon(rawValue: $0) != nil
-				} != false
-				&& unsigned("addressType").map { ConnectionAddressKind(rawValue: $0) != nil } != false
-				&& unsigned("proxyType").map { ConnectionProxyKind(rawValue: $0) != nil } != false
-				&& unsigned("cipherSuites").map { CipherSuiteCollection(rawValue: $0) != nil } != false
+		let valid = switch kind {
+		case .session: sessionIsValid(record)
 		case .server:
-			values["serverAddress"]?.string.map { !$0.isEmpty && !$0.contains(where: \.isWhitespace) } == true
-				&& values["transport"]?.string.map { ServerTransport(rawValue: $0) != nil } != false
+			isHostOrName(record.text(ServerEndpoint.CodingKeys.serverAddress))
+				&& record.text(ServerEndpoint.CodingKeys.transport).map { ServerTransport(rawValue: $0) != nil } != false
 		case .channel:
-			values["name"]?.string.map { !$0.isEmpty && !$0.contains(where: \.isWhitespace) } == true
-				&& unsigned("type").map { ConversationKind(rawValue: $0) != nil } != false
-				&& values["generalEventMessageDisplay"]?.string.map { GeneralEventMessageDisplay(rawValue: $0) != nil } != false
-		case .highlight: values["matchKeyword"]?.string?.isEmpty == false
-		case .ignore: unsigned("entryType").map { $0 <= 2 } != false
+			isHostOrName(record.text(ConversationConfig.CodingKeys.name))
+				&& record.unsigned(ConversationConfig.CodingKeys.type).map { ConversationKind(rawValue: $0) != nil } != false
+				&& record.text(ConversationConfig.CodingKeys.generalEventMessageDisplay)
+				.map { GeneralEventMessageDisplay(rawValue: $0) != nil } != false
+		case .highlight: record.text(HighlightMatchCondition.CodingKeys.matchKeyword)?.isEmpty == false
+		case .ignore: record.unsigned(AddressBookEntry.CodingKeys.entryType)
+			.map { AddressBookEntryKind(rawValue: $0) != nil } != false
 		case .binding:
-			values["parentIdentifier"]?.string?.isEmpty == false
-				&& values["networkIdentifier"]?.string?.isEmpty == false
+			record.text(BouncerNetworkBinding.CodingKeys.parentIdentifier)?.isEmpty == false
+				&& record.text(BouncerNetworkBinding.CodingKeys.networkIdentifier)?.isEmpty == false
 		case .profile: true
 		}
 		guard valid else { throw SettingsTransferError.invalidValue(SettingsKeys.Sessions.serverSessions.name) }
 	}
 
-	private static func field(named name: String, kind: Record) -> Field? {
-		switch kind {
-		case .session: ServerConfig.CodingKeys(rawValue: name).map(sessionField)
-		case .binding, .profile:
-			nestedField(name, kind: kind)
-		case .server:
-			switch name {
-			case "uniqueIdentifier", "serverAddress", "transport", "webSocketPath": .text
-			case "serverPort": .port
-			case "prefersSecuredConnection": .flag
-			default: nil
-			}
-		case .channel:
-			channelField(name)
-		case .highlight:
-			switch name {
-			case "uniqueIdentifier", "matchKeyword", "matchChannelId": .text
-			case "matchIsExcluded": .flag
-			default: nil
-			}
-		case .ignore:
-			switch name {
-			case "uniqueIdentifier", "hostmask": .text
-			case "entryType": .unsigned
-			case "ignoreClientToClientProtocol", "ignoreFileTransferRequests", "ignoreGeneralEventMessages",
-			     "ignoreInlineMedia", "ignoreNoticeMessages", "ignorePrivateMessageHighlights", "ignorePrivateMessages",
-			     "ignorePublicMessageHighlights", "ignorePublicMessages", "muteMessages", "trackUserActivity": .flag
-			default: nil
-			}
-		}
+	private static func sessionIsValid(_ record: ArchivedValues) -> Bool {
+		typealias Keys = ServerConfig.CodingKeys
+		return (record.unsigned(Keys.dictionaryVersion) ?? 0) <= ServerConfigDefaults.dictionaryVersion
+			// Validate the archive before the decoder clamps this delay.
+			&& record.number(Keys.autojoinDelayAfterConnectCommands).map {
+				(0 ... ServerConfigDefaults.maximumAutojoinConnectCommandDelay).contains($0)
+			} != false
+			&& record.text(Keys.sidebarColor).map { ServerIdentityStyle.Color(rawValue: $0) != nil } != false
+			&& record.text(Keys.sidebarIcon).map { ServerIdentityStyle.Icon(rawValue: $0) != nil } != false
+			&& record.unsigned(Keys.addressType).map { ConnectionAddressKind(rawValue: $0) != nil } != false
+			&& record.unsigned(Keys.proxyType).map { ConnectionProxyKind(rawValue: $0) != nil } != false
+			&& record.unsigned(Keys.cipherSuites).map { CipherSuiteCollection(rawValue: $0) != nil } != false
 	}
 
-	/// A field of a record nested in a session rather than listed in one.
-	private static func nestedField(_ name: String, kind: Record) -> Field? {
-		switch (kind, name) {
-		case (.binding, "parentIdentifier"), (.binding, "networkIdentifier"): .text
-		case (.binding, "isRemoved"): .flag
-		case (.profile, "displayName"), (.profile, "avatar"), (.profile, "color"): .text
-		default: nil
-		}
+	private static func isHostOrName(_ value: String?) -> Bool {
+		value.map { !$0.isEmpty && !$0.contains(where: \.isWhitespace) } == true
 	}
 
-	private static func channelField(_ name: String) -> Field? {
-		switch name {
-		case "uniqueIdentifier", "name", "label", "defaultModes", "defaultTopic", "generalEventMessageDisplay": .text
-		case "type": .unsigned
-		case "autoJoin", "ignoreGeneralEventMessages", "ignoreHighlights", "inlineMediaDisabled", "inlineMediaEnabled",
-		     "pushNotifications", "showsUnreadCount", "isFavorite": .flag
-		default: nil
-		}
-	}
+	/// One validated record, read by the keys its model declares.
+	private struct ArchivedValues {
+		let values: [String: PropertyListValue]
 
-	private static func sessionField(_ key: ServerConfig.CodingKeys) -> Field {
-		switch key {
-		case .uniqueIdentifier, .connectionName, .sidebarColor, .sidebarIcon, .nickname, .awayNickname, .username, .realName,
-		     .saslMechanismPreference,
-		     .proxyAddress, .proxyUsername, .normalLeavingComment, .sleepModeLeavingComment, .ctcpVersionReply:
-			.text
-		case .dictionaryVersion, .addressType, .proxyType, .cipherSuites, .primaryEncoding, .fallbackEncoding,
-		     .floodControlDelayTimerInterval, .floodControlMaximumMessages: .unsigned
-		case .proxyPort: .port
-		case .autojoinDelayAfterConnectCommands, .lastMessageServerTime: .real
-		case .identityClientSideCertificate: .bytes
-		case .alternateNicknames, .loginCommands: .texts
-		case .serverList: .records(.server)
-		case .conversationList: .records(.channel)
-		case .highlightList: .records(.highlight)
-		case .ignoreList: .records(.ignore)
-		case .usesSASL, .saslUsesOnlyPreferredMechanism, .saslReauthenticatesAutomatically,
-		     .saslAuthenticationDisableExternalMechanism,
-		     .sendAuthenticationRequestsToUserServ,
-		     .validateServerCertificateChain, .autoConnect, .autoReconnect, .autoSleepModeDisconnect,
-		     .performDisconnectOnReachabilityChange, .performPongTimer, .performDisconnectOnPongTimer,
-		     .disconnectOnSASLFailure,
-		     .autojoinWaitsForNickServ, .autojoinWaitsForConnectCommands, .hideAutojoinDelayedWarnings,
-		     .sendWhoCommandRequestsToChannels, .setInvisibleModeOnConnect, .runConnectCommandsSilently,
-		     .sidebarItemExpanded,
-		     .zncIgnoreConfiguredAutojoin, .zncIgnorePlaybackNotifications, .zncIgnoreUserNotifications,
-		     .zncOnlyPlaybackLatest, .bouncerDiscoversNetworks, .bouncerHidesParent: .flag
-		case .bouncerNetwork: .nested(.binding)
-		case .serverProfile: .nested(.profile)
+		func text(_ key: some CodingKey) -> String? {
+			values[key.stringValue]?.string
+		}
+
+		func number(_ key: some CodingKey) -> Double? {
+			values[key.stringValue]?.double
+		}
+
+		func unsigned(_ key: some CodingKey) -> UInt? {
+			values[key.stringValue].flatMap { UInt.settingValue(from: $0.propertyListObject) }
 		}
 	}
 }

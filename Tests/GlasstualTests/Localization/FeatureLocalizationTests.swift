@@ -163,7 +163,7 @@ struct FeatureLocalizationTests {
 			"Rules"
 		)
 		try expectLocalizedCopy(
-			SettingsDestination.row(showing: .hidden)?.title,
+			SettingsDestination.row(showing: .advanced)?.title,
 			.Settings.titleOfTheAdvanced,
 			"Advanced"
 		)

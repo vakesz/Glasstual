@@ -51,6 +51,25 @@ nonisolated struct MessageRuleEvent: OptionSet, Sendable {
 	static let defaultMessages: Self = [.plainTextMessage, .actionMessage]
 }
 
+nonisolated extension MessageRuleEvent {
+	/// The event a command or numeric is answered as, for the ones a rule
+	/// selects by event rather than by name.
+	init?(command: String) {
+		switch command {
+		case "JOIN": self = .userJoinedChannel
+		case "PART": self = .userLeftChannel
+		case "KICK": self = .userKickedFromChannel
+		case "QUIT": self = .userDisconnected
+		case "NICK": self = .userChangedNickname
+		case "TOPIC": self = .channelTopicChanged
+		case "MODE": self = .channelModeChanged
+		case "324": self = .channelModeReceived
+		case "332", "333": self = .channelTopicReceived
+		default: return nil
+		}
+	}
+}
+
 /** The name each field of a stored message rule is written under.
 
  Declared once: the reader, the writer, the repair that salvages a stored rule
@@ -76,6 +95,11 @@ nonisolated enum RuleField: String {
 	case ageLimit
 	case actionFloodControlInterval
 	case events
+
+	/// The most characters an action may hold. An action runs for each inbound
+	/// line when flood control is off, so a multi-megabyte one would amplify
+	/// into a command flood.
+	static let maximumActionLength = 4096
 }
 
 nonisolated extension [String: PropertyListValue] {

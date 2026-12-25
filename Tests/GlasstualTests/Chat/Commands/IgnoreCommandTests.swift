@@ -58,12 +58,12 @@ struct IgnoreCommandTests {
 		session.fixture.chatSession.sessions = [session]
 
 		session.sendCommand("ignore alice", target: channel.name)
-		let ignored = try SettingsSessionArchive.decode(#require(key.propertyListValue))
+		let ignored = try SettingsSessionArchive.decode(#require(key.propertyListValue)).sessions
 		#expect(ignored.first?.ignoreList.count == 1)
 		#expect(ignored.first?.ignoreList.first?.ignorePublicMessages == true)
 
 		session.sendCommand("unignore alice", target: channel.name)
-		let restored = try SettingsSessionArchive.decode(#require(key.propertyListValue))
+		let restored = try SettingsSessionArchive.decode(#require(key.propertyListValue)).sessions
 		#expect(restored.first?.ignoreList.isEmpty == true)
 	}
 

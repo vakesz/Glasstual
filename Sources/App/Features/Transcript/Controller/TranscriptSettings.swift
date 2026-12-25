@@ -18,17 +18,8 @@ nonisolated struct TranscriptSettings: Sendable, Equatable {
 	/// conversation's override applies.
 	var showsInlineMedia = false
 
-	/** Every key `current()` reads.
-
-	 The list lives with the settings declarations; this alias keeps the name
-	 so the reload mapping and the test that checks it cannot drift from what
-	 is actually read. A key added to `current()` and not there would be stale
-	 for an in-app write until the catch-all caught up. */
-	static var keys: [any AnySettingsKey] {
-		SettingsKeys.TranscriptSnapshot.keys
-	}
-
-	/// The settings as the reader has them right now.
+	/// The settings as the reader has them right now. Every key read here
+	/// declares the `.transcriptSettings` reload.
 	@MainActor static func current() -> TranscriptSettings {
 		TranscriptSettings(
 			textRules: .current(),
@@ -41,8 +32,7 @@ nonisolated struct TranscriptSettings: Sendable, Equatable {
 /** The one copy of ``TranscriptSettings``, owned by `AppServices`.
 
  An in-app write reaches it through `SettingsReload`, which refreshes it ahead
- of every redraw that would read it. A value written another way -- another
- process, the standard domain the link-scheme keys live in -- arrives as a
+ of every redraw that would read it. A value written another way arrives as a
  defaults notification, which is delivered on a later turn of the main actor. */
 @MainActor
 final class TranscriptSettingsStore {

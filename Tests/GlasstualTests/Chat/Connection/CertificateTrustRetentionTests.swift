@@ -83,7 +83,7 @@ struct CertificateTrustRetentionTests {
 	/// The connection goes to port 6697. `listedPort` is the port the server
 	/// list names for the host, or nil when it does not name the host.
 	private func ask(continuing: Bool, listedPort: UInt16?, remembered: Data? = nil) async throws -> Outcome {
-		let approvals = ServerApprovalStore(userDefaults: nil)
+		let approvals = ServerApprovalStore(stores: nil)
 		if let remembered {
 			approvals.rememberCertificate(fingerprint: remembered, forHost: "irc.example.test", port: 6697)
 		}

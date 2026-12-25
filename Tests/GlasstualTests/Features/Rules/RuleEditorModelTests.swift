@@ -5,8 +5,7 @@ import Foundation
 @testable import Glasstual
 import Testing
 
-/// What the rule editor accepts. The rules used to live inside the editor's
-/// `View`, where none of this could be asked without a window.
+/// What the rule editor accepts.
 @Suite("Rule editor model")
 @MainActor
 struct RuleEditorModelTests {
@@ -111,8 +110,35 @@ struct RuleEditorModelTests {
 		#expect(editor.rule.additionalCommands.isEmpty)
 
 		let saved = try #require(editor.ruleForSubmission())
-		#expect(saved.additionalCommands == ["JOIN", "PART"])
+		#expect(saved.additionalCommands.isEmpty)
+		#expect(saved.events == [.plainTextMessage, .actionMessage, .userJoinedChannel, .userLeftChannel])
 		#expect(editor.commandsText == "JOIN, PART")
+	}
+
+	@Test("A command that is one of the events selects the event, and the rest stay commands")
+	func eventCommandsSelectTheirEvent() throws {
+		let editor = model { $0.events = [] }
+		editor.commandsText = "332, WALLOPS, 324, 001"
+
+		let saved = try #require(editor.ruleForSubmission())
+		#expect(saved.events == [.channelTopicReceived, .channelModeReceived])
+		#expect(saved.additionalCommands == ["WALLOPS", "001"])
+		#expect(saved.isCommandEnabled("332"))
+		#expect(saved.isCommandEnabled("WALLOPS"))
+		#expect(saved.isCommandEnabled("JOIN") == false)
+	}
+
+	@Test("An action may be as long as the stored limit and no longer")
+	func actionLengthIsBounded() throws {
+		let limit = RuleField.maximumActionLength
+		let atLimit = model { $0.action = " " + String(repeating: "a", count: limit) + "\n" }
+		#expect(atLimit.actionError == nil)
+		let saved = try #require(atLimit.ruleForSubmission())
+		#expect(SettingsValueRepair.messageRules(.array([.dictionary(saved.dictionaryValue)])))
+
+		let overLimit = model { $0.action = String(repeating: "a", count: limit + 1) }
+		#expect(overLimit.actionError != nil)
+		#expect(overLimit.canSave == false)
 	}
 
 	@Test("An entry that is not a command is reported while typing and blocks saving")

@@ -3,32 +3,6 @@
 
 import CocoaExtensions
 import Foundation
-import os
-
-nonisolated enum SettingsTransferError: LocalizedError {
-	case invalidDocument
-	case unsupportedVersion
-	case tooLarge
-	case invalidValue(String)
-	/// A server entry's WebSocket path could not be sent as a request target.
-	case invalidWebSocketPath
-	case stalePreview
-	case connectionsDidNotClose
-	case busy
-
-	var errorDescription: String? {
-		switch self {
-		case .invalidDocument: String(localized: .SettingsTransfer.fileIsNotAValidConfigurationSnapshot)
-		case .unsupportedVersion: String(localized: .SettingsTransfer.configurationSnapshotUsesANewerFormat)
-		case .tooLarge: String(localized: .SettingsTransfer.configurationFileExceedsSizeLimit)
-		case .invalidValue: String(localized: .SettingsTransfer.invalidValue)
-		case .invalidWebSocketPath: String(localized: .SettingsTransfer.importInvalidWebSocketPath)
-		case .stalePreview: String(localized: .SettingsTransfer.configurationChangedAfterPreview)
-		case .connectionsDidNotClose: String(localized: .SettingsTransfer.serversDidNotDisconnect)
-		case .busy: String(localized: .SettingsTransfer.configurationTransferInProgress)
-		}
-	}
-}
 
 /** One configuration, as a file carries it.
 
@@ -44,10 +18,9 @@ nonisolated struct SettingsArchive: Equatable, Sendable {
 	static let recoveryFormat = "GlasstualLocalRecovery"
 	/** Version 1 of the format, and the only one there is a reader for.
 
-	 A file written by any earlier release also claims version 1, and is refused
-	 one step further in: every field of a stored connection is checked against
-	 the names this build declares, so a key that no longer exists rejects the
-	 whole document rather than being half applied. */
+	 A setting or connection field this build does not declare is skipped and
+	 counted in ``ignoredKeys``, so a file that differs only in which settings
+	 exist needs no version of its own. */
 	static let version = 1
 	static let maximumBytes = 16 * 1024 * 1024
 	/// What an export is offered as, and what an import expects to be handed.
@@ -127,11 +100,13 @@ nonisolated struct SettingsArchive: Equatable, Sendable {
 			throw SettingsTransferError.invalidDocument
 		}
 		let expectedFormat = source == .localRecovery ? recoveryFormat : format
-		guard root["format"]?.string == expectedFormat else { throw SettingsTransferError.invalidDocument }
-		guard root["version"] == .integer(version) else { throw SettingsTransferError.unsupportedVersion }
+		guard root["format"]?.string == expectedFormat, case let .integer(fileVersion) = root["version"], fileVersion >= 1 else {
+			throw SettingsTransferError.invalidDocument
+		}
+		guard fileVersion <= version else { throw SettingsTransferError.unsupportedVersion }
 		guard let settings = root["preferences"]?.dictionary,
 		      let absent = root["unset"]?.stringArray, Set(absent).count == absent.count,
-		      Set(absent).isDisjoint(with: settings.keys), root["clients"]?.array != nil
+		      Set(absent).isDisjoint(with: settings.keys), let configurations = root["clients"]
 		else { throw SettingsTransferError.invalidDocument }
 		/* A declared key the file names in neither list was declared after the
 		 file was written. The file says nothing about it: Merge leaves the
@@ -139,11 +114,10 @@ nonisolated struct SettingsArchive: Equatable, Sendable {
 		 so every key added later keeps older exports and backups readable. */
 		var values = settings
 		var unset = Set(absent)
-		let sessionValue = root["clients"]
-		var ignored: [String] = []
+		var ignored: Set<String> = []
 		for key in Set(values.keys).union(unset) {
 			if SettingsKeys.isExcludedFromExport(key) || key == SettingsKeys.Sessions.serverSessions.name {
-				ignored.append(key)
+				ignored.insert(key)
 				values.removeValue(forKey: key)
 				unset.remove(key)
 				continue
@@ -155,8 +129,10 @@ nonisolated struct SettingsArchive: Equatable, Sendable {
 				values[key] = coerced
 			}
 		}
-		var sessions = try sessionValue.map(SettingsSessionArchive.decode)
-		let omitted = Set((sessionValue?.array ?? []).compactMap { value -> String? in
+		let decoded = try SettingsSessionArchive.decode(configurations)
+		var sessions = decoded.sessions
+		ignored.formUnion(decoded.ignoredFields)
+		let omitted = Set((configurations.array ?? []).compactMap { value -> String? in
 			guard let dictionary = value.dictionary,
 			      dictionary[ServerConfig.CodingKeys.loginCommands.rawValue] == nil else { return nil }
 			return dictionary[ServerConfig.CodingKeys.uniqueIdentifier.rawValue]?.string
@@ -166,7 +142,7 @@ nonisolated struct SettingsArchive: Equatable, Sendable {
 		} else {
 			/* Networks of a bouncer account are discovered, never imported: an
 			 archive that names one would attach it to an account it does not own. */
-			sessions = sessions.map { SettingsSessionArchive.exportable($0).map(SettingsSessionArchive.portable) }
+			sessions = SettingsSessionArchive.exportable(sessions).map(SettingsSessionArchive.portable)
 		}
 		return Self(values: values, unset: unset, sessions: sessions, ignoredKeys: ignored.sorted(),
 		            source: source, omittedConnectCommands: omitted)
@@ -209,40 +185,5 @@ nonisolated struct SettingsArchive: Equatable, Sendable {
 		let data = try handle.read(upToCount: maximumBytes + 1) ?? Data()
 		guard data.count <= maximumBytes else { throw SettingsTransferError.tooLarge }
 		return data
-	}
-}
-
-nonisolated enum SettingsTransferMode: String, CaseIterable, Sendable {
-	case merge
-	case restore
-}
-
-extension SettingsArchive {
-	/// Everything this Mac has stored that an export carries, as an archive.
-	static func snapshot(from stores: SettingsStores, sessions: [ServerConfig]) -> SettingsArchive {
-		var values: [String: PropertyListValue] = [:]
-		var unset: Set<String> = []
-		for key in SettingsKeys.allKeys where !SettingsKeys.isExcludedFromExport(key.name)
-			&& key.name != SettingsKeys.Sessions.serverSessions.name
-		{
-			if let value = stores.store(for: key).object(forKey: key.name).flatMap(PropertyListValue.init(propertyList:))
-				?? key.registeredDefault
-			{
-				values[key.name] = value
-			} else {
-				unset.insert(key.name)
-			}
-		}
-		for storage in SettingStorage.allCases {
-			for (name, object) in stores.persistentDomain(for: storage)
-				where SettingsKeys.key(named: name) == nil && !SettingsKeys.isExcludedFromExport(name)
-			{
-				guard SettingsKeys.storage(for: name) == storage else { continue }
-				values[name] = PropertyListValue(propertyList: object)
-			}
-		}
-		return SettingsArchive(values: values, unset: unset,
-		                       sessions: sessions.map(SettingsSessionArchive.withoutPendingSecrets),
-		                       source: .localRecovery)
 	}
 }

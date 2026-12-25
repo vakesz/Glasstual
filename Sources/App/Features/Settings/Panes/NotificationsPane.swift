@@ -12,56 +12,36 @@ import SwiftUI
 struct NotificationsPane: View {
 	@Bindable var model: SettingsModel
 
-	/// The row asks whether sounds play; the setting records whether they are
-	/// muted, under the name the menu command has always written.
-	private var playsSound: Binding<Bool> {
-		let muted = model.settings.binding(for: SettingsKeys.Notifications.soundIsMuted)
-
-		return Binding(
-			get: { muted.wrappedValue == false },
-			set: { muted.wrappedValue = $0 == false }
-		)
-	}
-
 	var body: some View {
 		Section {
+			SettingsToggle(SettingsKeys.Notifications.notifyAboutMentions, note: .Settings.notificationsMuteNote)
+			/* The row asks whether sounds play; the setting records whether they
+			 are muted, under the name the menu command writes. */
 			SettingsToggle(
-				title: .Settings.notificationsNotifyMentions,
-				note: .Settings.notificationsMuteNote,
-				isOn: model.settings.binding(for: SettingsKeys.Notifications.notifyAboutMentions)
+				SettingsKeys.Notifications.soundIsMuted,
+				isOn: model.settings.invertedBinding(for: SettingsKeys.Notifications.soundIsMuted)
 			)
-			SettingsToggle(title: .Settings.notificationsPlaySound, isOn: playsSound)
 		} header: {
 			Text(.Settings.notificationsHeadingAlerts)
 		}
 
 		Section {
-			SettingsToggle(
-				title: .Settings.notificationsDockBadgePrivate,
-				isOn: model.settings.binding(for: SettingsKeys.Notifications.displayDockBadge)
-			)
-			SettingsToggle(
-				title: .Settings.notificationsDockBadgePublic,
-				isOn: model.settings.binding(for: SettingsKeys.Notifications.publicMessageCountOnDockBadge)
-			)
+			SettingsToggle(SettingsKeys.Notifications.displayDockBadge)
+			SettingsToggle(SettingsKeys.Notifications.publicMessageCountOnDockBadge)
 		} header: {
 			Text(.Settings.notificationsHeadingDockIcon)
 		}
 
 		Section {
-			SettingsToggle(
-				title: .Settings.notificationsPostWhileInFocus,
-				isOn: model.settings.binding(for: SettingsKeys.Notifications.postWhileInFocus)
-			)
+			SettingsToggle(SettingsKeys.Notifications.postWhileInFocus)
 		} header: {
 			Text(.Settings.notificationsHeadingDelivery)
 		}
 
 		Section {
 			SettingsToggle(
-				title: .Settings.notificationsAnnounceVoiceover,
-				note: .Settings.notificationsAnnounceVoiceoverNote,
-				isOn: model.settings.binding(for: SettingsKeys.Notifications.announceToVoiceOver)
+				SettingsKeys.Notifications.announceToVoiceOver,
+				note: .Settings.notificationsAnnounceVoiceoverNote
 			)
 		} header: {
 			Text(.Settings.notificationsHeadingAccessibility)

@@ -112,6 +112,33 @@ struct ThemeStoreTests {
 		fixture.stores.store(for: key).set(data, forKey: key.name)
 	}
 
+	@Test("A theme this build cannot read is archived as stored, and Settings follows the theme in use")
+	func themeFallbackAndDerivedFont() throws {
+		let fixture = try SettingsTransferFixture()
+		defer { fixture.cleanUp() }
+		var future = TranscriptTheme.lines
+		future.formatVersion = TranscriptTheme.currentFormatVersion + 1
+		let data = try PropertyListEncoder().encode(future)
+		fixture.stores.set(.data(data), for: SettingsKeys.Theme.transcriptTheme)
+		let controller = ThemeStore(stores: fixture.stores)
+		controller.reload()
+		#expect(controller.theme == .lines)
+		#expect(storedTheme(in: fixture) == data)
+		let roundTrip = try SettingsArchive.decode(SettingsArchive.snapshot(from: fixture.stores, sessions: []).encoded())
+		#expect(roundTrip.values[SettingsKeys.Theme.transcriptTheme.name]?.data == data)
+		let model = SettingsModel(themeStore: controller, fileTransfers: AppServices.fileTransfers)
+		var replacement = TranscriptTheme.bubbles
+		replacement.fontSize = 24
+		replacement.fontName = "Menlo"
+		#expect(controller.apply(replacement))
+		#expect(model.transcriptTheme.fontName == "Menlo")
+		#expect(model.transcriptTheme.fontSize == 24)
+		model.updateTheme { $0.name = "Edited from Settings" }
+		#expect(controller.theme.fontName == "Menlo")
+		#expect(controller.theme.fontSize == 24)
+		#expect(controller.theme.name == "Edited from Settings")
+	}
+
 	@Test("A theme from a newer version is kept as stored while edits live in memory")
 	func newerThemeIsNotOverwritten() throws {
 		let fixture = try SettingsTransferFixture()

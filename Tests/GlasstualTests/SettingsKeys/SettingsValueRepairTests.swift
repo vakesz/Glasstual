@@ -131,22 +131,22 @@ struct SettingsValueRepairTests {
 		#expect(SettingsValueRepair.messageRules(.string("x")) == false)
 	}
 
-	@Test("The title and action of each stored rule are read by identifier")
-	func messageRuleActions() {
+	@Test("Each stored rule is read by identifier")
+	func messageRulesByIdentifier() {
 		let value = PropertyListValue.array([
 			.dictionary(rule(["title": .string("T"), "action": .string("A")], id: "one")),
 			.dictionary(rule(id: "two")),
 			.dictionary(["title": .string("orphan")]),
 			.integer(1),
 		])
-		let actions = SettingsValueRepair.messageRuleActions(in: value)
+		let rules = SettingsValueRepair.messageRules(in: value)
 
-		#expect(actions.keys.sorted() == ["one", "two"])
-		#expect(actions["one"]?.title == "T")
-		#expect(actions["one"]?.action == "A")
-		#expect(actions["two"]?.title == "")
-		#expect(actions["two"]?.action == "")
-		#expect(SettingsValueRepair.messageRuleActions(in: nil).isEmpty)
+		#expect(rules.keys.sorted() == ["one", "two"])
+		#expect(rules["one"]?.title == "T")
+		#expect(rules["one"]?.action == "A")
+		#expect(rules["two"]?.title == "")
+		#expect(rules["two"]?.action == "")
+		#expect(SettingsValueRepair.messageRules(in: nil).isEmpty)
 	}
 
 	// MARK: - Nickname colours

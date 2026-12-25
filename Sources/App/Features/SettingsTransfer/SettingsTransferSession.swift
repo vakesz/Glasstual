@@ -23,51 +23,6 @@ private enum SettingsTransferInput {
 	}
 }
 
-/// One message the transfer workflow is waiting to have acknowledged.
-struct SettingsTransferMessage: Equatable {
-	let title: String
-	let body: String
-}
-
-/// What a completed transfer has to say for itself.
-enum SettingsTransferOutcome {
-	case imported(SettingsTransferResult)
-	case exported
-
-	var summary: String {
-		switch self {
-		case let .imported(result): result.summary
-		case .exported: String(localized: .SettingsTransfer.exportSucceeded)
-		}
-	}
-}
-
-/** Where the one transfer workflow has got to.
-
- Everything the presentation reads — whether a sheet is up, whether the window
- is busy, which alert to show — is derived from this one value, so there is no
- pair of flags that can disagree about what is happening. */
-enum SettingsTransferState {
-	/// Nothing in flight and nothing waiting to be acknowledged.
-	case idle
-	/// Reading and planning a file, or encoding an export. The workflow has
-	/// nothing of its own on screen yet.
-	case preparing
-	/// The encoded export is waiting for its Save panel to finish.
-	case exporting
-	/// A prepared plan on screen, waiting for the user to accept or cancel it.
-	case previewing(SettingsTransferPreview)
-	/// The accepted plan is being applied. The preview stays up, disabled.
-	case committing(SettingsTransferPreview)
-	/// A transfer finished and its summary is waiting to be acknowledged.
-	case finished(SettingsTransferOutcome)
-	/** Something stopped the workflow.
-
-	 A commit that failed keeps its preview, so the message can be answered in
-	 the sheet without losing the prepared plan. */
-	case failed(message: String, preview: SettingsTransferPreview?)
-}
-
 /// One workflow shared by menu commands and Settings, including recovery.
 @MainActor
 @Observable
@@ -83,6 +38,7 @@ final class SettingsTransferSession {
 	private(set) var state = SettingsTransferState.idle
 	var host = SettingsTransferHost.mainWindow
 	private(set) var backups: [SettingsRecoveryBackup] = []
+	private(set) var repairs: [SettingsRepairRecord] = []
 	let recoveryStore: SettingsRecoveryStore
 	private let stores: SettingsStores
 	private let sessionSource: SettingsTransferSessionSource
@@ -129,6 +85,12 @@ final class SettingsTransferSession {
 		case .preparing, .exporting, .committing: true
 		case .idle, .previewing, .finished, .failed: false
 		}
+	}
+
+	/// The encoded export, while a Save panel has to offer it.
+	var exportedData: Data? {
+		guard case let .exporting(data) = state else { return nil }
+		return data
 	}
 
 	/// The prepared plan, while there is one to show.
@@ -230,6 +192,7 @@ final class SettingsTransferSession {
 	func refreshBackups() async {
 		do {
 			backups = try await recoveryStore.backups()
+			repairs = try await recoveryStore.repairs()
 		} catch {
 			/* The listing only feeds the recovery pane; the backups it takes are
 			 written and read through other paths that report their own errors.
@@ -256,8 +219,8 @@ final class SettingsTransferSession {
 			}
 		} else {
 			let key = SettingsKeys.Sessions.serverSessions
-			let value = stores.store(for: key).object(forKey: key.name).flatMap(PropertyListValue.init(propertyList:))
-			sessions = try value.map(SettingsSessionArchive.decode) ?? []
+			let value = stores.propertyListValue(for: key)
+			sessions = try value.map { try SettingsSessionArchive.decode($0).sessions } ?? []
 		}
 		return SettingsArchive.snapshot(from: stores, sessions: sessions)
 	}
@@ -302,7 +265,7 @@ final class SettingsTransferSession {
 		let snapshot = try liveSnapshot()
 		let data = try await SettingsTransferPreparation.export(snapshot, includeConnectCommands: includeConnectCommands)
 		try Task.checkCancellation()
-		state = .exporting
+		state = .exporting(data)
 		return data
 	}
 
@@ -389,49 +352,5 @@ final class SettingsTransferSession {
 		case .success: state = .finished(.exported)
 		case let .failure(error): report(error)
 		}
-	}
-}
-
-/// CPU work leaves the calling actor without creating an independent task.
-private nonisolated enum SettingsTransferPreparation {
-	@concurrent
-	static func plans(archive: SettingsArchive,
-	                  current: SettingsArchive) async throws -> [SettingsTransferMode: SettingsTransferPlan]
-	{
-		try Task.checkCancellation()
-		var plans: [SettingsTransferMode: SettingsTransferPlan] = [:]
-		var firstFailure: (any Error)?
-		for mode in SettingsTransferMode.allCases {
-			do {
-				plans[mode] = try SettingsTransferPlan(archive: archive, current: current, mode: mode)
-			} catch {
-				if firstFailure == nil {
-					firstFailure = error
-				}
-			}
-		}
-		try Task.checkCancellation()
-		guard plans.isEmpty == false else { throw firstFailure ?? SettingsTransferError.invalidDocument }
-		return plans
-	}
-
-	@concurrent
-	static func plan(archive: SettingsArchive, current: SettingsArchive,
-	                 mode: SettingsTransferMode) async throws -> SettingsTransferPlan
-	{
-		try Task.checkCancellation()
-		let plan = try SettingsTransferPlan(archive: archive, current: current, mode: mode)
-		try Task.checkCancellation()
-		return plan
-	}
-
-	@concurrent
-	static func export(_ snapshot: SettingsArchive, includeConnectCommands: Bool) async throws -> Data {
-		try Task.checkCancellation()
-		let data = try snapshot.encoded(includeConnectCommands: includeConnectCommands)
-		let decoded = try SettingsArchive.decode(data)
-		_ = try SettingsTransferPlan(archive: decoded, current: snapshot, mode: .restore)
-		try Task.checkCancellation()
-		return data
 	}
 }

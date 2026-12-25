@@ -284,7 +284,7 @@ final class ApplicationTermination {
 		stage = .finishingSettings
 		SettingsEditingSession.shared.finishEditing()
 		ServerConnectionRequests.cancelPendingRequests()
-		var acceptedSaves = SettingsSaveQueue.shared.waitForSaves()
+		var acceptedSaves = ServerConfigSaveQueue.shared.waitForSaves()
 		settingsTask = Task { @MainActor [weak self] in
 			while true {
 				let saved = await acceptedSaves.value
@@ -295,8 +295,8 @@ final class ApplicationTermination {
 					NSApp.reply(toApplicationShouldTerminate: false)
 					return
 				}
-				if SettingsSaveQueue.shared.hasPendingSaves {
-					acceptedSaves = SettingsSaveQueue.shared.waitForSaves()
+				if ServerConfigSaveQueue.shared.hasPendingSaves {
+					acceptedSaves = ServerConfigSaveQueue.shared.waitForSaves()
 					continue
 				}
 				settingsTask = nil
@@ -421,9 +421,6 @@ final class ApplicationTermination {
 
 		Self.logger.debug("Saving the chat session")
 		delegate.chatSession.save()
-
-		Self.logger.debug("Saving running internal")
-		ApplicationInfo.saveTimeIntervalSinceApplicationInstall()
 
 		EndToEndRunState.removeIfRequested()
 

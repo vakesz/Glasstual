@@ -3,48 +3,11 @@
 
 import SwiftUI
 
-/// Provides the stored text and a write operation that reports validation success.
-/// The write result distinguishes rejected input from accepted normalization, such as `08` to `8`.
-struct SettingsFieldValue {
-	let text: () -> String
-	let write: (String) -> Bool
-}
-
-/// Holds uncommitted text and the result of the last validation attempt.
-struct SettingsFieldDraft {
-	let identifier = UUID()
-	private var edited: String?
-	private(set) var wasRejected = false
-
-	/// Shows the draft until completion, then the current stored value.
-	func displayed(_ stored: String) -> String {
-		edited ?? stored
-	}
-
-	mutating func edit(_ newValue: String) {
-		edited = newValue
-	}
-
-	mutating func commit(to value: SettingsFieldValue) {
-		guard let submitted = edited else { return }
-
-		edited = nil
-		wasRejected = value.write(submitted) == false
-	}
-
-	/// Choosing a preset replaces an unfinished entry before writing it, so
-	/// a later Return or focus loss cannot submit the discarded text.
-	mutating func choose(_ preset: String, for value: SettingsFieldValue) {
-		edited = preset
-		commit(to: value)
-	}
-}
-
 /// Validates when editing ends so incomplete input, such as `2` on the way to `2000`, remains editable.
 struct SettingsCommittedField: View {
 	let title: LocalizedStringResource
 	let value: SettingsFieldValue
-	/// Shown when validation rejects the last entry.
+	/// Shown when validation rejects the last entry and `value` gives no reason.
 	var rejectionMessage: LocalizedStringResource?
 	/// Shown while the field is empty.
 	var prompt: LocalizedStringResource?
@@ -59,6 +22,30 @@ struct SettingsCommittedField: View {
 			prompt: prompt,
 			draft: $draft
 		)
+	}
+}
+
+/// A form row for text the key sends to a server or to other people, under the
+/// name the key declares.
+struct SettingsTextRow: View {
+	let key: SettingsKey<String>
+	let note: LocalizedStringResource?
+
+	init(_ key: SettingsKey<String>, note: LocalizedStringResource? = nil) {
+		self.key = key
+		self.note = note
+	}
+
+	var body: some View {
+		LabeledContent {
+			SettingsCommittedField(title: key.title, value: ObservableSettings.shared.textField(for: key))
+		} label: {
+			Text(key.title)
+
+			if let note {
+				Text(note)
+			}
+		}
 	}
 }
 
@@ -87,8 +74,8 @@ private struct SettingsCommittedInput: View {
 				// A pane can leave the hierarchy before focus changes are delivered.
 				.onDisappear(perform: finishEditing)
 
-			if draft.wasRejected, let rejectionMessage {
-				ValidationMessageLabel(String(localized: rejectionMessage))
+			if let refused = draft.rejectedText, let reason = value.rejection(refused) ?? rejectionMessage {
+				ValidationMessageLabel(String(localized: reason))
 			}
 		}
 	}

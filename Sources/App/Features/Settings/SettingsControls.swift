@@ -67,6 +67,24 @@ struct SettingsToggle: View {
 	}
 }
 
+extension SettingsToggle {
+	/// A switch over one key, under the name the key declares. `isOn` replaces
+	/// the plain binding where the switch and the stored value differ.
+	init(
+		_ key: SettingsKey<Bool>,
+		note: LocalizedStringResource? = nil,
+		isEnabled: Bool = true,
+		isOn: Binding<Bool>? = nil
+	) {
+		self.init(
+			title: key.title,
+			note: note,
+			isEnabled: isEnabled,
+			isOn: isOn ?? ObservableSettings.shared.binding(for: key)
+		)
+	}
+}
+
 /// A folder picker: the chosen folder with its icon, plus the two commands
 /// that change it.
 struct SettingsFolderPicker: View {

@@ -11,7 +11,7 @@ import Foundation
  a save that failed keeps the editor open rather than letting the application
  go. */
 @MainActor
-final class SettingsSaveQueue {
+final class ServerConfigSaveQueue {
 	private var saves: [UUID: Task<Void, Never>] = [:]
 	/// Changes whenever a save reports failure, so a waiter that started before
 	/// one can tell that it happened.

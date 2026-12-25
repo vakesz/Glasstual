@@ -114,10 +114,9 @@ private nonisolated func settingInteger<Value: FixedWidthInteger>( // nonisolate
 }
 
 nonisolated extension Bool: SettingValue {
-	/// A stored boolean has to be a boolean. The string spellings `defaults
-	/// write` accepts -- `"1"`, `"yes"`, `"on"` -- are not read: a hand-edited
-	/// or hand-written file that spells a switch as text is a file this build
-	/// rejects rather than guesses at.
+	/// Reads any number, zero as off and everything else as on. The string
+	/// spellings `defaults write` accepts -- `"1"`, `"yes"`, `"on"` -- are
+	/// rejected rather than guessed at.
 	static func settingValue(from object: Any) -> Bool? {
 		(object as? NSNumber)?.boolValue
 	}

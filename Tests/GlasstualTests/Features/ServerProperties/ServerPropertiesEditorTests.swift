@@ -97,7 +97,7 @@ struct ServerPropertiesEditorTests {
 		let recorder = CertificateSaveRecorder(saved: didSave)
 		let sheet = ServerPropertiesEditor(session: nil, onSave: recorder.record)
 		let persistence = KeychainPersistence { _ in }
-		let saves = SettingsSaveQueue()
+		let saves = ServerConfigSaveQueue()
 		sheet.credentialPersistence = persistence
 		sheet.settingsSaves = saves
 		sheet.model.replace(with: Self.configuration(withSecrets: false))

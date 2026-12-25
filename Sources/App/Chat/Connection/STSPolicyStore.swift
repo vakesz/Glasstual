@@ -19,15 +19,15 @@ struct STSConnectionPolicy {
 /// Main-actor, like the connection setup and the capability negotiation that
 /// are its only callers, so the policies need no lock of their own.
 final class STSPolicyStore {
-	private let userDefaults: UserDefaults?
+	private let stores: SettingsStores?
 	private var policies: [String: STSPolicy] = [:]
 	/// Plaintext upgrades that failed, to avoid looping against a dead TLS port.
 	private var failedUpgrades: [String: (port: UInt16, date: Date)] = [:]
 	/// How long a failed upgrade suppresses another to the same endpoint.
 	static let failedUpgradeCooldown: TimeInterval = 5 * 60
 
-	init(userDefaults: UserDefaults?) {
-		self.userDefaults = userDefaults
+	init(stores: SettingsStores?) {
+		self.stores = stores
 
 		load()
 	}
@@ -182,7 +182,7 @@ final class STSPolicyStore {
 	}
 
 	private func load() {
-		guard let stored = userDefaults?.propertyListValue(for: SettingsKeys.Connection.stsPolicies)?.dictionary else {
+		guard let stored = stores?.propertyListValue(for: SettingsKeys.Connection.stsPolicies)?.dictionary else {
 			return
 		}
 
@@ -200,11 +200,11 @@ final class STSPolicyStore {
 	}
 
 	private func save() {
-		guard let userDefaults else {
+		guard let stores else {
 			return
 		}
 
 		let stored = policies.mapValues { PropertyListValue.dictionary(PropertyListModel.encode($0)) }
-		userDefaults.setPropertyListValue(.dictionary(stored), for: SettingsKeys.Connection.stsPolicies)
+		stores.set(.dictionary(stored), for: SettingsKeys.Connection.stsPolicies)
 	}
 }

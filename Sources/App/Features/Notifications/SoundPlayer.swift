@@ -20,11 +20,8 @@ enum SoundPlayer {
 	/// which `NSSound.beep()` plays.
 	static let beepSoundName = "Beep"
 
-	/** Plays the named sound.
-
-	 `NSSound(named:)` searches the three Sounds folders itself and keeps what it
-	 loads, which is what the hand-rolled `SystemSoundID` cache and its
-	 termination hook were for. */
+	/// Plays the named sound. `NSSound(named:)` searches the three Sounds
+	/// folders and keeps what it loads.
 	static func playAlertSound(_ name: String) {
 		guard name != beepSoundName else {
 			NSSound.beep()

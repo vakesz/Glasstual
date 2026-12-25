@@ -253,13 +253,13 @@ struct SettingsExportContentsTests {
 
 	@Test("An excluded key is never exported, however it was written")
 	func excludedKeysAreNotExported() {
-		let excluded = SettingsKeys.Internals.runCount
+		let excluded = SettingsKeys.MainWindow.sidebarWidth
 		let suppression = SettingsKeys.Families.alertSuppression.pattern + "Tests Export"
 
 		let original = excluded.storedValue
 		defer { excluded.storedValue = original }
 
-		excluded.value = 12345
+		excluded.value = 321
 		GlasstualUserDefaults.container.set(true, forKey: suppression)
 		defer { GlasstualUserDefaults.container.removeObject(forKey: suppression) }
 

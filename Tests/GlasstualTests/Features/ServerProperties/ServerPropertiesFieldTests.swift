@@ -99,8 +99,8 @@ struct ServerPropertiesFieldTests {
 
 		key.value = true
 
-		let detached = GlasstualUserDefaults.suite()
-		#expect(detached.suiteName == GlasstualUserDefaults.container.suiteName)
+		let detached = SettingsStores.detached()
+		#expect(detached.containerDomain == SettingsStores.live.containerDomain)
 		#expect(detached[key])
 	}
 }

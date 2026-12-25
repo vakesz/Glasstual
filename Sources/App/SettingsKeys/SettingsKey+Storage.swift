@@ -4,101 +4,35 @@
 import CocoaExtensions
 import Foundation
 
-nonisolated extension UserDefaults { // nonisolated: guarded
-	/// The defaults database a declaration is stored in.
-	func store(for storage: SettingStorage) -> UserDefaults {
-		switch storage {
-		case .container: self
-		case .standard: .standard
-		}
-	}
-
-	/// The effective value: what the user chose, or the declared default.
-	subscript<Value>(key: SettingsKey<Value>) -> Value {
-		get { self[stored: key] ?? key.defaultValue }
-		set { self[stored: key] = newValue }
-	}
-
-	/// Reads persisted or registered values without substituting the declaration's default.
-	subscript<Value>(stored key: SettingsKey<Value>) -> Value? {
-		get {
-			guard let object = store(for: key.storage).object(forKey: key.name) else {
-				return nil
-			}
-
-			return Value.settingValue(from: object)
-		}
-		set {
-			let store = store(for: key.storage)
-
-			guard let newValue else {
-				store.removeObject(forKey: key.name)
-				return
-			}
-
-			guard let object = newValue.settingObject else {
-				// Keep the existing value when conversion cannot produce a storable value.
-				return
-			}
-
-			store.set(object, forKey: key.name)
-		}
-	}
-
-	/// Writes the default into the registration domain rather than the
-	/// persistent one, for settings a theme recomputes at every launch.
-	func registerDefault<Value>(_ value: Value, for key: SettingsKey<Value>) {
-		guard let object = value.settingObject else {
-			return
-		}
-
-		store(for: key.storage).register(defaults: [key.name: object])
-	}
-
-	func removeValue(for key: some AnySettingsKey) {
-		store(for: key.storage).removeObject(forKey: key.name)
-	}
-
-	/// Reads a property-list value whose structure is defined by its owning subsystem.
-	func propertyListValue(for key: some AnySettingsKey) -> PropertyListValue? {
-		store(for: key.storage).object(forKey: key.name)
-			.flatMap(PropertyListValue.init(propertyList:))
-	}
-
-	func setPropertyListValue(_ value: PropertyListValue?, for key: some AnySettingsKey) {
-		store(for: key.storage).set(value?.propertyListObject, forKey: key.name)
-	}
-}
-
+/// Shorthands over the main actor's ``SettingsStores/live``.
 @MainActor
 extension SettingsKey {
-	/// The effective value in the shared store: what the user chose, or the
-	/// declared default.
+	/// The effective value: what the user chose, or the declared default.
 	var value: Value {
-		get { GlasstualUserDefaults.container[self] }
-		nonmutating set { GlasstualUserDefaults.container[self] = newValue }
+		get { SettingsStores.live[self] }
+		nonmutating set { SettingsStores.live[self] = newValue }
 	}
 
 	/// The stored value, or `nil` when nothing has been written and no default
 	/// was registered.
 	var storedValue: Value? {
-		get { GlasstualUserDefaults.container[stored: self] }
-		nonmutating set { GlasstualUserDefaults.container[stored: self] = newValue }
+		get { SettingsStores.live[stored: self] }
+		nonmutating set { SettingsStores.live[stored: self] = newValue }
 	}
 }
 
-/// Accesses the Foundation-synchronized suite through a new handle per call.
-/// For repeated reads, keep one local `GlasstualUserDefaults.suite()` handle.
+/// Shorthands for code off the main actor. Each call opens a new handle, so
+/// repeated reads keep one local ``SettingsStores/detached()``.
 nonisolated extension SettingsKey {
 	var detachedValue: Value {
-		get { GlasstualUserDefaults.suite()[self] }
-		nonmutating set { GlasstualUserDefaults.suite()[self] = newValue }
+		get { SettingsStores.detached()[self] }
+		nonmutating set { SettingsStores.detached()[self] = newValue }
 	}
 
-	/// Reads persisted or registered values without substituting the declaration's default.
+	/// The persisted or registered value, without the declaration's default.
 	var detachedStoredValue: Value? {
-		get { GlasstualUserDefaults.suite()[stored: self] }
-		nonmutating set { GlasstualUserDefaults.suite()[stored: self] = newValue }
+		get { SettingsStores.detached()[stored: self] }
+		nonmutating set { SettingsStores.detached()[stored: self] = newValue }
 	}
 }
 
@@ -106,19 +40,18 @@ nonisolated extension SettingsKey {
 extension AnySettingsKey {
 	/// The property-list value defined by the key's owning subsystem.
 	var propertyListValue: PropertyListValue? {
-		get { GlasstualUserDefaults.container.propertyListValue(for: self) }
-		nonmutating set { GlasstualUserDefaults.container.setPropertyListValue(newValue, for: self) }
+		get { SettingsStores.live.propertyListValue(for: self) }
+		nonmutating set { SettingsStores.live.set(newValue, for: self) }
 	}
 
 	func reset() {
-		GlasstualUserDefaults.container.removeValue(for: self)
+		SettingsStores.live.set(nil, for: self)
 	}
 }
 
-/// Reads subsystem-defined property-list values through a new local suite handle.
 nonisolated extension UntypedSettingsKey {
 	var detachedPropertyListValue: PropertyListValue? {
-		get { GlasstualUserDefaults.suite().propertyListValue(for: self) }
-		nonmutating set { GlasstualUserDefaults.suite().setPropertyListValue(newValue, for: self) }
+		get { SettingsStores.detached().propertyListValue(for: self) }
+		nonmutating set { SettingsStores.detached().set(newValue, for: self) }
 	}
 }

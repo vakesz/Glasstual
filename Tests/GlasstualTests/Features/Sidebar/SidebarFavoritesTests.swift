@@ -141,7 +141,7 @@ struct SidebarFavoritesTests {
 		model.toggleFavorite(direct)
 		var config = first.config
 		config.conversationList = [direct.config]
-		let restored = try SettingsSessionArchive.decode(.array([.dictionary(SettingsSessionArchive.portableDictionary(config))]))
+		let restored = try SettingsSessionArchive.decode(.array([.dictionary(SettingsSessionArchive.portableDictionary(config))])).sessions
 		#expect(restored.first?.conversationList.first?.isFavorite == true)
 	}
 

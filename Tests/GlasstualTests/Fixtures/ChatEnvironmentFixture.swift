@@ -91,7 +91,7 @@ final class ChatEnvironmentFixture {
 	let dccPeerCertificates = DCCPeerCertificateStore(fileURL: nil)
 
 	/// Server approvals, in memory so no test touches the user's settings.
-	let serverApprovals = ServerApprovalStore(userDefaults: nil)
+	let serverApprovals = ServerApprovalStore(stores: nil)
 
 	/// `dccAddresses` finds no address unless a test supplies one, so no test
 	/// asks a public service.

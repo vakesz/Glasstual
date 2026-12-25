@@ -8,13 +8,9 @@ import Testing
 @MainActor
 @Suite("Application paths")
 struct ApplicationPathsTests {
-	@Test("Bundle and bundled resource locations point into the main bundle")
-	func applicationPathsExposeBundleAndBundledResourceLocations() {
-		let bundle = Bundle.main
-
-		#expect(ApplicationPaths.applicationBundleURL == bundle.bundleURL)
-		#expect(ApplicationPaths.applicationResourcesURL == bundle.resourceURL)
-		#expect(ApplicationPaths.bundledScriptsURL.path.hasSuffix("Bundled Scripts"))
+	@Test("The bundle location is the main bundle's and system reports are the shared ones")
+	func applicationPathsExposeBundleAndSystemReportLocations() {
+		#expect(ApplicationPaths.applicationBundleURL == Bundle.main.bundleURL)
 		#expect(ApplicationPaths.systemDiagnosticReportsURL.path == "/Library/Logs/DiagnosticReports")
 	}
 

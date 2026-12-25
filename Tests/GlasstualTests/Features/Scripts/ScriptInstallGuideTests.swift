@@ -6,7 +6,7 @@ import Foundation
 import Testing
 
 @MainActor
-struct ScriptFileImporterTests {
+struct ScriptInstallGuideTests {
 	@Test("An opened file is recognised by kind")
 	func openedFilesAreClassified() throws {
 		let directory = FileManager.default.temporaryDirectory
@@ -20,13 +20,13 @@ struct ScriptFileImporterTests {
 		let style = directory.appendingPathComponent("Example.css")
 		try Data().write(to: style)
 
-		#expect(ScriptFileImporter.isInstallableScript(script))
-		#expect(ScriptFileImporter.isInstallableScript(style) == false)
+		#expect(ScriptInstallGuide.isInstallableScript(script))
+		#expect(ScriptInstallGuide.isInstallableScript(style) == false)
 	}
 
 	@Test("Remote script URLs are not local installable files")
 	func remoteScript() throws {
 		let url = try #require(URL(string: "https://example.test/example.scpt"))
-		#expect(ScriptFileImporter.isInstallableScript(url) == false)
+		#expect(ScriptInstallGuide.isInstallableScript(url) == false)
 	}
 }

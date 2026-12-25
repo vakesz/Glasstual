@@ -87,21 +87,6 @@ struct MemberListProfilePopoverTests {
 			== MemberListRanks.privilegeDescription(for: member.rank))
 	}
 
-	@Test("An archived no-mode preference never adds a fictitious rank badge")
-	func noModeSymbolStaysAbsent() {
-		let key = SettingsKeys.Appearance.memberListNoModeSymbol
-		let previous = key.detachedStoredValue
-		defer { key.detachedStoredValue = previous }
-
-		key.detachedValue = true
-		#expect(MemberListPresentationStyle.current().symbolName(for: UserRank.none) == nil)
-		#expect(MemberListPresentationStyle.current().symbolName(for: .voiced) == "mic.fill")
-
-		key.detachedValue = false
-		#expect(MemberListPresentationStyle.current().symbolName(for: UserRank.none) == nil)
-		#expect(MemberListPresentationStyle.current().symbolName(for: .voiced) == "mic.fill")
-	}
-
 	/** The rows read their settings once, out of a snapshot the list hands
 	 down. Three reads per row per redraw — glyph, tooltip, label — each built
 	 its own handle on the defaults suite, on every row of a channel that
@@ -109,23 +94,16 @@ struct MemberListProfilePopoverTests {
 	@Test("One snapshot answers for every row, and it changes when the preferences do")
 	func presentationStyleIsOneSnapshotOfThePreferences() {
 		let staff = SettingsKeys.Appearance.memberListSortFavorsServerStaff
-		let noMode = SettingsKeys.Appearance.memberListNoModeSymbol
 		let previousStaff = staff.detachedStoredValue
-		let previousNoMode = noMode.detachedStoredValue
-		defer {
-			staff.detachedStoredValue = previousStaff
-			noMode.detachedStoredValue = previousNoMode
-		}
+		defer { staff.detachedStoredValue = previousStaff }
 
 		staff.detachedValue = true
-		noMode.detachedValue = true
 		let favouring = MemberListPresentationStyle.current()
 		#expect(favouring.favorsServerStaff)
 		#expect(favouring.displayRank(isIRCOperator: true, channelRank: .voiced) == .irCopByMode)
 		#expect(favouring.displayRank(isIRCOperator: false, channelRank: .voiced) == .voiced)
 
 		staff.detachedValue = false
-		noMode.detachedValue = false
 		let plain = MemberListPresentationStyle.current()
 		#expect(plain.displayRank(isIRCOperator: true, channelRank: .voiced) == .voiced)
 		#expect(plain.symbolName(for: UserRank.none) == nil)

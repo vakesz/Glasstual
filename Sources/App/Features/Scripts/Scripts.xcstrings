@@ -148,6 +148,153 @@
         }
       }
     },
+    "script-timed-out": {
+      "comment": "A script ran for longer than Glasstual waits. The argument is the limit in seconds.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script did not finish within %lld seconds. It may still be running, but its output will not be used."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A szkript nem fejeződött be %lld másodpercen belül. Lehet, hogy még fut, de a kimenetét a Glasstual nem használja fel."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das Skript wurde nicht innerhalb von %lld Sekunden beendet. Es läuft möglicherweise noch, aber seine Ausgabe wird nicht verwendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "El script no terminó en %lld segundos. Puede que siga ejecutándose, pero su salida no se utilizará."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le script ne s’est pas terminé en %lld secondes. Il est peut-être encore en cours d’exécution, mais sa sortie ne sera pas utilisée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スクリプトは%lld秒以内に終了しませんでした。まだ実行中の可能性がありますが、その出力は使用されません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O script não terminou em %lld segundos. Ele ainda pode estar em execução, mas sua saída não será usada."
+          }
+        }
+      }
+    },
+    "script-destination-invalid": {
+      "comment": "Shown when the date or moti command is typed outside a channel or private conversation.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid destination channel."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Érvénytelen célcsatorna."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ungültiger Zielkanal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Canal de destino no válido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Salon de destination non valide."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "送信先のチャンネルが無効です。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Canal de destino inválido."
+          }
+        }
+      }
+    },
+    "moti-usage": {
+      "comment": "Shown when the moti command is typed without a name it knows. /moti is the command and stays as it is. The argument is the comma-separated list of names.",
+      "extractionState": "manual",
+      "generatesSymbol": true,
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use: “/moti [command]”. Commands: %@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Használat: \"/moti [parancs]\". Parancsok: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verwendung: \"/moti [Befehl]\". Befehle: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Uso: «/moti [comando]». Comandos: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Utilisation : « /moti [commande] ». Commandes : %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "使い方: 「/moti [コマンド]」。コマンド: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Uso: “/moti [comando]”. Comandos: %@"
+          }
+        }
+      }
+    },
     "import-failed-title": {
       "comment": "Title of an add-on installation failure alert.",
       "extractionState": "manual",

@@ -10,17 +10,11 @@ struct SettingsRecoverySection: View {
 	@Bindable var session = SettingsTransferSession.shared
 	@State private var importRequest = PendingFileRequest<Void>()
 	@State private var choosingExportOptions = false
-	@State private var exportData: Data?
+	@State private var exportTask: Task<Void, Never>?
 
-	private var exporting: Binding<Bool> {
-		Binding(
-			get: { exportData != nil },
-			set: {
-				if $0 == false {
-					exportData = nil
-				}
-			}
-		)
+	/// The export this section's Save panel offers.
+	private var exportedData: Data? {
+		session.host == .settings ? session.exportedData : nil
 	}
 
 	var body: some View {
@@ -38,10 +32,7 @@ struct SettingsRecoverySection: View {
 				}
 				.accessibilityIdentifier(AccessibilityIdentifier.settingsExport)
 			}
-			.disabled(
-				session.canStart == false || importRequest.request != nil
-					|| exportData != nil || choosingExportOptions
-			)
+			.disabled(session.canStart == false || importRequest.request != nil || choosingExportOptions)
 			ForEach(session.backups) { backup in
 				LabeledContent {
 					Button(.SettingsTransfer.previewBackup) {
@@ -52,6 +43,18 @@ struct SettingsRecoverySection: View {
 					.accessibilityIdentifier(AccessibilityIdentifier.settingsRecoveryPreview)
 				} label: {
 					Text(backup.created, format: .dateTime.year().month().day().hour().minute().second())
+				}
+			}
+			ForEach(session.repairs) { repair in
+				LabeledContent {
+					Button(.SettingsTransfer.showBackups) {
+						SystemHandoff.reveal([repair.url])
+					}
+				} label: {
+					Text(.SettingsTransfer.repairedSettingsReset)
+					Text(repair.created, format: .dateTime.year().month().day().hour().minute())
+					Text(verbatim: repair.names.map { SettingsKeys.displayName(forKeyNamed: $0) ?? $0 }
+						.formatted(.list(type: .and)))
 				}
 			}
 			if let newest = session.backups.first {
@@ -70,13 +73,7 @@ struct SettingsRecoverySection: View {
 		.task { await session.refreshBackups() }
 		.modifier(SettingsExportOptionsPresentation(
 			isPresented: $choosingExportOptions,
-			export: { includeCommands in
-				Task {
-					do {
-						exportData = try await session.exportData(includeConnectCommands: includeCommands)
-					} catch { session.report(error) }
-				}
-			}
+			export: export
 		))
 		.fileImporter(
 			isPresented: PendingFileRequest<Void>.presentation($importRequest),
@@ -88,15 +85,39 @@ struct SettingsRecoverySection: View {
 			case let .failure(error): session.report(error)
 			}
 		}
-		.fileExporter(isPresented: exporting, item: exportData.map(PropertyListExport.init(data:)), contentTypes: [.propertyList],
-		              defaultFilename: SettingsArchive.defaultArchiveFilename)
-		{ result in
-			exportData = nil
-			session.completeExport(result)
-		} onCancellation: {
-			exportData = nil
-			session.completeExport(.failure(CocoaError(.userCancelled)))
-		}
+		.fileExporter(
+			// The panel reports its end through its two handlers.
+			isPresented: Binding(get: { exportedData != nil }, set: { _ in }),
+			item: exportedData.map(PropertyListExport.init(data:)),
+			contentTypes: [.propertyList],
+			defaultFilename: SettingsArchive.defaultArchiveFilename,
+			onCompletion: session.completeExport,
+			onCancellation: abandonExport
+		)
 		.fileDialogDefaultDirectory(ApplicationPaths.reviewFileDialogURL)
+		.onDisappear {
+			exportTask?.cancel()
+			if session.host == .settings {
+				abandonExport()
+			}
+		}
+	}
+
+	private func export(includeConnectCommands: Bool) {
+		guard session.canStart else { return }
+		session.host = .settings
+		exportTask = Task {
+			do {
+				_ = try await session.exportData(includeConnectCommands: includeConnectCommands)
+			} catch is CancellationError {
+				// The section went away while the export was being prepared.
+			} catch { session.report(error) }
+		}
+	}
+
+	/// Ends an export that is waiting for its Save panel. Nothing else is
+	/// touched, so this is safe to call when there is none.
+	private func abandonExport() {
+		session.completeExport(.failure(CocoaError(.userCancelled)))
 	}
 }

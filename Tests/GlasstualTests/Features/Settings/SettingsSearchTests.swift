@@ -29,6 +29,29 @@ struct SettingsSearchTests {
 		#expect(destination.matches(searchText: String(localized: label)))
 	}
 
+	@Test("Search ignores case and spacing, and needs every word")
+	func everyWordHasToMatch() throws {
+		let identity = try #require(SettingsDestination.row(showing: .defaultIdentity))
+		#expect(identity.matches(searchText: "  NICKNAME  "))
+		#expect(identity.matches(searchText: "identity nickname"))
+		#expect(identity.matches(searchText: "nickname unfindable-setting") == false)
+		let controls = try #require(SettingsDestination.row(showing: .controls))
+		#expect(controls.matches(searchText: "spell check"))
+		#expect(SettingsDestination.builtIn.allSatisfy { $0.matches(searchText: " \n ") })
+	}
+
+	@Test("Controls over a key are searchable by the name the key declares", arguments: [
+		(SettingsPane.general, SettingsKeys.Connection.disconnectOnSleep),
+		(.incomingData, SettingsKeys.Messages.ctcpRevealsClientVersion),
+		(.controls, SettingsKeys.Input.smartQuotes),
+		(.advanced, SettingsKeys.LinkSchemes.permitAny),
+		(.notifications, SettingsKeys.Notifications.announceToVoiceOver),
+	])
+	func keyControlsAreSearchable(_ pane: SettingsPane, _ key: SettingsKey<Bool>) throws {
+		let destination = try #require(SettingsDestination.row(showing: pane))
+		#expect(destination.matches(searchText: String(localized: key.title)))
+	}
+
 	@Test("Folder and recovery controls are searchable without individual defaults keys", arguments: [
 		(SettingsPane.general, LocalizedStringResource.SettingsTransfer.settingsAndRecovery),
 		(.general, .SettingsTransfer.importConfiguration),
@@ -44,15 +67,5 @@ struct SettingsSearchTests {
 	func nonKeyControlsAreSearchable(_ pane: SettingsPane, _ label: LocalizedStringResource) throws {
 		let destination = try #require(SettingsDestination.row(showing: pane))
 		#expect(destination.matches(searchText: String(localized: label)))
-	}
-
-	@Test("Retired rank-mark preferences stay compatible without advertising a removed control")
-	func retiredRankMarkIsNotSearchable() {
-		let key = SettingsKeys.Appearance.memberListNoModeSymbol
-		let label = String(localized: .Settings.interfaceNoModeSymbol)
-		#expect(SettingsKeys.key(named: key.name) != nil)
-		#expect(SettingsPaneKeys.displayName(forKeyNamed: key.name) == label)
-		#expect(SettingsDestination.builtIn.allSatisfy { $0.matches(searchText: label) == false })
-		#expect(SettingsPaneKeys.keys(for: .interface).contains { $0.key.name == key.name } == false)
 	}
 }

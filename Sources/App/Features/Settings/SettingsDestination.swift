@@ -4,51 +4,6 @@
 
 import Foundation
 
-/** A block of related settings, drawn as one or more `Section`s inside the form
- of whichever sidebar row gathers it. */
-enum SettingsPane: String, CaseIterable, Sendable {
-	case channelManagement
-	case commandScope
-	case controls
-	case defaultIRCopMessages
-	case defaultIdentity
-	case fileTransfers
-	case floodControl
-	case general
-	case hidden
-	case highlights
-	case incomingData
-	case interface
-	case ircv3
-	case logLocation
-	case notifications
-	case rules
-	case style
-
-	/// The heading the pane wears when a row gathers it with its neighbours.
-	var title: LocalizedStringResource {
-		switch self {
-		case .channelManagement: .Settings.channelManagement
-		case .commandScope: .Settings.commandScope
-		case .controls: .Settings.titleOfTheControls
-		case .defaultIRCopMessages: .Settings.ircopMessages
-		case .defaultIdentity: .Settings.defaultIdentity
-		case .fileTransfers: .Settings.fileTransfers
-		case .floodControl: .Settings.floodControl
-		case .general: .Settings.titleOfTheGeneral
-		case .hidden: .Settings.titleOfTheHidden
-		case .highlights: .Settings.titleOfTheHighlights
-		case .incomingData: .Settings.incomingData
-		case .interface: .Settings.titleOfTheInterface
-		case .ircv3: .Settings.titleOfTheIrcv3
-		case .logLocation: .Settings.logLocation
-		case .notifications: .Settings.titleOfTheNotifications
-		case .rules: .Settings.rules
-		case .style: .Settings.titleOfTheStyle
-		}
-	}
-}
-
 /** One sidebar row: what it is called, the symbol beside it, and the panes its
  form draws, in order.
 
@@ -61,9 +16,8 @@ struct SettingsDestination: Identifiable, Equatable, Sendable {
 	let panes: [SettingsPane]
 	/** How the row is written to the key store, which has to outlive the window.
 
-	 A row that shows a single pane is written under that pane's own name, so a
-	 value stored before the sidebar was flattened still names it; a row that
-	 gathers several panes names itself, here, beside the panes it draws. */
+	 A row that shows a single pane is written under that pane's own name; a row
+	 that gathers several panes names itself, beside the panes it draws. */
 	let storedIdentifier: String
 
 	var id: SettingsPane {
@@ -76,9 +30,7 @@ struct SettingsDestination: Identifiable, Equatable, Sendable {
 		let terms = searchText.split(whereSeparator: \.isWhitespace)
 		guard terms.isEmpty == false else { return true }
 		let labels = [title] + supplementarySearchLabels.map { String(localized: $0) } + panes.flatMap { pane in
-			[String(localized: pane.title)] + SettingsPaneKeys.keys(for: pane).map {
-				String(localized: $0.displayName)
-			}
+			[String(localized: pane.title)] + SettingsKeys.keys(shownIn: pane).map { String(localized: $0.title) }
 		}
 		return terms.allSatisfy { term in
 			labels.contains { $0.localizedStandardContains(String(term)) }
@@ -122,16 +74,9 @@ struct SettingsDestination: Identifiable, Equatable, Sendable {
 		}
 	}
 
-	/** The row a stored identifier names, or `nil` when nothing answers to it.
-
-	 A name written before the sidebar was flattened names one of the panes a
-	 row now gathers, so it is resolved through the table as well and lands on
-	 the row that shows it. */
+	/// The row a stored identifier names, or `nil` when nothing answers to it.
 	static func named(_ storedIdentifier: String) -> SettingsDestination? {
-		if let named = builtIn.first(where: { $0.storedIdentifier == storedIdentifier }) {
-			return named
-		}
-		return SettingsPane(rawValue: storedIdentifier).flatMap { row(showing: $0) }
+		builtIn.first { $0.storedIdentifier == storedIdentifier }
 	}
 
 	/// The row that draws `pane`, which every catalogued pane has exactly one of.
@@ -186,7 +131,7 @@ extension SettingsDestination {
 			.init(
 				symbol: "gearshape.2",
 				title: .Settings.titleOfTheAdvanced,
-				panes: [.logLocation, .hidden],
+				panes: [.logLocation, .advanced],
 				storedAs: "advanced"
 			),
 		]

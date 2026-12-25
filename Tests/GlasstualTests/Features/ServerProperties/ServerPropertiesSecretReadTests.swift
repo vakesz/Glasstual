@@ -98,7 +98,7 @@ struct ServerPropertiesSecretReadTests {
 		let editor = ServerPropertiesEditor(session: session) { config, _ in saved.append(config) }
 		defer { editor.windowDidClose() }
 		editor.credentialPersistence = keychain.persistence
-		editor.settingsSaves = SettingsSaveQueue()
+		editor.settingsSaves = ServerConfigSaveQueue()
 		editor.model.readSecrets = KeychainReadStub.refusing
 		// Typed before the first read has answered, so the field was still open.
 		editor.model.setSecretText("typed", for: .nicknamePassword)
@@ -126,7 +126,7 @@ struct ServerPropertiesSecretReadTests {
 		let editor = ServerPropertiesEditor(session: session) { config, _ in saved.append(config) }
 		defer { editor.windowDidClose() }
 		editor.credentialPersistence = keychain.persistence
-		editor.settingsSaves = SettingsSaveQueue()
+		editor.settingsSaves = ServerConfigSaveQueue()
 		editor.model.readSecrets = KeychainReadStub.refusing
 		editor.model.config.realName = "Someone Else"
 

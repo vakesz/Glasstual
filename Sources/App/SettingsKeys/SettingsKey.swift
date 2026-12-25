@@ -30,6 +30,15 @@ protocol AnySettingsKey: Sendable {
 	nonisolated var storage: SettingStorage { get } // nonisolated: pure
 	nonisolated var traits: SettingTraits { get } // nonisolated: pure
 
+	/// Where Settings shows the key and under which name, or `nil` when no pane does.
+	nonisolated var shown: SettingPresentation? { get } // nonisolated: pure
+
+	/// What the running application redoes when the value changes.
+	nonisolated var reload: SettingsReloadAction { get } // nonisolated: pure
+
+	/// What an import preview warns about, or `nil` when no value needs it.
+	nonisolated var importRisk: SettingImportRisk? { get } // nonisolated: pure
+
 	/// The registration-domain entry, or `nil` for an unregistered key.
 	nonisolated var registeredDefault: PropertyListValue? { get } // nonisolated: pure
 
@@ -53,7 +62,8 @@ extension AnySettingsKey {
 }
 
 /** One setting, declared once: its name, its type, its default, where it is
- stored, and how export and the catalogue treat it.
+ stored, how export and the catalogue treat it, where Settings shows it, what a
+ change reloads, and which value an import has to warn about.
 
  Registration, storage routing and import/export filtering derive from these
  declarations. No separate property-list catalogue needs to stay in sync. */
@@ -62,6 +72,9 @@ nonisolated struct SettingsKey<Value: SettingValue>: AnySettingsKey {
 	let defaultValue: Value
 	let storage: SettingStorage
 	let traits: SettingTraits
+	let shown: SettingPresentation?
+	let reload: SettingsReloadAction
+	let importRisk: SettingImportRisk?
 	private let validation: @Sendable (Value) -> Bool
 	private let relatedValidation: @Sendable (Value, [String: PropertyListValue]) -> Bool
 
@@ -70,6 +83,9 @@ nonisolated struct SettingsKey<Value: SettingValue>: AnySettingsKey {
 		default defaultValue: Value,
 		storage: SettingStorage = .container,
 		traits: SettingTraits = [],
+		shown: SettingPresentation? = nil,
+		reload: SettingsReloadAction = [],
+		importRisk: SettingImportRisk? = nil,
 		validation: @escaping @Sendable (Value) -> Bool = { _ in true },
 		relatedValidation: @escaping @Sendable (Value, [String: PropertyListValue]) -> Bool = { _, _ in true }
 	) {
@@ -77,6 +93,9 @@ nonisolated struct SettingsKey<Value: SettingValue>: AnySettingsKey {
 		self.defaultValue = defaultValue
 		self.storage = storage
 		self.traits = traits
+		self.shown = shown
+		self.reload = reload
+		self.importRisk = importRisk
 		self.validation = validation
 		self.relatedValidation = relatedValidation
 	}
@@ -135,18 +154,31 @@ nonisolated struct UntypedSettingsKey: AnySettingsKey {
 	let name: String
 	let storage: SettingStorage
 	let traits: SettingTraits
+	let reload: SettingsReloadAction
 	private let registration: RegisteredDefault
 	private let validation: @Sendable (PropertyListValue) -> Bool
+
+	/// The subsystem that owns the structure also owns its editor and says
+	/// what an import of it changes.
+	var shown: SettingPresentation? {
+		nil
+	}
+
+	var importRisk: SettingImportRisk? {
+		nil
+	}
 
 	init(
 		_ name: String,
 		default registration: RegisteredDefault = .none,
 		storage: SettingStorage = .container,
 		traits: SettingTraits = [],
+		reload: SettingsReloadAction = [],
 		validation: @escaping @Sendable (PropertyListValue) -> Bool = { _ in true }
 	) {
 		self.name = name
 		self.registration = registration
+		self.reload = reload
 		self.validation = validation
 		self.storage = storage
 

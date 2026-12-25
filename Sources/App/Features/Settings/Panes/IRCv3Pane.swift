@@ -103,22 +103,10 @@ struct IRCv3Pane: View {
 
 	var body: some View {
 		Section {
-			SettingsToggle(
-				title: .Settings.ircv3DisplayTypingNotifications,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.displayTypingNotifications)
-			)
-			SettingsToggle(
-				title: .Settings.ircv3SendTypingNotifications,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.sendTypingNotifications)
-			)
-			SettingsToggle(
-				title: .Settings.ircv3EchoMessage,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.echoMessageCapability)
-			)
-			SettingsToggle(
-				title: .Settings.ircv3ShowChannelContextInChannel,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.showChannelContextMessagesInChannel)
-			)
+			SettingsToggle(SettingsKeys.Connection.displayTypingNotifications)
+			SettingsToggle(SettingsKeys.Connection.sendTypingNotifications)
+			SettingsToggle(SettingsKeys.Connection.echoMessageCapability)
+			SettingsToggle(SettingsKeys.Connection.showChannelContextMessagesInChannel)
 		} header: {
 			Text(.Settings.ircv3Messages)
 		} footer: {
@@ -126,19 +114,12 @@ struct IRCv3Pane: View {
 		}
 
 		Section {
+			SettingsToggle(SettingsKeys.Connection.requestChatHistory)
 			SettingsToggle(
-				title: .Settings.ircv3RequestChatHistory,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.requestChatHistory)
+				SettingsKeys.Connection.discoverMissedDirectMessages,
+				isEnabled: model.settings[SettingsKeys.Connection.requestChatHistory]
 			)
-			SettingsToggle(
-				title: .Settings.ircv3DiscoverMissedDirectMessages,
-				isEnabled: model.settings[SettingsKeys.Connection.requestChatHistory],
-				isOn: model.settings.binding(for: SettingsKeys.Connection.discoverMissedDirectMessages)
-			)
-			SettingsToggle(
-				title: .Settings.ircv3SynchronizeReadMarkers,
-				isOn: model.settings.binding(for: SettingsKeys.Connection.synchronizeReadMarkers)
-			)
+			SettingsToggle(SettingsKeys.Connection.synchronizeReadMarkers)
 		} header: {
 			Text(.Settings.ircv3History)
 		} footer: {

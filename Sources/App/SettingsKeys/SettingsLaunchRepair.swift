@@ -20,6 +20,10 @@ struct SettingsStoredValueRepair: Equatable {
 /// The launch step that holds what is already stored to what the declarations
 /// now accept. A step, not a store operation: it runs once, before anything reads.
 enum SettingsLaunchRepair {
+	/// What the files of replaced values are called. The Settings window lists
+	/// them, which is how a repair is reported.
+	nonisolated static let backupPrefix = "Repaired-Settings-"
+
 	/** Repairs or removes every persisted value a declaration would refuse.
 
 	 Bounds arrive after values do: a count or port stored before its range was
@@ -34,7 +38,6 @@ enum SettingsLaunchRepair {
 	 default in its place. Before anything is written, the values as they were
 	 stored are saved to a private file in `backupDirectory`, and if that save
 	 fails nothing is changed. Runs once at launch, before anything reads. */
-	@discardableResult
 	static func run(stores: SettingsStores, backupDirectory: URL) -> SettingsStoredValueRepair {
 		let persisted: [SettingStorage: [String: Any]] = [
 			.container: stores.persistentDomain(for: .container),
@@ -87,11 +90,11 @@ enum SettingsLaunchRepair {
 		}
 		guard originals.isEmpty == false else { return SettingsStoredValueRepair() }
 
+		let folder = SettingsProtectedFolder(url: backupDirectory)
 		let backup: URL
 		do {
 			let data = try PropertyListSerialization.data(fromPropertyList: originals, format: .xml, options: 0)
-			backup = try SettingsProtectedFolder(url: backupDirectory)
-				.write(data, named: "Repaired-Settings-\(UUID().uuidString).plist")
+			backup = try folder.write(data, named: "\(backupPrefix)\(UUID().uuidString).plist")
 		} catch {
 			repairLogger.error("""
 			Left \(originals.count, privacy: .public) refused stored settings unchanged: \
@@ -106,6 +109,11 @@ enum SettingsLaunchRepair {
 		for name in removed {
 			stores.set(nil, for: UntypedSettingsKey(name, storage: SettingsKeys.storage(for: name)))
 			repairLogger.notice("Removed the refused stored value of \(name, privacy: .public).")
+		}
+		do {
+			try folder.prune(prefix: backupPrefix, keeping: backup)
+		} catch {
+			repairLogger.error("Could not remove old repair files: \(error.localizedDescription, privacy: .public)")
 		}
 		repairLogger.notice("Saved the settings as they were stored to \(backup.path, privacy: .private).")
 		return SettingsStoredValueRepair(repaired: Set(repaired.keys), removed: removed, backup: backup)

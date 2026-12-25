@@ -131,11 +131,11 @@ extension DCCLocalIdentityStore {
 }
 
 extension STSPolicyStore {
-	static let applicationStore = STSPolicyStore(userDefaults: GlasstualUserDefaults.container)
+	static let applicationStore = STSPolicyStore(stores: .live)
 }
 
 extension ServerApprovalStore {
-	static let applicationStore = ServerApprovalStore(userDefaults: GlasstualUserDefaults.container)
+	static let applicationStore = ServerApprovalStore(stores: .live)
 }
 
 extension Scrollback {
@@ -175,8 +175,8 @@ extension SettingsTransferSession {
 	static let shared = SettingsTransferSession()
 }
 
-extension SettingsSaveQueue {
-	static let shared = SettingsSaveQueue()
+extension ServerConfigSaveQueue {
+	static let shared = ServerConfigSaveQueue()
 }
 
 extension SettingsEditingSession {

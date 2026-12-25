@@ -11,7 +11,7 @@ import Testing
 struct STSPolicyTests {
 	/** A nil user defaults store keeps everything in memory. */
 	private func makeStore() -> STSPolicyStore {
-		STSPolicyStore(userDefaults: nil)
+		STSPolicyStore(stores: nil)
 	}
 
 	@Test("An overflowing duration persists the largest finite expiry and still requires TLS")
@@ -25,13 +25,13 @@ struct STSPolicyTests {
 		let suiteName = "STSPolicyTests.\(UUID().uuidString)"
 		let userDefaults = try #require(UserDefaults(suiteName: suiteName))
 		defer { userDefaults.removePersistentDomain(forName: suiteName) }
-		let store = STSPolicyStore(userDefaults: userDefaults)
+		let store = STSPolicyStore(stores: SettingsStores(suite: userDefaults, named: suiteName))
 		#expect(store.applyCapabilityValues(
 			values, forHost: "irc.example.net", connectedPort: 6697, transport: .irc,
 			secured: true, certificateChainValidated: true
 		) == .stored(.port(6697)))
 
-		let reloadedStore = STSPolicyStore(userDefaults: userDefaults)
+		let reloadedStore = STSPolicyStore(stores: SettingsStores(suite: userDefaults, named: suiteName))
 		let policy = try #require(reloadedStore.policy(forHost: "irc.example.net"))
 		#expect(policy.expiresAt.timeIntervalSince1970.isFinite)
 		#expect(policy.expiresAt.timeIntervalSince1970 == .greatestFiniteMagnitude)
@@ -44,7 +44,7 @@ struct STSPolicyTests {
 		let userDefaults = try #require(UserDefaults(suiteName: suiteName))
 		defer { userDefaults.removePersistentDomain(forName: suiteName) }
 
-		let store = STSPolicyStore(userDefaults: userDefaults)
+		let store = STSPolicyStore(stores: SettingsStores(suite: userDefaults, named: suiteName))
 		let policy = STSPolicy(port: 6697, expiresAt: Date(timeIntervalSinceNow: 300), preload: true)
 
 		store.setPolicy(policy, forHost: "IRC.EXAMPLE.NET")
@@ -53,7 +53,7 @@ struct STSPolicyTests {
 
 		#expect(storedDictionary["irc.example.net"] != nil)
 
-		let reloadedStore = STSPolicyStore(userDefaults: userDefaults)
+		let reloadedStore = STSPolicyStore(stores: SettingsStores(suite: userDefaults, named: suiteName))
 		let reloadedPolicy = try #require(reloadedStore.policy(forHost: "irc.example.net"))
 
 		#expect(reloadedPolicy.scope == .port(6697))
@@ -104,12 +104,13 @@ struct STSPolicyTests {
 		let suiteName = "STSPolicyTests.\(UUID().uuidString)"
 		let userDefaults = try #require(UserDefaults(suiteName: suiteName))
 		defer { userDefaults.removePersistentDomain(forName: suiteName) }
-		STSPolicyStore(userDefaults: userDefaults).setPolicy(
+		STSPolicyStore(stores: SettingsStores(suite: userDefaults, named: suiteName)).setPolicy(
 			STSPolicy(scope: .host, expiresAt: Date(timeIntervalSinceNow: 300), preload: true),
 			forHost: "irc.example.net"
 		)
 
-		let reloaded = try #require(STSPolicyStore(userDefaults: userDefaults).policy(forHost: "irc.example.net"))
+		let reloaded = try #require(STSPolicyStore(stores: SettingsStores(suite: userDefaults, named: suiteName))
+			.policy(forHost: "irc.example.net"))
 
 		#expect(reloaded.scope == .host)
 		#expect(reloaded.preload)
@@ -131,7 +132,7 @@ struct STSPolicyTests {
 			],
 		], forKey: SettingsKeys.Connection.stsPolicies.name)
 
-		let store = STSPolicyStore(userDefaults: userDefaults)
+		let store = STSPolicyStore(stores: SettingsStores(suite: userDefaults, named: suiteName))
 
 		#expect(store.enforcement(forHost: "irc.example.net") == .port(6697))
 	}
@@ -161,7 +162,7 @@ struct STSPolicyTests {
 			"valid.example.net": ["port": 6697, "expiresAt": expiry],
 		], forKey: SettingsKeys.Connection.stsPolicies.name)
 
-		let store = STSPolicyStore(userDefaults: userDefaults)
+		let store = STSPolicyStore(stores: SettingsStores(suite: userDefaults, named: suiteName))
 
 		#expect(store.enforcement(forHost: "zero.example.net") == nil)
 		#expect(store.enforcement(forHost: "large.example.net") == nil)

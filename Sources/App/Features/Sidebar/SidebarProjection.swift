@@ -140,7 +140,7 @@ struct SidebarProjection {
 	}
 
 	private static var unreadBadgeTint: NSColor? {
-		guard let color = GlasstualUserDefaults.container
+		guard let color = SettingsStores.live
 			.storedColor(for: SettingsKeys.Badges.sidebarUnreadHighlight), color.alphaComponent > 0
 		else { return nil }
 		return color

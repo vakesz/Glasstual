@@ -16,7 +16,7 @@ nonisolated struct BouncerNetworkBinding: Codable, Equatable, Sendable {
 	/// stay readable, but the connection cannot be opened again.
 	var isRemoved = false
 
-	private enum CodingKeys: String, CodingKey {
+	enum CodingKeys: String, CodingKey {
 		case parentIdentifier
 		case networkIdentifier
 		case isRemoved

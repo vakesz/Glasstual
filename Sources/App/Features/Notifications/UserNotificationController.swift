@@ -40,9 +40,9 @@ final class UserNotificationController: NSObject, UserNotificationPresenting {
 
 	/** When each conversation last alerted.
 
-	 A busy one-to-one conversation or a channel full of mentions used to raise
-	 one banner and one sound per line. The first notification in a thread alerts; every later one
-	 stays quiet until `burstWindow` has passed. The quiet ones are still
+	 The first notification in a thread alerts; every later one stays quiet
+	 until `burstWindow` has passed, so a busy conversation does not raise a
+	 banner and a sound for each line. The quiet ones are still
 	 posted, so nothing is lost from Notification Center. */
 	private var lastAlerts: [String: ContinuousClock.Instant] = [:]
 	private let burstWindow = Duration.seconds(5)
@@ -302,16 +302,5 @@ final class UserNotificationController: NSObject, UserNotificationPresenting {
 		/* Equality of nil is valid so both conversation IDs can be absent. */
 		UserNotificationPayload(userInfo: userInfo)
 			.isInScope(of: sessionIdentifier, conversationIdentifier: conversationIdentifier)
-	}
-}
-
-/// What an accessibility announcement carries. Highlights and disconnects
-/// interrupt what VoiceOver is saying, so they ask for high priority.
-enum VoiceOverAnnouncement {
-	static func userInfo(for message: String) -> [NSAccessibility.NotificationUserInfoKey: Any] {
-		[
-			.announcement: message,
-			.priority: NSAccessibilityPriorityLevel.high.rawValue,
-		]
 	}
 }

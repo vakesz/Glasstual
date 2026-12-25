@@ -23,7 +23,7 @@ nonisolated struct MemberListPresentationStyle: Equatable, Sendable {
 		var badgeColors: [UserRank: Color] = [:]
 		for (rank, style) in MemberListRanks.ranked {
 			guard let badge = style.badge else { continue }
-			let color = GlasstualUserDefaults.container.color(for: badge.settingsKey)
+			let color = SettingsStores.live.color(for: badge.settingsKey)
 			guard color.alphaComponent > 0 else { continue }
 			badgeColors[rank] = Color(nsColor: color)
 		}

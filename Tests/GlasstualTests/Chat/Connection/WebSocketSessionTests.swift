@@ -11,7 +11,7 @@ import Testing
 struct WebSocketSessionTests {
 	private func session(
 		_ endpoint: ServerEndpoint,
-		policies: STSPolicyStore = STSPolicyStore(userDefaults: nil),
+		policies: STSPolicyStore = STSPolicyStore(stores: nil),
 		primaryEncoding: String.Encoding = .utf8
 	) -> ServerSession {
 		var config = ServerConfig()
@@ -60,7 +60,7 @@ struct WebSocketSessionTests {
 
 	@Test("A stored STS policy moves a plain WebSocket to IRC over TLS on the policy port")
 	func stsMovesPlainWebSocketToTLS() throws {
-		let policies = STSPolicyStore(userDefaults: nil)
+		let policies = STSPolicyStore(stores: nil)
 		policies.setPolicy(STSPolicy(port: 6697, expiresAt: .distantFuture, preload: false), forHost: "irc.example.net")
 		let connection = try #require(
 			session(webSocketEndpoint(secured: false, port: 80), policies: policies).takeConnectionEndpoint()
@@ -73,7 +73,7 @@ struct WebSocketSessionTests {
 
 	@Test("A stored STS policy keeps a secure WebSocket and requires a trusted certificate")
 	func stsKeepsSecureWebSocket() throws {
-		let policies = STSPolicyStore(userDefaults: nil)
+		let policies = STSPolicyStore(stores: nil)
 		policies.setPolicy(STSPolicy(port: 6697, expiresAt: .distantFuture, preload: false), forHost: "irc.example.net")
 		let connection = try #require(
 			session(webSocketEndpoint(secured: true, port: 443), policies: policies).takeConnectionEndpoint()
@@ -87,7 +87,7 @@ struct WebSocketSessionTests {
 	}
 
 	private func hostOnlyPolicy() -> STSPolicyStore {
-		let policies = STSPolicyStore(userDefaults: nil)
+		let policies = STSPolicyStore(stores: nil)
 		policies.setPolicy(STSPolicy(scope: .host, expiresAt: .distantFuture, preload: false), forHost: "irc.example.net")
 		return policies
 	}
@@ -183,7 +183,7 @@ struct WebSocketSessionTests {
 	func importRoundTrip() throws {
 		var config = ServerConfig()
 		config.serverList = [webSocketEndpoint(secured: true, port: 443)]
-		let imported = try SettingsSessionArchive.decode(.array([.dictionary(config.dictionaryValue)]))
+		let imported = try SettingsSessionArchive.decode(.array([.dictionary(config.dictionaryValue)])).sessions
 		#expect(imported.first?.serverList.first?.webSocketURL == "wss://irc.example.net:443/irc")
 	}
 }
@@ -200,7 +200,7 @@ struct WebSocketConnCommandTests {
 		)]
 		let session = ServerSession(
 			config: config,
-			environment: ChatEnvironment(settings: .current(), services: ChatServices(stsPolicies: STSPolicyStore(userDefaults: nil)))
+			environment: ChatEnvironment(settings: .current(), services: ChatServices(stsPolicies: STSPolicyStore(stores: nil)))
 		)
 		#expect(session.connectCommandEndpoint(host: "other.example.net").webSocketPath == "/irc")
 		#expect(session.connectCommandEndpoint(host: "IRC.example.net").webSocketPath == "/irc?token=secret")

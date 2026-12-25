@@ -74,7 +74,7 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 	 than synthesized so that renaming a property is a deliberate act: the
 	 stored session list and every exported configuration are keyed by these
 	 strings. */
-	private enum CodingKeys: String, CodingKey {
+	enum CodingKeys: String, CodingKey {
 		case uniqueIdentifier
 		case name
 		case type

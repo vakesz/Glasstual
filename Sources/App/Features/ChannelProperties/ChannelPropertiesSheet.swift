@@ -13,7 +13,7 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 	let model: ChannelPropertiesModel
 	private let notifications = NotificationSubscriptions()
 	var credentialPersistence = KeychainPersistence.shared
-	var settingsSaves = SettingsSaveQueue.shared
+	var settingsSaves = ServerConfigSaveQueue.shared
 
 	/// What the sheet reports when the person accepts it.
 	private let onSave: (ConversationConfig) -> Void

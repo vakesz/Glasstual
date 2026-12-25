@@ -13,7 +13,7 @@ struct KeychainPersistenceTests {
 	@Test("Quit waits for accepted settings preparation and the final configuration commit")
 	func settingsSaveIncludesPreparationAndCommit() async {
 		let persistence = KeychainPersistence { _ in }
-		let saves = SettingsSaveQueue()
+		let saves = ServerConfigSaveQueue()
 		let (preparation, prepared) = AsyncStream<Void>.makeStream()
 		let (commit, committed) = AsyncStream<Void>.makeStream()
 		let (stages, stage) = AsyncStream<Int>.makeStream()
@@ -54,7 +54,7 @@ struct KeychainPersistenceTests {
 
 	@Test("An active settings failure cancels quit without poisoning a later quit")
 	func settingsSaveFailurePreventsTermination() async {
-		let saves = SettingsSaveQueue()
+		let saves = ServerConfigSaveQueue()
 		let (gate, release) = AsyncStream<Void>.makeStream()
 		saves.submit {
 			for await _ in gate {}
@@ -69,7 +69,7 @@ struct KeychainPersistenceTests {
 
 	@Test("Quit includes a new settings save accepted while an earlier save is pending")
 	func settingsSaveAcceptedDuringWait() async {
-		let saves = SettingsSaveQueue()
+		let saves = ServerConfigSaveQueue()
 		let (firstGate, releaseFirst) = AsyncStream<Void>.makeStream()
 		let (secondGate, releaseSecond) = AsyncStream<Void>.makeStream()
 		let (secondFinished, didFinishSecond) = AsyncStream<Void>.makeStream()
