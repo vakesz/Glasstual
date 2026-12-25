@@ -3,10 +3,7 @@
 
 import Foundation
 @testable import Glasstual
-import ImageIO
-import Synchronization
 import Testing
-import UniformTypeIdentifiers
 
 /// Whether previews are on, as a test turns them off while a request waits.
 @MainActor
@@ -17,136 +14,6 @@ private final class PreviewSetting {
 @Suite("Bounded native inline media", .serialized)
 @MainActor
 struct InlineImageLoaderTests {
-	@Test("Static decoding downsamples, applies orientation and preserves the colour profile")
-	func orientedStaticPreview() async throws {
-		let data = try Self.stillImage(width: 80, height: 40, orientation: 6)
-		var limits = InlineImageLimits()
-		limits.thumbnailDimension = 32
-		let preview = try await InlineImageDecoder.prepare(data, limits: limits)
-		let source = try #require(CGImageSourceCreateWithData(preview.data as CFData, nil))
-		let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
-		#expect(CGImageSourceGetType(source) as String? == UTType.png.identifier)
-		#expect(image.width == 16)
-		#expect(image.height == 32)
-		#expect(image.colorSpace?.name == CGColorSpace.displayP3)
-		#expect(preview.residentByteCount >= image.bytesPerRow * image.height + preview.data.count)
-	}
-
-	@Test("GIF bytes preserve unequal delays, looping, transparency and restore disposal")
-	func animationIsNotFlattened() async throws {
-		let data = Self.gif(frames: 2)
-		let expectedRepeatCount: UInt16 = 3
-		let expectedPlayCount = 4
-		// The fixture's NETSCAPE2.0 field stores repeats after the initial play,
-		// unlike APNG's num_plays. ImageIO reports the total number of plays.
-		let extensionRange = try #require(data.range(of: Data("NETSCAPE2.0".utf8)))
-		let repeatOffset = extensionRange.upperBound + 2 // Sub-block length and identifier.
-		#expect(UInt16(data[repeatOffset]) | UInt16(data[repeatOffset + 1]) << 8 == expectedRepeatCount)
-		let inputSource = try #require(CGImageSourceCreateWithData(data as CFData, nil))
-		let inputProperties = try #require(CGImageSourceCopyProperties(inputSource, nil) as? [CFString: Any])
-		let inputGIF = try #require(inputProperties[kCGImagePropertyGIFDictionary] as? [CFString: Any])
-		let inputPlayCount = try #require((inputGIF[kCGImagePropertyGIFLoopCount] as? NSNumber)?.intValue)
-		#expect(inputPlayCount == expectedPlayCount)
-		let preview = try await InlineImageDecoder.prepare(data, limits: .init())
-		#expect(preview.data == data)
-		let decodedSource = try #require(CGImageSourceCreateWithData(preview.data as CFData, nil))
-		#expect(CGImageSourceGetCount(decodedSource) == 2)
-		let properties = try #require(CGImageSourceCopyProperties(decodedSource, nil) as? [CFString: Any])
-		let gif = try #require(properties[kCGImagePropertyGIFDictionary] as? [CFString: Any])
-		#expect((gif[kCGImagePropertyGIFLoopCount] as? NSNumber)?.intValue == inputPlayCount)
-		for index in 0 ..< 2 {
-			let frame = try #require(CGImageSourceCopyPropertiesAtIndex(decodedSource, index, nil) as? [CFString: Any])
-			let timing = try #require(frame[kCGImagePropertyGIFDictionary] as? [CFString: Any])
-			#expect((timing[kCGImagePropertyGIFUnclampedDelayTime] as? NSNumber)?
-				.doubleValue == (index == 0 ? 0.02 : 0.07))
-		}
-	}
-
-	@Test("A one-frame GIF follows the bounded static-image path")
-	func singleFrameGIFBecomesAStaticPreview() async throws {
-		let data = Self.gif(frames: 1)
-		let preview = try await InlineImageDecoder.prepare(data, limits: .init())
-		let source = try #require(CGImageSourceCreateWithData(preview.data as CFData, nil))
-		#expect(CGImageSourceGetType(source) as String? == UTType.png.identifier)
-		#expect(CGImageSourceGetCount(source) == 1)
-	}
-
-	@Test("APNG preserves its original animation controls")
-	func animatedPNG() async throws {
-		let still = try Self.stillImage(width: 8, height: 8)
-		let source = try #require(CGImageSourceCreateWithData(still as CFData, nil))
-		let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
-		let data = NSMutableData()
-		let destination = try #require(CGImageDestinationCreateWithData(
-			data,
-			UTType.png.identifier as CFString,
-			2,
-			nil
-		))
-		CGImageDestinationSetProperties(destination, [
-			kCGImagePropertyPNGDictionary: [kCGImagePropertyAPNGLoopCount: 4],
-		] as CFDictionary)
-		for delay in [0.04, 0.17] {
-			CGImageDestinationAddImage(destination, image, [
-				kCGImagePropertyPNGDictionary: [
-					kCGImagePropertyAPNGUnclampedDelayTime: delay,
-					kCGImagePropertyAPNGDelayTime: delay,
-				],
-			] as CFDictionary)
-		}
-		try #require(CGImageDestinationFinalize(destination))
-		let preview = try await InlineImageDecoder.prepare(data as Data, limits: .init())
-		#expect(preview.data == data as Data)
-		let animatedSource = try #require(CGImageSourceCreateWithData(preview.data as CFData, nil))
-		#expect(CGImageSourceGetCount(animatedSource) == 2)
-	}
-
-	@Test("Enormous compressed canvases and excess frames reject before pixel decoding")
-	func compressedBombs() async throws {
-		var enormous = Self.gif(frames: 1)
-		enormous.replaceSubrange(6 ..< 10, with: [255, 255, 255, 255])
-		await #expect(throws: InlineImageError.self) {
-			try await InlineImageDecoder.prepare(enormous, limits: .init())
-		}
-		await #expect(throws: InlineImageError.self) {
-			try await InlineImageDecoder.prepare(Self.gif(frames: 121), limits: .init())
-		}
-		var limits = InlineImageLimits()
-		limits.maximumDecodedBytes = 400 // Each frame fits, but two full canvases do not.
-		await #expect(throws: InlineImageError.self) {
-			try await InlineImageDecoder.prepare(Self.gif(frames: 2), limits: limits)
-		}
-		let compressed = try Self.stillImage(width: 1024, height: 1024)
-		#expect(compressed.count < 128 * 1024)
-		limits.maximumDecodedBytes = 1024 * 1024
-		await #expect(throws: InlineImageError.self) {
-			try await InlineImageDecoder.prepare(compressed, limits: limits)
-		}
-	}
-
-	@Test("Dimension, pixel, stride and reservation arithmetic rejects overflow")
-	func checkedArithmetic() throws {
-		var limits = InlineImageLimits()
-		limits.maximumDimension = Int.max
-		limits.maximumPixels = Int.max
-		limits.maximumDecodedBytes = Int.max
-		#expect(throws: InlineImageError.self) { try limits.footprint(width: Int.max, height: Int.max) }
-		#expect(throws: InlineImageError.self) { try limits.footprint(width: Int.max / 8, height: 1) }
-		#expect(throws: InlineImageError.self) { try limits.footprint(width: 0, height: 1) }
-		#expect(limits.workingByteCount == nil)
-		#expect(InlineImageLimits.product(Int.max, 2) == nil)
-		#expect(InlineImageBudget().request(view: "overflow", bytes: limits.workingByteCount) { _ in } == nil)
-	}
-
-	@Test("Malformed, truncated and non-image bodies never become previews")
-	func invalidBodies() async {
-		for data in [Data(), Data("<svg/>".utf8), Self.gif(frames: 2).dropLast(8)] {
-			await #expect(throws: InlineImageError.self) {
-				try await InlineImageDecoder.prepare(data, limits: .init())
-			}
-		}
-	}
-
 	@Test("Unknown and dishonest lengths are bounded by bytes actually streamed", arguments: [nil, "1", "65537"])
 	func streamedBodyLimit(contentLength: String?) async throws {
 		var headers = ["Content-Type": "image/gif"]
@@ -174,7 +41,7 @@ struct InlineImageLoaderTests {
 		let url = InlineImageTestProtocol.register(.init(
 			status: status,
 			headers: ["Content-Type": "text/html"],
-			chunk: Self.gif(frames: 1)
+			chunk: InlineImageSamples.gif(frames: 1)
 		))
 		defer { InlineImageTestProtocol.remove(url) }
 		await #expect(throws: InlineImageError.self) {
@@ -198,7 +65,7 @@ struct InlineImageLoaderTests {
 		(SessionWebRoute.tor, "elsewhere.invalid", true),
 	])
 	func proxyRedirectStaysOnTheClickedHost(route: SessionWebRoute, targetHost: String, follows: Bool) async {
-		let chunk = Self.gif(frames: 1)
+		let chunk = InlineImageSamples.gif(frames: 1)
 		let target = InlineImageTestProtocol.register(.init(chunk: chunk), host: targetHost)
 		let link = InlineImageTestProtocol.register(.init(redirect: target))
 		defer {
@@ -220,7 +87,7 @@ struct InlineImageLoaderTests {
 
 	@Test("A redirect from HTTPS to an unencrypted address is not followed")
 	func redirectToUnencryptedAddressIsRefused() async {
-		let target = InlineImageTestProtocol.register(.init(chunk: Self.gif(frames: 1)), scheme: "http")
+		let target = InlineImageTestProtocol.register(.init(chunk: InlineImageSamples.gif(frames: 1)), scheme: "http")
 		let link = InlineImageTestProtocol.register(.init(redirect: target))
 		defer {
 			InlineImageTestProtocol.remove(target)
@@ -239,7 +106,7 @@ struct InlineImageLoaderTests {
 
 	@Test("A body exactly at the streaming cap is accepted without trusting its length")
 	func exactStreamLimit() async throws {
-		let chunk = Self.gif(frames: 2)
+		let chunk = InlineImageSamples.gif(frames: 2)
 		let url = InlineImageTestProtocol.register(.init(chunk: chunk))
 		defer { InlineImageTestProtocol.remove(url) }
 		var limits = InlineImageLimits()
@@ -251,40 +118,6 @@ struct InlineImageLoaderTests {
 			protocolClasses: [InlineImageTestProtocol.self]
 		)
 		#expect(result == chunk)
-	}
-
-	@Test("A PNG transcode cannot grow past the output byte cap")
-	func boundedEncodedOutput() async throws {
-		let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-		let context = try #require(CGContext(
-			data: nil, width: 128, height: 128, bitsPerComponent: 8, bytesPerRow: 512,
-			space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-		))
-		let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
-		var random: UInt32 = 1
-		for index in 0 ..< 65536 {
-			random = random &* 1_664_525 &+ 1_013_904_223
-			pixels[index] = UInt8(truncatingIfNeeded: random >> 24)
-		}
-		let image = try #require(context.makeImage())
-		let data = NSMutableData()
-		let destination = try #require(CGImageDestinationCreateWithData(
-			data,
-			UTType.jpeg.identifier as CFString,
-			1,
-			nil
-		))
-		CGImageDestinationAddImage(
-			destination,
-			image,
-			[kCGImageDestinationLossyCompressionQuality: 0.05] as CFDictionary
-		)
-		try #require(CGImageDestinationFinalize(destination))
-		var limits = InlineImageLimits()
-		limits.maximumEncodedBytes = data.length
-		await #expect(throws: InlineImageError.self) {
-			try await InlineImageDecoder.prepare(data as Data, limits: limits)
-		}
 	}
 
 	@Test("Schemes other than HTTPS reject synchronously without network work")
@@ -369,7 +202,7 @@ struct InlineImageLoaderTests {
 	@Test("A request that waited is refused when it is no longer wanted")
 	func unwantedRequestIsRefusedWhenItsTurnComes() async throws {
 		let held = InlineImageTestProtocol.register(.init(hold: true))
-		let waiting = InlineImageTestProtocol.register(.init(chunk: Self.gif(frames: 1)))
+		let waiting = InlineImageTestProtocol.register(.init(chunk: InlineImageSamples.gif(frames: 1)))
 		defer {
 			InlineImageTestProtocol.remove(held)
 			InlineImageTestProtocol.remove(waiting)
@@ -400,7 +233,7 @@ struct InlineImageLoaderTests {
 
 	@Test("Retained previews consume memory and entry slots until the line is released")
 	func retainedReservations() async throws {
-		let url = InlineImageTestProtocol.register(.init(chunk: Self.gif(frames: 2)))
+		let url = InlineImageTestProtocol.register(.init(chunk: InlineImageSamples.gif(frames: 2)))
 		defer { InlineImageTestProtocol.remove(url) }
 		let budget = InlineImageBudget(maximumEntries: 1)
 		let loader = InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self])
@@ -408,7 +241,7 @@ struct InlineImageLoaderTests {
 		loader.load(url: url, route: .system, viewIdentifier: "view", lineNumber: "line", linkIdentifier: "link") { result = $0 }
 		try await Eventually.until(timeout: .seconds(3), "the inline image loader to reach the expected state") { result != nil }
 		let image = try #require(result).get()
-		#expect(image.imageData == Self.gif(frames: 2))
+		#expect(image.imageData == InlineImageSamples.gif(frames: 2))
 		#expect(budget.activeCount == 0)
 		#expect(budget.entryCount == 1)
 		#expect(budget.reservedByteCount > image.imageData.count)
@@ -429,7 +262,7 @@ struct InlineImageLoaderTests {
 
 	@Test("A receiver can reject a completed preview and release its reservation synchronously")
 	func receiverRejection() async throws {
-		let url = InlineImageTestProtocol.register(.init(chunk: Self.gif(frames: 1)))
+		let url = InlineImageTestProtocol.register(.init(chunk: InlineImageSamples.gif(frames: 1)))
 		defer { InlineImageTestProtocol.remove(url) }
 		let budget = InlineImageBudget()
 		let loader = InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self])
@@ -451,7 +284,7 @@ struct InlineImageLoaderTests {
 	@Test("Cancellation stops transport, suppresses stale delivery and cannot remove a replacement")
 	func cancellationAndReplacement() async throws {
 		let pending = InlineImageTestProtocol.register(.init(hold: true))
-		let ready = InlineImageTestProtocol.register(.init(chunk: Self.gif(frames: 2)))
+		let ready = InlineImageTestProtocol.register(.init(chunk: InlineImageSamples.gif(frames: 2)))
 		defer {
 			InlineImageTestProtocol.remove(pending)
 			InlineImageTestProtocol.remove(ready)
@@ -521,152 +354,5 @@ struct InlineImageLoaderTests {
 			try await Eventually.until(timeout: .seconds(3), "the inline image loader to reach the expected state") { failed }
 			#expect(budget.reservedByteCount == 0)
 		}
-	}
-
-	private static func stillImage(width: Int, height: Int, orientation: Int = 1) throws -> Data {
-		let space = try #require(CGColorSpace(name: CGColorSpace.displayP3))
-		let context = try #require(CGContext(
-			data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-			space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-		))
-		try context.setFillColor(#require(CGColor(colorSpace: space, components: [0.9, 0.2, 0.1, 1])))
-		context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-		let image = try #require(context.makeImage())
-		let data = NSMutableData()
-		let destination = try #require(CGImageDestinationCreateWithData(
-			data,
-			UTType.jpeg.identifier as CFString,
-			1,
-			nil
-		))
-		CGImageDestinationAddImage(destination, image, [kCGImagePropertyOrientation: orientation] as CFDictionary)
-		try #require(CGImageDestinationFinalize(destination))
-		return data as Data
-	}
-
-	private static func gif(frames: Int) -> Data {
-		var data = Data("GIF89a".utf8)
-		data.append(contentsOf: [1, 0, 1, 0, 0x80, 0, 0, 255, 0, 0, 0, 255, 0])
-		data.append(contentsOf: [0x21, 0xFF, 11])
-		data.append(Data("NETSCAPE2.0".utf8))
-		data.append(contentsOf: [3, 1, 3, 0, 0])
-		for index in 0 ..< frames {
-			data.append(contentsOf: [0x21, 0xF9, 4, index.isMultiple(of: 2) ? 0x09 : 0x0D, index == 0 ? 2 : 7, 0, 0, 0])
-			data.append(contentsOf: [
-				0x2C,
-				0,
-				0,
-				0,
-				0,
-				1,
-				0,
-				1,
-				0,
-				0,
-				2,
-				2,
-				index.isMultiple(of: 2) ? 0x44 : 0x4C,
-				1,
-				0,
-			])
-		}
-		data.append(0x3B)
-		return data
-	}
-}
-
-final nonisolated class InlineImageTestProtocol: URLProtocol { // nonisolated: immutable
-	struct Fixture: Sendable {
-		var status = 200
-		var headers = ["Content-Type": "image/gif"]
-		var chunk = Data()
-		var repetitions = 1
-		var hold = false
-		/// Answers with a 302 to this address instead of the fixture's body.
-		var redirect: URL?
-		var started = false
-		var startCount = 0
-		var stopped = false
-	}
-
-	private static let fixtures = Mutex<[URL: Fixture]>([:])
-
-	static func register(_ fixture: Fixture, scheme: String = "https", host: String = "inline-image.invalid") -> URL {
-		let url = URL(string: "\(scheme)://\(host)/\(UUID().uuidString)")!
-		fixtures.withLock { $0[url] = fixture }
-		return url
-	}
-
-	/// Gives the next request for `url` another answer. One already under way
-	/// keeps the answer it started with.
-	static func answer(_ url: URL, with fixture: Fixture) {
-		fixtures.withLock { $0[url] = fixture }
-	}
-
-	static func remove(_ url: URL) {
-		_ = fixtures.withLock { $0.removeValue(forKey: url) }
-	}
-
-	static func started(_ url: URL) -> Bool {
-		fixtures.withLock { $0[url]?.started == true }
-	}
-
-	/// How many requests for `url` reached the stub.
-	static func startCount(_ url: URL) -> Int {
-		fixtures.withLock { $0[url]?.startCount ?? 0 }
-	}
-
-	static func stopped(_ url: URL) -> Bool {
-		fixtures.withLock { $0[url]?.stopped == true }
-	}
-
-	override static func canInit(with _: URLRequest) -> Bool {
-		true
-	}
-
-	override static func canonicalRequest(for request: URLRequest) -> URLRequest {
-		request
-	}
-
-	override func startLoading() {
-		if let url = request.url {
-			Self.fixtures.withLock { $0[url]?.startCount += 1 }
-		}
-		guard let url = request.url,
-		      let fixture = Self.fixtures.withLock({ fixtures in
-		      	fixtures[url]?.started = true
-		      	return fixtures[url]
-		      }),
-		      let response = HTTPURLResponse(
-		      	url: url,
-		      	statusCode: fixture.status,
-		      	httpVersion: "HTTP/1.1",
-		      	headerFields: fixture.headers
-		      )
-		else {
-			client?.urlProtocol(self, didFailWithError: URLError(.badURL))
-			return
-		}
-		let location = fixture.redirect.map { ["Location": $0.absoluteString] }
-		if let redirect = fixture.redirect,
-		   let moved = HTTPURLResponse(url: url, statusCode: 302, httpVersion: "HTTP/1.1", headerFields: location)
-		{
-			client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: redirect), redirectResponse: moved)
-			client?.urlProtocolDidFinishLoading(self)
-			return
-		}
-		client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-		if fixture.hold {
-			return
-		}
-		for _ in 0 ..< fixture.repetitions {
-			client?.urlProtocol(self, didLoad: fixture.chunk)
-		}
-		client?.urlProtocolDidFinishLoading(self)
-	}
-
-	override func stopLoading() {
-		guard let url = request.url else { return }
-		Self.fixtures.withLock { $0[url]?.stopped = true }
 	}
 }
