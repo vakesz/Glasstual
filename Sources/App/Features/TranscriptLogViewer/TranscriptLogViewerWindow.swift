@@ -42,6 +42,7 @@ struct TranscriptLogViewerScene: Scene {
 				model: window.model,
 				openSettings: window.openSettings
 			)
+			.isSceneWindow(ApplicationSceneID.transcriptLogViewer)
 		} defaultValue: { .instance }
 			.defaultSize(width: 1040, height: 640)
 			/* What it shows is whatever is on disk when it opens, so there is

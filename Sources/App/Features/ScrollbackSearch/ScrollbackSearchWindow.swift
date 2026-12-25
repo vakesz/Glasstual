@@ -35,6 +35,7 @@ struct ScrollbackSearchScene: Scene {
 			for: SingletonSceneValue.self
 		) { _ in
 			ScrollbackSearchView(model: window.model)
+				.isSceneWindow(ApplicationSceneID.scrollbackSearch)
 		} defaultValue: { .instance }
 			.defaultSize(width: 760, height: 560)
 			// Results are rebuilt from the store when the window opens, so there

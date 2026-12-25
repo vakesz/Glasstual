@@ -14,6 +14,7 @@ struct CommandPaletteScene: Scene {
 			for: SingletonSceneValue.self
 		) { _ in
 			CommandPaletteSceneRoot(window: window)
+				.isSceneWindow(ApplicationSceneID.commandPalette)
 				.containerBackground(.clear, for: .window)
 				.toolbarVisibility(.hidden, for: .windowToolbar)
 				.windowMinimizeBehavior(.disabled)

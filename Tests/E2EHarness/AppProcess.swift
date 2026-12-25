@@ -68,7 +68,16 @@ final class AppProcess {
 		}
 		let process = Process()
 		process.executableURL = app.executable
-		process.arguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-ApplePersistenceIgnoreState", "YES"]
+		process.arguments = [
+			"-AppleLanguages",
+			"(en)",
+			"-AppleLocale",
+			"en_US",
+			"-ApplePersistenceIgnoreState",
+			"YES",
+			"-AppleWindowTabbingMode",
+			"manual",
+		]
 		process.environment = sandbox.environment(seed: seed, keepsState: keepsState)
 		process.standardOutput = try FileHandle(forWritingTo: standardOutput)
 		process.standardError = try FileHandle(forWritingTo: standardError)

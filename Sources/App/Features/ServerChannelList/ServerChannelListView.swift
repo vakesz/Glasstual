@@ -22,6 +22,7 @@ struct ServerChannelListScene: Scene {
 				sessionIdentifier: sessionIdentifier.wrappedValue,
 				windows: windows
 			)
+			.isSceneWindow(ApplicationSceneID.serverChannelList, value: sessionIdentifier.wrappedValue)
 		}
 		.defaultSize(width: 720, height: 420)
 		/* A table of a whole network's channels: the window has a floor, not a

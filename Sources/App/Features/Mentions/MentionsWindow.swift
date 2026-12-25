@@ -35,6 +35,7 @@ struct MentionsScene: Scene {
 			for: SingletonSceneValue.self
 		) { _ in
 			MentionsView(model: window.model)
+				.isSceneWindow(ApplicationSceneID.mentions)
 		} defaultValue: { .instance }
 			.defaultSize(width: 820, height: 480)
 			// The command that opens the window decides which server it shows.

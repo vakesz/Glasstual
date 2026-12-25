@@ -16,6 +16,7 @@ struct AddressBookScene: Scene {
 			for: String.self
 		) { sessionIdentifier in
 			AddressBookSceneRoot(sessionIdentifier: sessionIdentifier.wrappedValue, windows: windows)
+				.isSceneWindow(ApplicationSceneID.addressBook, value: sessionIdentifier.wrappedValue)
 		}
 		.defaultSize(width: 480, height: 420)
 		.windowResizability(.contentMinSize)

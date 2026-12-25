@@ -361,6 +361,7 @@ struct FileTransferListScene: Scene {
 					minHeight: 360,
 					idealHeight: 440
 				)
+				.isSceneWindow(ApplicationSceneID.fileTransfers)
 		} defaultValue: { .instance }
 			.defaultSize(width: 680, height: 440)
 			/* `contentSize` pins the window to its ideal size every time it opens,

@@ -14,7 +14,8 @@ and main-actor default isolation. Write all source code in Swift.
   editor, reaction and member-profile `NSPopover`, transcript-font
   `NSFontPanel`, text-color `NSColorPanel`, certificate trust panel, sidebar
   outline, member and channel tables, search-window geometry probe,
-  window-close review, dock tile and blocking alerts before scene creation.
+  scene-window tracking, window-close review, dock tile and blocking alerts
+  before scene creation.
 - Adapter changes must preserve keyboard commands, focus, selection, drag and
   drop, accessibility and restoration.
 - Model closed state with enums, option sets and value types. Use `Codable`

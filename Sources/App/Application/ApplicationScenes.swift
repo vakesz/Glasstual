@@ -20,8 +20,7 @@ enum ApplicationSceneID {
 /** Stable identity for a window group that presents one logical window.
 
  `Window` scenes currently fail to open through an AppKit-hosted scene
- representation. A value-keyed group keeps the working presentation path
- without allowing repeated commands to create duplicate windows. */
+ representation, and ``SceneWindows`` keeps the group to one window. */
 enum SingletonSceneValue: String, Codable, Hashable {
 	case instance
 }
@@ -32,9 +31,18 @@ enum SingletonSceneValue: String, Codable, Hashable {
  shell installs and opens windows without knowing what any of them is showing. */
 private struct ApplicationSceneGraph: Scene {
 	let settingsRequest: SettingsSceneRequest
+	let sceneWindows: SceneWindows
 	let services: AppServices
 
 	var body: some Scene {
+		Group {
+			windows
+		}
+		.environment(\.sceneWindows, sceneWindows)
+		SettingsScene(request: settingsRequest, makeModel: services.makeSettingsModel)
+	}
+
+	@SceneBuilder private var windows: some Scene {
 		AddressBookScene(windows: services.addressBooks)
 		ChannelMaskListScene(window: services.channelMaskList)
 		CommandPaletteScene(window: services.commandPalette)
@@ -45,7 +53,6 @@ private struct ApplicationSceneGraph: Scene {
 		ServerPropertiesScene(windows: services.serverProperties)
 		MentionsScene(window: services.mentionsWindow)
 		TranscriptLogViewerScene(window: services.transcriptLogViewer)
-		SettingsScene(request: settingsRequest, makeModel: services.makeSettingsModel)
 	}
 }
 
@@ -58,6 +65,7 @@ private struct ApplicationSceneGraph: Scene {
 @MainActor
 final class ApplicationScenes {
 	private let settingsRequest = SettingsSceneRequest()
+	private let sceneWindows = SceneWindows()
 
 	/** One represented scene graph keeps registration and presentation in one
 	 environment instead of building the same AppKit bridge for every feature. */
@@ -67,29 +75,33 @@ final class ApplicationScenes {
 	/// process exits.
 	func install(in application: NSApplication, services: AppServices) {
 		guard representation == nil else { return }
-		let representation = NSHostingSceneRepresentation { [settingsRequest] in
-			ApplicationSceneGraph(settingsRequest: settingsRequest, services: services)
+		let representation = NSHostingSceneRepresentation { [settingsRequest, sceneWindows] in
+			ApplicationSceneGraph(settingsRequest: settingsRequest, sceneWindows: sceneWindows, services: services)
 		}
 		self.representation = representation
 		application.addSceneRepresentation(representation)
 	}
 
+	/// Opens the one window of a scene, or brings it forward when it is already
+	/// up.
 	func open(_ sceneID: String) {
+		guard sceneWindows.bringForward(SceneWindows.Key(sceneID: sceneID, value: nil)) == false else { return }
 		representation?.environment.openWindow(id: sceneID)
 	}
 
 	/// Opens the window a keyed scene shows for `value`, or brings that window
 	/// forward when it is already up.
-	func open(_ sceneID: String, value: some Codable & Hashable) {
+	func open(_ sceneID: String, value: String) {
+		guard sceneWindows.bringForward(SceneWindows.Key(sceneID: sceneID, value: value)) == false else { return }
 		representation?.environment.openWindow(id: sceneID, value: value)
 	}
 
 	func dismiss(_ sceneID: String) {
-		representation?.environment.dismissWindow(id: sceneID)
+		sceneWindows.close(SceneWindows.Key(sceneID: sceneID, value: nil))
 	}
 
-	func dismiss(_ sceneID: String, value: some Codable & Hashable) {
-		representation?.environment.dismissWindow(id: sceneID, value: value)
+	func dismiss(_ sceneID: String, value: String) {
+		sceneWindows.close(SceneWindows.Key(sceneID: sceneID, value: value))
 	}
 
 	/// Settings opens on the row that draws `pane`, or for `nil` on the one it was

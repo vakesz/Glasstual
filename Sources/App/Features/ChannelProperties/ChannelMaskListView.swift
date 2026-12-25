@@ -13,6 +13,7 @@ struct ChannelMaskListScene: Scene {
 			for: SingletonSceneValue.self
 		) { _ in
 			ChannelMaskListSceneRoot(window: window)
+				.isSceneWindow(ApplicationSceneID.channelMaskList)
 		} defaultValue: { .instance }
 			/* A list of the channel's current bans, not a document: what it shows is
 			 whatever the server answers when it is opened, so there is nothing worth

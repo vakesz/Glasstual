@@ -21,6 +21,7 @@ struct ServerPropertiesScene: Scene {
 			for: String.self
 		) { windowID in
 			ServerPropertiesWindowRoot(windowID: windowID.wrappedValue, windows: windows)
+				.isSceneWindow(ApplicationSceneID.serverProperties, value: windowID.wrappedValue)
 		}
 		.defaultSize(width: 860, height: 620)
 		.windowResizability(.contentMinSize)

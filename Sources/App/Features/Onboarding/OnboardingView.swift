@@ -16,6 +16,7 @@ struct OnboardingScene: Scene {
 			for: SingletonSceneValue.self
 		) { _ in
 			OnboardingSceneRoot(model: makeModel())
+				.isSceneWindow(ApplicationSceneID.onboarding)
 		} defaultValue: { .instance }
 			.windowResizability(.contentMinSize)
 			.windowStyle(.hiddenTitleBar)
