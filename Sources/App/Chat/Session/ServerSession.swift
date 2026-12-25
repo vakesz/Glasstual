@@ -93,7 +93,22 @@ class ServerSession: ChatItem {
 
 	/// Which server the next connect dials, and which one this connection dialled.
 	var endpoints = EndpointSelection()
-	var connectionState = SessionConnectionState()
+	var connectionState = SessionConnectionState() {
+		didSet {
+			if connectionState.isConnecting != oldValue.isConnecting || connectionState.isConnected != oldValue.isConnected
+				|| connectionState.isDisconnecting != oldValue.isDisconnecting
+			{
+				output?.sidebarNeedsRefresh()
+			}
+		}
+	}
+
+	/// Whether the server is being reached, or reached and not signed in to yet.
+	var isEstablishingConnection: Bool {
+		(isConnecting || isConnected) && isLoggedIn == false
+			&& connectionState.isDisconnecting == false && connectionState.isQuitting == false
+	}
+
 	var isConnecting: Bool {
 		connectionState.isConnecting
 	}

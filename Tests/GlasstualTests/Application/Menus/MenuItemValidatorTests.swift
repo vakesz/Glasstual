@@ -30,7 +30,7 @@ struct MenuItemValidatorTests {
 	nonisolated static let scenes = Scene.allCases
 
 	nonisolated static let channelCommands: [MenuCommand] = [
-		.toggleFavorite, .joinChannel, .leaveChannel, .addChannel, .viewChannelLogs, .modifyTopic,
+		.toggleFavorite, .joinChannel, .leaveChannel, .addChannel, .viewConversationLogs, .modifyTopic,
 		.modes, .channelModeManageAll, .bans, .channelModeModerated, .channelModeInviteOnly,
 		.channelProperties, .copyChannelIdentifier, .deleteChannel, .closeQuery,
 	]
@@ -107,7 +107,7 @@ struct MenuItemValidatorTests {
 	}
 
 	private static func expectedChannelCommands(_ scene: Scene) -> Set<MenuCommand> {
-		let logs: Set<MenuCommand> = TranscriptFolderAccess.isWritingTranscripts ? [.viewChannelLogs] : []
+		let logs: Set<MenuCommand> = TranscriptFolderAccess.isWritingTranscripts ? [.viewConversationLogs] : []
 		switch scene {
 		case .none:
 			return []

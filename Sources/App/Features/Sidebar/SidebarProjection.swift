@@ -103,6 +103,7 @@ struct SidebarProjection {
 				id: session.uniqueIdentifier,
 				title: session.label,
 				isActive: session.isActive,
+				isConnecting: session.isEstablishingConnection,
 				isSecured: session.isSecured,
 				isExpanded: filtering || session.sidebarItemIsExpanded,
 				showsDisclosure: listed.isEmpty == false || networkRows.isEmpty == false,

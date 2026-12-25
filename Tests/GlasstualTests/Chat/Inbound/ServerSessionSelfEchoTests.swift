@@ -155,6 +155,26 @@ struct ServerSessionSelfEchoTests {
 		#expect(printedBodies(of: session).allSatisfy { $0.contains("hunter2") == false })
 	}
 
+	@Test("Our own message sent back by the server is delivered, live or from history", arguments: [false, true])
+	func ownMessagesFromTheServerAreDelivered(_ replayed: Bool) throws {
+		let session = makeSession()
+		session.linePrintObserver = nil
+		let channel = try #require(session.findConversationOrCreate("#chat"))
+		let view = ChatHistoryRecordingPresentation()
+		channel.presentation = view
+
+		for (index, line) in [
+			"me!u@h PRIVMSG #chat :hello",
+			"me!u@h PRIVMSG #chat :\u{1}ACTION waves\u{1}",
+			"me!u@h NOTICE #chat :note",
+			"alice!u@h PRIVMSG #chat :hi",
+		].enumerated() {
+			try receive("@msgid=m\(index) :\(line)", on: session, replayed: replayed)
+		}
+
+		#expect(view.printed.map(\.deliveryState) == [.delivered, .delivered, .delivered, .none])
+	}
+
 	@Test("The echo of an ordinary /msg prints exactly once")
 	func ordinaryMessageEchoPrintsOnce() throws {
 		let session = makeSession()

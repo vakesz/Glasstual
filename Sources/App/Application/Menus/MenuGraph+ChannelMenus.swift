@@ -72,7 +72,7 @@ extension MenuGraph {
 		.separator(),
 		.item(
 			String(localized: .MainWindow.menuChannelViewLogs),
-			.viewChannelLogs,
+			.viewConversationLogs,
 			#selector(MenuActionController.openConversationLogs(_:)),
 			key: "l",
 			modifiers: [.command, .shift]
@@ -156,7 +156,7 @@ extension MenuGraph {
 		.separator(),
 		.item(
 			String(localized: .MainWindow.menuQueryLogs),
-			.queryLogs,
+			.viewConversationLogs,
 			#selector(MenuActionController.openConversationLogs(_:))
 		),
 	]

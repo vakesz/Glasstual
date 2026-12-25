@@ -154,10 +154,8 @@ extension MenuCommand {
 			.init(requirements: .session)
 		case .deleteChannel, .channelProperties:
 			.init(requirements: .channel)
-		case .viewChannelLogs:
+		case .viewConversationLogs:
 			.init(requirements: [.conversation, .writingTranscripts])
-		case .queryLogs:
-			.init(requirements: [.direct, .writingTranscripts])
 		case .modifyTopic:
 			.init(requirements: .canModifyTopic)
 		case .modes, .channelModeManageAll, .channelModeModerated, .channelModeInviteOnly:

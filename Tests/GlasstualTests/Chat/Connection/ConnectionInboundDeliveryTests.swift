@@ -15,16 +15,17 @@ struct ConnectionInboundDeliveryTests {
 	@Test("TLS publishes sidebar and title before 001, even for unknown cipher descriptions")
 	func securityCallbackRefreshesBeforeRegistration() async throws {
 		let (session, connection) = connectedSession()
+		let refreshesBefore = session.recordedOutput.sidebarRefreshCount
 		connection.callbackReceiver.didSecureConnection(
 			withProtocolType: tlsProtocolVersionUnknown,
 			cipherSuite: tlsCipherSuiteUnknown,
 			leafCertificate: nil,
 			assurance: .validated
 		)
-		try await Eventually.until("the sidebar reload") { session.recordedOutput.sidebarRefreshCount > 0 }
+		try await Eventually.until("the sidebar reload") { session.recordedOutput.sidebarRefreshCount > refreshesBefore }
 		#expect(connection.isSecured)
 		#expect(session.isLoggedIn == false)
-		#expect(session.recordedOutput.sidebarRefreshCount > 0)
+		#expect(session.recordedOutput.sidebarRefreshCount > refreshesBefore)
 		#expect(session.recordedOutput.titleUpdates.contains { $0 === session })
 	}
 

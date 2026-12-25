@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Foundation
 @testable import Glasstual
 import Testing
 
@@ -55,6 +56,51 @@ struct ServerConfigMergeTests {
 		var edited = shared
 		edited.defaultTopic = "set here"
 		#expect(merged(base: [shared], draft: [edited], live: [live]) == [edited])
+	}
+
+	@Test("A mute, level or favorite set elsewhere survives another change made here")
+	func settingsMadeElsewhereSurvive() {
+		var live = shared
+		live.notifications = ConversationNotifications(level: .allMessages, mute: .until(Date(timeIntervalSince1970: 5000)))
+		live.isFavorite = true
+		var edited = shared
+		edited.autoJoin.toggle()
+
+		var expected = live
+		expected.autoJoin = edited.autoJoin
+		#expect(merged(base: [shared], draft: [edited], live: [live]) == [expected])
+	}
+
+	@Test("A mute changed here wins over one set elsewhere, and leaves the level alone")
+	func muteChangedHere() {
+		var live = shared
+		live.notifications = ConversationNotifications(level: .allMessages, mute: .until(Date(timeIntervalSince1970: 5000)))
+		var edited = shared
+		edited.notifications.mute = .untilTurnedOff
+
+		var expected = live
+		expected.notifications.mute = .untilTurnedOff
+		#expect(merged(base: [shared], draft: [edited], live: [live]) == [expected])
+	}
+
+	/// Every setting a channel stores is carried from the window. A new one that
+	/// the merge does not know would be lost on save, and fails here.
+	@Test("Every setting changed here is kept")
+	func everySettingIsCarried() {
+		var edited = shared
+		edited.autoJoin.toggle()
+		edited.generalEventMessageDisplay = .hide
+		edited.ignoreHighlights.toggle()
+		edited.inlineMediaDisabled.toggle()
+		edited.inlineMediaEnabled.toggle()
+		edited.notifications = ConversationNotifications(level: .allMessages, mute: .untilTurnedOff)
+		edited.showsUnreadCount.toggle()
+		edited.isFavorite.toggle()
+		edited.label = "label"
+		edited.defaultModes = "+n"
+		edited.defaultTopic = "topic"
+		edited.pendingSecretKey = .set("key")
+		#expect(merged(base: [shared], draft: [edited], live: [shared]) == [edited])
 	}
 
 	@Test("A channel the server renamed keeps the new name and the settings given here")

@@ -145,6 +145,54 @@
         }
       }
     },
+    "connection-connecting" : {
+      "comment" : "Accessibility description for a server that is being connected to. The argument is the connection name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection %@, Connecting"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kapcsolat, kapcsolódás folyamatban"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung %@, wird hergestellt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexión %@, conectando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion %@, en cours"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続%@、接続中"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexão %@, conectando"
+          }
+        }
+      }
+    },
     "connection-disconnected" : {
       "comment" : "Accessibility description for a disconnected server. The argument is the connection name. Migrated from legacy key tu4-8u.",
       "extractionState" : "manual",

@@ -14,6 +14,8 @@ struct ServerRow: Identifiable, Equatable {
 	let id: String
 	let title: String
 	let isActive: Bool
+	/// Whether the server is being reached or signed in to.
+	var isConnecting = false
 	let isSecured: Bool
 	/// What is drawn beneath the row, not what the user disclosed: a filter
 	/// shows matching conversations under a collapsed server too.

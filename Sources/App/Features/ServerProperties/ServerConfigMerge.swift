@@ -6,8 +6,8 @@
 
  The connection owns the address book, its profile, the last message time, the
  sidebar state and the direct conversations. The channel list is shared: what
- the window added, changed or removed since `base` stands, and everything else
- is the connection's. */
+ the window added, changed or removed since `base` stands, setting by setting
+ within a channel, and everything else is the connection's. */
 struct ServerConfigMerge {
 	/// What the edits started from: the configuration last loaded or saved.
 	let base: ServerConfig
@@ -62,14 +62,44 @@ struct ServerConfigMerge {
 				return edited
 			}
 			let original = baseByID[current.uniqueIdentifier]
-			guard var edited = draftByID[current.uniqueIdentifier] else {
+			guard let edited = draftByID[current.uniqueIdentifier] else {
 				// Joined since, or removed in the window.
 				return original == nil ? current : nil
 			}
-			guard edited != original else { return current }
-			edited.name = current.name
-			return edited
+			guard let original else { return current }
+			return Self.applying(edited, since: original, to: current)
 		}
 		return kept + added.filter { !liveNames.contains(foldName($0.name)) }
+	}
+
+	/** `current` with each setting that differs between `original` and `edited`.
+
+	 A channel can be muted, made a favorite or changed in its own properties
+	 while the window is open, and saving another setting must not undo that. */
+	private static func applying(
+		_ edited: ConversationConfig, since original: ConversationConfig, to current: ConversationConfig
+	) -> ConversationConfig {
+		var result = current
+
+		func apply(_ setting: WritableKeyPath<ConversationConfig, some Equatable>) {
+			if edited[keyPath: setting] != original[keyPath: setting] {
+				result[keyPath: setting] = edited[keyPath: setting]
+			}
+		}
+
+		apply(\.autoJoin)
+		apply(\.generalEventMessageDisplay)
+		apply(\.ignoreHighlights)
+		apply(\.inlineMediaDisabled)
+		apply(\.inlineMediaEnabled)
+		apply(\.notifications.level)
+		apply(\.notifications.mute)
+		apply(\.showsUnreadCount)
+		apply(\.isFavorite)
+		apply(\.label)
+		apply(\.defaultModes)
+		apply(\.defaultTopic)
+		apply(\.pendingSecretKey)
+		return result
 	}
 }

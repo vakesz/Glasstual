@@ -89,9 +89,14 @@ final class SidebarOutlineNode: NSObject {
 			if server.isFavoritesGroup {
 				return server.title
 			}
-			var phrases = [server.isActive
-				? AccessibilityStrings.connectedServer(server.title)
-				: AccessibilityStrings.disconnectedServer(server.title)]
+			let state = if server.isActive {
+				AccessibilityStrings.connectedServer(server.title)
+			} else if server.isConnecting {
+				AccessibilityStrings.connectingServer(server.title)
+			} else {
+				AccessibilityStrings.disconnectedServer(server.title)
+			}
+			var phrases = [state]
 			if let status = server.bouncerStatus {
 				phrases.append(status.text)
 			}

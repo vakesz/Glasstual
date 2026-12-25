@@ -44,6 +44,17 @@ struct MenuCommandSearchTests {
 		}
 	}
 
+	@Test("A private conversation lists its logs once")
+	func listsLogsOnce() async throws {
+		try await withSelectedChannel { search, window, session, _ in
+			let conversation = try #require(session.findConversationOrCreate("alice", as: .direct))
+			window.select(conversation)
+			try #require(window.selectedConversation === conversation)
+			let title = String(localized: .MainWindow.menuQueryLogs)
+			#expect(search.entries().filter { $0.title == title }.map(\.action) == [.menuCommand(.viewConversationLogs)])
+		}
+	}
+
 	@Test("A row names its menus and keeps the item's keys and tick")
 	func describesTheMenuItem() async throws {
 		try await withSelectedChannel { search, _, _, _ in

@@ -29,6 +29,10 @@ nonisolated enum AccessibilityStrings {
 		String(localized: .Accessibility.connectionConnected(connectionName))
 	}
 
+	static func connectingServer(_ connectionName: String) -> String {
+		String(localized: .Accessibility.connectionConnecting(connectionName))
+	}
+
 	static func disconnectedServer(_ connectionName: String) -> String {
 		String(localized: .Accessibility.connectionDisconnected(connectionName))
 	}

@@ -28,7 +28,7 @@ extension MenuGraph {
 		.separator(),
 		.item(
 			String(localized: .MainWindow.menuQueryLogs),
-			.queryLogs,
+			.viewConversationLogs,
 			#selector(MenuActionController.openConversationLogs(_:)),
 			key: "l",
 			modifiers: [.command, .shift]

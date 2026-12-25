@@ -92,7 +92,7 @@ enum MenuCommand: String, CaseIterable, Sendable {
 	case deleteServer
 	case serverProperties
 
-	// Channel
+	// Channel and private conversation
 	case toggleFavorite
 	case conversationNotifications
 	case notifyAllMessages
@@ -107,7 +107,7 @@ enum MenuCommand: String, CaseIterable, Sendable {
 	case leaveChannel
 	case addChannel
 	case deleteChannel
-	case viewChannelLogs
+	case viewConversationLogs
 	case modifyTopic
 	case modes
 	case channelModeModerated
@@ -119,10 +119,7 @@ enum MenuCommand: String, CaseIterable, Sendable {
 	case quiets
 	case channelProperties
 	case copyChannelIdentifier
-
-	// Conversation
 	case closeQuery
-	case queryLogs
 
 	// Go
 	case navigationServers

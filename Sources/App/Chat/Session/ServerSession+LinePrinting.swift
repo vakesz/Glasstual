@@ -190,7 +190,14 @@ private extension ServerSession {
 		var chatLine = ChatLine()
 		chatLine.command = command.lowercased()
 		chatLine.messageIdentifier = request.referenceMessage?.messageIdentifier
-		chatLine.deliveryState = request.deliveryLabel == nil ? .none : .pending
+		chatLine.deliveryState = if request.deliveryLabel != nil {
+			.pending
+		} else if request.referenceMessage != nil, memberType == .localUser, request.lineType.isConversation {
+			// Our own message, sent back by the server: an echo or its history.
+			.delivered
+		} else {
+			.none
+		}
 		chatLine.replyToMessageIdentifier = ReplyTag.identifier(in: request.referenceMessage?.messageTags)
 			?? request.replyIdentifier
 

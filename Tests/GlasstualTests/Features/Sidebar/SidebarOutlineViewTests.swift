@@ -204,6 +204,29 @@ struct SidebarOutlineViewTests {
 		#expect(!fixture.outline.isItemExpanded(parent))
 	}
 
+	@Test("A server says whether it is connected, connecting or disconnected")
+	func spokenConnectionState() throws {
+		let fixture = Fixture()
+		defer { fixture.close() }
+		let session = fixture.session
+		func spoken() throws -> String {
+			fixture.model.filterText = ""
+			fixture.apply()
+			return try #require(fixture.outline.tree.node(withItemIdentifier: session.uniqueIdentifier)).accessibilityDescription
+		}
+
+		#expect(try spoken() == AccessibilityStrings.disconnectedServer("Libera Chat"))
+		for transport in [SessionConnectionState.Transport.preparingCredentials, .connecting, .connected] {
+			session.setConnectionTransportForTesting(transport)
+			#expect(try spoken() == AccessibilityStrings.connectingServer("Libera Chat"))
+		}
+		session.markAsLoggedIn()
+		#expect(try spoken() == AccessibilityStrings.connectedServer("Libera Chat"))
+		session.isLoggedIn = false
+		session.setConnectionShutdownForTesting(.disconnecting)
+		#expect(try spoken() == AccessibilityStrings.disconnectedServer("Libera Chat"))
+	}
+
 	@Test("Reused cells clear failed-join icons, unread counts and security state")
 	func reusedCellsResetPresentation() throws {
 		let fixture = Fixture()
