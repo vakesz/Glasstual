@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// The Known Certificates sheet lists, searches and prunes what the stores

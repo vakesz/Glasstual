@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// A private message tagged with a channel is drawn in that channel, as long

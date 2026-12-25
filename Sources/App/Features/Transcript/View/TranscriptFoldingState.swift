@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import IRCProtocol
+
 nonisolated enum TranscriptFoldKind: Equatable, Sendable {
 	case generalEvents
 	case mutedUser(normalizedNickname: String, displayNickname: String)

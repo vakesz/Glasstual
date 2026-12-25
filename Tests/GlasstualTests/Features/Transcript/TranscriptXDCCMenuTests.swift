@@ -4,6 +4,7 @@
 import AppKit
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// A bot's line offers its pack in the transcript's context menu, and the

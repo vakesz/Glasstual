@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Records the reactions a conversation's view was told about.

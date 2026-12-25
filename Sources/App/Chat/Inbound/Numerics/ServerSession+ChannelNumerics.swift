@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 extension ServerSession {
 	func handleChannelNumeric(_ numeric: ServerNumeric, message: Message, shouldPrint: Bool) {

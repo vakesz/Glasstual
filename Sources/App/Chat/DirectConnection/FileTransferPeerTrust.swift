@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import os
 
 /** Whether the person behind a nickname is the one an address book entry names. */

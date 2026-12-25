@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import os
 
 private let sojuLogger = Logger(subsystem: LogSubsystem.current, category: "BouncerNetworks")

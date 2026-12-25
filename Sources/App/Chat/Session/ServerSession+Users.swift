@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// How long a user with no channels in common is kept before it is reaped.
 private nonisolated let removeUserTimerInterval: TimeInterval = 60 * 5

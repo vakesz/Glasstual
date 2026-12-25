@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** One stored setting of a connection: its key, how it is read and how it is
  written.

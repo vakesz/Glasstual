@@ -13,7 +13,7 @@ import Testing
 struct NotificationNameUniquenessTests {
 	/// The wire protocol and the chat domain built on it: both halves of what
 	/// used to be one folder, so a name moved between them is still counted once.
-	private static let moduleDirectories = ["Sources/App/Protocol", "Sources/App/Chat"]
+	private static let moduleDirectories = ["Sources/IRCProtocol", "Sources/App/Chat"]
 
 	private static func moduleSources() -> [URL]? {
 		let root = RepositoryPaths.root

@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// IRCv3 `capability-negotiation` (version 3.2, the `CAP LS 302` form).

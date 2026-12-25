@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** How the server spells an extended ban, as `EXTBAN` and `ACCOUNTEXTBAN`
  announced it. */

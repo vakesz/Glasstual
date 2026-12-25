@@ -4,6 +4,7 @@
 import CocoaExtensions
 import ConnectionCore
 import Foundation
+import IRCProtocol
 
 /// How a configuration setting's value is typed.
 nonisolated enum ConfigurationValueKind: Equatable, Sendable {

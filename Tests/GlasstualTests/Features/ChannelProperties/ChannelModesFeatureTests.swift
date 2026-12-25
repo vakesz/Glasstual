@@ -4,6 +4,7 @@
 import AppKit
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import SwiftUI
 import Testing
 

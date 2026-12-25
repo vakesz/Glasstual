@@ -3,6 +3,7 @@
 
 import CoreData
 import Foundation
+import IRCProtocol
 
 /** The plain-text columns a stored line carries so history can be searched
  without unarchiving it.

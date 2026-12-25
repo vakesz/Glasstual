@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// The pack a corpus line should read as.

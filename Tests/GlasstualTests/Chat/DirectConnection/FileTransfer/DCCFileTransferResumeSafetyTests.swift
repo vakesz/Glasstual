@@ -4,6 +4,7 @@
 import CoreServices
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// An incoming transfer used to read the size of whatever already sat at the

@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** `draft/account-registration`: creating an account from the client.
 

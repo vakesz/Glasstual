@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import Observation
 import SwiftUI
 

@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** The main-actor facade for scrollback history.
 

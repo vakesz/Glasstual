@@ -5,6 +5,7 @@
 import AppKit
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import OSLog
 
 private nonisolated let rendererLogger = Logger(

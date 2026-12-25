@@ -4,6 +4,7 @@
 import ConnectionCore
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// SASL OAUTHBEARER on a live session: the token goes out once, over TLS

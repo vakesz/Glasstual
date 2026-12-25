@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The conversation's members as the renderer reads them, rebuilt only when the
  names, marks, membership or casemapping change.

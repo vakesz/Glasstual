@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// IRCv3 `sts` — Strict Transport Security. The capability's value is a

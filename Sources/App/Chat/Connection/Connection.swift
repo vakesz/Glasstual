@@ -4,6 +4,7 @@
 
 import ConnectionCore
 import Foundation
+import IRCProtocol
 import os
 
 private nonisolated let connectionLogger = Logger(

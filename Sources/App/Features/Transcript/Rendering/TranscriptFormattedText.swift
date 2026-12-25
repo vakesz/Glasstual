@@ -6,6 +6,7 @@
 // and NSFont.
 import AppKit
 import Foundation
+import IRCProtocol
 
 /// The font and colour a line of IRC formatting is drawn against where the text
 /// carries none of its own.

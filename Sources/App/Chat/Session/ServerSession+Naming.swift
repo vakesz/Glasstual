@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 extension ServerSession {
 	var networkName: String? {

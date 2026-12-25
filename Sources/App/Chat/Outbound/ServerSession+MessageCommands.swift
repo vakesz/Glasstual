@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// Where `dispatchMessageCommand` sends its text.
 private enum CommandDestination {

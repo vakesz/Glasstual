@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import IRCProtocol
 
 /// One walk of the chat session answers the sidebar's drawing, navigation and
 /// native-node identity questions. Hidden items stay known so a filter does

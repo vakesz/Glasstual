@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 extension ServerSession {
 	/// How long an unencrypted server has to list its capabilities before the

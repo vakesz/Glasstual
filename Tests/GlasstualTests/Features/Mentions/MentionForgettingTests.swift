@@ -3,6 +3,7 @@
 
 import AppKit
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** A message that leaves the application leaves the list of mentions, in memory

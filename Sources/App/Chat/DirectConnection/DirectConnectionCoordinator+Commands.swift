@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** `/dcc`: offering files and chats, answering the questions DCC asks, and
  managing the certificates secure connections are trusted by.

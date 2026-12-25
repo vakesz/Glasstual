@@ -4,6 +4,7 @@
 // AppKit: IRC formatting is applied to attributed strings as fonts and colours.
 import AppKit
 import Foundation
+import IRCProtocol
 
 enum TextFormatterEffectKind: Int, Sendable {
 	case none

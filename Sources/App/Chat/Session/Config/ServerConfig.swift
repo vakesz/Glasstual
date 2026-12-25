@@ -5,6 +5,7 @@
 import CocoaExtensions
 import ConnectionCore
 import Foundation
+import IRCProtocol
 
 nonisolated enum ServerConfigDefaults {
 	/// Which spelling of the stored dictionary this build writes. Version 1 is

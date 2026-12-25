@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// RPL_ISUPPORT (numeric 005) tokens, against the parameter definitions in

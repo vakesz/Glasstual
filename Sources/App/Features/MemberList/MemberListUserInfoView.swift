@@ -4,6 +4,7 @@
 
 import AppKit
 import CocoaExtensions
+import IRCProtocol
 import SwiftUI
 
 struct MemberListUserInfoContent {

@@ -4,6 +4,7 @@
 
 import AppKit
 import CocoaExtensions
+import IRCProtocol
 
 /** Builds the transcript's context menu for what the reader pointed at.
 

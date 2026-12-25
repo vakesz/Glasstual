@@ -2,6 +2,8 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import IRCProtocol
+
 /// Where a private message that carries a `channel-context` tag is filed.
 enum ChannelContextFiling {
 	/// In the channel it names, marked as private.

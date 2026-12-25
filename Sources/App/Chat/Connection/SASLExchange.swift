@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// Where an ECDSA-NIST256P-CHALLENGE exchange stands. The client carries the
 /// key, so the session keeps it only while the exchange is running.

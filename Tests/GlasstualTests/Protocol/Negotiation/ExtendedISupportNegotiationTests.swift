@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// draft/extended-isupport: ISUPPORT before registration, and what a 005 that

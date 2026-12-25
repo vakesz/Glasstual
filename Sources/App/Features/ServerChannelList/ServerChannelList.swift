@@ -5,6 +5,7 @@
 import CocoaExtensions
 import Combine
 import Foundation
+import IRCProtocol
 import Observation
 
 /// Owns one server's public-channel list and connects its SwiftUI scene to the

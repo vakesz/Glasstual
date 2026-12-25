@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// When this project's first commit landed, as a Unix timestamp. `/tage` is
 /// the only thing that asks, and it asks for the interval since.

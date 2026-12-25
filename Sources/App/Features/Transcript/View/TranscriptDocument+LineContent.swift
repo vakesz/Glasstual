@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** Edits to what a held line says or draws: its delivery, redaction, reactions,
  markers and inline images. None of them moves a line, and each answers with the

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import IRCProtocol
 import SwiftUI
 
 /** Asks before files leave this Mac.

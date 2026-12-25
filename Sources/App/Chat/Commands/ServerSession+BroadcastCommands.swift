@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 extension ServerSession {
 	func dispatchBroadcastCommand(_ command: LocalCommand, parsed: ParsedUserCommand) {

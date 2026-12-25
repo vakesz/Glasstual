@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 extension ServerSession {
 	/// Whether a private message can carry the `channel-context` tag here.

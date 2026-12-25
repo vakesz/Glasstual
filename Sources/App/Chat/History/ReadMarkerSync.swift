@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// What ``ReadMarkerSync`` needs of the session besides ``SessionContext``.
 protocol ReadMarkerHost: SessionContext {

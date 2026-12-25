@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 enum NicknameRetryPolicy {
 	static let fallbackNickname = "0"

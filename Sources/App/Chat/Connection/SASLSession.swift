@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// A re-authentication waiting for the server to acknowledge `sasl`.
 struct SASLReauthenticationRequest: Equatable {

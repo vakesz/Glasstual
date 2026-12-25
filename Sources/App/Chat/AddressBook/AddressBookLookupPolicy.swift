@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 enum AddressBookLookupPolicy {
 	/// A nickname as the hostmask a user-tracking rule is written with.

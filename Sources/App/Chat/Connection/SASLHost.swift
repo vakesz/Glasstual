@@ -5,6 +5,7 @@
 import CocoaExtensions
 import CryptoKit
 import Foundation
+import IRCProtocol
 
 /// The credentials SASL can sign in with, and how far the open connection
 /// vouches for the server that would receive them.

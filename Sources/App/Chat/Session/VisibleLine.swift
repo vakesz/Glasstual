@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** Text another person wrote about themselves, held to one short, visible line.
 

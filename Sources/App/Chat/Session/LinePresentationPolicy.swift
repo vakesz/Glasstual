@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// The decisions printing a line makes, as pure functions of what the caller
 /// already knows, so each one can be asked without a window or a connection.

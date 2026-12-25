@@ -36,14 +36,18 @@ struct SystemHandoffTests {
 	/// file that draws one has to set ``SystemHandoff/linkAction``.
 	@Test("No other source file opens, reveals or performs anything outside the application")
 	func everyHandoffGoesThroughTheOwner() throws {
-		let sources = RepositoryPaths.root.appending(path: "Sources/App", directoryHint: .isDirectory)
-		let enumerator = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+		// The application and the library of wire rules that is linked into it.
+		let files = try [RepositoryPaths.appSources, RepositoryPaths.sources.appending(path: "IRCProtocol")]
+			.flatMap { directory in
+				try #require(FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil))
+					.compactMap { $0 as? URL }
+			}
 		let calls = [
 			"NSWorkspace.shared.open(", "activateFileViewerSelecting", "openHelpAnchor", "NSPerformService(",
 			"openApplication(", "\\.openURL)",
 		]
 		var scanned = 0
-		for case let file as URL in enumerator where file.pathExtension == "swift" {
+		for file in files where file.pathExtension == "swift" {
 			guard file.lastPathComponent != "SystemHandoff.swift" else { continue }
 			let source = try String(contentsOf: file, encoding: .utf8)
 			scanned += 1

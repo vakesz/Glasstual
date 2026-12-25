@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** `draft/metadata-2`: the names, pictures and colours people set on the
  server, kept on the users and channels they describe.

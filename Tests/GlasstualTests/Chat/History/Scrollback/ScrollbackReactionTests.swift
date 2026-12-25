@@ -3,6 +3,7 @@
 
 import AppKit
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Reactions are kept with the stored line they answer, and so is the news that

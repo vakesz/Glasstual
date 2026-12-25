@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// What ``ChatHistoryRequests`` needs of the session besides ``SessionContext``.
 protocol ChatHistoryRequestHost: SessionContext {

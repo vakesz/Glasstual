@@ -5,6 +5,7 @@ import CocoaExtensions
 import ConnectionCore
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// The stored spelling of every setting, written out by hand: the session list

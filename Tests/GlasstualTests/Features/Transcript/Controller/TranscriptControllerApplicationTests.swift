@@ -3,6 +3,7 @@
 
 import AppKit
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 private actor TranscriptPageGate {

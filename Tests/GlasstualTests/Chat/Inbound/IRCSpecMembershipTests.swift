@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Channel membership bookkeeping: RFC 2812 §3.2 (JOIN, PART, KICK), §3.1.7

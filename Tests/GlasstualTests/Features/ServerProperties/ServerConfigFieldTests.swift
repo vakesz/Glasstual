@@ -4,6 +4,7 @@
 import CocoaExtensions
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// What a `/serverconfig` setting accepts, and what an edit leaves alone.

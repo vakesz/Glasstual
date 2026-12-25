@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** Where an upload goes and who it signs in as, as the reader confirms it.
 

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import IRCProtocol
 
 private enum MenuValidationConstants {
 	static let maximumDictionaryLookupLength = 40

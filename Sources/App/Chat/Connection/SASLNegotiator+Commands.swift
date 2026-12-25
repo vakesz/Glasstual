@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// What a `/sasl` line asks for.
 enum SASLCommandRequest: Equatable {

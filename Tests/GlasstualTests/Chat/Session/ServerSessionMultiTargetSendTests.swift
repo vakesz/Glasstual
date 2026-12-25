@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** Sending one message to several channels — `/amsg`, and the multi-selection

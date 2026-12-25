@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /* Portions of the SASL implementation originated in Colloquy's Chat Core.
  Copyright © 2000 - 2012 the Colloquy IRC Client. Redistribution is permitted

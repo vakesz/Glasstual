@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// RFC 2812 §3.6 and §5.1: the WHO and WHOIS replies, and the WHOX extension

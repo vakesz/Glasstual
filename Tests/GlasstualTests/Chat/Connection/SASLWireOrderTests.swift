@@ -5,6 +5,7 @@ import ConnectionCore
 import CryptoKit
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** Whole SASL exchanges driven by server lines, with everything the session

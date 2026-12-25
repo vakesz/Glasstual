@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// The reply the server is in the middle of, between its user line and its end numeric.
 enum WhoisReply {

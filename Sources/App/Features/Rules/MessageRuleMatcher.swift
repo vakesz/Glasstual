@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import os
 
 /** Decides what the user's message rules make of inbound text and commands.

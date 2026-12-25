@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The networks a bouncer account is known to have, and what changed when it
  last said something about them.

@@ -138,7 +138,7 @@ custom_rules:
 
   lower_layer_names_app_type:
     name: "Lower Layer Names an App Type"
-    included: 'Sources/App/(Chat|Protocol|Controls|SettingsKeys|Platform|Localization)/.*\.swift'
+    included: 'Sources/App/(Chat|Controls|SettingsKeys|Platform|Localization)/.*\.swift'
     # `SettingsKeys.MainWindow` and its declaration are a key namespace, not the
     # window class.
     regex: '\b(?:AppServices|ApplicationDelegate|(?<!SettingsKeys\.)(?<!enum )MainWindow|TranscriptController|ThemeStore|FileTransferStore|MenuActionController|ApplicationScenes)\b'

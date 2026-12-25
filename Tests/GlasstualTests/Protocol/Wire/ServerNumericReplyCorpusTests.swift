@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Behaviour corpus for numeric reply filtering and routing, the nickname retry

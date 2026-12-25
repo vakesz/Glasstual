@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The request that sends one file, as `soju.im/FILEHOST` describes it.
 

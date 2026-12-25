@@ -5,6 +5,7 @@ import ConnectionCore
 import CryptoKit
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** A password SASL `PLAIN` or a NickServ `IDENTIFY` would send in clear needs a

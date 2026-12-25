@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import IRCProtocol
 
 enum TranscriptContextMenuSuppressionKey: String {
 	/** The name the answer is recorded under. What is recorded is which button

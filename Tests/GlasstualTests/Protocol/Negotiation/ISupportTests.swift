@@ -4,9 +4,10 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
-typealias SupportInfo = Glasstual.ISupport
+typealias SupportInfo = IRCProtocol.ISupport
 
 @MainActor
 @Suite("ISUPPORT parsing")

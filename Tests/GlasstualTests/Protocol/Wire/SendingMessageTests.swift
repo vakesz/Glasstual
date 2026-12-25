@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Migrated from the Objective-C SendingMessage test suite.

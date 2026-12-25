@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// One received message, as the user's message rules read it.
 struct MessageRuleSubject {

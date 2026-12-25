@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 import Observation
 
 /** The live side of the Bouncer Networks pane.

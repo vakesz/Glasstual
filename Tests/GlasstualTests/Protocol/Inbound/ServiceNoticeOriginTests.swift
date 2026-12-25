@@ -1,5 +1,6 @@
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Replying to a `NickServ` notice sends the account password, so the notice

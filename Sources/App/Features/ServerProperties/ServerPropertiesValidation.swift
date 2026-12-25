@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// What the connection sheet refuses to save. Onboarding asks some of the same
 /// questions, which is why the rules are not on the sheet's model.

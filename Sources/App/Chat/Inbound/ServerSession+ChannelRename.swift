@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 extension ServerSession {
 	/** IRCv3 `draft/channel-rename`: `RENAME <old> <new> [:reason]`.

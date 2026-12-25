@@ -4,6 +4,7 @@
 import AppKit
 import CoreData
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Holds the first history read open until the test lets it answer. Every read

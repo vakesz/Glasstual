@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 import os
 
 /// What the connection host reported, handled on the main actor in arrival order.

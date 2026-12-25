@@ -4,6 +4,7 @@
 
 import AppKit
 import Foundation
+import IRCProtocol
 
 /** What a point in the transcript names. Every question a click or a context
  menu asks — the link under it, the reaction chip, the nickname, the line it

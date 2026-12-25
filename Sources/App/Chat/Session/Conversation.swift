@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import os
 
 struct ConversationConfigWasUpdated: SubjectMessage {

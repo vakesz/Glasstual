@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// The people who answered one message with each emoji.
 typealias ReactionsByEmoji = [String: [String]]

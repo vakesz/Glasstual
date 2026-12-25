@@ -5,6 +5,7 @@ import CocoaExtensions
 import CryptoKit
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// What Server Properties does with the secrets it reads, and with those the

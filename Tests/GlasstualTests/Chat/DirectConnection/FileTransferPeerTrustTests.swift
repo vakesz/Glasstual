@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** A tracked nickname is not an identity. An entry counts as pinning the sender

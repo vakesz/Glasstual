@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 import Observation
 
 /** The Sign In Again sheet's state: who the connection is signed in as, the

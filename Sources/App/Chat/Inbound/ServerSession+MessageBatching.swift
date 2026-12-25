@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import os
 
 private let batchProcessingLogger = Logger(

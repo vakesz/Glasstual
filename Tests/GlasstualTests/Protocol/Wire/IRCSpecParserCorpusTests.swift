@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// The vendored `ircdocs/parser-tests` corpus, read out of the test bundle.

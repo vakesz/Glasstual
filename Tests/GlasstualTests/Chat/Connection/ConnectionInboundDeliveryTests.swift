@@ -5,6 +5,7 @@ import CocoaExtensions
 import ConnectionCore
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Security
 import Testing
 

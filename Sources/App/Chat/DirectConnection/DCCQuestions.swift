@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 import os
 
 /** Who a secure DCC connection is with, and whether the question about its

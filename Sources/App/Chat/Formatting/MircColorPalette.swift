@@ -6,6 +6,7 @@
 // store as an `NSColor` attribute.
 import AppKit
 import CocoaExtensions
+import IRCProtocol
 
 /** The colour an mIRC palette index names.
 

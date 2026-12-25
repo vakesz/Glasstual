@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 private let truncationPRIVMSGCommandConstant = 9
 private let truncationACTIONCommandConstant = 17

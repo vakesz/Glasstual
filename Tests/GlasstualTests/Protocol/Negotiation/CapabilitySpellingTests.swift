@@ -1,4 +1,5 @@
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// IRCv3 capability names are case-sensitive, so a name is matched — and echoed

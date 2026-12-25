@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** Whether the user is present, and the nickname and message that stand in for
  them while they are not.

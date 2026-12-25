@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// One message this session sends, as the transcript shows it and as its tags
 /// describe it on the wire.

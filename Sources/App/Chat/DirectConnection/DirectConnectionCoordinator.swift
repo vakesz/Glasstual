@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import os
 
 /** The files and chats one session's users offer each other over DCC.

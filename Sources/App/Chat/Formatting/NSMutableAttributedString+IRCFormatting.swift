@@ -3,6 +3,7 @@
 
 import AppKit
 import CocoaExtensions
+import IRCProtocol
 
 /** Editing an attributed string's IRC formatting.
 

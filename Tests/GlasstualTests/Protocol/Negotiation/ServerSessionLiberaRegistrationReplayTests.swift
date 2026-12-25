@@ -1,6 +1,7 @@
 import CocoaExtensions
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** Registration against Libera.Chat, replayed line for line.

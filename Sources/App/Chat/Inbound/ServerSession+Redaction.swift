@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 extension ServerSession {
 	/// Whether the server accepts `REDACT`: it is negotiated and the session is

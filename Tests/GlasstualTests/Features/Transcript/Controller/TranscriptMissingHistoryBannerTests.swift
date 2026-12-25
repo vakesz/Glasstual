@@ -3,6 +3,7 @@
 
 import AppKit
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// The banner over a conversation missing messages: it follows the session,

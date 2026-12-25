@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 @Suite("draft/metadata-2 capability values")

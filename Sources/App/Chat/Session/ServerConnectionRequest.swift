@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import os
 
 nonisolated struct ServerConnectionOptions: Equatable, Sendable {

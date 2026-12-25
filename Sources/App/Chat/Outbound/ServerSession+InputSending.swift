@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 private enum OutboundTextSuppressionKey: String {
 	case potentialFlood = "Input Text Possible Flood Warning"

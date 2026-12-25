@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// Where finding a message by its identifier ended.
 enum MessageRevealOutcome: Equatable {

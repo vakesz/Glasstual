@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import IRCProtocol
 
 /** What the transcript can ask the rest of the window to do, and the menus it
  borrows from it.

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The server's chat history: catching conversations up, filling the gaps a
  catch-up left, finding the direct conversations that had messages while the

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The message identifiers one view was asked to redact before their lines
  were stored, oldest first.

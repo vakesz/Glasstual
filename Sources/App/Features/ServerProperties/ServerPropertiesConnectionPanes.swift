@@ -3,6 +3,7 @@
 
 import AppKit
 import CocoaExtensions
+import IRCProtocol
 import SwiftUI
 import UniformTypeIdentifiers
 

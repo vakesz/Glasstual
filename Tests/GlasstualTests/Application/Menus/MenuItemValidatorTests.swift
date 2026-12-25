@@ -4,6 +4,7 @@
 import AppKit
 import CocoaExtensions
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Pins which channel- and member-menu commands are enabled for each kind of

@@ -3,6 +3,7 @@
 
 import Accessibility
 import Foundation
+import IRCProtocol
 import Observation
 
 /** The Register Account sheet's state: the form, the step the flow is on, and

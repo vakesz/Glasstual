@@ -1,6 +1,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import IRCProtocol
 import SwiftUI
 
 /// The Identity pane's Authentication section: the account password, whether

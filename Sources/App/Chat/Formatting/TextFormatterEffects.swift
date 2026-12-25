@@ -5,6 +5,7 @@
 import AppKit
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 private func appendControlCharacter(_ character: unichar, to string: inout String) {
 	guard let scalar = Unicode.Scalar(character) else {

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// What the printing path tells a caller once the line it asked for is on
 /// screen. The transcript satisfies this; the domain declares it.

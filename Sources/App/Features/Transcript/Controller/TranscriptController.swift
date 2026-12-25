@@ -5,6 +5,7 @@
 import AppKit
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import os
 
 private nonisolated let transcriptControllerLogger = Logger(

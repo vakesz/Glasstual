@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Both types are Swift values with Swift equality: no `NSObject` `isEqual` or

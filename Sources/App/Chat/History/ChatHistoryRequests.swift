@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The `CHATHISTORY` requests of one session: whether history can be asked for,
  sending a request, and every way it can end without a page. It is cancelled,

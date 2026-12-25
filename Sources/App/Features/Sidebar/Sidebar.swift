@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 import Observation
 
 /// Expansion, filtering and ordering state for the server sidebar.

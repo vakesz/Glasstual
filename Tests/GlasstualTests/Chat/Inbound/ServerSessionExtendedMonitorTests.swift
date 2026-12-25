@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// `extended-monitor`: AWAY, ACCOUNT and CHGHOST arrive for monitored people

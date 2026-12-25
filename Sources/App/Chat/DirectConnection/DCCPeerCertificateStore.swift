@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 import os
 
 /// The trust store's file: pins by network identifier, then by casefolded

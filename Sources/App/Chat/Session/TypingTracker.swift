@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// Someone started or stopped typing in `conversation` on `subject`.
 struct TypingTrackerDidChange: NotificationCenter.MainActorMessage {

@@ -3,6 +3,7 @@
 
 import AppKit
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** Which button Return presses, which one Escape presses and which ones are

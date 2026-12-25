@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// The person a request came from: a nickname, and the network it is one on.
 /// Neither identifies anyone without the other.

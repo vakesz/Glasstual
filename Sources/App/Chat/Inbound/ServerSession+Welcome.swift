@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 extension ServerSession {
 	/// `RPL_WELCOME`: registration is complete and the session is logged in.

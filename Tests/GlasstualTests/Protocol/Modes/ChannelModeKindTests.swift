@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// How withdrawing or replacing ISUPPORT `CHANMODES` changes the mode

@@ -4,6 +4,7 @@
 import AppKit
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** The placeholder a line draws for an image that waits for the reader.
 

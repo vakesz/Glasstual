@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// IRCv3 `sasl-3.2`, and when it holds back `CAP END`.

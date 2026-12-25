@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// What ``ProfileMetadata`` reads from the session, and the profiles the
 /// session's users and channels keep.

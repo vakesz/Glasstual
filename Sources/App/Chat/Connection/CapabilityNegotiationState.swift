@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// The reasons `CAP END` is being held back.
 struct CapabilityNegotiationHolds: OptionSet, Sendable {

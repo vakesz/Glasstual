@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// A `FAIL BOUNCER` reply: the code and the description the bouncer gave.
 nonisolated struct SojuCommandFailure: Equatable, Sendable {

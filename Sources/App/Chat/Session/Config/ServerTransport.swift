@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** How a configured server is reached: IRC over TCP or TLS, or IRC over an
  IRCv3 WebSocket.

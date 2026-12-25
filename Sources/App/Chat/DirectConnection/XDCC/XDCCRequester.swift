@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** Asking XDCC bots for packs and recognising their answers.
 

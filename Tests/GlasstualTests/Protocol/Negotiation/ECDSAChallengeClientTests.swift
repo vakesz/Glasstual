@@ -4,6 +4,7 @@
 import CryptoKit
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Security
 import Testing
 

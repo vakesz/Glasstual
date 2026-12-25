@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 extension ChannelMaskKind {
 	/// One list entry as the console prints it. A server that answers without

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** What an event line says and what identifies it, for an event that arrives now
  and for the same event history repeats. */

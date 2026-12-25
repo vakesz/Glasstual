@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// How a line labels a private message that belongs to a channel.
 nonisolated enum ChatLinePrivateContext: Equatable, Sendable {

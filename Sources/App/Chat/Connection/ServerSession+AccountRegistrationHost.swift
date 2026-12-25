@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// What ``AccountRegistrar`` reads from the session, and what a registered
 /// account leaves behind in it.

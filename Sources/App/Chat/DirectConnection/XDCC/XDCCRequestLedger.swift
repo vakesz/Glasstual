@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// A request this user sent an XDCC bot, waiting for the bot's offer.
 nonisolated struct XDCCRequest: Identifiable, Equatable, Sendable {

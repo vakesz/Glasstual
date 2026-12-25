@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// What ``AccountRequirement`` needs of the session besides ``SessionContext``.
 protocol AccountRequirementHost: SessionContext {

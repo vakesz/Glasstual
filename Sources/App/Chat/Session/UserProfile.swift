@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** A name someone set on the server, made safe to draw beside their nickname.
 

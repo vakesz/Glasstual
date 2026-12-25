@@ -3,6 +3,7 @@
 
 import AppKit
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Networks of a bouncer account are drawn under it, ordered and selected as

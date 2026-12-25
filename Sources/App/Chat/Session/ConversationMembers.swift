@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /** The view a conversation's member list is drawn into, as the protocol layer sees
  it.

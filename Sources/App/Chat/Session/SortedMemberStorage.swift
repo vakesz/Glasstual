@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// How members rank against each other, read once for a whole pass so the
 /// comparisons cannot disagree halfway through it.

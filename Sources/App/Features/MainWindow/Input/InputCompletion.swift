@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import IRCProtocol
 
 @MainActor
 protocol InputCompletionWindow: AnyObject {

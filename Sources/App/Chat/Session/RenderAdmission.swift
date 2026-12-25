@@ -68,5 +68,5 @@ final class RenderAdmission {
 
 /// The send path's view of the budget above: the feature satisfies the
 /// requirement the outbound layer declares, so nothing under `Chat/` or
-/// `Protocol/` names a transcript type.
+/// `IRCProtocol` names a transcript type.
 extension RenderAdmission: OutboundTextAdmission {}

@@ -5,6 +5,7 @@ import Accessibility
 import AppKit
 import Combine
 import Foundation
+import IRCProtocol
 import Observation
 
 /** The Profile pane: what the user shows about themselves on one server.

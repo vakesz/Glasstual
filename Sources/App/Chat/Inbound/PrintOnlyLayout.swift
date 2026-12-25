@@ -2,6 +2,8 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import IRCProtocol
+
 /// Where a QUIT or NICK message keeps its payload. A print-only message leads
 /// with the name of the conversation it prints into; a live one does not.
 struct PrintOnlyLayout {

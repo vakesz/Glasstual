@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 struct SessionCapabilitiesDidChange: SubjectMessage {
 	typealias Subject = ServerSession

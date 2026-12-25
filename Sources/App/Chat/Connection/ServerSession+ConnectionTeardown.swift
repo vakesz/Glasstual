@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 extension SessionDisconnectMode {
 	/// The mode a disconnect is reported under: a rejected certificate says so

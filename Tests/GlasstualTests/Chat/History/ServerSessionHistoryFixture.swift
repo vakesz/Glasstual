@@ -4,6 +4,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// A session with chat history on, and what the history suites do with one.

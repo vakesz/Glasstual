@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 final class ChannelModeState {
 	private weak var session: ServerSession?

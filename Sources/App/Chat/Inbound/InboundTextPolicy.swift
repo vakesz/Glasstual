@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 enum InboundTextPolicy {
 	struct Classification {

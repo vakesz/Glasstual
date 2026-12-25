@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The compiled form of one address-book hostmask, under one casemapping. */
 nonisolated struct AddressBookEntryMatcher: Sendable {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** What an upload signs in to the file host with: what this connection already
  gave the server when it signed in, and nothing else.

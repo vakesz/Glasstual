@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 private nonisolated let start = Date(timeIntervalSince1970: 1_793_260_800)

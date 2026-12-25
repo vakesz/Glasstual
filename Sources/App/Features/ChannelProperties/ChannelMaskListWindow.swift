@@ -1,6 +1,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import IRCProtocol
 import Observation
 
 /** The access-list window, and the list it is showing.

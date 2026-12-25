@@ -3,6 +3,7 @@
 
 import AppKit
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Finding the message a reply quotes: in storage, from the server, or not at all.

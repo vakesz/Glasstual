@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import IRCProtocol
+
 /// The channel actions the interface can offer from current membership.
 /// Recreate this value when performing an action: privileges can change while
 /// a menu or an editor is open. The server remains the final authority for

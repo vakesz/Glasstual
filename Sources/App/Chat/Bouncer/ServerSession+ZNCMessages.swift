@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// The rewriting of what ZNC's `buffextras`, `playback` and `status` modules
 /// send as ordinary chat.

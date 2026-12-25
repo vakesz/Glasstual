@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// The last authenticated persistence offer on one live connection. Its duration
 /// starts again when that connection closes, even if the cached expiry elapsed.

@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// SCRAM-SHA-512 is RFC 5802 over SHA-512. The vector reuses the RFC 7677

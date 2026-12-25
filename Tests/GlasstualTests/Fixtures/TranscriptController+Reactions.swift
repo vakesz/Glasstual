@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 @testable import Glasstual
+@testable import IRCProtocol
 
 /// Reactions that happen now, spelled the way a test reads best.
 extension TranscriptController {

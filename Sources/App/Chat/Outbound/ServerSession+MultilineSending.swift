@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// What the person decided to do with pasted text the server could take as one
 /// multi-line message.

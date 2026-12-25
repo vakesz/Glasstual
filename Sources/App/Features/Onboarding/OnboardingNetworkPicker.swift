@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import CocoaExtensions
+import IRCProtocol
 import Observation
 import SwiftUI
 

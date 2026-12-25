@@ -5,6 +5,7 @@
 import AppKit
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import SwiftUI
 
 /** The bar above the transcript: the channel's topic as it reads, and the

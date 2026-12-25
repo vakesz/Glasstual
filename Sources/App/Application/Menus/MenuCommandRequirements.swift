@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// What a menu command needs from the selection before it may be chosen. A
 /// ``MenuCommandRule`` holds a set of these, so reading the rule says what the

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import IRCProtocol
 
 /// Formatting the complete server topic is deferred until its tooltip is
 /// requested. Layout and scrolling only see the bounded display string.

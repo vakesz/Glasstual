@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// `CAP END` may be held back for more than one reason at a time, and each

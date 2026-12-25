@@ -1,4 +1,5 @@
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Which transfer a DCC `SEND`, `RESUME` or `ACCEPT` from a peer is about.

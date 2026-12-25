@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
+import IRCProtocol
 
 nonisolated extension MircColorChannels {
 	/// The channels as the colour they are drawn with.

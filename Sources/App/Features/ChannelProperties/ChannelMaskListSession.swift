@@ -3,6 +3,7 @@
 
 import Combine
 import Foundation
+import IRCProtocol
 import Observation
 
 /** One channel access list -- bans, ban exceptions, invite exceptions or

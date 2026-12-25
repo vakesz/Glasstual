@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The reactions to the messages the transcript holds, by the message they
  answer. It is what a row's reactions are drawn from.

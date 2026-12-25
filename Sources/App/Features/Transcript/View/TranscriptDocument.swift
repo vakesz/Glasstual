@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The lines a transcript holds, where each one begins in the text, and the
  indexes that reach a line without walking the buffer.

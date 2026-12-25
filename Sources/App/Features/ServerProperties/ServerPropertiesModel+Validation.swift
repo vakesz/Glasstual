@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 extension ServerPropertiesModel {
 	/** The first field that stops the window being saved, and the pane it is on.

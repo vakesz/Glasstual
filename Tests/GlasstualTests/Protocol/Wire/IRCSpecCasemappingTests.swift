@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// One RFC 1459 §2.2 case pair: a mask, and the two spellings it has to match.

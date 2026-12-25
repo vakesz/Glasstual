@@ -4,6 +4,7 @@
 import CocoaExtensions
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// IRCv3 typing notifications, replies, and reactions.

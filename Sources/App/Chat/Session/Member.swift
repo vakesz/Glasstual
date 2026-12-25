@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// Which side of a conversation a member took part in.
 nonisolated enum MemberConversationDirection: Sendable {

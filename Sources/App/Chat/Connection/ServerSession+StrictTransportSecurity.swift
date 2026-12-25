@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 extension ServerSession {
 	/** Applies an `sts` advertisement, reporting whether it abandoned the connection.

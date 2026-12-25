@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// `ACCOUNTEXTBAN` names the extended ban that matches a services account. The

@@ -3,6 +3,7 @@
 
 import CoreData
 import Foundation
+import IRCProtocol
 
 nonisolated extension ScrollbackQueries {
 	/** The rows around one row, oldest first, with the row itself between the

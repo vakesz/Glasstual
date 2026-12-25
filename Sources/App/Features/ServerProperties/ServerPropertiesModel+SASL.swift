@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// The SASL mechanism picker's selection: Automatic, or one mechanism.
 enum SASLMechanismChoice: Hashable {

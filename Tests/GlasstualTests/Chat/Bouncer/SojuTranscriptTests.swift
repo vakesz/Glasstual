@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// Replays `Tests/Corpora/Soju/bouncer-networks.txt` through a session and

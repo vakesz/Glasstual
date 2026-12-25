@@ -4,6 +4,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// The byte budget one IRC line has, and what happens when the framing alone

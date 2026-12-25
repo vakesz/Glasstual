@@ -4,6 +4,7 @@
 
 import AppKit
 import CocoaExtensions
+import IRCProtocol
 
 private enum MenuChannelSuppressionKey: String {
 	case deleteChannel = "Delete Channel"

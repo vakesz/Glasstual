@@ -4,6 +4,7 @@
 import CocoaExtensions
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// What becomes of an answer given in a notification, which may be long after

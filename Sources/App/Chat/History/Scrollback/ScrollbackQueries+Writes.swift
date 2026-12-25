@@ -3,6 +3,7 @@
 
 import CoreData
 import Foundation
+import IRCProtocol
 import os
 
 nonisolated extension ScrollbackQueries {

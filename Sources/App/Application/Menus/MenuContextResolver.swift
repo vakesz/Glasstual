@@ -4,6 +4,7 @@
 
 import AppKit
 import CocoaExtensions
+import IRCProtocol
 
 /** What a menu command acts on.
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// What the connection does with a new account's password.
 enum RegistrationCredentialRoute {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// One element of a compiled hostmask glob.
 nonisolated enum HostmaskGlobToken: Equatable, Sendable {

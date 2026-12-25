@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 import os
 
 /// The same category the rest of `Connection` logs under: which of its files a

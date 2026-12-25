@@ -58,6 +58,8 @@ Keep isolation lint findings at zero by fixing ownership.
 - `Sources/Shared` contains only XPC declarations. Both targets compile the
   folder. The connection host reads no settings.
 - `Sources/ConnectionCore` holds connection rules and codecs without UI,
+  settings or app state. `Sources/IRCProtocol` holds the IRC wire rules:
+  parsing, formatting codes, modes, negotiation and outbound limits, without UI,
   settings or app state. `Sources/App/Platform` holds what every other app
   directory may use and depends on none of them.
 - `TranscriptRenderer` produces semantic `TranscriptRow` values for TextKit.

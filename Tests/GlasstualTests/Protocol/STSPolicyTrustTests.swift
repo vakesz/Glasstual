@@ -1,5 +1,6 @@
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// An STS policy outlives the connection that offered it, so IRCv3 requires it

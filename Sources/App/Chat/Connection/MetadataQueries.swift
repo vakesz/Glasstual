@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// A query whose answer arrives in a batch, kept in the order it was sent so a
 /// reply without a label can be matched to the oldest one for its target.

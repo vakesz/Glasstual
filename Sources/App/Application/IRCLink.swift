@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** An `irc:` or `ircs:` link: a server, and what to open on it.
 

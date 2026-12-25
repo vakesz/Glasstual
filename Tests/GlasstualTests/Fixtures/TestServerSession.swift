@@ -6,6 +6,7 @@
 import CocoaExtensions
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 
 /// An IRC session double that records network and presentation output without
 /// opening a socket. Tests opt into real incoming-message handling when they

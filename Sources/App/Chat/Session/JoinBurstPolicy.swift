@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// Explicit playback stays replayed for its entire delivery. Only known legacy
 /// bouncers use the short timestamp heuristic; an untagged live message is never replay.

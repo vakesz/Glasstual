@@ -3,6 +3,7 @@
 
 import ConnectionCore
 import Foundation
+import IRCProtocol
 
 /** Sends one file to a file host.
 

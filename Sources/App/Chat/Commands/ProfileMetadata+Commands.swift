@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// What `/metadata` was asked to do.
 nonisolated struct MetadataCommandRequest: Equatable {

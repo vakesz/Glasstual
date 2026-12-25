@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// What `/register` and `/verify` were asked to do.
 nonisolated enum AccountRegistrationCommandRequest: Equatable {

@@ -264,6 +264,26 @@ targets:
       - sdk: Network.framework
       - sdk: Security.framework
 
+  # ---- IRC protocol ---------------------------------------------------------
+
+  # The IRC wire rules. A static library only the app links, so that the
+  # compiler keeps them from naming anything of the app's.
+  IRCProtocol:
+    type: library.static
+    platform: macOS
+    # As for ConnectionCore: no -ObjC in the users of the library.
+    requiresObjCLinking: false
+    settings:
+      base:
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    sources:
+      - path: Sources/IRCProtocol
+    dependencies:
+      - sdk: CryptoKit.framework
+      - sdk: Security.framework
+      - target: CocoaExtensions
+        embed: false
+
   # ---- XPC service --------------------------------------------------------
 
   IRCConnectionHost:
@@ -323,14 +343,17 @@ targets:
         LM_SKIP_METADATA_EXTRACTION: NO
       configs:
         Debug:
-          # The unit tests take every ConnectionCore symbol from the app that
-          # hosts them, so that a type exists once in the test process. The
-          # Debug app therefore keeps the parts only the connection host calls;
-          # a Release app links what it uses.
+          # The unit tests take every ConnectionCore and IRCProtocol symbol from
+          # the app that hosts them, so that a type exists once in the test
+          # process. The Debug app therefore keeps the parts it does not call
+          # itself, such as those only the connection host calls; a Release app
+          # links what it uses.
           OTHER_LDFLAGS:
             - $(inherited)
             - -force_load
             - $(BUILT_PRODUCTS_DIR)/libConnectionCore.a
+            - -force_load
+            - $(BUILT_PRODUCTS_DIR)/libIRCProtocol.a
     info:
       properties:
         CFBundleDisplayName: Glasstual
@@ -404,7 +427,6 @@ targets:
           # Notes for whoever edits the catalogues; not a shipped resource.
           - LocalizationCatalogNotices.md
       - path: Sources/App/Platform
-      - path: Sources/App/Protocol
       - path: Sources/App/SettingsKeys
       # Sources/Shared holds the declarations the connection host shares, and
       # only those; the IRCConnectionHost target globs the same folder.
@@ -454,6 +476,7 @@ targets:
         embed: true
         codeSign: true
       - target: ConnectionCore
+      - target: IRCProtocol
       - target: IRCConnectionHost
         embed: true
         codeSign: true
@@ -498,6 +521,8 @@ targets:
       # Built for its module only: the symbols come from the app hosting the
       # tests, which keeps one copy of each type in the process.
       - target: ConnectionCore
+        link: false
+      - target: IRCProtocol
         link: false
 
   # `glasstual-e2e`: the end-to-end suite. It drives the Debug app through

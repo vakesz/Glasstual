@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// Which server the next connect dials, and which one the current connection dialled.
 struct EndpointSelection {

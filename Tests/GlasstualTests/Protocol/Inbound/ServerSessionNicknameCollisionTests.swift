@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** `NicknameRetryPolicy` decides which nickname comes next; this is the

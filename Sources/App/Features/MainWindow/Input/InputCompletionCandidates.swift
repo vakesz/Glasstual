@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /** The names that complete a typed word, in the order Tab offers them, each
  once. Every list answers from what it is given, so none of them reads a

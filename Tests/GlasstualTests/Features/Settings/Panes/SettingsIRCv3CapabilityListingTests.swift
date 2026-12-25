@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** Settings -> IRCv3 lists one switch per capability the session negotiates on

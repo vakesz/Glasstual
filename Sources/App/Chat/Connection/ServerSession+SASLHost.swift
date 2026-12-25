@@ -4,6 +4,7 @@
 
 import CryptoKit
 import Foundation
+import IRCProtocol
 
 /// Posted when the status of a connection's SASL exchange changes.
 struct SASLExchangeStatusDidChange: SubjectMessage {

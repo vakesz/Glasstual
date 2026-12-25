@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// When a line of a command holds a password, a token or a code.
 enum SecretRule: Sendable, Equatable {

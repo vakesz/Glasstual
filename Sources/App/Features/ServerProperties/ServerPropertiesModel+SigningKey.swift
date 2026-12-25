@@ -4,6 +4,7 @@
 import CocoaExtensions
 import CryptoKit
 import Foundation
+import IRCProtocol
 
 /// The SASL ECDSA key the Identity pane edits. Every change is a pending
 /// keychain edit on the configuration, so it is written when the sheet is saved

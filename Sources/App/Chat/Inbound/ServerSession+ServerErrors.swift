@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 enum ServerErrorPolicy {
 	static func cancelsReconnect(forError message: String) -> Bool {

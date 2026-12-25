@@ -4,6 +4,7 @@
 import CocoaExtensions
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** What the Server Address field does with the bundled network catalog.

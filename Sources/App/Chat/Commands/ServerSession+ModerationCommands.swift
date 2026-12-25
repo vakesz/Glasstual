@@ -3,6 +3,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 private struct ChannelModerationInvocation {
 	let command: LocalCommand

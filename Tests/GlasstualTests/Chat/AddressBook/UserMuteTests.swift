@@ -5,6 +5,7 @@ import AppKit
 import CocoaExtensions
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 @MainActor

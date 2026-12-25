@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// What a file host's answer means. Only its status and headers are read.
 nonisolated enum FileUploadResponse {

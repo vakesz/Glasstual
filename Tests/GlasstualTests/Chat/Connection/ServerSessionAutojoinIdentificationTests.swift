@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /** `autojoinWaitsForNickServ` holds the autojoin until the network confirms

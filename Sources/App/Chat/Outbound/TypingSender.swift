@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// The `+typing` states the session tells the server about.
 nonisolated enum TypingState: String, Sendable {

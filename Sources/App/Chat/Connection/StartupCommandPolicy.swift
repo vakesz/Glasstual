@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// Uses the same command parser as interactive input. Only identification
 /// commands count; words inside a message or an unrelated raw command do not.

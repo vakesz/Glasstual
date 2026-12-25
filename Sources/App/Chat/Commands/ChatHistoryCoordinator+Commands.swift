@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 extension ChatHistoryCoordinator {
 	/// `/chathistory`: reads the subcommand and sends the request it names.

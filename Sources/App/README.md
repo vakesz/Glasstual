@@ -8,7 +8,6 @@ views, models, strings and platform adapters together.
 | Directory | Owns |
 | --- | --- |
 | `Application` | Lifecycle, scenes, menus, alerts, URL handling, Shortcuts intents, Focus filter and service composition. |
-| `Protocol` | IRC wire parsing, command vocabulary, capability definitions, mode grammar, formatting codes, ISO 8601 timestamps and transport-security policies. |
 | `Chat` | Sessions, conversations, inbound handling, outbound delivery, connection negotiation, history, address book, notifications, local commands, logging, DCC, network catalog, bouncer networks and the localized text of protocol values. |
 | `SettingsKeys` | Typed settings and what each declares: storage, validation, the pane and title that show it, reload requests and import risk. Registration and repair, and access to the chosen transcript folder. |
 | `Features` | User-facing features and their presentation state. |
@@ -22,12 +21,12 @@ views, models, strings and platform adapters together.
 - `Platform` depends on no other application directory.
 - `Application` composes features, chat, protocol and shared controls.
 - Features use chat and protocol models, typed settings and shared controls.
-- `Chat` uses `Protocol`. Protocol grammar and values do not depend on chat
+- `Chat` uses `IRCProtocol`. Protocol grammar and values do not depend on chat
   sessions, conversations or settings. Session-owned handling belongs in
   `Chat/Inbound`, `Chat/Outbound` and `Chat/Connection`. Neither layer names
   concrete types from `Features`.
-- `Protocol` has no user-facing text, settings or AppKit. `Chat` adds those in
-  extensions of its types.
+- `IRCProtocol` has no user-facing text, settings or AppKit. `Chat` adds those
+  in extensions of its types.
 - `SettingsKeys` declares keys that hold the persisted value types of the area
   that owns them, such as `TranscriptTheme`, `MessageRule`, `IdleAwayDecision`
   and `ChatSettings`.
@@ -52,6 +51,9 @@ views, models, strings and platform adapters together.
   for both processes: peer admission, flood control, disconnect reasons, line
   and WebSocket framing, certificate evaluation and the TLS policy vendored in
   `Sources/CocoaExtensions/SecureTransport`.
+- `Sources/IRCProtocol` is a static library the app links, holding IRC wire
+  parsing, command vocabulary, capability definitions, mode grammar, formatting
+  codes, ISO 8601 timestamps, outbound limits and transport-security policies.
 - `Sources/ConnectionHost` is the XPC service that owns the IRC sockets. It
   links `ConnectionCore` and not `CocoaExtensions`, and has a keychain group of
   its own and none of the app's.

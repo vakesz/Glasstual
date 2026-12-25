@@ -4,6 +4,7 @@
 
 import CocoaExtensions
 import Foundation
+import IRCProtocol
 
 /// Notices from the network's services, and the identification they ask for.
 extension ServerSession {

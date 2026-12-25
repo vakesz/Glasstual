@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 extension ExtendedBanKind {
 	/** How a mask on an extended-ban list reads.

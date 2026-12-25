@@ -4,6 +4,7 @@
 import CocoaExtensions
 import Foundation
 @testable import Glasstual
+@testable import IRCProtocol
 import Testing
 
 /// `/sasl` shows how the connection signs in and changes the preferred mechanism.

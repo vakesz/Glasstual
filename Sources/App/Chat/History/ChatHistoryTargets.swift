@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import IRCProtocol
 
 /// One line of a `draft/chathistory-targets` batch: a conversation with
 /// history, and the time of its latest message.
