@@ -26,6 +26,7 @@ protocol FileTransferPresenting: AnyObject {
 		token: String?,
 		security: DCCOfferSecurity,
 		origin: FileTransferOrigin,
+		identity: DCCPeerIdentity,
 		peerIsKnown: Bool
 	) -> String?
 

@@ -220,7 +220,8 @@ extension DCCFileTransfer {
 			awaitingDecision: { [weak self] waiting in
 				guard let self, negotiation.runID == run else { return }
 				noteAwaitingCertificateDecision(waiting)
-			}
+			},
+			asksAboutMissingCertificate: role.isSender
 		)
 	}
 

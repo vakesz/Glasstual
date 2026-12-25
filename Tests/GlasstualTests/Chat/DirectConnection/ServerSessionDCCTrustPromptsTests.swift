@@ -309,6 +309,35 @@ struct ServerSessionDCCTrustPromptsTests {
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)
 	}
 
+	@Test("A file goes to somebody who shows no certificate only after the user agrees", arguments: [
+		(AlertResponse.default, false), (.alternate, true),
+	])
+	func recipientWithoutCertificate(response: AlertResponse, sends: Bool) async throws {
+		let session = makeSession()
+		let sending = DCCPeerContext(nickname: { "alice" }, isCurrent: { true }, asksAboutMissingCertificate: true)
+
+		let decision = await ask(nil, on: session, context: sending)
+		let alert = try #require(session.recordedOutput.presentedAlerts.first)
+		#expect(alert.title == PromptStrings.DCC.unidentifiedRecipientTitle(peer: "alice"))
+		#expect(alert.returnButton == .default)
+		#expect(alert.destructiveButton == .alternate)
+		try #require(session.recordedOutput.presentedAlertCompletions.first)(
+			AlertOutcome(response: response, isSuppressed: false)
+		)
+
+		#expect(await decision.value == sends)
+		#expect(await pins(on: session).isEmpty)
+	}
+
+	@Test("A required certificate refuses the recipient without asking")
+	func recipientWithoutRequiredCertificate() async {
+		let session = makeSession(requirePeerCertificate: true)
+		let sending = DCCPeerContext(nickname: { "alice" }, isCurrent: { true }, asksAboutMissingCertificate: true)
+
+		#expect(await session.directConnections.questions.decide(about: nil, context: sending) == false)
+		#expect(session.recordedOutput.presentedAlerts.isEmpty)
+	}
+
 	@Test("A nickname with a saved certificate that presents none is asked every time, with Cancel as the default")
 	func noCertificateDespitePinIsAsked() async throws {
 		let session = makeSession()

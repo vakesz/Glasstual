@@ -59,13 +59,15 @@ struct DCCFileTransferResumeSafetyTests {
 		var filename = "photo.jpg"
 		var filesize: UInt64 = 2048
 		var security = DCCOfferSecurity.plain
+		var account: String?
+		var hostmask: String? = "Alice!alice@home.example"
 	}
 
 	private func add(_ offer: Offer, on session: ServerSession, port: UInt16) throws -> DCCFileTransfer {
 		try #require(registry.addReceiver(
 			for: session, nickname: offer.nickname, address: "203.0.113.5", port: port,
 			filename: offer.filename, filesize: offer.filesize, token: nil, security: offer.security,
-			origin: .offer
+			origin: .offer, identity: DCCPeerIdentity(account: offer.account, hostmask: offer.hostmask)
 		))
 	}
 
@@ -104,6 +106,7 @@ struct DCCFileTransferResumeSafetyTests {
 
 	@Test("An offer that differs from the partial is a download of its own", arguments: [
 		Offer(nickname: "mallory"), Offer(filename: "photo2.jpg"), Offer(filesize: 2049), Offer(security: .secure),
+		Offer(hostmask: "Alice!alice@elsewhere.example"), Offer(hostmask: nil),
 	])
 	func differentOfferIsNew(offer: Offer) async throws {
 		let directory = try temporaryDirectory()
@@ -115,6 +118,19 @@ struct DCCFileTransferResumeSafetyTests {
 		#expect(try add(Offer(), on: TestServerSession(), port: 4321) !== partial)
 		#expect(partial.peerEndpoint?.port == 1234)
 		partial.prepareForPermanentDestruction()
+	}
+
+	@Test("Two offers come from one person by their account, or by user@host where either has none", arguments: [
+		(DCCPeerIdentity(account: "alice", hostmask: "a!u@one"), DCCPeerIdentity(account: "Alice", hostmask: "a!u@two"), true),
+		(DCCPeerIdentity(account: "alice", hostmask: "a!u@one"), DCCPeerIdentity(account: "mallory", hostmask: "a!u@one"), false),
+		(DCCPeerIdentity(account: "alice", hostmask: "a!u@one"), DCCPeerIdentity(account: nil, hostmask: "b!u@ONE"), true),
+		(DCCPeerIdentity(account: "alice", hostmask: "a!u@one"), DCCPeerIdentity(account: nil, hostmask: "a!u@two"), false),
+		(DCCPeerIdentity(account: "*", hostmask: "a!u@one"), DCCPeerIdentity(account: "*", hostmask: "a!u@two"), false),
+		(DCCPeerIdentity.unknown, DCCPeerIdentity.unknown, false),
+	])
+	func samePerson(first: DCCPeerIdentity, second: DCCPeerIdentity, expected: Bool) {
+		#expect(first.isSamePerson(as: second, caseMapping: .rfc1459) == expected)
+		#expect(second.isSamePerson(as: first, caseMapping: .rfc1459) == expected)
 	}
 
 	@Test("A partial that was moved away is not looked for: the file starts over")

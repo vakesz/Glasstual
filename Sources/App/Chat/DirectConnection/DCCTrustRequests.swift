@@ -64,6 +64,24 @@ enum DCCTrustRequests {
 		)
 	}
 
+	/// The question before a file goes to a person who presented no certificate
+	/// and has none saved. Cancel is the default; sending is the destructive
+	/// alternate, never on Return.
+	static func unidentifiedRecipient(_ id: String, peer nickname: String) -> AlertRequest {
+		AlertRequest(
+			title: PromptStrings.DCC.unidentifiedRecipientTitle(peer: nickname),
+			body: PromptStrings.DCC.unidentifiedRecipientBody(peer: nickname),
+			defaultButton: PromptStrings.Action.cancel,
+			alternateButton: PromptStrings.DCC.sendWithoutVerifying,
+			destructiveButton: .alternate,
+			cancelButton: .default,
+			style: .warning,
+			sensitivity: .security,
+			keywords: [.default: .reject, .alternate: .once],
+			reference: id
+		)
+	}
+
 	/** The answer an alert button stands for.
 
 	 For a changed certificate only the alternate button, which is destructive

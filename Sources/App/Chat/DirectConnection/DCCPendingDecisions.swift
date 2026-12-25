@@ -38,13 +38,13 @@ struct DCCTrustQuestion {
 		case firstUse
 		/// A certificate other than the ones saved for the nickname.
 		case changed
-		/// No certificate at all, from a nickname with one saved.
+		/// No certificate at all, from a nickname with one saved or from the
+		/// person a file is about to go to.
 		case unidentified
 	}
 
 	let peerNickname: String
-	/// What the peer presented; `nil` when it presented nothing although a
-	/// certificate is saved for its nickname.
+	/// What the peer presented; `nil` when it presented nothing.
 	let certificate: DCCPeerCertificate?
 	/// The pins that no longer match; empty when the peer has none.
 	let previous: [DCCPeerPin]

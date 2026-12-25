@@ -21,7 +21,8 @@ private final class RecordingFileTransfers: FileTransferPresenting {
 
 	func addReceiver(
 		for _: ServerSession, nickname: String, address _: String, port _: UInt16, filename: String,
-		filesize _: UInt64, token _: String?, security: DCCOfferSecurity, origin: FileTransferOrigin, peerIsKnown: Bool
+		filesize _: UInt64, token _: String?, security: DCCOfferSecurity, origin: FileTransferOrigin,
+		identity _: DCCPeerIdentity, peerIsKnown: Bool
 	) -> String? {
 		receivers.append(Receiver(nickname: nickname, filename: filename, security: security, origin: origin, peerIsKnown: peerIsKnown))
 		return UUID().uuidString

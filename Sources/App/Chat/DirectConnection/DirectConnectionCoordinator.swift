@@ -202,6 +202,9 @@ final class DirectConnectionCoordinator {
 			for: host.owningSession, nickname: nickname, address: address, port: port,
 			filename: filename, filesize: totalFilesize, token: transferToken, security: security,
 			origin: requested.map { .xdcc(requestID: $0.id, pack: $0.pack) } ?? .offer,
+			identity: DCCPeerIdentity(
+				account: account ?? cachedAccount(of: nickname, ifSender: hostmask), hostmask: hostmask
+			),
 			peerIsKnown: peerIsKnown
 		)
 		else { return }

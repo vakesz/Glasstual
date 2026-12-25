@@ -21,17 +21,22 @@ struct DCCPeerContext {
 	/// Where the typed form of a question is printed: a chat's conversation, or
 	/// `nil` for the console.
 	let conversation: @MainActor @Sendable () -> Conversation?
+	/// Whether a peer that shows no certificate is asked about even when none is
+	/// saved for them. A file this side sends goes to whoever connects.
+	let asksAboutMissingCertificate: Bool
 
 	init(
 		nickname: @escaping @MainActor @Sendable () -> String,
 		isCurrent: @escaping @MainActor @Sendable () -> Bool,
 		awaitingDecision: @escaping @MainActor @Sendable (Bool) -> Void = { _ in },
-		conversation: @escaping @MainActor @Sendable () -> Conversation? = { nil }
+		conversation: @escaping @MainActor @Sendable () -> Conversation? = { nil },
+		asksAboutMissingCertificate: Bool = false
 	) {
 		self.nickname = nickname
 		self.isCurrent = isCurrent
 		self.awaitingDecision = awaitingDecision
 		self.conversation = conversation
+		self.asksAboutMissingCertificate = asksAboutMissingCertificate
 	}
 }
 
@@ -83,7 +88,7 @@ final class DCCQuestions {
 
 	 The certificate is judged against the pins for the nickname the peer uses
 	 now. A new or changed certificate is asked about, and so is a missing one
-	 from a nickname that has one saved; a changed one is never let through
+	 from a nickname that has one saved or from whoever is to receive a file; a changed one is never let through
 	 without the user replacing the pin. */
 	func decide(about certificate: DCCPeerCertificate?, context: DCCPeerContext) async -> Bool {
 		guard let host, context.isCurrent() else { return false }
@@ -106,7 +111,8 @@ final class DCCQuestions {
 			}
 			return true
 		case .unidentified:
-			return true
+			guard context.asksAboutMissingCertificate else { return true }
+			return await ask(about: nil, from: nickname, previous: [], context: context, on: host)
 		case .certificateRequired, .weakKey:
 			return false
 		case .firstUse:
@@ -322,10 +328,8 @@ final class DCCQuestions {
 			request = DCCTrustRequests.unidentifiedPeer(id, peer: nickname, saved: saved)
 			kind = .unidentified
 		case (nil, nil):
-			/* The verdict only asks when a certificate is saved; without one there
-			 is nothing to say the peer failed to match. */
-			answer(id, with: .reject)
-			return
+			request = DCCTrustRequests.unidentifiedRecipient(id, peer: nickname)
+			kind = .unidentified
 		}
 		present(id, request, in: conversation, on: host) { [weak self] response in
 			self?.answer(id, with: DCCTrustRequests.answer(for: response, kind: kind))

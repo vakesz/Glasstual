@@ -121,6 +121,7 @@ extension FileTransferStore: FileTransferPresenting {
 		token transferToken: String?,
 		security: DCCOfferSecurity = .plain,
 		origin: FileTransferOrigin = .offer,
+		identity: DCCPeerIdentity = .unknown,
 		peerIsKnown: Bool
 	) -> String? {
 		guard registry.hasRoomForReceiver else {
@@ -148,7 +149,8 @@ extension FileTransferStore: FileTransferPresenting {
 			filesize: totalFilesize,
 			token: transferToken,
 			security: security,
-			origin: origin
+			origin: origin,
+			identity: identity
 		) else {
 			return nil
 		}

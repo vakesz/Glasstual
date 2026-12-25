@@ -4177,6 +4177,150 @@
         }
       }
     },
+    "dcc-recipient-unidentified-title": {
+      "comment": "Title of the question shown before a file is sent over an encrypted direct connection to somebody who presented no certificate. %@ is the nickname the file was offered to.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send without verifying %@?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Küldés %@ ellenőrzése nélkül?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Senden, ohne %@ zu überprüfen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "¿Enviar sin verificar a %@?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Envoyer sans vérifier %@ ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@を確認せずに送信しますか？"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Enviar sem verificar %@?"
+          }
+        }
+      }
+    },
+    "dcc-recipient-unidentified-body": {
+      "comment": "Body of the question shown before a file is sent over an encrypted direct connection to somebody who presented no certificate. %@ is the nickname the file was offered to and may appear more than once.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whoever connected to receive the file showed no certificate, so Glasstual can't confirm it's really %@. The connection is encrypted, but someone else could get the file."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aki a fájl fogadásához kapcsolódott, nem mutatott tanúsítványt, ezért a Glasstual nem tudja megerősíteni, hogy valóban %@ az. A kapcsolat titkosított, de a fájlt más is megkaphatja."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wer sich zum Empfangen der Datei verbunden hat, hat kein Zertifikat vorgelegt. Glasstual kann daher nicht bestätigen, dass es wirklich %@ ist. Die Verbindung ist verschlüsselt, aber jemand anderes könnte die Datei erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Quien se ha conectado para recibir el archivo no ha presentado ningún certificado, así que Glasstual no puede confirmar que sea realmente %@. La conexión está cifrada, pero otra persona podría recibir el archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La personne qui s’est connectée pour recevoir le fichier n’a présenté aucun certificat : Glasstual ne peut donc pas confirmer qu’il s’agit bien de %@. La connexion est chiffrée, mais quelqu’un d’autre pourrait recevoir le fichier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ファイルを受け取るために接続した相手が証明書を提示しなかったため、本当に%@かどうかを確認できません。接続は暗号化されていますが、別の人がファイルを受け取る可能性があります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Quem se conectou para receber o arquivo não apresentou certificado, então o Glasstual não pode confirmar que é mesmo %@. A conexão é criptografada, mas outra pessoa pode receber o arquivo."
+          }
+        }
+      }
+    },
+    "dcc-send-without-verifying": {
+      "comment": "Button that sends a file to somebody who presented no certificate.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Without Verifying"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Küldés ellenőrzés nélkül"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ohne Überprüfung senden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Enviar sin verificar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Envoyer sans vérifier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "確認せずに送信"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Enviar sem Verificar"
+          }
+        }
+      }
+    },
     "dcc-peer-unidentified-title": {
       "comment": "Title of the critical alert shown when a secure DCC peer whose nickname has a saved certificate presents no certificate at all. %@ is the peer's nickname.",
       "extractionState": "manual",

@@ -46,8 +46,8 @@ final class DCCFileTransferRegistry {
 
 	/** Lists a peer's offer of a file.
 
-	 An offer of a file there is a part of already goes on in the transfer that
-	 has the part, which moves to the top. `nil` when the name leaves nothing to
+	 An offer of a file there is a part of already, from the same person, goes on
+	 in the transfer that has the part, which moves to the top. `nil` when the name leaves nothing to
 	 write a file under, or when ``hasRoomForReceiver`` is false. */
 	func addReceiver(
 		for session: ServerSession,
@@ -58,13 +58,16 @@ final class DCCFileTransferRegistry {
 		filesize: UInt64,
 		token: String?,
 		security: DCCOfferSecurity,
-		origin: FileTransferOrigin
+		origin: FileTransferOrigin,
+		identity: DCCPeerIdentity = .unknown
 	) -> DCCFileTransfer? {
 		guard hasRoomForReceiver else { return nil }
 
 		let file = DCCOfferKey(peer: DCCTransferPeer(nickname: nickname, on: session), filename: filename.safeFilename)
-		if let partial = transfers.first(where: { $0.canAdopt(file, filesize: filesize, security: security) }) {
-			partial.adopt(DCCPeerEndpoint(address: address, port: port), token: token, origin: origin)
+		if let partial = transfers.first(where: {
+			$0.canAdopt(file, by: identity, filesize: filesize, security: security)
+		}) {
+			partial.adopt(DCCPeerEndpoint(address: address, port: port), from: identity, token: token, origin: origin)
 			transfers.removeAll { $0 === partial }
 			add(partial)
 			return partial
@@ -72,7 +75,8 @@ final class DCCFileTransferRegistry {
 
 		let transfer = DCCFileTransfer.receiver(
 			for: session, registry: self, nickname: nickname, address: address, port: port,
-			filename: filename, filesize: filesize, token: token, security: security, origin: origin
+			filename: filename, filesize: filesize, token: token, security: security, origin: origin,
+			identity: identity
 		)
 		if let transfer {
 			add(transfer)

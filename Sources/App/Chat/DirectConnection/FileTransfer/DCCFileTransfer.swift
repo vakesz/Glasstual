@@ -103,6 +103,9 @@ final class DCCFileTransfer {
 	@ObservationIgnored private var lifecycleNotifications = NotificationSubscriptions()
 	@ObservationIgnored private var peerNicknameObservation: NotificationCenter.ObservationToken?
 
+	/// Who offered the file this side downloads, as the server knew them then.
+	@ObservationIgnored private var peerIdentity = DCCPeerIdentity.unknown
+
 	var canStart: Bool {
 		phase.canStart
 	}
@@ -168,7 +171,8 @@ final class DCCFileTransfer {
 		filesize: UInt64,
 		token: String?,
 		security: DCCOfferSecurity = .plain,
-		origin: FileTransferOrigin = .offer
+		origin: FileTransferOrigin = .offer,
+		identity: DCCPeerIdentity = .unknown
 	) -> DCCFileTransfer? {
 		guard filename.safeFilename.isEmpty == false else { return nil }
 		let transfer = DCCFileTransfer(
@@ -176,6 +180,7 @@ final class DCCFileTransfer {
 			filename: filename, totalFilesize: filesize, security: security, origin: origin
 		)
 		transfer.peerEndpoint = DCCPeerEndpoint(address: address, port: port)
+		transfer.peerIdentity = identity
 		return transfer
 	}
 
@@ -243,17 +248,27 @@ final class DCCFileTransfer {
 	// MARK: - Taking a new offer of the same file
 
 	/** Whether an offer is for the file this download has a part of, from the
-	 same person and just as well protected, and the download is idle. */
-	func canAdopt(_ offered: DCCOfferKey, filesize: UInt64, security: DCCOfferSecurity) -> Bool {
+	 same person and just as well protected, and the download is idle.
+
+	 The nickname alone does not make it the same person: whoever took it since
+	 could add bytes of their own to the part. Their offer is a new download. */
+	func canAdopt(
+		_ offered: DCCOfferKey, by identity: DCCPeerIdentity, filesize: UInt64, security: DCCOfferSecurity
+	) -> Bool {
 		role.isSender == false && ownedFile != nil && canStart && isWith(offered.peer)
+			&& peerIdentity.isSamePerson(as: identity, caseMapping: offered.peer.caseMapping)
 			&& wireFilename == offered.filename && totalFilesize == filesize && self.security == security
 	}
 
 	/// Goes on from an offer the peer made for the file this download already
 	/// has a part of. The part stays, and starting asks to resume it.
-	func adopt(_ endpoint: DCCPeerEndpoint, token: String?, origin: FileTransferOrigin) {
+	func adopt(_ endpoint: DCCPeerEndpoint, from identity: DCCPeerIdentity, token: String?, origin: FileTransferOrigin) {
 		role = Self.receivingRole(token: token)
 		peerEndpoint = endpoint
+		/* An offer without an account does not make a known one unknown. */
+		if identity.account != nil || peerIdentity.account == nil {
+			peerIdentity = identity
+		}
 		self.origin = origin
 		enter(.stopped)
 	}
