@@ -15,7 +15,10 @@ nonisolated struct SettingsTransferPlan: Sendable {
 	let riskyChanges: [SettingsRiskyChange]
 	let mode: SettingsTransferMode
 
-	init(archive: SettingsArchive, current: SettingsArchive, mode: SettingsTransferMode) throws {
+	init(
+		archive: SettingsArchive, current: SettingsArchive, mode: SettingsTransferMode,
+		readSecret: SettingsCredentialDestinations.ReadSecret = { $0.passwordRead }
+	) throws {
 		before = current
 		self.mode = mode
 		var result = current
@@ -41,33 +44,27 @@ nonisolated struct SettingsTransferPlan: Sendable {
 		var importedSessions: [ServerConfig] = []
 		for imported in archive.sessions ?? [] {
 			let identifier = imported.uniqueIdentifier
-			let existing = currentSessions.first { $0.uniqueIdentifier == identifier }
-			var session = imported
-			/* Secrets are filed under the identifiers of the session that owns
-			 them, so a file that sends a known session somewhere new would carry
-			 its passwords there, and so would one that gives a known server's or
-			 channel's identifier to something else. That one becomes a different
-			 network, with identities nothing is stored under. A backup this app wrote itself
-			 is restoring its own history and is left alone. */
-			let reidentified = archive.source == .portable
-				&& (existing.map { SettingsCredentialDestinations.areWidened(from: $0, to: imported) } == true
-					|| SettingsCredentialDestinations.claimsForeignSecrets(imported, among: currentSessions))
-			if reidentified {
-				session = imported.reidentified(derivedFrom: SettingsCredentialDestinations.fingerprint(of: imported))
-			}
+			// A backup this app wrote itself is restoring its own history and
+			// keeps its identifiers.
+			var session = archive.source == .portable
+				? try SettingsCredentialDestinations.safelyIdentified(
+					imported, among: currentSessions, readSecret: readSecret
+				)
+				: imported
+			let known = currentSessions.first { $0.uniqueIdentifier == session.uniqueIdentifier }
 			if archive.omittedConnectCommands.contains(identifier) {
-				session.loginCommands = reidentified ? [] : existing?.loginCommands ?? []
+				session.loginCommands = known?.loginCommands ?? []
 			}
 			if archive.source == .portable {
-				session.identityClientSideCertificate = reidentified ? nil : existing?.identityClientSideCertificate
-				// An earlier import already made this network, and already showed this.
-				let isAlreadyImported = reidentified
-					&& currentSessions.contains { $0.uniqueIdentifier == session.uniqueIdentifier }
-				if isAlreadyImported == false {
-					sessionRisks.append(contentsOf: Self.endpointRisks(
-						existing: existing, imported: imported, reidentifiedAs: reidentified ? mode : nil
-					))
-				}
+				session.identityClientSideCertificate = known?.identityClientSideCertificate
+				/* A network an earlier import made is compared with what it is
+				 now, and one this import makes with the network it was named after. */
+				let isNewNetwork = known == nil && session.uniqueIdentifier != identifier
+				sessionRisks.append(contentsOf: Self.endpointRisks(
+					existing: known ?? currentSessions.first { $0.uniqueIdentifier == identifier },
+					imported: session,
+					reidentifiedAs: isNewNetwork ? mode : nil
+				))
 			}
 			session.autoConnect = false
 			importedSessions.append(session)

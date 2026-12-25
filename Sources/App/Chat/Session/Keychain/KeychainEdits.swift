@@ -23,9 +23,13 @@ nonisolated extension ServerConfig {
 		return edits.filter { $0.value != .unchanged }
 	}
 
-	var keychainItems: [KeychainItem] {
+	/// The secrets filed under the session itself rather than one of its servers or channels.
+	var sessionKeychainItems: [KeychainItem] {
 		[nicknamePasswordKeychainItem, proxyPasswordKeychainItem, saslSigningKeyKeychainItem, saslBearerTokenKeychainItem]
-			+ serverList.map(\.keychainItem) + conversationList.map(\.keychainItem)
+	}
+
+	var keychainItems: [KeychainItem] {
+		sessionKeychainItems + serverList.map(\.keychainItem) + conversationList.map(\.keychainItem)
 	}
 
 	mutating func acknowledgeKeychainEdits(_ edits: KeychainPersistence.Edits) {

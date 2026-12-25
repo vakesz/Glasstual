@@ -13,7 +13,7 @@ nonisolated extension SettingsTransferPlan {
 		existing: ServerConfig?, imported: ServerConfig, reidentifiedAs mode: SettingsTransferMode?
 	) -> [SettingsRiskyChange] {
 		var risks: [SettingsRiskyChange] = []
-		var shownKey: String?
+		var shown: SettingsRiskyChange.Endpoint?
 		let outcome: SettingsRiskyChange.EndpointOutcome = switch mode {
 		case .merge?: .newServerExistingKept
 		case .restore?: .newServerExistingRemoved
@@ -26,20 +26,20 @@ nonisolated extension SettingsTransferPlan {
 		   || from.isEncrypted != to.isEncrypted || from.webSocketURL != to.webSocketURL
 		{
 			risks.append(.serverEndpoint(server: imported.connectionName, from: from, to: to, outcome: outcome))
-			shownKey = SettingsCredentialDestinations.key(of: first)
+			shown = to
 		}
 		/* The line above already names the first server's new address; every
 		 other place the file adds gets a line of its own. */
 		if let existing, let mode {
-			for (key, destination) in SettingsCredentialDestinations.added(by: imported, to: existing)
-				where key != shownKey
+			for destination in SettingsCredentialDestinations.added(by: imported, to: existing)
+				where destination != shown.map(SettingsRiskyChange.Destination.server)
 			{
 				risks.append(.newDestination(server: imported.connectionName, destination: destination, mode: mode))
 			}
 		}
 		if let existing {
 			for (server, previous) in SettingsCredentialDestinations.decrypted(by: imported, from: existing)
-				where SettingsCredentialDestinations.key(of: server) != shownKey
+				where SettingsCredentialDestinations.endpoint(of: server) != shown
 			{
 				risks.append(.serverEndpoint(
 					server: imported.connectionName,
