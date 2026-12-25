@@ -107,6 +107,19 @@ struct MemberListTableTests {
 		#expect(entry.accessibilityCustomActions()?.first?.name == String(localized: .MemberList.showProfileAction))
 	}
 
+	@Test("A rank is spoken only for a member who holds one")
+	func spokenRank() {
+		let style = MemberListPresentationStyle.current()
+		let member = Member(user: User(nickname: "plain"))
+		let label = MemberListTableRow.member(member).accessibilityDescription(style: style)
+		#expect(label == AccessibilityStrings.userListEntry(for: "plain"))
+
+		var channelOperator = member
+		channelOperator.modes = "o"
+		let rankedLabel = MemberListTableRow.member(channelOperator).accessibilityDescription(style: style)
+		#expect(rankedLabel.contains(MemberListRanks.privilegeDescription(for: .normalOperator)))
+	}
+
 	@Test("Exported accessibility rows expose one member description and a working profile action")
 	func exportedMemberAccessibility() throws {
 		var members = (0 ..< 3).map { Member(user: User(nickname: "member\($0)")) }

@@ -83,8 +83,10 @@ enum MemberListTableRow: Identifiable, Equatable {
 			var phrases = [
 				displayName.map { String(localized: .MemberList.userWithDisplayName($0, user.nickname)) }
 					?? AccessibilityStrings.userListEntry(for: user.nickname),
-				MemberListRanks.privilegeDescription(for: rank),
 			]
+			if MemberListRanks.ranked[rank] != nil {
+				phrases.append(MemberListRanks.privilegeDescription(for: rank))
+			}
 			if user.isAway {
 				phrases.append(String(localized: .MemberList.userIsAway))
 			}
