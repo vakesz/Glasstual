@@ -6174,7 +6174,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "\u0002%1$@\u0002 joined the query by connecting to IRC"
+            "value": "\u0002%1$@\u0002 joined the private conversation by connecting to IRC"
           }
         },
         "hu": {
@@ -6938,7 +6938,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "\u0002%1$@\u0002 left the query by disconnecting from IRC"
+            "value": "\u0002%1$@\u0002 left the private conversation by disconnecting from IRC"
           }
         },
         "hu": {
@@ -11346,7 +11346,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This command can only be used with a query."
+            "value": "This command can only be used in a private conversation."
           }
         },
         "hu": {
@@ -12354,7 +12354,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“/timer <seconds> <repeat> <command>”\n\n\u0002<seconds>\u0002 is the interval of the timer.\nThe interval must be a \u0002whole number that is greater than zero (0)\u0002.\n\n\u0002<repeat>\u0002 is the repeat count for the timer.\n• To perform the timer only once, use one (1) as the repeat count.\n• To repeat the timer until manually stopped, use zero (0) as the repeat count.\n• To repeat the timer X number of times, use that number as the repeat count.\n\n\u0002<command>\u0002 is the command to perform when the timer fires.\n\u0002Example:\u0002 “msg #glasstual-testing Hey everyone!”\n\u0002Scope:\u0002 The channel or query that is selected when a timer is added is used as the target for commands that do not take a channel name as an argument.\n\n\u0002Example #1:\u0002 “/timer 10 1 <command>” — perform command one time, after ten seconds.\n\u0002Example #2:\u0002 “/timer 10 20 <command>” — perform command twenty times, once every ten seconds.\n\u0002Example #3:\u0002 “/timer 10 0 <command>” — perform command every ten seconds until the heat death of the universe."
+            "value": "“/timer <seconds> <repeat> <command>”\n\n\u0002<seconds>\u0002 is the interval of the timer.\nThe interval must be a \u0002whole number that is greater than zero (0)\u0002.\n\n\u0002<repeat>\u0002 is the repeat count for the timer.\n• To perform the timer only once, use one (1) as the repeat count.\n• To repeat the timer until manually stopped, use zero (0) as the repeat count.\n• To repeat the timer X number of times, use that number as the repeat count.\n\n\u0002<command>\u0002 is the command to perform when the timer fires.\n\u0002Example:\u0002 “msg #glasstual-testing Hey everyone!”\n\u0002Scope:\u0002 The channel or private conversation that is selected when a timer is added is used as the target for commands that do not take a channel name as an argument.\n\n\u0002Example #1:\u0002 “/timer 10 1 <command>” — perform command one time, after ten seconds.\n\u0002Example #2:\u0002 “/timer 10 20 <command>” — perform command twenty times, once every ten seconds.\n\u0002Example #3:\u0002 “/timer 10 0 <command>” — perform command every ten seconds until the heat death of the universe."
           }
         },
         "hu": {

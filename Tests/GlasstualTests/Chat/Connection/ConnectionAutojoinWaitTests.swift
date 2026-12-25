@@ -85,12 +85,13 @@ struct ConnectionAutojoinWaitTests {
 	}
 
 	@Test("Autojoin proceeds once the deadline expires")
-	func autojoinProceedsAfterTheDeadline() {
+	func autojoinProceedsAfterTheDeadline() throws {
 		let session = waitingSession()
 		defer { session.stopAllTimers() }
-		var channelConfig = ConversationConfig(name: "#glasstual")
+		let channel = try #require(session.findConversationOrCreate("#glasstual"))
+		var channelConfig = channel.config
 		channelConfig.autoJoin = true
-		session.findConversationOrCreate("#glasstual")?.updateConfig(channelConfig)
+		channel.updateConfig(channelConfig)
 		session.performAutoJoin()
 
 		#expect(session.isAutojoining == false)

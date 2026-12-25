@@ -5864,7 +5864,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore the state of queries from previous session"
+            "value": "Restore private conversations from the previous session"
           }
         },
         "hu": {
