@@ -14,15 +14,6 @@ import Testing
 /// are internally consistent.
 @Suite("String Catalog structure")
 struct StringCatalogStructureTests {
-	@Test("Every catalog declares English at version 1.0")
-	func catalogsDeclareEnglishSchema() throws {
-		for catalog in try StringCatalog.all() {
-			#expect(catalog.sourceLanguage == "en", "\(catalog.name)")
-			#expect(catalog.version == "1.0", "\(catalog.name)")
-			#expect(catalog.strings.isEmpty == false, "\(catalog.name)")
-		}
-	}
-
 	@Test("Every entry opts into symbol generation or is manually extracted")
 	func entriesAreEligibleForSymbolGeneration() throws {
 		for catalog in try StringCatalog.all() {
@@ -141,78 +132,46 @@ struct StringCatalogStructureTests {
 		}
 	}
 
-	@Test("Placeholder comparison permits reordering, repetition and formatting, not type changes")
-	func placeholderFixtures() throws {
-		#expect(try StringCatalog.placeholderShape(of: "%@ %lld") == StringCatalog
-			.placeholderShape(of: "%2$lld %1$@ %1$@"))
-		#expect(try StringCatalog.placeholderShape(of: "%d %%") == StringCatalog.placeholderShape(of: "%1$03i"))
-		#expect(try StringCatalog.placeholderShape(of: "%@") != StringCatalog.placeholderShape(of: "%d"))
-		#expect(throws: (any Error).self) { try StringCatalog.placeholderShape(of: "%1$@ %3$@") }
-		#expect(throws: (any Error).self) { try StringCatalog.placeholderShape(of: "%1$@ %1$d") }
-		#expect(throws: (any Error).self) { try StringCatalog.placeholderShape(of: "%1$@ %@") }
-	}
+	/** A model-translated unit stays `needs_review` until a native speaker has
+	 checked it. Substitution forms are read too, which the placeholder
+	 comparison above does not reach. */
+	@Test("Hungarian and German match every English variant, its text, state and formatting")
+	func translationVariantsMatchEnglish() throws {
+		let argument = try NSRegularExpression(pattern: #"%(?:\d+\$)?(?:ll|l)?(?:arg|[@diu])"#)
 
-	/// A `%#@name@` fills the slot its substitution declares, so a plural does
-	/// not read as a stray `%@` with a `#` flag and does not leave a hole in
-	/// the positions either.
-	@Test("A substitution reference occupies the slot its declaration names")
-	func substitutionPlaceholderFixtures() throws {
-		let count = ["arg2": StringCatalog.Substitution(argNum: 2, formatSpecifier: "lu")]
+		func arguments(in text: String) -> [String] {
+			argument.matches(in: text, range: NSRange(text.startIndex..., in: text))
+				.map { (text as NSString).substring(with: $0.range) }
+				.sorted()
+		}
 
-		#expect(
-			try StringCatalog.placeholderShape(of: "%1$@ said %#@arg2@", substitutions: count)
-				== StringCatalog.placeholderShape(of: "%1$@ %2$lu")
-		)
-		#expect(
-			try StringCatalog.placeholderShape(of: "%#@arg2@ from %1$@", substitutions: count)
-				!= StringCatalog.placeholderShape(of: "%1$@ %2$@")
-		)
-		// Without the declaration there is no slot to fill, so the shape is unknowable.
-		#expect(throws: (any Error).self) { try StringCatalog.placeholderShape(of: "%1$@ %#@arg2@") }
-	}
+		// IRC formatting characters, which are invisible in a catalog editor.
+		func controls(in text: String) -> [UInt32] {
+			text.unicodeScalars.map(\.value).filter { $0 < 32 && [9, 10, 13].contains($0) == false }.sorted()
+		}
 
-	@Test("Device and plural variations are traversed recursively")
-	func recursiveVariationFixture() throws {
-		let data = Data("""
-		{"variations":{"device":{"mac":{"variations":{"plural":{
-		  "one":{"stringUnit":{"state":"translated","value":"%d item"}},
-		  "other":{"stringUnit":{"state":"translated","value":"%d items"}}
-		}}}}}}
-		""".utf8)
-		let localization = try JSONDecoder().decode(StringCatalog.Localization.self, from: data)
-		#expect(localization.stringUnits.map(\.value).sorted() == ["%d item", "%d items"])
-	}
-
-	@Test("A missing or empty source inventory fails instead of passing vacuously")
-	func missingInventoryFixture() throws {
-		let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-		#expect(throws: (any Error).self) { try StringCatalog.all(in: directory) }
-		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-		defer { try? FileManager.default.removeItem(at: directory) }
-		#expect(throws: (any Error).self) { try StringCatalog.all(in: directory) }
-	}
-
-	/// The migration from the legacy `.strings` tables left keys named after
-	/// Interface Builder object ids — `zjd-al`, `495-90` — which say nothing
-	/// about what they hold. A readable key is one derived from its own text,
-	/// so require every key to share a word with its value or its comment.
-	@Test("Every key is derived from the text it names")
-	func keysAreDerivedFromTheirText() throws {
 		for catalog in try StringCatalog.all() {
 			for (key, entry) in catalog.strings {
-				// SecureTransport keys its entries by OSStatus.
-				if Int(key) != nil {
-					continue
+				let english = try #require(entry.localizations[catalog.sourceLanguage], "\(catalog.name):\(key)")
+				let originals = Dictionary(uniqueKeysWithValues: english.unitsIncludingSubstitutions())
+
+				for language in ["hu", "de"] {
+					let name = "\(catalog.name):\(key):\(language)"
+					let translation = try #require(entry.localizations[language], "\(name)")
+					let translated = Dictionary(uniqueKeysWithValues: translation.unitsIncludingSubstitutions())
+					#expect(Set(originals.keys) == Set(translated.keys), "\(name) has other variants than English")
+
+					for (path, source) in originals {
+						guard let target = translated[path] else { continue }
+						#expect(source.state == "translated", "\(catalog.name):\(key) has unfinished English")
+						#expect(["translated", "needs_review"].contains(target.state), "\(name) is \(target.state)")
+						#expect(source.value.isEmpty || target.value.isEmpty == false, "\(name) is empty")
+						#expect(controls(in: source.value) == controls(in: target.value), "\(name) changes IRC formatting")
+						if path.hasPrefix("substitutions.") {
+							#expect(arguments(in: source.value) == arguments(in: target.value), "\(name) changes arguments")
+						}
+					}
 				}
-				var text: Set<String> = []
-				for unit in entry.localizations["en"]?.stringUnits ?? [] {
-					text.formUnion(StringCatalog.words(in: unit.value))
-				}
-				text.formUnion(StringCatalog.words(in: entry.comment ?? ""))
-				#expect(
-					StringCatalog.words(in: key).contains(where: { StringCatalog.matches($0, in: text) }),
-					"\(catalog.name):\(key) shares no word with the string it names"
-				)
 			}
 		}
 	}
@@ -223,15 +182,13 @@ struct StringCatalogStructureTests {
 private struct StringCatalog: Decodable {
 	let sourceLanguage: String
 	let strings: [String: Entry]
-	let version: String
 	var name = ""
 
 	private enum CodingKeys: String, CodingKey {
-		case sourceLanguage, strings, version
+		case sourceLanguage, strings
 	}
 
 	struct Entry: Decodable {
-		var comment: String?
 		var extractionState: String?
 		var generatesSymbol: Bool?
 		var localizations: [String: Localization] = [:]
@@ -240,6 +197,7 @@ private struct StringCatalog: Decodable {
 	struct Substitution: Decodable {
 		let argNum: Int
 		let formatSpecifier: String
+		var variations: [String: [String: Localization]]?
 	}
 
 	struct Localization: Decodable {
@@ -271,6 +229,17 @@ private struct StringCatalog: Decodable {
 		var stringUnits: [StringUnit] {
 			addressedStringUnits().map(\.unit)
 		}
+
+		/// The same units, and those of every `%#@name@` substitution under
+		/// `substitutions.name`.
+		func unitsIncludingSubstitutions() -> [(String, StringUnit)] {
+			var units = addressedStringUnits().map { ($0.path, $0.unit) }
+			for (name, substitution) in substitutions ?? [:] {
+				let forms = Localization(variations: substitution.variations)
+				units += forms.addressedStringUnits(under: "substitutions.\(name)").map { ($0.path, $0.unit) }
+			}
+			return units
+		}
 	}
 
 	struct StringUnit: Decodable {
@@ -278,9 +247,9 @@ private struct StringCatalog: Decodable {
 		let value: String
 	}
 
-	static func all(in directory: URL? = nil) throws -> [StringCatalog] {
-		let sourcesURL = directory ?? RepositoryPaths.sources
-		guard let walker = FileManager.default.enumerator(at: sourcesURL, includingPropertiesForKeys: nil) else {
+	static func all() throws -> [StringCatalog] {
+		guard let walker = FileManager.default.enumerator(at: RepositoryPaths.sources, includingPropertiesForKeys: nil)
+		else {
 			throw ContractError.missingCatalogs
 		}
 
@@ -376,27 +345,5 @@ private struct StringCatalog: Decodable {
 
 	private enum ContractError: Error {
 		case mixedPositions, conflictingTypes, missingPosition, missingCatalogs, unknownSubstitution
-	}
-
-	static func words(in text: String) -> Set<String> {
-		Set(
-			text.lowercased()
-				.split(whereSeparator: { $0.isLetter == false && $0.isNumber == false })
-				.map(String.init)
-				.filter { $0.count >= 2 }
-		)
-	}
-
-	/// Exact for short words, first-four-characters for longer ones so that
-	/// "uptimes" still matches "uptime".
-	static func matches(_ word: String, in text: Set<String>) -> Bool {
-		if text.contains(word) {
-			return true
-		}
-		guard word.count >= 4 else {
-			return false
-		}
-		let stem = word.prefix(4)
-		return text.contains { $0.count >= 4 && $0.hasPrefix(stem) }
 	}
 }

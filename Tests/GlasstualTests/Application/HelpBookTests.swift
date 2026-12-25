@@ -115,25 +115,7 @@ struct HelpBookTests {
 			}
 		}
 
-		#expect(Set(pages.keys).subtracting(Self.pendingPages) == reachable)
-	}
-
-	/** Pages for features still being built on another branch. They stay
-	 unlinked and out of search until the feature lands; publishing one means
-	 linking it from the title page, dropping its robots tag and removing it
-	 from this list. */
-	private static let pendingPages: Set<String> = []
-
-	@Test("A pending page stays unlinked and out of the search index")
-	func pendingPagesAreNotPublished() throws {
-		let pages = try Self.pages()
-
-		for path in Self.pendingPages {
-			let page = try #require(pages[path], "\(path) is missing")
-			#expect(page.contains(#"<meta name="robots" content="noindex">"#), "\(path)")
-			let name = String(path.split(separator: "/").last ?? "")
-			#expect(pages.values.allSatisfy { $0.contains(name) == false || $0 == page }, "\(path) is linked")
-		}
+		#expect(Set(pages.keys) == reachable)
 	}
 
 	@Test("Help ▸ Glasstual Help comes first, with Command-?")

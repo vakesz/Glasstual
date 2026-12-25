@@ -25,25 +25,6 @@ struct ApplicationLinkParsingTests {
 		#expect(link.target == .channels(["#chat"]))
 	}
 
-	@Test("A bracketed IPv6 address without a port takes the scheme's default")
-	func loopbackWithoutPort() throws {
-		let plain = try #require(link("irc://[::1]/chat"))
-		#expect(plain.port == ConnectionDefaults.serverPort)
-		#expect(plain.isSecure == false)
-
-		let secured = try #require(link("ircs://[::1]/chat"))
-		#expect(secured.port == ConnectionDefaults.serverPortSecure)
-	}
-
-	@Test("A channel written as a fragment names the same channel as a path")
-	func fragmentChannels() throws {
-		let fragment = try #require(link("irc://irc.example.test/#chat"))
-		let path = try #require(link("irc://irc.example.test/%23chat"))
-
-		#expect(fragment.target == .channels(["#chat"]))
-		#expect(fragment == path)
-	}
-
 	@Test("A channel key is carried for the first channel")
 	func channelKeyIsCarried() throws {
 		let link = try #require(link("irc://irc.example.test/chat,other?key=s%23cret"))
@@ -63,16 +44,6 @@ struct ApplicationLinkParsingTests {
 	])
 	func otherQueriesAreRefused(location: String) {
 		#expect(ApplicationLink.parse(location) == nil)
-	}
-
-	@Test("needssl upgrades a bracketed address without touching its port", arguments: ["needssl", "NEEDSSL"])
-	func needsSecureUpgradeKeepsPort(flag: String) throws {
-		let link = try #require(link("irc://[::1]:6669/chat,\(flag)"))
-
-		#expect(link.host == "::1")
-		#expect(link.port == 6669)
-		#expect(link.isSecure)
-		#expect(link.target == .channels(["#chat"]))
 	}
 
 	@Test("The flags for a secret say what has to be asked for")

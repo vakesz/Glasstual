@@ -18,13 +18,6 @@ struct DateFormattingDisplayTests {
 		#expect(soon != later)
 	}
 
-	@Test("A Date is formatted")
-	func formatsDate() {
-		let formatted = DateFormatting.formatted(Date(timeIntervalSince1970: 0), dateStyle: .long, timeStyle: .long, relative: false)
-
-		#expect(formatted.isEmpty == false)
-	}
-
 	@Test("An ISO 8601 string is parsed before it is formatted")
 	func formatsISOString() throws {
 		let formatted = try #require(DateFormatting.formatted(
@@ -51,18 +44,14 @@ struct DateFormattingDisplayTests {
 		#expect(formatted.contains("2024"))
 	}
 
-	@Test("An unparseable string yields nil so callers can show it verbatim")
-	func rejectsUnparseableString() {
-		#expect(DateFormatting.formatted(serverText: "not a date", dateStyle: .long, timeStyle: .long, relative: false) == nil)
-	}
-
+	/// An unparseable string yields nil so callers can show it verbatim.
 	/// `TimeInterval("inf")` and `TimeInterval("nan")` both parse, so a server
 	/// that sends one would otherwise be believed and formatted as a moment.
 	@Test(
-		"A numeric string that is not a moment yields nil",
-		arguments: ["inf", "-inf", "infinity", "nan", "1e400"]
+		"Text that is not a moment yields nil",
+		arguments: ["not a date", "inf", "-inf", "infinity", "nan", "1e400"]
 	)
-	func rejectsNonFiniteEpochString(_ text: String) {
+	func rejectsTextThatIsNotAMoment(_ text: String) {
 		#expect(DateFormatting.formatted(serverText: text, dateStyle: .long, timeStyle: .long, relative: false) == nil)
 	}
 }

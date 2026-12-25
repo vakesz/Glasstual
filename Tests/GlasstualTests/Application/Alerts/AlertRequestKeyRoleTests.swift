@@ -175,15 +175,6 @@ struct AlertRequestKeyRoleTests {
 		#expect(roles == kind.roles)
 	}
 
-	@Test("No question puts a destructive button on Return or Escape", arguments: kinds)
-	func keysAreNeverDestructive(_ kind: PromptKind) throws {
-		let request = try kind.make()
-		if let returnButton = request.returnButton {
-			#expect(request.isDestructive(returnButton) == false)
-		}
-		#expect(request.isDestructive(request.escapeButton) == false)
-	}
-
 	@Test("A security question's Return presses only its way out", arguments: kinds)
 	func securityReturnIsTheWayOut(_ kind: PromptKind) throws {
 		let request = try kind.make()

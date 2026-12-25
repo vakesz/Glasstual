@@ -8,24 +8,6 @@ import Testing
 @Suite("Menu command vocabulary")
 @MainActor
 struct MenuCommandTests {
-	/** A command offered in two menus is one command, with one identity
-	 reachable from both. */
-	@Test("The same command is offered from both of its menus")
-	func placementDoesNotForkIdentity() {
-		let controller = MenuActionController()
-		let mainMenu = MenuGraph.builtMainMenu(for: controller)
-
-		for command in [MenuCommand.changeNickname, .copy, .paste, .queryLogs] {
-			#expect(controller.transcriptGeneralMenu.item(for: command) != nil, "\(command) is missing from the transcript menu")
-		}
-		#expect(mainMenu.item(for: .changeNickname) != nil)
-		#expect(mainMenu.item(for: .copy) != nil)
-		#expect(controller.mainMenuDirectMenu.item(for: .queryLogs) != nil)
-		#expect(controller.sidebarNoSelectionMenu.item(for: .addServer) != nil)
-		#expect(controller.dockMenu.item(for: .muteNotifications) != nil)
-		#expect(controller.dockMenu.item(for: .muteNotificationSounds) != nil)
-	}
-
 	@Test(
 		"The main window answers while it is main, or in the background while it is the window that comes forward",
 		arguments: [

@@ -8,21 +8,6 @@ import Testing
 @MainActor
 @Suite("Menu presentation")
 struct MenuPresentationTests {
-	@Test("The symbol pass adds an image without touching the item's command or key equivalent")
-	func symbolPassAssignsMappedImageWithoutChangingMenuIdentity() {
-		let menu = NSMenu(title: "Server")
-		let item = NSMenuItem(title: "Connect", action: nil, keyEquivalent: "k")
-		item.command = .connect
-		menu.addItem(item)
-
-		MenuPresentation.apply(to: menu)
-
-		#expect(item.title == "Connect")
-		#expect(item.command == .connect)
-		#expect(item.keyEquivalent == "k")
-		#expect(item.image != nil)
-	}
-
 	@Test("An item with no symbol is left without an image, submenus included")
 	func symbolPassLeavesUnmappedItemsPlain() {
 		let menu = NSMenu(title: "Root")

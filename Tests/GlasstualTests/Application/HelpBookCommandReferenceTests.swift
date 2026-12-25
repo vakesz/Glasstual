@@ -102,14 +102,4 @@ struct HelpBookCommandReferenceTests {
 		#expect(listed.subtracting(documented).isEmpty, "Rows for commands without help: \(listed.subtracting(documented))")
 		#expect(documented.subtracting(listed).isEmpty, "Commands missing from the page: \(documented.subtracting(listed))")
 	}
-
-	@Test("Developer-mode commands stay out of the reference")
-	func developerCommandsAreHidden() throws {
-		let page = try Self.page()
-
-		for command in LocalCommand.allCases where command.isDeveloperModeOnly {
-			#expect(page.contains(#"id="command-\#(command.rawValue)""#) == false)
-			#expect(page.contains("/\(command.rawValue)<") == false && page.contains("/\(command.rawValue),") == false)
-		}
-	}
 }

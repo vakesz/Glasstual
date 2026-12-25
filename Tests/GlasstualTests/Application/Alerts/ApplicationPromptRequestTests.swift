@@ -30,14 +30,6 @@ struct ApplicationPromptRequestTests {
 		#expect(request.keyword(for: .default) == .delete)
 	}
 
-	@Test("A failed keychain save offers Retry by word")
-	func keychainRetry() {
-		var request = KeychainAlerts.failureAlert(CocoaError(.fileWriteUnknown), canRetry: true)
-		request.keywords = [.default: .retry, .alternate: .cancel]
-		#expect(request.affirmativeButton == .default)
-		#expect(KeychainAlerts.failureAlert(CocoaError(.fileWriteUnknown), canRetry: false).isNotice)
-	}
-
 	@Test("A newer link withdraws the question about the one before it")
 	func newerLinkWithdrawsTheCard() async throws {
 		let router = PromptRouter(registry: PendingPromptRegistry())

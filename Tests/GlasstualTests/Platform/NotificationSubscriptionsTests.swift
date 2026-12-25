@@ -47,6 +47,19 @@ struct NotificationSubscriptionsTests {
 		#expect(count == 1)
 	}
 
+	@Test("Cancelling removes synchronous observers from an owner that lives on")
+	func cancelAllCancelsSynchronousObserver() {
+		let center = NotificationCenter()
+		let subscriptions = NotificationSubscriptions()
+		var count = 0
+		subscriptions.observeSynchronously(ReleaseProbeMessage.self, center: center) { count += 1 }
+		center.post(name: ReleaseProbeMessage.name, object: nil)
+		#expect(count == 1)
+		subscriptions.cancelAll()
+		center.post(name: ReleaseProbeMessage.name, object: nil)
+		#expect(count == 1)
+	}
+
 	@Test("Release cancels the consumer and releases its captured state")
 	func releaseCancelsAsyncConsumer() async {
 		let (released, continuation) = AsyncStream<Void>.makeStream()

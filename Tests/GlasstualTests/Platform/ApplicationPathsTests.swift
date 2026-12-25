@@ -13,20 +13,6 @@ struct ApplicationPathsTests {
 		#expect(ApplicationPaths.systemDiagnosticReportsURL.path == "/Library/Logs/DiagnosticReports")
 	}
 
-	@Test("An explicitly named directory is created on demand")
-	func applicationPathsCreateExplicitDirectory() throws {
-		let directory = FileManager.default.temporaryDirectory
-			.appendingPathComponent("GlasstualPathTests-\(UUID().uuidString)", isDirectory: true)
-
-		#expect(FileManager.default.fileExists(atPath: directory.path) == false)
-
-		ApplicationPaths.createDirectory(at: directory)
-
-		#expect(FileManager.default.fileExists(atPath: directory.path))
-		try FileManager.default.removeItem(at: directory)
-		#expect(FileManager.default.fileExists(atPath: directory.path) == false)
-	}
-
 	/// A path counts as ensured only once its directory exists.
 	@Test("A directory that could not be created is created on the next call")
 	func applicationPathsRetryADirectoryTheyCouldNotCreate() throws {

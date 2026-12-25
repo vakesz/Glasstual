@@ -1,7 +1,7 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import AppKit
+import Foundation
 import os
 
 nonisolated enum ApplicationInfo {
@@ -25,18 +25,6 @@ nonisolated enum ApplicationInfo {
 		}
 
 		return identifier
-	}
-
-	static func applicationLaunchDate() -> Date? {
-		NSRunningApplication.current.launchDate
-	}
-
-	static func timeIntervalSinceApplicationLaunch() -> TimeInterval {
-		guard let launchDate = applicationLaunchDate() else {
-			return 0
-		}
-
-		return -launchDate.timeIntervalSinceNow
 	}
 
 	private static func bundleValue(for key: String) -> String {

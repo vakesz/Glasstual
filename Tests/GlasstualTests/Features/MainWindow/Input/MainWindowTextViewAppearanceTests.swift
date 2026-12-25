@@ -77,6 +77,22 @@ struct MainWindowTextViewAppearanceTests {
 		#expect(textView.drawnPlaceholderText == nil)
 	}
 
+	/// The text view is built in code so that it is TextKit 2.
+	@Test("The input field is built in code and backed by TextKit 2")
+	func inputFieldUsesTextKit2() {
+		let contentView = InputFieldContentView(frame: NSRect(x: 0, y: 0, width: 800, height: 38))
+		contentView.configure()
+
+		let textView = contentView.textView
+
+		#expect(textView.textLayoutManager != nil)
+		#expect(textView.allowsUndo)
+		#expect(textView.enclosingScrollView != nil)
+
+		/* Asking again must hand back the same field, not build a second one. */
+		#expect(contentView.textView === textView)
+	}
+
 	@Test("The input bar has its height before it joins a window")
 	func heightIsMeasuredBeforeTheFieldIsShown() throws {
 		let contentView = InputFieldContentView(frame: NSRect(x: 0, y: 0, width: 400, height: 40))

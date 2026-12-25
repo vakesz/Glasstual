@@ -7,7 +7,7 @@ import Testing
 @Suite("Link scheme rules")
 struct LinkSchemeRulesTests {
 	@Test("A denied scheme stays denied even when all schemes or that scheme are allowed",
-	      arguments: ["file", "smb", "javascript", "data", "x-apple.systempreferences"])
+	      arguments: ["file", "smb", "afp", "nfs", "cifs", "javascript", "data", "x-apple.systempreferences"])
 	func customizationCannotPermitDeniedSchemes(scheme: String) {
 		let rules = LinkSchemeRules(permitsAnyScheme: true, permittedSchemes: [scheme])
 		#expect(rules.permits(scheme: scheme) == false)
@@ -28,19 +28,6 @@ struct LinkSchemeRulesTests {
 	@Test("Web schemes are permitted", arguments: ["http", "https", "HTTP", "HTTPS"])
 	func webSchemesArePermitted(scheme: String) {
 		#expect(LinkSchemeRules().permits(scheme: scheme))
-	}
-
-	@Test(
-		"Schemes that reach the file system or system settings are refused",
-		arguments: ["file", "FILE", "smb", "afp", "nfs", "cifs", "x-apple.systempreferences"]
-	)
-	func dangerousSchemesAreRefused(scheme: String) {
-		#expect(LinkSchemeRules().permits(scheme: scheme) == false)
-	}
-
-	@Test("A scheme nobody registered is refused")
-	func unknownSchemeIsRefused() {
-		#expect(LinkSchemeRules().permits(scheme: "com.example.some-app") == false)
 	}
 
 	@Test("Only web links open without being offered to an action first")

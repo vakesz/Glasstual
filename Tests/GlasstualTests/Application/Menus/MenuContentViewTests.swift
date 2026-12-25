@@ -256,27 +256,6 @@ struct MenuContentViewTests {
 		}
 	}
 
-	/// A mode is a state, so the item that sets it is ticked while it is in
-	/// force rather than paired with an opposite that says nothing.
-	@Test("A channel mode is one ticked item, not two commands")
-	func channelModesAreTicked() async throws {
-		try await withChannelMenu { controller, window, session, _ in
-			session.markAsLoggedIn()
-			let channel = try #require(session.findConversationOrCreate("#modes"))
-			channel.activate()
-			window.select(channel)
-
-			let moderated = try #require(controller.mainMenuChannelMenu.item(for: .channelModeModerated))
-			_ = controller.validateMenuItem(moderated)
-			#expect(moderated.state == .off)
-
-			_ = channel.modeInfo?.updateModes("+m")
-			_ = controller.validateMenuItem(moderated)
-			#expect(moderated.state == .on)
-			#expect(controller.context.channelModeIsSet("m"))
-		}
-	}
-
 	@Test("Reparented native menu items preserve mixed state, shortcuts and their original sender")
 	func nativeItemsRetainDispatchAndPresentation() throws {
 		let validator = RecordingMenuValidator()

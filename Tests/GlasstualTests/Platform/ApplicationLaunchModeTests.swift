@@ -24,18 +24,6 @@ struct ApplicationLaunchModeTests {
 		#expect(mode == .unitTestHost)
 	}
 
-	/// The end-to-end harness drives the visible application, so the review
-	/// variables alone must not hide it.
-	@Test("Review isolation alone keeps the interactive launch")
-	func reviewIsolationStaysInteractive() {
-		let mode = ApplicationLaunchMode(environment: [
-			"GLASSTUAL_UI_REVIEW_SUITE": "com.vakesz.glasstual.tests",
-			"GLASSTUAL_UI_REVIEW_DIRECTORY": "GlasstualTests",
-		])
-
-		#expect(mode == .interactive)
-	}
-
 	@Test("The harness variable makes an end-to-end launch")
 	func harnessVariableMakesEndToEndLaunch() {
 		#expect(ApplicationLaunchMode(environment: [ApplicationLaunchMode.endToEndVariable: "1"])

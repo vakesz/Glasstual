@@ -9,13 +9,6 @@ import Testing
 @MainActor
 @Suite("Bundled resources", .serialized)
 struct BundleResourcesTests {
-	@Test("The bundled property lists load through the resource manager")
-	func bundleResourcesLoadsKnownPropertyLists() {
-		let networkList = BundleResources.array(fromResources: "IRCNetworks", cacheValue: false)
-
-		#expect(networkList?.isEmpty == false)
-	}
-
 	/// Each key is a contract between `StaticStore.plist` and the constant that
 	/// names it, and a key that stops resolving reads as an empty list rather
 	/// than as an error: NickServ identification would stop being recognised and

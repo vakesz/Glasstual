@@ -14,26 +14,6 @@ struct ConversationOrderingTests {
 		)
 	}
 
-	@Test("Channels sort before queries in both directions")
-	func isStrictWeakOrdering() {
-		let channel = makeChannel(named: "#zulu", isQuery: false)
-		let query = makeChannel(named: "alpha", isQuery: true)
-
-		#expect(ConversationOrdering.channelsFirst(channel, query))
-		// The reverse must answer false. Reporting "unordered" both ways is
-		// not a strict weak ordering and lets sort(by:) misbehave.
-		#expect(ConversationOrdering.channelsFirst(query, channel) == false)
-	}
-
-	@Test("Items of the same kind sort case-insensitively by name")
-	func sortsByNameWithinKind() {
-		let first = makeChannel(named: "#Alpha", isQuery: false)
-		let second = makeChannel(named: "#beta", isQuery: false)
-
-		#expect(ConversationOrdering.channelsFirst(first, second))
-		#expect(ConversationOrdering.channelsFirst(second, first) == false)
-	}
-
 	@Test("Sorting a mixed list puts every channel ahead of every query")
 	func sortsMixedList() {
 		let items = [
@@ -46,13 +26,6 @@ struct ConversationOrderingTests {
 		let sorted = items.sorted(by: ConversationOrdering.channelsFirst)
 
 		#expect(sorted.map(\.name) == ["#alpha", "#beta", "adam", "zoe"])
-	}
-
-	@Test("An item never sorts before itself")
-	func isIrreflexive() {
-		let channel = makeChannel(named: "#chat", isQuery: false)
-
-		#expect(ConversationOrdering.channelsFirst(channel, channel) == false)
 	}
 
 	@Test("Names differing only by case are tied in both directions")

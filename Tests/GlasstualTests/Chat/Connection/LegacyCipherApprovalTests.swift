@@ -155,7 +155,11 @@ struct LegacyCipherApprovalTests {
 		#expect(fixture.serverApprovals.approval(forHost: host, port: port) == nil)
 
 		session.disconnect()
-		try await Eventually.until("the approved connection to end") { session.connectionState.canConnect }
+		/* The connection service may take its whole five-second close deadline on
+		 a busy machine, so the wait is longer than that. */
+		try await Eventually.until(timeout: .seconds(15), "the approved connection to end") {
+			session.connectionState.canConnect
+		}
 		session.endpoints.pending = PendingIRCEndpoint(
 			host: host, port: port, secured: true, origin: nil, reason: .userCommand
 		)

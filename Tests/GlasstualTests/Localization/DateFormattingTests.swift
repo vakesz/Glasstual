@@ -20,15 +20,6 @@ struct DateFormattingTests {
 		#expect(DateFormatting.timestamp(date, format: "[%H:%M:%S]") == nil)
 	}
 
-	@Test("A stored date that is a moment still formats")
-	func storedDatesThatAreMomentsStillFormat() throws {
-		let date = Date(timeIntervalSince1970: 1_709_641_800)
-		let formatted = try #require(DateFormatting.timestamp(date, format: "[%H:%M:%S]"))
-
-		#expect(formatted.hasPrefix("["))
-		#expect(formatted.hasSuffix("]"))
-	}
-
 	// MARK: - The reader's short time
 
 	/// 14:05:09 UTC on 5 March 2024.

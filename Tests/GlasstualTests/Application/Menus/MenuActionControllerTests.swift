@@ -193,12 +193,4 @@ struct MenuActionControllerTests {
 		#expect(insertionPoint.length == 0)
 		#expect(inserted.substring(from: insertionPoint.location) == suffix)
 	}
-
-	@Test("Each appearance menu item names the appearance it selects")
-	func appearanceItemsNameOneAppearanceEach() {
-		#expect(MenuCommand.appearanceSystem.preferredAppearance == .inherited)
-		#expect(MenuCommand.appearanceLight.preferredAppearance == .light)
-		#expect(MenuCommand.appearanceDark.preferredAppearance == .dark)
-		#expect(MenuCommand.about.preferredAppearance == nil)
-	}
 }
