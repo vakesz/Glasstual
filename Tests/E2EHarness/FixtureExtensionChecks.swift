@@ -161,7 +161,7 @@ enum FixtureExtensionChecks {
 				),
 				(
 					"@label=e2e-label CHATHISTORY AROUND #e2e msgid=e2e-original 50",
-					"@label=e2e-label :e2e.local BATCH +e2ehistory2 chathistory #e2e\r\n"
+					":e2e.local BATCH -e2ehistory2\r\n"
 				),
 			]
 		default:

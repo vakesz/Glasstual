@@ -108,11 +108,16 @@ extension ServerSession {
 		/* A replayed invitation is a record. Announcing it or joining from it
 		 would act on an invitation that may have lapsed long ago. */
 		guard message.isReplayed == false else { return }
-		notifyEvent(.invite, lineType: .invite, target: nil, nickname: sender, text: channelName)
 		// `JOIN 0` is the "leave every channel" form, and the invite target is
 		// whatever the inviting user typed, so only real channel names may be
-		// auto-joined here.
-		if environment.settings.autojoinOnInvite, stringIsChannelName(channelName) {
+		// joined, here or from the notification.
+		let isChannel = stringIsChannelName(channelName)
+		let autojoins = isChannel && environment.settings.autojoinOnInvite
+		notifyEvent(
+			.invite, lineType: .invite, target: nil, nickname: sender, text: channelName,
+			invitedChannel: isChannel && !autojoins ? channelName : nil
+		)
+		if autojoins {
 			joinUnlistedChannel(channelName)
 		}
 	}

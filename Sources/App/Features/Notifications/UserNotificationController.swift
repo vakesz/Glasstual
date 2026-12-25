@@ -166,7 +166,11 @@ final class UserNotificationController: NSObject, UserNotificationPresenting {
 		content.title = notification.title
 		// A notification is plain text whatever the transcript shows.
 		content.body = ((notification.body ?? "") as NSString).stripIRCEffects
-		content.categoryIdentifier = UserNotificationCategory(event: notification.event).rawValue
+		content.categoryIdentifier = UserNotificationCategory(
+			event: notification.event,
+			replyAudience: notification.replyAudience,
+			offersJoin: notification.payload.invitedChannel != nil
+		).rawValue
 		/* A notification behind the first of a burst is added to Notification
 		 Center without a banner or a sound, the way Messages adds the rest of a
 		 conversation. */

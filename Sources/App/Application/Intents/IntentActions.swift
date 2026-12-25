@@ -55,18 +55,13 @@ nonisolated enum IntentServerReadiness: Equatable, Sendable {
 
 /** What a typed message must satisfy before an intent sends it.
 
- The limits are the ones the input field warns at, so a shortcut cannot flood
- a channel the typed path would have asked about. The text is returned
+ A shortcut cannot flood a channel the typed path would have asked about. The text is returned
  unchanged otherwise: a leading slash is part of the message, never a command. */
 nonisolated enum IntentMessage {
-	static let maximumLines = 4
-	static let maximumCharacters = 2040
-
 	static func validated(_ text: String) throws(IntentActionError) -> String {
 		let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 		guard trimmed.isEmpty == false else { throw .emptyMessage }
-		let lines = trimmed.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).count
-		guard lines <= maximumLines, trimmed.count <= maximumCharacters else { throw .messageTooLong }
+		guard MessageFloodLimit.admits(trimmed) else { throw .messageTooLong }
 		return trimmed
 	}
 

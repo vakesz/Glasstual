@@ -13,7 +13,7 @@ nonisolated extension IntentActionError: CustomLocalizedStringResourceConvertibl
 		case .invalidChannelName: .ShortcutIntents.errorInvalidChannel
 		case .emptyMessage: .ShortcutIntents.errorEmptyMessage
 		case .messageTooLong: .ShortcutIntents.errorMessageTooLong(
-				IntentMessage.maximumCharacters, lines: IntentMessage.maximumLines
+				MessageFloodLimit.maximumLength, lines: MessageFloodLimit.maximumLines
 			)
 		case .awayMessageHasLineBreaks: .ShortcutIntents.errorAwayLineBreaks
 		case .muteMinutesOutOfRange: .ShortcutIntents.errorMuteMinutesRange(

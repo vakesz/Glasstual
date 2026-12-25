@@ -12,4 +12,6 @@ struct UserNotificationDependencies {
 	let mainWindow: () -> MainWindow?
 	let fileTransfers: () -> FileTransferStore
 	let showNotificationSettings: () -> Void
+	/// Shows an alert on the main window and returns the button chosen.
+	let presentAlert: (AlertRequest) async -> AlertResponse
 }

@@ -3,6 +3,15 @@
 
 import Foundation
 
+/// Who would read a reply typed into a message notification.
+nonisolated enum NotificationReplyAudience: Sendable {
+	case channel
+	case person
+	/// No reply is offered: there is no conversation, or what arrived was not
+	/// for everybody who would read the answer.
+	case nobody
+}
+
 /** One notification, as the connection describes it.
 
  The title is who or what it is about, the subtitle is where it happened and
@@ -14,6 +23,7 @@ struct PendingUserNotification {
 	var subtitle: String?
 	var body: String?
 	var payload: UserNotificationPayload
+	var replyAudience = NotificationReplyAudience.nobody
 
 	/** Whether this one interrupts.
 

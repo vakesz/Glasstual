@@ -41,10 +41,10 @@ extension ServerSession {
 		}
 		var warningCursor = OutboundInputCursor(source)
 		var lineCount = 0
-		while lineCount <= 4, warningCursor.next() != nil {
+		while lineCount <= MessageFloodLimit.maximumLines, warningCursor.next() != nil {
 			lineCount += 1
 		}
-		let shouldWarn = lineCount > 4 || source.length > 2040
+		let shouldWarn = MessageFloodLimit.admits(lines: lineCount, length: source.length) == false
 		if shouldWarn {
 			let destinationName = destination.name
 			requestConfirmation(Self.potentialFloodAlert, in: destination as? Conversation, isCurrent: { session in

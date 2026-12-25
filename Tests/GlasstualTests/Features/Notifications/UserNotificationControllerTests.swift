@@ -200,30 +200,49 @@ struct UserNotificationControllerTests {
 		#expect(registered.categorySummaryFormat.contains("%u"))
 	}
 
-	@Test(
-		"A file transfer request offers Accept and Decline, and a message offers Mark as Read, but a kick, invitation or address book match offers nothing"
-	)
-	func eventsCarryTheirActions() {
-		let fileTransfer = UserNotificationCategory(event: .fileTransferReceiveRequested).userNotificationCategory
-		let privateMessage = UserNotificationCategory(event: .privateMessage).userNotificationCategory
-		let highlight = UserNotificationCategory(event: .highlight).userNotificationCategory
+	private func actions(
+		_ event: UserNotificationEvent,
+		to audience: NotificationReplyAudience = .nobody,
+		offersJoin: Bool = false
+	) -> [UserNotificationCategory.Action] {
+		UserNotificationCategory(event: event, replyAudience: audience, offersJoin: offersJoin)
+			.userNotificationCategory.actions.compactMap { UserNotificationCategory.Action(rawValue: $0.identifier) }
+	}
 
-		#expect(fileTransfer.actions.map(\.identifier) == [
-			UserNotificationCategory.Action.acceptFileTransfer.rawValue,
-			UserNotificationCategory.Action.declineFileTransfer.rawValue,
-		])
-		#expect(privateMessage.actions.map(\.identifier) == [
-			UserNotificationCategory.Action.replyToPrivateMessage.rawValue,
-			UserNotificationCategory.Action.markConversationAsRead.rawValue,
-		])
-		#expect(highlight.actions.map(\.identifier) == [UserNotificationCategory.Action.markConversationAsRead.rawValue])
+	@Test("A channel message or mention offers a reply in the channel, a muting and Mark as Read")
+	func channelMessagesCarryTheirActions() {
+		for event: UserNotificationEvent in [.highlight, .channelMessage] {
+			#expect(actions(event, to: .channel) == [.replyInChannel, .muteForOneHour, .markConversationAsRead])
+		}
+	}
+
+	@Test("A direct conversation keeps its own reply, for a mention in it too")
+	func directMessagesCarryTheirActions() {
+		for event: UserNotificationEvent in [.privateMessage, .newPrivateMessage, .highlight] {
+			#expect(actions(event, to: .person) == [.replyToPrivateMessage, .muteForOneHour, .markConversationAsRead])
+		}
+	}
+
+	@Test("A notice, and a message not everybody there saw, offers no reply")
+	func unanswerableMessagesOfferNoReply() {
+		#expect(actions(.privateNotice, to: .channel) == [.muteForOneHour, .markConversationAsRead])
+		#expect(actions(.privateMessage, to: .nobody) == [.muteForOneHour, .markConversationAsRead])
+		#expect(actions(.highlight, to: .nobody) == [.muteForOneHour, .markConversationAsRead])
+	}
+
+	@Test("Only an invitation there is something to join from offers Join")
+	func invitationsCarryJoin() {
+		#expect(actions(.invite, offersJoin: true) == [.joinChannel])
 		for event: UserNotificationEvent in [.kick, .invite, .addressBookMatch] {
-			#expect(UserNotificationCategory(event: event).userNotificationCategory.actions.isEmpty)
+			#expect(actions(event).isEmpty)
 		}
-		for event: UserNotificationEvent in [.highlight, .privateNotice] {
-			#expect(UserNotificationCategory(event: event).rawValue == "GlasstualNotificationCategoryActivity")
-		}
-		#expect(fileTransfer.actions.allSatisfy { $0.options.contains(.destructive) == false })
+	}
+
+	@Test("A file transfer request offers Accept and Decline, neither of them destructive")
+	func fileTransfersCarryTheirActions() {
+		#expect(actions(.fileTransferReceiveRequested) == [.acceptFileTransfer, .declineFileTransfer])
+		let category = UserNotificationCategory.fileTransfer.userNotificationCategory
+		#expect(category.actions.allSatisfy { $0.options.contains(.destructive) == false })
 	}
 }
 

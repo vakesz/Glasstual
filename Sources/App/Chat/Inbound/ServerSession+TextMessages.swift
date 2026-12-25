@@ -99,7 +99,9 @@ extension ServerSession {
 			if isSafeToPostNotification(for: message, in: channel) {
 				notifyEvent(
 					highlight ? .highlight : .channelMessage,
-					lineType: lineType, target: channel, nickname: sender, text: text
+					lineType: lineType, target: channel, nickname: sender, text: text,
+					messageIdentifier: message.messageIdentifier,
+					reachedOnlySome: target.statusPrefix != nil
 				)
 			}
 			if highlight {
@@ -191,7 +193,8 @@ extension ServerSession {
 					lineType: lineType,
 					target: destination,
 					nickname: sender,
-					text: textToDeliver
+					text: textToDeliver,
+					reachedOnlySome: filedInChannel
 				)
 			}
 			if highlight {

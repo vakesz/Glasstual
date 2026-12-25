@@ -15,13 +15,16 @@ import UserNotifications
  naming a category the application no longer registers, and so loses its
  actions. */
 enum UserNotificationCategory: String, CaseIterable {
-	/// Highlights and channel messages: events with no actions of their own
-	/// beyond marking their conversation read.
+	/// Messages that offer no reply, such as a notice.
 	case activity = "GlasstualNotificationCategoryActivity"
-	/// Kicks, invitations, address book matches and connection changes: events
-	/// that are not a message, so there is no conversation to mark read.
+	/// Mentions and messages in a channel.
+	case channelMessage = "GlasstualNotificationCategoryChannelMessage"
+	/// Kicks, address book matches, connection changes and invitations there is
+	/// nothing to join from: events that are not a message, so there is no
+	/// conversation to mark read.
 	case event = "GlasstualNotificationCategoryEvent"
 	case fileTransfer = "GlasstualNotificationCategoryFileTransfer"
+	case invitation = "GlasstualNotificationCategoryInvitation"
 	case privateMessage = "GlasstualNotificationCategoryPrivateMessage"
 
 	/// The actions a notification offers, by the identifier the system reports
@@ -31,13 +34,22 @@ enum UserNotificationCategory: String, CaseIterable {
 		case declineFileTransfer = "GlasstualNotificationActionDeclineFileTransfer"
 		case replyToPrivateMessage = "GlasstualNotificationActionReplyToPrivateMessage"
 		case markConversationAsRead = "GlasstualNotificationActionMarkConversationAsRead"
+		case replyInChannel = "GlasstualNotificationActionReplyInChannel"
+		case muteForOneHour = "GlasstualNotificationActionMuteForOneHour"
+		case joinChannel = "GlasstualNotificationActionJoinChannel"
 	}
 
-	init(event: UserNotificationEvent) {
+	init(event: UserNotificationEvent, replyAudience: NotificationReplyAudience, offersJoin: Bool) {
 		switch event {
 		case .fileTransferReceiveRequested: self = .fileTransfer
-		case .newPrivateMessage, .privateMessage: self = .privateMessage
-		case .highlight, .channelMessage, .privateNotice: self = .activity
+		case .highlight, .channelMessage, .newPrivateMessage, .privateMessage:
+			self = switch replyAudience {
+			case .channel: .channelMessage
+			case .person: .privateMessage
+			case .nobody: .activity
+			}
+		case .privateNotice: self = .activity
+		case .invite: self = offersJoin ? .invitation : .event
 		default: self = .event
 		}
 	}
@@ -56,7 +68,21 @@ enum UserNotificationCategory: String, CaseIterable {
 	private var actions: [UNNotificationAction] {
 		switch self {
 		case .activity:
-			[markAsReadAction]
+			[muteAction, markAsReadAction]
+		case .channelMessage:
+			[
+				replyAction(.replyInChannel, title: String(localized: .Notifications.replyInChannelAction)),
+				muteAction,
+				markAsReadAction,
+			]
+		case .invitation:
+			[
+				UNNotificationAction(
+					identifier: Action.joinChannel.rawValue,
+					title: String(localized: .Notifications.joinChannelAction),
+					options: [.foreground]
+				),
+			]
 		case .event:
 			[]
 		case .fileTransfer:
@@ -77,16 +103,30 @@ enum UserNotificationCategory: String, CaseIterable {
 			]
 		case .privateMessage:
 			[
-				UNTextInputNotificationAction(
-					identifier: Action.replyToPrivateMessage.rawValue,
-					title: String(localized: .Notifications.replyActionTitle),
-					options: [],
-					textInputButtonTitle: String(localized: .Notifications.replySendButton),
-					textInputPlaceholder: String(localized: .Notifications.replyPlaceholder)
-				),
+				replyAction(.replyToPrivateMessage, title: String(localized: .Notifications.replyActionTitle)),
+				muteAction,
 				markAsReadAction,
 			]
 		}
+	}
+
+	/// An action that takes the text of the reply in the notification.
+	private func replyAction(_ action: Action, title: String) -> UNTextInputNotificationAction {
+		UNTextInputNotificationAction(
+			identifier: action.rawValue,
+			title: title,
+			options: [],
+			textInputButtonTitle: String(localized: .Notifications.replySendButton),
+			textInputPlaceholder: String(localized: .Notifications.replyPlaceholder)
+		)
+	}
+
+	private var muteAction: UNNotificationAction {
+		UNNotificationAction(
+			identifier: Action.muteForOneHour.rawValue,
+			title: String(localized: .Notifications.muteOneHourAction),
+			options: []
+		)
 	}
 
 	/// Clears the conversation's unread state without bringing Glasstual forward:
@@ -103,7 +143,7 @@ enum UserNotificationCategory: String, CaseIterable {
 	/// hides notification previews.
 	private var hiddenPreviewsBodyPlaceholder: String {
 		switch self {
-		case .activity, .event: String(localized: .Notifications.hiddenPreviewActivity)
+		case .activity, .channelMessage, .event, .invitation: String(localized: .Notifications.hiddenPreviewActivity)
 		case .fileTransfer: String(localized: .Notifications.hiddenPreviewFileTransfer)
 		case .privateMessage: String(localized: .Notifications.hiddenPreviewPrivateMessage)
 		}
@@ -118,7 +158,7 @@ enum UserNotificationCategory: String, CaseIterable {
 		let count = "%u"
 
 		return switch self {
-		case .activity, .event: String(localized: .Notifications.summaryActivity(count))
+		case .activity, .channelMessage, .event, .invitation: String(localized: .Notifications.summaryActivity(count))
 		case .fileTransfer: String(localized: .Notifications.summaryFileTransfers(count))
 		case .privateMessage: String(localized: .Notifications.summaryPrivateMessages(count))
 		}

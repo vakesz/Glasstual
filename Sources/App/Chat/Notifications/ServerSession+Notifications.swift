@@ -10,13 +10,20 @@ extension ServerSession {
 
 	 `UserNotificationPolicy` decides whether the event reaches the person at
 	 all. Whatever does not is already in the transcript with an unread badge
-	 against it. */
+	 against it.
+
+	 `messageIdentifier` is the `msgid` a reply answers, `invitedChannel` the
+	 channel the notification offers to join, and `reachedOnlySome` says the
+	 message was not for everybody in `target`. */
 	func notifyEvent(
 		_ event: UserNotificationEvent,
 		lineType: ChatLineKind,
 		target: Conversation? = nil,
 		nickname: String? = nil,
 		text: String? = nil,
+		messageIdentifier: String? = nil,
+		invitedChannel: String? = nil,
+		reachedOnlySome: Bool = false,
 		userInfo suppliedUserInfo: UserNotificationPayload? = nil
 	) {
 		guard let presenter = environment.services.notifications else { return }
@@ -49,7 +56,9 @@ extension ServerSession {
 		let payload = suppliedUserInfo ?? UserNotificationPayload(
 			sessionIdentifier: uniqueIdentifier,
 			conversationIdentifier: target?.uniqueIdentifier,
-			directNickname: target?.isDirect == true ? target?.name : nil
+			directNickname: target?.isDirect == true ? target?.name : nil,
+			messageIdentifier: target?.isChannel == true ? messageIdentifier : nil,
+			invitedChannel: invitedChannel
 		)
 
 		/* Only the first alert of a burst in one conversation interrupts; the
@@ -66,9 +75,18 @@ extension ServerSession {
 			subtitle: content.subtitle,
 			body: content.body,
 			payload: payload,
+			replyAudience: reachedOnlySome ? .nobody : Self.replyAudience(of: target),
 			alerts: alerts,
 			playsSound: alerts && environment.settings.soundIsMuted == false
 		))
+	}
+
+	private static func replyAudience(of target: Conversation?) -> NotificationReplyAudience {
+		guard let target else { return .nobody }
+		if target.isChannel {
+			return .channel
+		}
+		return target.isDirect || target.isDirectChat ? .person : .nobody
 	}
 
 	/// Everything the policy weighs for one event, read as it is now.

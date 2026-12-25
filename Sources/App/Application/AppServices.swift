@@ -85,7 +85,8 @@ final class AppServices {
 		chatSession: { [weak self] in self?.chatSession },
 		mainWindow: { [weak self] in self?.mainWindow },
 		fileTransfers: { [unowned self] in fileTransfers },
-		showNotificationSettings: { [weak self] in self?.scenes.openSettings(.notifications) }
+		showNotificationSettings: { [weak self] in self?.scenes.openSettings(.notifications) },
+		presentAlert: { [prompts] in await prompts.ask($0, on: .mainWindow).response }
 	))
 
 	/// The settings a session branches on as they are now, against the
