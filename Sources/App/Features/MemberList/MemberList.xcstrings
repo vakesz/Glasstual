@@ -308,7 +308,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konto"
+            "value" : "Account"
           }
         },
         "es" : {
@@ -1165,37 +1165,37 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@, %2$@"
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@, %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@, %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@, %2$@"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@、%2$@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@, %2$@"
           }
         }
@@ -1790,13 +1790,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\"%@\" színe"
+            "value" : "„%@” színe"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Farbe für \"%@\""
+            "value" : "Farbe für „%@“"
           }
         },
         "es" : {

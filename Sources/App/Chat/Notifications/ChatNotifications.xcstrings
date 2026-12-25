@@ -590,13 +590,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%1$@\" becenevű felhasználó elérhető"
+            "value": "A(z) „%1$@” becenevű felhasználó elérhető"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzer mit dem Nicknamen \"%1$@\" ist verfügbar"
+            "value": "Benutzer mit dem Nicknamen „%1$@“ ist verfügbar"
           }
         },
         "es": {
@@ -638,13 +638,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%1$@\" becenevű felhasználó már nem elérhető"
+            "value": "A(z) „%1$@” becenevű felhasználó már nem elérhető"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzer mit dem Nicknamen \"%1$@\" ist nicht mehr verfügbar"
+            "value": "Benutzer mit dem Nicknamen „%1$@“ ist nicht mehr verfügbar"
           }
         },
         "es": {
@@ -686,13 +686,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%1$@\" becenevű felhasználó mostantól elérhető"
+            "value": "A(z) „%1$@” becenevű felhasználó mostantól elérhető"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzer mit dem Nicknamen \"%1$@\" ist jetzt verfügbar"
+            "value": "Benutzer mit dem Nicknamen „%1$@“ ist jetzt verfügbar"
           }
         },
         "es": {

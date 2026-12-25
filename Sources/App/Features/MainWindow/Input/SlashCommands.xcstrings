@@ -62,7 +62,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Csatornában használja. Az üzenet privát, és a csatornához tartozóként van megjelölve."
+            "value": "Csatornában használd. Az üzenet privát, és a csatornához tartozóként van megjelölve."
           }
         },
         "de": {
@@ -74,7 +74,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Úselo en un canal. El mensaje es privado y se marca como perteneciente al canal."
+            "value": "Úsalo en un canal. El mensaje es privado y se marca como perteneciente al canal."
           }
         },
         "fr": {
@@ -164,7 +164,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "status zeigt das Konto und jeden Mechanismus. auth meldet sich sofort erneut an. mechanism legt fest, welcher sich zuerst anmeldet; only verhindert das Ausweichen. token sichert ein OAuth-Token im Schlüsselbund."
+            "value": "status zeigt den Account und jeden Mechanismus. auth meldet sich sofort erneut an. mechanism legt fest, welcher sich zuerst anmeldet; only verhindert das Ausweichen. token sichert ein OAuth-Token im Schlüsselbund."
           }
         },
         "es": {
@@ -188,7 +188,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "status mostra a conta e cada mecanismo. auth inicia sessão novamente agora. mechanism define qual inicia sessão primeiro; only impede o recurso a outros. token guarda um token OAuth nas Chaves."
+            "value": "status mostra a conta e cada mecanismo. auth inicia sessão novamente agora. mechanism define qual inicia sessão primeiro; only impede o recurso a outros. token guarda um token OAuth no chaveiro."
           }
         }
       }
@@ -500,7 +500,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konto einer Person aus einem Kanal verbannen"
+            "value": "Account einer Person aus einem Kanal verbannen"
           }
         },
         "es": {
@@ -4682,7 +4682,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requiere compatibilidad del servidor. latest, before, after, around y between obtienen mensajes; targets encuentra conversaciones que se perdió; fill carga los mensajes que faltan."
+            "value": "Requiere compatibilidad del servidor. latest, before, after, around y between obtienen mensajes; targets encuentra conversaciones que te perdiste; fill carga los mensajes que faltan."
           }
         },
         "fr": {
@@ -5210,7 +5210,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Introduzca un apodo y, opcionalmente, un primer mensaje."
+            "value": "Introduce un apodo y, opcionalmente, un primer mensaje."
           }
         },
         "fr": {
@@ -6397,37 +6397,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@。%2$@"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         }
@@ -6445,37 +6445,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@。%2$@"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@. %2$@"
           }
         }
@@ -6493,37 +6493,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ %2$@"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ %2$@"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ %2$@"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ %2$@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ %2$@"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ %2$@"
           }
         }
@@ -6541,37 +6541,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@\n%2$@"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@\n%2$@"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@\n%2$@"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@\n%2$@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@\n%2$@"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@\n%2$@"
           }
         }
@@ -6589,37 +6589,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "/%1$@ %2$@"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "/%1$@ %2$@"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "/%1$@ %2$@"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "/%1$@ %2$@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "/%1$@ %2$@"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "/%1$@ %2$@"
           }
         }
@@ -6637,37 +6637,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Anzeigen oder ändern, wie der erste Server erreicht wird"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Mostrar o cambiar cómo se llega al primer servidor"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Afficher ou modifier la façon de joindre le premier serveur"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Az első kiszolgáló elérési módjának megjelenítése vagy módosítása"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "最初のサーバーへの接続方法を表示または変更します"
+            "state": "translated",
+            "value": "最初のサーバへの接続方法を表示または変更します"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Mostrar ou alterar como o primeiro servidor é acessado"
           }
         }
@@ -6685,37 +6685,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ohne Argumente wird der aktuelle Transport angezeigt. Änderungen gelten ab der nächsten Verbindung."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Sin argumentos, muestra el transporte actual. Los cambios se aplican en la próxima conexión."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Sans argument, affiche le transport actuel. Les changements s’appliquent à la prochaine connexion."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Argumentum nélkül a jelenlegi átvitelt mutatja. A módosítások a következő kapcsolódáskor lépnek életbe."
+            "state": "translated",
+            "value": "Argumentum nélkül a jelenlegi átviteli módot mutatja. A módosítások a következő kapcsolódáskor lépnek életbe."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "引数なしの場合は現在の接続方式を表示します。変更は次回の接続から適用されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Sem argumentos, mostra o transporte atual. As alterações valem a partir da próxima conexão."
           }
         }
@@ -6830,7 +6830,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fiók regisztrálása a szerveren"
+            "value": "Fiók regisztrálása a kiszolgálón"
           }
         },
         "de": {
@@ -6878,7 +6878,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A * a beceneved alapján nevezi el a fiókot, vagy kihagyja az e-mailt. Argumentumok nélkül megmutatja, mit fogad el a szerver. A parancs soha nem kerül a beviteli előzményekbe."
+            "value": "A * a beceneved alapján nevezi el a fiókot, vagy kihagyja az e-mailt. Argumentumok nélkül megmutatja, mit fogad el a kiszolgáló. A parancs soha nem kerül a beviteli előzményekbe."
           }
         },
         "de": {
@@ -7022,7 +7022,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerveren beállított személyes és csatorna-profiladatok megjelenítése vagy módosítása"
+            "value": "A kiszolgálón beállított személyes és csatorna-profiladatok megjelenítése vagy módosítása"
           }
         },
         "de": {
@@ -7472,7 +7472,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver beállításainak megjelenítése vagy módosítása"
+            "value": "A kiszolgáló beállításainak megjelenítése vagy módosítása"
           }
         },
         "ja": {
@@ -7520,13 +7520,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ugyanazok a beállítások, mint a Szerver tulajdonságaiban, ugyanúgy ellenőrizve. A jelszavakat és tokeneket biztonságos mezőben kéri az app: csak a beállítást írd be."
+            "value": "Ugyanazok a beállítások, mint a Kiszolgáló tulajdonságaiban, ugyanúgy ellenőrizve. A jelszavakat és tokeneket biztonságos mezőben kéri az app: csak a beállítást írd be."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サーバのプロパティと同じ設定を同じ方法で確認します。パスワードとトークンはセキュアフィールドで尋ねます：設定名だけを入力してください。"
+            "value": "サーバのプロパティと同じ設定を同じ方法で確認します。パスワードとトークンはセキュアフィールドで尋ねます: 設定名だけを入力してください。"
           }
         },
         "pt-BR": {

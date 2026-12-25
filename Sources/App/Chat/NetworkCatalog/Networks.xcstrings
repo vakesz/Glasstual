@@ -548,7 +548,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Gemeinschaftsnetzwerk für alltägliche Gespräche, online seit 1996. Konten verwenden AuthServ."
+            "value" : "Ein Gemeinschaftsnetzwerk für alltägliche Gespräche, online seit 1996. Accounts verwenden AuthServ."
           }
         },
         "es" : {
@@ -836,7 +836,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Spiele- und Chatnetzwerk mit Q-Konten. Verbindungen sind nicht verschlüsselt."
+            "value" : "Ein Spiele- und Chatnetzwerk mit Q-Accounts. Verbindungen sind nicht verschlüsselt."
           }
         },
         "es" : {
@@ -1172,7 +1172,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein langjähriges internationales Chatnetzwerk. Registrierte Konten verwenden den Dienst X."
+            "value" : "Ein langjähriges internationales Chatnetzwerk. Registrierte Accounts verwenden den Dienst X."
           }
         },
         "es" : {
@@ -1460,7 +1460,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Netzwerk für Spieler und Spielegemeinschaften. Konten verwenden AuthServ."
+            "value" : "Ein Netzwerk für Spieler und Spielegemeinschaften. Accounts verwenden AuthServ."
           }
         },
         "es" : {
@@ -1508,7 +1508,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Netzwerk für Hackerspaces und die Chaos-Gemeinschaft. Verwende SASL zur Anmeldung bei deinem Konto."
+            "value" : "Ein Netzwerk für Hackerspaces und die Chaos-Gemeinschaft. Verwende SASL zur Anmeldung bei deinem Account."
           }
         },
         "es" : {
@@ -1988,7 +1988,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle ein Konto unter https://gamesurge.net/createaccount/ und melde dich dann mit /msg AuthServ AUTH <account> <password> an."
+            "value" : "Erstelle einen Account unter https://gamesurge.net/createaccount/ und melde dich dann mit /msg AuthServ AUTH <account> <password> an."
           }
         },
         "es" : {
@@ -2036,7 +2036,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle ein Konto unter https://www.quakenet.org/help/q/how-to-register-an-account-with-q und melde dich dann mit /msg Q@CServe.quakenet.org AUTH <account> <password> an."
+            "value" : "Erstelle einen Account unter https://www.quakenet.org/help/q/how-to-register-an-account-with-q und melde dich dann mit /msg Q@CServe.quakenet.org AUTH <account> <password> an."
           }
         },
         "es" : {
@@ -2084,7 +2084,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle ein Konto unter https://www.simosnap.org/register und aktiviere dann SASL zur Anmeldung."
+            "value" : "Erstelle einen Account unter https://www.simosnap.org/register und aktiviere dann SASL zur Anmeldung."
           }
         },
         "es" : {
@@ -2132,7 +2132,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstelle ein Konto unter https://www.undernet.org/cservice und melde dich dann mit /msg X@channels.undernet.org LOGIN <account> <password> an."
+            "value" : "Erstelle einen Account unter https://www.undernet.org/cservice und melde dich dann mit /msg X@channels.undernet.org LOGIN <account> <password> an."
           }
         },
         "es" : {

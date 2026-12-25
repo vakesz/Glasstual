@@ -26,7 +26,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir conversaciones con mensajes que se perdió"
+            "value": "Abrir conversaciones con mensajes que te perdiste"
           }
         },
         "fr": {
@@ -158,7 +158,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne engedje a Macet alvó állapotba lépni, ami bontaná az internetkapcsolatot, amíg a Glasstualnak legalább egy nyitott kapcsolata van."
+            "value": "Ne engedd a Macet alvó állapotba lépni, ami bontaná az internetkapcsolatot, amíg a Glasstualnak legalább egy nyitott kapcsolata van."
           }
         },
         "de": {
@@ -4477,13 +4477,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Adj meg egy IPv4- vagy IPv6-címet. A mentett cím nem változott."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Gib eine IPv4- oder IPv6-Adresse ein. Die gesicherte Adresse wurde nicht geändert."
           }
         },
@@ -7070,7 +7070,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne értesítsen említésről, ha egy üzenet háromnegyedét legalább tíz becenév teszi ki."
+            "value": "Ne értesíts említésről, ha egy üzenet háromnegyedét legalább tíz becenév teszi ki."
           }
         },
         "de": {
@@ -7310,13 +7310,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ezeket a karaktereket gyakran \"Zalgo-szöveggé\" kombinálják, amellyel egyes felhasználók megzavarják a csevegést."
+            "value": "Ezeket a karaktereket gyakran „Zalgo-szöveggé” kombinálják, amellyel egyes felhasználók megzavarják a csevegést."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Zeichen werden oft zu \"Zalgo-Text\" kombiniert, den manche Benutzer zur Störung von Chaträumen einsetzen."
+            "value": "Diese Zeichen werden oft zu „Zalgo-Text“ kombiniert, den manche Benutzer zur Störung von Chaträumen einsetzen."
           }
         },
         "es": {
@@ -8468,7 +8468,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt an, wenn sich jemand bei einem Netzwerkkonto an- oder abmeldet."
+            "value": "Zeigt an, wenn sich jemand bei einem Netzwerk-Account an- oder abmeldet."
           }
         },
         "es": {
@@ -8516,7 +8516,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kennzeichnet jede Nachricht mit dem Netzwerkkonto des Absenders."
+            "value": "Kennzeichnet jede Nachricht mit dem Netzwerk-Account des Absenders."
           }
         },
         "es": {
@@ -8756,7 +8756,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt beim Kanalbeitritt das Konto und den echten Namen an."
+            "value": "Zeigt beim Kanalbeitritt den Account und den echten Namen an."
           }
         },
         "es": {
@@ -8804,7 +8804,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erweitert Abwesenheits-, Konto- und Namensmeldungen auf beobachtete Benutzer."
+            "value": "Erweitert Abwesenheits-, Account- und Namensmeldungen auf beobachtete Benutzer."
           }
         },
         "es": {
@@ -9188,7 +9188,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meldet dich vor jedem Kanalbeitritt mit deinem Konto beim Netzwerk an."
+            "value": "Meldet dich vor jedem Kanalbeitritt mit deinem Account beim Netzwerk an."
           }
         },
         "es": {
@@ -11774,13 +11774,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A beszélgetési előzményekben csatornánként elérhető üzenetek maximális száma.\n\nAz üzenetek csak akkor maradnak meg az alkalmazás újraindításakor, ha a Beállítások Általános részében engedélyezed az \"Előző munkamenet előzményeinek visszaállítása\" lehetőséget."
+            "value": "A beszélgetési előzményekben csatornánként elérhető üzenetek maximális száma.\n\nAz üzenetek csak akkor maradnak meg az alkalmazás újraindításakor, ha a Beállítások Általános részében engedélyezed az „Előző munkamenet előzményeinek visszaállítása” lehetőséget."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maximale Anzahl der pro Kanal im Verlauf verfügbaren Nachrichten.\n\nNachrichten bleiben zwischen App-Starts nur erhalten, wenn unter Einstellungen › Allgemein die Option \"Verlauf der vorherigen Sitzung wiederherstellen\" aktiviert ist."
+            "value": "Maximale Anzahl der pro Kanal im Verlauf verfügbaren Nachrichten.\n\nNachrichten bleiben zwischen App-Starts nur erhalten, wenn unter Einstellungen › Allgemein die Option „Verlauf der vorherigen Sitzung wiederherstellen“ aktiviert ist."
           }
         },
         "es": {
@@ -12301,37 +12301,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Egyéb"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Weitere"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Otros"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Autres"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "その他"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Outros"
           }
         }
@@ -13262,7 +13262,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Egy adott beszélgetést a kiszolgáló vagy a csatorna beállításainál némíthat el."
+            "value": "Egy adott beszélgetést a kiszolgáló vagy a csatorna beállításainál némíthatsz el."
           }
         },
         "de": {
@@ -14036,7 +14036,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Listet die Netzwerke eines soju-Bouncer-Kontos auf, damit jedes als eigener Server angezeigt werden kann."
+            "value": "Listet die Netzwerke eines soju-Bouncer-Accounts auf, damit jedes als eigener Server angezeigt werden kann."
           }
         },
         "es": {
@@ -14294,7 +14294,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "暗号化されたオファーを受け付ける（SSEND と SCHAT）"
+            "value": "暗号化された申し出を受け付ける（SSEND と SCHAT）"
           }
         },
         "pt-BR": {
@@ -14342,7 +14342,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ファイルとチャットを暗号化された接続で提案する"
+            "value": "ファイルとチャットを暗号化された接続で申し出る"
           }
         },
         "pt-BR": {
@@ -14390,7 +14390,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "暗号化されたオファーを受け付けるアプリはわずかです。/dcc ssend、/dcc schat、「ファイルを安全に送信」は常に暗号化を使用します。"
+            "value": "暗号化された申し出を受け付けるアプリはわずかです。/dcc ssend、/dcc schat、「ファイルを安全に送信」は常に暗号化を使用します。"
           }
         },
         "pt-BR": {
@@ -15853,13 +15853,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Kapcsolódás engedélyezése magánhálózati vagy VPN-címekhez"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Verbindungen zu Adressen in einem privaten Netzwerk oder VPN erlauben"
           }
         },
@@ -15901,13 +15901,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Aki ajánlatot küld neked, így elérheti, hogy ez a Mac a saját hálózatod egyik eszközéhez kapcsolódjon."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Wer dir ein Angebot sendet, kann diesen Mac dann dazu bringen, sich mit einem Gerät in deinem eigenen Netzwerk zu verbinden."
           }
         },
@@ -15949,13 +15949,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Feltöltési sebesség korlátozása"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Upload-Geschwindigkeit begrenzen"
           }
         },
@@ -15997,13 +15997,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "KB másodpercenként"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "KB pro Sekunde"
           }
         },
@@ -16045,13 +16045,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Minden elküldött fájlra külön érvényes, a következő átviteltől kezdve."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Gilt für jede Datei, die du sendest, ab der nächsten Übertragung."
           }
         },
@@ -16093,13 +16093,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Hálózati csatoló a kimenő kapcsolatokhoz"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Netzwerkschnittstelle für ausgehende Verbindungen"
           }
         },
@@ -16141,13 +16141,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Automatikus"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Automatisch"
           }
         },
@@ -16189,13 +16189,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ (nem érhető el)"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ (nicht verfügbar)"
           }
         },
@@ -16238,7 +16238,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lehetővé teszi, hogy a Glasstualból fiókot hozz létre a szerveren."
+            "value": "Lehetővé teszi, hogy a Glasstualból fiókot hozz létre a kiszolgálón."
           }
         },
         "de": {
@@ -16286,7 +16286,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerveren beállított nevek, képek és színek megjelenítése"
+            "value": "A kiszolgálón beállított nevek, képek és színek megjelenítése"
           }
         },
         "de": {
@@ -16382,7 +16382,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megjeleníti a szerveren beállított neveket, képeket és színeket."
+            "value": "Megjeleníti a kiszolgálón beállított neveket, képeket és színeket."
           }
         },
         "de": {
@@ -16909,37 +16909,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Kapcsolat bontása, amikor a Mac alvó állapotba kerül"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Verbindung trennen, wenn dieser Mac in den Ruhezustand wechselt"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Desconectar cuando este Mac entre en reposo"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Se déconnecter lorsque ce Mac se met en veille"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "このMacがスリープするときに接続を解除"
+            "state": "translated",
+            "value": "このMacがスリープするときに切断"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Desconectar quando este Mac entrar em repouso"
           }
         }
@@ -16957,37 +16957,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Az alvási üzeneteddel lép ki minden szerverről, és ébredéskor újracsatlakozik, ha a szerver így van beállítva."
+            "state": "translated",
+            "value": "Elalváskor minden kiszolgálóról a megadott kilépési üzenettel lép ki, és ébredéskor újracsatlakozik, ha a kiszolgáló így van beállítva."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Verlässt jeden Server mit deiner Ruhezustandsnachricht und verbindet sich beim Aufwachen neu, wenn der Server dafür eingerichtet ist."
+            "state": "translated",
+            "value": "Verlässt jeden Server mit deiner Abschiedsnachricht beim Ruhezustand und verbindet sich beim Aufwachen neu, wenn der Server dafür eingerichtet ist."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Sale de cada servidor con tu mensaje de reposo y vuelve a conectarse al despertar si el servidor está configurado para ello."
+            "state": "translated",
+            "value": "Sale de cada servidor con tu mensaje de salida al suspender el equipo y vuelve a conectarse al reactivarse si el servidor está configurado para ello."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Quitte chaque serveur avec votre message de mise en veille et se reconnecte au réveil si le serveur est réglé ainsi."
+            "state": "translated",
+            "value": "Quitte chaque serveur avec votre message de départ pour la mise en veille et se reconnecte au réveil si le serveur est réglé ainsi."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "スリープ時のメッセージを残して各サーバから切断し、サーバの設定で有効な場合はスリープ解除時に再接続します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Sai de cada servidor com a sua mensagem de repouso e reconecta ao despertar se o servidor estiver configurado para isso."
           }
         }
@@ -17005,37 +17005,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A Glasstual verziójának feltüntetése a válaszokban"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Glasstual-Version in Antworten angeben"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Incluir la versión de Glasstual en las respuestas"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Inclure la version de Glasstual dans les réponses"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "応答にGlasstualのバージョンを含める"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Incluir a versão do Glasstual nas respostas"
           }
         }
@@ -17053,37 +17053,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Bárki megkérdezheti, melyik klienst használod."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Jeder kann fragen, welchen Client du verwendest."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Cualquiera puede preguntar qué cliente usas."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "N’importe qui peut demander quel client vous utilisez."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "使用しているクライアントは誰でも問い合わせできます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Qualquer pessoa pode perguntar qual cliente você usa."
           }
         }
@@ -17101,37 +17101,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Verzióválasz"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Versionsantwort"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Respuesta de versión"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Réponse de version"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "バージョンの応答"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Resposta de versão"
           }
         }
@@ -17149,37 +17149,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A kliens neve helyett kerül elküldésre. A szerver saját válasza elsőbbséget élvez."
+            "state": "translated",
+            "value": "A kliens neve helyett kerül elküldésre. A kiszolgáló saját válasza elsőbbséget élvez."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Wird anstelle des Client-Namens gesendet. Die eigene Antwort eines Servers hat Vorrang."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Se envía en lugar del nombre del cliente. La respuesta propia de un servidor tiene prioridad."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Envoyée à la place du nom du client. La réponse propre à un serveur est prioritaire."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "クライアント名の代わりに送信されます。サーバごとの応答が優先されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Enviada no lugar do nome do cliente. A resposta própria de um servidor tem prioridade."
           }
         }
@@ -17197,37 +17197,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Felhasználói információ válasza"
+            "state": "translated",
+            "value": "Felhasználói adatok válasza"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Antwort mit Benutzerinformationen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Respuesta de información de usuario"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Réponse d’informations utilisateur"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "ユーザ情報の応答"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Resposta de informações do usuário"
           }
         }
@@ -17245,37 +17245,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Bárki lekérdezheti. Hagyd üresen, ha semmit sem szeretnél elárulni."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Jeder kann danach fragen. Lass das Feld leer, um nichts preiszugeben."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Cualquiera puede pedirla. Déjala vacía para no revelar nada."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "N’importe qui peut la demander. Laissez le champ vide pour ne rien révéler."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "誰でも問い合わせできます。何も知らせない場合は空にしてください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Qualquer pessoa pode pedir isto. Deixe vazio para não revelar nada."
           }
         }
@@ -17293,37 +17293,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Szóköz hozzáadása a kiegészített név után"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Nach einem vervollständigten Namen ein Leerzeichen einfügen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Añadir un espacio después de un nombre completado"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ajouter une espace après un nom complété"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "補完した名前の後にスペースを追加"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Adicionar um espaço depois de um nome completado"
           }
         }
@@ -17341,37 +17341,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Akkor érvényes, ha nincs megadva utótag."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Gilt, wenn kein Suffix festgelegt ist."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Se aplica cuando no hay ningún sufijo."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "S’applique lorsqu’aucun suffixe n’est défini."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "接尾辞が設定されていないときに適用されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Aplica-se quando nenhum sufixo está definido."
           }
         }
@@ -17389,37 +17389,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A szó hátralévő részének cseréje kiegészítéskor"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Beim Vervollständigen den Rest des Wortes ersetzen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Reemplazar el resto de la palabra al completar"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Remplacer le reste du mot lors de la complétion"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "補完時に単語の残りの部分を置き換える"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Substituir o restante da palavra ao completar"
           }
         }
@@ -17437,37 +17437,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ugrás az üzenetmezőre beszélgetésváltás után"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Nach dem Wechsel der Unterhaltung zum Nachrichtenfeld springen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ir al campo de mensaje después de cambiar de conversación"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Passer au champ de message après un changement de conversation"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "会話を切り替えた後にメッセージ欄へ移動"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ir para o campo de mensagem depois de mudar de conversa"
           }
         }
@@ -17485,37 +17485,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Bekapcsolt VoiceOver mellett nem érvényes."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Wird nicht verwendet, solange VoiceOver aktiviert ist."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "No se usa mientras VoiceOver está activado."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Non utilisé lorsque VoiceOver est activé."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "VoiceOverがオンの間は使用されません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Não é usado enquanto o VoiceOver está ativado."
           }
         }
@@ -17533,37 +17533,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Helyettesítések"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ersetzungen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Sustituciones"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Substitutions"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "自動置換"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Substituições"
           }
         }
@@ -17581,37 +17581,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Intelligens másolás és beillesztés"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Intelligentes Kopieren und Einsetzen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Copiar y pegar inteligente"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Copier-coller intelligent"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "スマートコピー/ペースト"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Copiar e colar inteligente"
           }
         }
@@ -17629,37 +17629,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Igazítja a szóközöket a beillesztett szavak körül."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Passt Leerzeichen um eingesetzte Wörter an."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ajusta los espacios alrededor de las palabras pegadas."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ajuste les espaces autour des mots collés."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "ペーストした単語の前後のスペースを調整します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ajusta os espaços ao redor das palavras coladas."
           }
         }
@@ -17677,37 +17677,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Intelligens idézőjelek"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Intelligente Anführungszeichen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Comillas inteligentes"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Guillemets intelligents"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "スマート引用符"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Aspas inteligentes"
           }
         }
@@ -17725,38 +17725,38 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Intelligens gondolatjelek"
+            "state": "translated",
+            "value": "Intelligens kötőjelek"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Intelligente Bindestriche"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Guiones inteligentes"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Tirets intelligents"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "スマートダッシュ記号"
+            "state": "translated",
+            "value": "スマートダッシュ"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Travessões inteligentes"
+            "state": "translated",
+            "value": "Traços inteligentes"
           }
         }
       }
@@ -17773,37 +17773,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Intelligens linkek"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Intelligente Links"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Enlaces inteligentes"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Liens intelligents"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "スマートリンク"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Links inteligentes"
           }
         }
@@ -17821,37 +17821,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Dátumok és címek felismerése"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Datumsangaben und Adressen erkennen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Detectar fechas y direcciones"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Détecter les dates et les adresses"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "日付や住所を検出"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Detectar datas e endereços"
           }
         }
@@ -17869,37 +17869,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Szövegcsere"
+            "state": "translated",
+            "value": "Szöveghelyettesítés"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Textersetzung"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Sustitución de texto"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Remplacement de texte"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "テキストの置き換え"
+            "state": "translated",
+            "value": "テキストの置換"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Substituição de texto"
           }
         }
@@ -17917,37 +17917,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A Rendszerbeállításokban megadott cseréket használja."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Verwendet die Ersetzungen aus den Systemeinstellungen."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Usa las sustituciones de Ajustes del Sistema."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Utilise les remplacements définis dans Réglages Système."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "システム設定で登録した置き換えを使用します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Usa as substituições dos Ajustes do Sistema."
           }
         }
@@ -17965,37 +17965,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Linkek"
+            "state": "translated",
+            "value": "Hivatkozások"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Links"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Enlaces"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Liens"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "リンク"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Links"
           }
         }
@@ -18013,37 +18013,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Üzenetekből megnyitható linktípusok"
+            "state": "translated",
+            "value": "Üzenetekből megnyitható hivatkozástípusok"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Linktypen, die aus Nachrichten geöffnet werden"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Tipos de enlace que se abren desde los mensajes"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Types de liens ouverts depuis les messages"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "メッセージから開くリンクの種類"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Tipos de link abertos a partir de mensagens"
           }
         }
@@ -18061,37 +18061,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A webes linkek mindig működnek. Más típusok más alkalmazásokat nyithatnak meg."
+            "state": "translated",
+            "value": "A webes hivatkozások mindig működnek. Más típusok más alkalmazásokat nyithatnak meg."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Weblinks funktionieren immer. Andere Typen können andere Apps öffnen."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Los enlaces web siempre funcionan. Otros tipos pueden abrir otras apps."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Les liens web fonctionnent toujours. D’autres types peuvent ouvrir d’autres apps."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Webリンクは常に使用できます。ほかの種類は別のアプリを開くことがあります。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Links da web sempre funcionam. Outros tipos podem abrir outros apps."
           }
         }
@@ -18109,37 +18109,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "További linktípusok"
+            "state": "translated",
+            "value": "További hivatkozástípusok"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Zusätzliche Linktypen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Tipos de enlace adicionales"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Types de liens supplémentaires"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "追加のリンクの種類"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Tipos de link adicionais"
           }
         }
@@ -18157,37 +18157,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Minden linktípus engedélyezése"
+            "state": "translated",
+            "value": "Minden hivatkozástípus engedélyezése"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Alle Linktypen erlauben"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Permitir todos los tipos de enlace"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Autoriser tous les types de liens"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "すべての種類のリンクを許可"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Permitir todos os tipos de link"
           }
         }
@@ -18205,37 +18205,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Egy üzenet ekkor olyan linket is tartalmazhat, amely bármelyik alkalmazást megnyitja ezen a Macen."
+            "state": "translated",
+            "value": "Egy üzenet ekkor olyan hivatkozást is tartalmazhat, amely bármelyik alkalmazást megnyitja ezen a Macen."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Eine Nachricht kann dann einen Link enthalten, der eine beliebige App auf diesem Mac öffnet."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Un mensaje podrá contener entonces un enlace que abra cualquier app de este Mac."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Un message peut alors contenir un lien qui ouvre n’importe quelle app sur ce Mac."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "このMac上の任意のアプリを開くリンクがメッセージに含まれる可能性があります。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Uma mensagem poderá então conter um link que abre qualquer app neste Mac."
           }
         }
@@ -18253,37 +18253,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Linktípusok visszaállítása alapértelmezettre"
+            "state": "translated",
+            "value": "Hivatkozástípusok visszaállítása alapértelmezettre"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Linktypen auf Standard zurücksetzen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Restablecer los tipos de enlace predeterminados"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Rétablir les types de liens par défaut"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "リンクの種類をデフォルトに戻す"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Redefinir os tipos de link para o padrão"
           }
         }
@@ -18301,37 +18301,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Adj meg vesszővel elválasztott linktípusokat, például irc, sftp."
+            "state": "translated",
+            "value": "Adj meg vesszővel elválasztott hivatkozástípusokat, például irc, sftp."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Gib durch Kommas getrennte Linktypen ein, zum Beispiel irc, sftp."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Introduce tipos de enlace separados por comas, como irc, sftp."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Saisissez des types de liens séparés par des virgules, par exemple irc, sftp."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "irc, sftpのように、リンクの種類をカンマで区切って入力してください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Digite tipos de link separados por vírgulas, como irc, sftp."
           }
         }
@@ -18349,37 +18349,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Ez a szöveg túl hosszú, vagy nem elküldhető karaktereket tartalmaz. A mentett szöveg nem változott."
+            "state": "translated",
+            "value": "Ez a szöveg túl hosszú, vagy el nem küldhető karaktereket tartalmaz. A mentett szöveg nem változott."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Dieser Text ist zu lang oder enthält Zeichen, die nicht gesendet werden können. Der gespeicherte Text wurde nicht geändert."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Este texto es demasiado largo o contiene caracteres que no se pueden enviar. El texto guardado no ha cambiado."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ce texte est trop long ou contient des caractères qui ne peuvent pas être envoyés. Le texte enregistré n’a pas changé."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "テキストが長すぎるか、送信できない文字が含まれています。保存されているテキストは変更されていません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Este texto é longo demais ou contém caracteres que não podem ser enviados. O texto salvo não foi alterado."
           }
         }

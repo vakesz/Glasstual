@@ -162,19 +162,19 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A távolléte alatt érkezett üzenetek egy része nem lett betöltve."
+            "value" : "A távolléted alatt érkezett üzenetek egy része nem lett betöltve."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einige Nachrichten aus Ihrer Abwesenheit wurden nicht geladen."
+            "value" : "Einige Nachrichten aus deiner Abwesenheit wurden nicht geladen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se cargaron algunos mensajes de mientras no estaba."
+            "value" : "No se cargaron algunos mensajes de mientras no estabas."
           }
         },
         "fr" : {
@@ -333,7 +333,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "読み込みに失敗しました：%@"
+            "value" : "読み込みに失敗しました: %@"
           }
         },
         "pt-BR" : {
@@ -1967,13 +1967,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megnyitod ezt a hivatkozást a(z) \"%@\" alkalmazásban?"
+            "value" : "Megnyitod ezt a hivatkozást a(z) „%@” alkalmazásban?"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diesen Link in \"%@\" öffnen?"
+            "value" : "Diesen Link in „%@“ öffnen?"
           }
         },
         "es" : {

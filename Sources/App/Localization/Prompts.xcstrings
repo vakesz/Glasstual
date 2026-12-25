@@ -158,13 +158,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A kiszolgáló tanúsítványa érvénytelen. Lehet, hogy egy olyan kiszolgálóhoz kapcsolódsz, amely \"%@\" néven adja ki magát, és veszélyeztetheti a bizalmas adataidat. Ennek ellenére is csatlakozni szeretnél?"
+            "value": "A kiszolgáló tanúsítványa érvénytelen. Lehet, hogy egy olyan kiszolgálóhoz kapcsolódsz, amely „%@” néven adja ki magát, és veszélyeztetheti a bizalmas adataidat. Ennek ellenére is csatlakozni szeretnél?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Zertifikat dieses Servers ist ungültig. Möglicherweise verbindest du dich mit einem Server, der sich als \"%@\" ausgibt und deine vertraulichen Daten gefährdet. Möchtest du dich trotzdem verbinden?"
+            "value": "Das Zertifikat dieses Servers ist ungültig. Möglicherweise verbindest du dich mit einem Server, der sich als „%@“ ausgibt und deine vertraulichen Daten gefährdet. Möchtest du dich trotzdem verbinden?"
           }
         },
         "es": {
@@ -302,13 +302,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%1$@\" kapcsolat már ehhez a kiszolgálócímhez van beállítva.\n\nEhhez a kapcsolathoz adod hozzá ezeket a csatornákat, vagy új kapcsolatot hozol létre?"
+            "value": "A(z) „%1$@” kapcsolat már ehhez a kiszolgálócímhez van beállítva.\n\nEhhez a kapcsolathoz adod hozzá ezeket a csatornákat, vagy új kapcsolatot hozol létre?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Verbindung \"%1$@\" ist bereits für diese Serveradresse eingerichtet.\n\nMöchtest du diese Kanäle zu dieser Verbindung hinzufügen oder eine neue Verbindung erstellen?"
+            "value": "Die Verbindung „%1$@“ ist bereits für diese Serveradresse eingerichtet.\n\nMöchtest du diese Kanäle zu dieser Verbindung hinzufügen oder eine neue Verbindung erstellen?"
           }
         },
         "es": {
@@ -350,13 +350,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%1$@\" kapcsolat már ehhez a kiszolgálócímhez van beállítva.\n\nEhhez a kapcsolathoz adod hozzá ezt a csatornát, vagy új kapcsolatot hozol létre?"
+            "value": "A(z) „%1$@” kapcsolat már ehhez a kiszolgálócímhez van beállítva.\n\nEhhez a kapcsolathoz adod hozzá ezt a csatornát, vagy új kapcsolatot hozol létre?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Verbindung \"%1$@\" ist bereits für diese Serveradresse eingerichtet.\n\nMöchtest du diesen Kanal zu dieser Verbindung hinzufügen oder eine neue Verbindung erstellen?"
+            "value": "Die Verbindung „%1$@“ ist bereits für diese Serveradresse eingerichtet.\n\nMöchtest du diesen Kanal zu dieser Verbindung hinzufügen oder eine neue Verbindung erstellen?"
           }
         },
         "es": {
@@ -638,7 +638,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne kérdezze újra"
+            "value": "Ne kérdezd újra"
           }
         },
         "de": {
@@ -686,13 +686,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Törlöd ezt: \"%@\"?"
+            "value": "Törlöd ezt: „%@”?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Möchtest du \"%@\" löschen?"
+            "value": "Möchtest du „%@“ löschen?"
           }
         },
         "es": {
@@ -734,13 +734,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A digitális tanúsítvánnyal végzett titkosítás megvédi a(z) \"%1$@\" kiszolgálóval váltott adatokat\n\nAz adatok titkosítása: %2$@"
+            "value": "A digitális tanúsítvánnyal végzett titkosítás megvédi a(z) „%1$@” kiszolgálóval váltott adatokat\n\nAz adatok titkosítása: %2$@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Verschlüsselung mit einem digitalen Zertifikat schützt die Daten beim Austausch mit dem Server \"%1$@\"\n\nVerwendete Verschlüsselung: %2$@"
+            "value": "Die Verschlüsselung mit einem digitalen Zertifikat schützt die Daten beim Austausch mit dem Server „%1$@“\n\nVerwendete Verschlüsselung: %2$@"
           }
         },
         "es": {
@@ -830,13 +830,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Glasstual nem tudja ellenőrizni a(z) \"%@\" kiszolgáló személyazonosságát"
+            "value": "A Glasstual nem tudja ellenőrizni a(z) „%@” kiszolgáló személyazonosságát"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glasstual kann die Identität des Servers \"%@\" nicht überprüfen"
+            "value": "Glasstual kann die Identität des Servers „%@“ nicht überprüfen"
           }
         },
         "es": {
@@ -926,13 +926,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Glasstual titkosított kapcsolatot használ ehhez: \"%@\""
+            "value": "A Glasstual titkosított kapcsolatot használ ehhez: „%@”"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glasstual verwendet eine verschlüsselte Verbindung zu \"%@\""
+            "value": "Glasstual verwendet eine verschlüsselte Verbindung zu „%@“"
           }
         },
         "es": {
@@ -1376,7 +1376,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saisissez un hôte virtuel, par exemple « apple.vhost »."
+            "value": "Saisissez un hôte virtuel, par exemple « apple.vhost »."
           }
         },
         "ja": {
@@ -1406,13 +1406,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Már létezik \"%@\" nevű privát beszélgetés. Törlöd ezt a beszélgetést?"
+            "value": "Már létezik „%@” nevű privát beszélgetés. Törlöd ezt a beszélgetést?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Gespräch namens \"%@\" ist bereits vorhanden. Möchtest du dieses Gespräch löschen?"
+            "value": "Ein Gespräch namens „%@“ ist bereits vorhanden. Möchtest du dieses Gespräch löschen?"
           }
         },
         "es": {
@@ -1694,13 +1694,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" szkript telepítése sikerült"
+            "value": "A(z) „%@” szkript telepítése sikerült"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Skript \"%@\" wurde erfolgreich installiert"
+            "value": "Das Skript „%@“ wurde erfolgreich installiert"
           }
         },
         "es": {
@@ -2366,13 +2366,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: \"%1$@\", és csatlakozik a(z) %2$@ csatornához"
+            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: „%1$@”, és csatlakozik a(z) %2$@ csatornához"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast auf einen Link geklickt, der dich mit \"%1$@\" verbindet und dem Kanal %2$@ beitritt"
+            "value": "Du hast auf einen Link geklickt, der dich mit „%1$@“ verbindet und dem Kanal %2$@ beitritt"
           }
         },
         "es": {
@@ -2414,13 +2414,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: \"%1$@\", és csatlakozik ezekhez a csatornákhoz: %2$@"
+            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: „%1$@”, és csatlakozik ezekhez a csatornákhoz: %2$@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast auf einen Link geklickt, der dich mit \"%1$@\" verbindet und folgenden Kanälen beitritt: %2$@"
+            "value": "Du hast auf einen Link geklickt, der dich mit „%1$@“ verbindet und folgenden Kanälen beitritt: %2$@"
           }
         },
         "es": {
@@ -2750,13 +2750,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: \"%@\""
+            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: „%@”"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast auf einen Link geklickt, der dich mit \"%@\" verbindet"
+            "value": "Du hast auf einen Link geklickt, der dich mit „%@“ verbindet"
           }
         },
         "es": {
@@ -2768,7 +2768,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous avez cliqué sur un lien qui vous connectera à «\u202f%@\u202f»"
+            "value": "Vous avez cliqué sur un lien qui vous connectera à « %@ »"
           }
         },
         "ja": {
@@ -2798,13 +2798,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: \"%1$@\", és beszélgetést nyit vele: %2$@"
+            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: „%1$@”, és beszélgetést nyit vele: %2$@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast auf einen Link geklickt, der dich mit \"%1$@\" verbindet und ein Gespräch mit %2$@ öffnet"
+            "value": "Du hast auf einen Link geklickt, der dich mit „%1$@“ verbindet und ein Gespräch mit %2$@ öffnet"
           }
         },
         "es": {
@@ -2816,7 +2816,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous avez cliqué sur un lien qui vous connectera à «\u202f%1$@\u202f» et ouvrira une conversation avec %2$@"
+            "value": "Vous avez cliqué sur un lien qui vous connectera à « %1$@ » et ouvrira une conversation avec %2$@"
           }
         },
         "ja": {
@@ -2846,13 +2846,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" kapcsolat már ehhez a kiszolgálócímhez van beállítva.\n\nEbben a kapcsolatban nyitod meg ezt a beszélgetést, vagy új kapcsolatot hozol létre?"
+            "value": "A(z) „%@” kapcsolat már ehhez a kiszolgálócímhez van beállítva.\n\nEbben a kapcsolatban nyitod meg ezt a beszélgetést, vagy új kapcsolatot hozol létre?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Verbindung \"%@\" ist bereits für diese Serveradresse eingerichtet.\n\nMöchtest du dieses Gespräch in dieser Verbindung öffnen oder eine neue Verbindung erstellen?"
+            "value": "Die Verbindung „%@“ ist bereits für diese Serveradresse eingerichtet.\n\nMöchtest du dieses Gespräch in dieser Verbindung öffnen oder eine neue Verbindung erstellen?"
           }
         },
         "es": {
@@ -2864,7 +2864,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La connexion nommée «\u202f%@\u202f» est déjà configurée pour se connecter à cette adresse de serveur.\n\nVoulez-vous ouvrir cette conversation dans cette connexion ou préférez-vous créer une nouvelle connexion\u202f?"
+            "value": "La connexion nommée « %@ » est déjà configurée pour se connecter à cette adresse de serveur.\n\nVoulez-vous ouvrir cette conversation dans cette connexion ou préférez-vous créer une nouvelle connexion ?"
           }
         },
         "ja": {
@@ -2894,13 +2894,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ehhez a kiszolgálóhoz még nincs kapcsolatod. A Glasstual új kapcsolatként menti ezt: \"%1$@\", port: %2$@, és most csatlakozik hozzá. A kapcsolat titkosított."
+            "value": "Ehhez a kiszolgálóhoz még nincs kapcsolatod. A Glasstual új kapcsolatként menti ezt: „%1$@”, port: %2$@, és most csatlakozik hozzá. A kapcsolat titkosított."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast noch keine Verbindung zu diesem Server. Glasstual speichert \"%1$@\", Port %2$@, als neue Verbindung und stellt sie jetzt her. Die Verbindung ist verschlüsselt."
+            "value": "Du hast noch keine Verbindung zu diesem Server. Glasstual speichert „%1$@“, Port %2$@, als neue Verbindung und stellt sie jetzt her. Die Verbindung ist verschlüsselt."
           }
         },
         "es": {
@@ -2912,7 +2912,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous n’avez pas encore de connexion à ce serveur. Glasstual enregistrera «\u202f%1$@\u202f», port %2$@, comme nouvelle connexion et s’y connectera maintenant. La connexion est chiffrée."
+            "value": "Vous n’avez pas encore de connexion à ce serveur. Glasstual enregistrera « %1$@ », port %2$@, comme nouvelle connexion et s’y connectera maintenant. La connexion est chiffrée."
           }
         },
         "ja": {
@@ -2942,13 +2942,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ehhez a kiszolgálóhoz még nincs kapcsolatod. A Glasstual új kapcsolatként menti ezt: \"%1$@\", port: %2$@, és most csatlakozik hozzá. A kapcsolat nem titkosított, ezért mások is olvashatják a hálózaton."
+            "value": "Ehhez a kiszolgálóhoz még nincs kapcsolatod. A Glasstual új kapcsolatként menti ezt: „%1$@”, port: %2$@, és most csatlakozik hozzá. A kapcsolat nem titkosított, ezért mások is olvashatják a hálózaton."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast noch keine Verbindung zu diesem Server. Glasstual speichert \"%1$@\", Port %2$@, als neue Verbindung und stellt sie jetzt her. Die Verbindung ist nicht verschlüsselt, andere im Netzwerk können also mitlesen."
+            "value": "Du hast noch keine Verbindung zu diesem Server. Glasstual speichert „%1$@“, Port %2$@, als neue Verbindung und stellt sie jetzt her. Die Verbindung ist nicht verschlüsselt, andere im Netzwerk können also mitlesen."
           }
         },
         "es": {
@@ -2960,7 +2960,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous n’avez pas encore de connexion à ce serveur. Glasstual enregistrera «\u202f%1$@\u202f», port %2$@, comme nouvelle connexion et s’y connectera maintenant. La connexion n’est pas chiffrée\u202f: d’autres personnes sur le réseau peuvent la lire."
+            "value": "Vous n’avez pas encore de connexion à ce serveur. Glasstual enregistrera « %1$@ », port %2$@, comme nouvelle connexion et s’y connectera maintenant. La connexion n’est pas chiffrée : d’autres personnes sur le réseau peuvent la lire."
           }
         },
         "ja": {
@@ -3086,13 +3086,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A hivatkozás szerint a(z) \"%@\" kiszolgálón ehhez a csatornához csak kulccsal lehet csatlakozni."
+            "value": "A hivatkozás szerint a(z) „%@” kiszolgálón ehhez a csatornához csak kulccsal lehet csatlakozni."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laut dem Link kann diesem Kanal auf \"%@\" nur mit einem Schlüssel beigetreten werden."
+            "value": "Laut dem Link kann diesem Kanal auf „%@“ nur mit einem Schlüssel beigetreten werden."
           }
         },
         "es": {
@@ -3104,7 +3104,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "D’après le lien, ce canal de «\u202f%@\u202f» ne peut être rejoint qu’avec une clé."
+            "value": "D’après le lien, ce canal de « %@ » ne peut être rejoint qu’avec une clé."
           }
         },
         "ja": {
@@ -3134,13 +3134,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add meg a(z) \"%@\" kiszolgáló jelszavát"
+            "value": "Add meg a(z) „%@” kiszolgáló jelszavát"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gib das Passwort für \"%@\" ein"
+            "value": "Gib das Passwort für „%@“ ein"
           }
         },
         "es": {
@@ -3152,7 +3152,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saisissez le mot de passe de «\u202f%@\u202f»"
+            "value": "Saisissez le mot de passe de « %@ »"
           }
         },
         "ja": {
@@ -3212,7 +3212,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O link informa que este servidor só aceita conexões com senha. A senha é salva nas suas chaves."
+            "value": "O link informa que este servidor só aceita conexões com senha. A senha é salva no seu chaveiro."
           }
         }
       }
@@ -3332,7 +3332,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Konto von %1$@ aus %2$@ bannen?"
+            "value": "Den Account von %1$@ aus %2$@ bannen?"
           }
         },
         "es": {
@@ -3524,7 +3524,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solange der Bann besteht, können sie dem Kanal mit diesem Konto nicht wieder beitreten."
+            "value": "Solange der Bann besteht, können sie dem Kanal mit diesem Account nicht wieder beitreten."
           }
         },
         "es": {
@@ -3668,7 +3668,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konto bannen"
+            "value": "Account bannen"
           }
         },
         "es": {

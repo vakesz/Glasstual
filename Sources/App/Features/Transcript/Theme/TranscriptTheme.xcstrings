@@ -1069,13 +1069,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A mentett témádat a Glasstual egy újabb verziója készítette. Most az alapértelmezett téma van használatban, és a módosítások nem lesznek mentve."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Dein gesichertes Design wurde mit einer neueren Version von Glasstual erstellt. Das Standarddesign wird verwendet, und Änderungen werden nicht gesichert."
           }
         },
@@ -1261,13 +1261,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Mentett téma lecserélése"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Gesichertes Design ersetzen"
           }
         },
@@ -1309,13 +1309,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A választott színek lecserélődnek. A betűtípusok, a térközök és a formátumok változatlanok maradnak."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Die von dir gewählten Farben werden ersetzt. Schriften, Abstände und Formate bleiben gleich."
           }
         },
@@ -1382,7 +1382,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "カスタムテーマを%@に置き換えますか?"
+            "value": "カスタムテーマを%@に置き換えますか？"
           }
         },
         "pt-BR": {
@@ -1454,7 +1454,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Standarddesign folgen Hintergrund, Text, Links, Hervorhebungen und Ihre ausgehende Sprechblase den Systemfarben, einschließlich Ihrer Akzentfarbe. Wenn Sie für eine Rolle eine Farbe wählen, ersetzt sie deren Systemfarbe."
+            "value": "Im Standarddesign folgen Hintergrund, Text, Links, Hervorhebungen und deine ausgehende Sprechblase den Systemfarben, einschließlich deiner Akzentfarbe. Wenn du für eine Rolle eine Farbe wählst, ersetzt sie deren Systemfarbe."
           }
         },
         "es": {
@@ -1472,7 +1472,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Az alapértelmezett témában a háttér, a szöveg, a hivatkozások, a kiemelések és a kimenő buborék a rendszerszíneket követi, a kiemelőszínt is beleértve. Ha egy szerephez színt választ, az felváltja a rendszerszínt."
+            "value": "Az alapértelmezett témában a háttér, a szöveg, a hivatkozások, a kiemelések és a kimenő buborék a rendszerszíneket követi, a kiemelőszínt is beleértve. Ha egy szerephez színt választasz, az felváltja a rendszerszínt."
           }
         },
         "ja": {
@@ -1694,7 +1694,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Válassza ki az átirat megjelenését. A betűtípus, a színek vagy az elrendezés módosítása egyéni témát hoz létre."
+            "value": "Válaszd ki az átirat megjelenését. A betűtípus, a színek vagy az elrendezés módosítása egyéni témát hoz létre."
           }
         },
         "de": {

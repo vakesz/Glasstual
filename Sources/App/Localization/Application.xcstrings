@@ -494,13 +494,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%@\" keresése"
+            "value": "„%@” keresése"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%@\" nachschlagen"
+            "value": "„%@“ nachschlagen"
           }
         },
         "es": {

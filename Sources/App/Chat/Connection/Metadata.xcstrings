@@ -14,7 +14,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem ismeri ezt a célt."
+            "value": "A kiszolgáló nem ismeri ezt a célt."
           }
         },
         "de": {
@@ -62,7 +62,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem fogadja el ezt a kulcsot."
+            "value": "A kiszolgáló nem fogadja el ezt a kulcsot."
           }
         },
         "de": {
@@ -158,7 +158,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver %lld profilkulcsot enged, és mind foglalt."
+            "value": "A kiszolgáló %lld profilkulcsot enged, és mind foglalt."
           }
         },
         "de": {
@@ -206,7 +206,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem enged több profilkulcsot."
+            "value": "A kiszolgáló nem enged több profilkulcsot."
           }
         },
         "de": {
@@ -254,7 +254,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem fogadja el ezt az értéket. Lehet, hogy túl hosszú (legfeljebb %lld bájt)."
+            "value": "A kiszolgáló nem fogadja el ezt az értéket. Lehet, hogy túl hosszú (legfeljebb %lld bájt)."
           }
         },
         "de": {
@@ -302,7 +302,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem fogadja el ezt az értéket. Lehet, hogy túl hosszú."
+            "value": "A kiszolgáló nem fogadja el ezt az értéket. Lehet, hogy túl hosszú."
           }
         },
         "de": {
@@ -350,7 +350,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver többször is várakozást kért. Próbáld újra később."
+            "value": "A kiszolgáló többször is várakozást kért. Próbáld újra később."
           }
         },
         "de": {
@@ -398,7 +398,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem támogatja ezt a metaadat-parancsot."
+            "value": "A kiszolgáló nem támogatja ezt a metaadat-parancsot."
           }
         },
         "de": {
@@ -446,7 +446,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A profilod módosításához kapcsolódj a szerverhez."
+            "value": "A profilod módosításához kapcsolódj a kiszolgálóhoz."
           }
         },
         "de": {
@@ -494,7 +494,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ez a szerver nem támogatja a profilokat."
+            "value": "Ez a kiszolgáló nem támogatja a profilokat."
           }
         },
         "de": {
@@ -566,7 +566,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ のメタデータ %2$@："
+            "value": "%1$@ のメタデータ %2$@:"
           }
         },
         "pt-BR": {
@@ -710,7 +710,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "購読：%@"
+            "value": "購読: %@"
           }
         },
         "pt-BR": {
@@ -758,7 +758,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@：未設定"
+            "value": "%@: 未設定"
           }
         },
         "pt-BR": {
@@ -854,7 +854,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ = %2$@（表示対象：%3$@）"
+            "value": "%1$@ = %2$@（表示対象: %3$@）"
           }
         },
         "pt-BR": {
@@ -902,7 +902,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@：%2$@"
+            "value": "%1$@: %2$@"
           }
         },
         "pt-BR": {
@@ -926,7 +926,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver később küldi el a(z) %@ metaadatait."
+            "value": "A kiszolgáló később küldi el a(z) %@ metaadatait."
           }
         },
         "de": {
@@ -974,7 +974,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) %@ metaadatainak lekérése leállt, miután a szerver többször elhalasztotta."
+            "value": "A(z) %@ metaadatainak lekérése leállt, miután a kiszolgáló többször elhalasztotta."
           }
         },
         "de": {
@@ -1046,7 +1046,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ メタデータ：%2$@"
+            "value": "%1$@ メタデータ: %2$@"
           }
         },
         "pt-BR": {
@@ -1082,13 +1082,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” no es una clave válida. Las claves usan minúsculas, dígitos y _ . / -."
+            "value": "«%@» no es una clave válida. Las claves usan minúsculas, dígitos y _ . / -."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %@ » n’est pas une clé valide. Les clés utilisent des minuscules, des chiffres et _ . / -."
+            "value": "« %@ » n’est pas une clé valide. Les clés utilisent des minuscules, des chiffres et _ . / -."
           }
         },
         "ja": {
@@ -1118,7 +1118,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver legfeljebb %lld feliratkozást enged."
+            "value": "A kiszolgáló legfeljebb %lld feliratkozást enged."
           }
         },
         "de": {
@@ -1166,7 +1166,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A profilod törölve lett a szerverről."
+            "value": "A profilod törölve lett a kiszolgálóról."
           }
         },
         "de": {
@@ -1214,7 +1214,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver %lld másodperc várakozást kért. A Glasstual újra megpróbálja."
+            "value": "A kiszolgáló %lld másodperc várakozást kért. A Glasstual újra megpróbálja."
           }
         },
         "de": {

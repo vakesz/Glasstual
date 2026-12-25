@@ -1288,37 +1288,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Néhány beállítást nem lehetett beolvasni, ezért visszaálltak alapértékre"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Einige Einstellungen konnten nicht gelesen werden und wurden zurückgesetzt"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Algunos ajustes no se pudieron leer y se restablecieron"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Certains réglages n’ont pas pu être lus et ont été réinitialisés"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "読み取れなかった設定がリセットされました"
+            "state": "translated",
+            "value": "一部の設定は読み取れなかったためリセットされました"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Alguns ajustes não puderam ser lidos e foram redefinidos"
           }
         }
@@ -1534,13 +1534,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%1$@\" szabály ezt futtatja:\n%2$@"
+            "value": "A(z) „%1$@” szabály ezt futtatja:\n%2$@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regel \"%1$@\" führt aus:\n%2$@"
+            "value": "Regel „%1$@“ führt aus:\n%2$@"
           }
         },
         "es": {
@@ -1582,37 +1582,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A(z) \"%@\" szabály üzeneteket rejt el."
+            "state": "translated",
+            "value": "A(z) „%@” szabály üzeneteket rejt el."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Regel \"%@\" blendet Nachrichten aus."
+            "state": "translated",
+            "value": "Regel „%@“ blendet Nachrichten aus."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "La regla «%@» oculta mensajes."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "La règle « %@ » masque des messages."
+            "state": "translated",
+            "value": "La règle « %@ » masque des messages."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "ルール「%@」はメッセージを非表示にします。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A regra “%@” oculta mensagens."
           }
         }
@@ -1631,37 +1631,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A(z) \"%1$@\" szabály üzeneteket továbbít ide: \"%2$@\"."
+            "state": "translated",
+            "value": "A(z) „%1$@” szabály üzeneteket továbbít ide: „%2$@”."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Regel \"%1$@\" leitet Nachrichten an \"%2$@\" weiter."
+            "state": "translated",
+            "value": "Regel „%1$@“ leitet Nachrichten an „%2$@“ weiter."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "La regla «%1$@» reenvía mensajes a «%2$@»."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "La règle « %1$@ » transfère des messages à « %2$@ »."
+            "state": "translated",
+            "value": "La règle « %1$@ » transfère des messages à « %2$@ »."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "ルール「%1$@」はメッセージを「%2$@」に転送します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A regra “%1$@” encaminha mensagens para “%2$@”."
           }
         }
@@ -1681,13 +1681,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%1$@\" kiszolgáló kapcsolódáskor ezt küldi:\n%2$@"
+            "value": "A(z) „%1$@” kiszolgáló kapcsolódáskor ezt küldi:\n%2$@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Server \"%1$@\" sendet beim Verbinden:\n%2$@"
+            "value": "Server „%1$@“ sendet beim Verbinden:\n%2$@"
           }
         },
         "es": {
@@ -1729,37 +1729,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A(z) \"%1$@\" kiszolgáló ide csatlakozna: %3$@ (eddig: %2$@). Megtartja a mentett jelszavait, így azok az új címre kerülnének elküldésre."
+            "state": "translated",
+            "value": "A(z) „%1$@” kiszolgáló ide csatlakozna: %3$@ (eddig: %2$@). Megtartja a mentett jelszavait, így azok az új címre kerülnének elküldésre."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Der Server \"%1$@\" würde sich mit %3$@ statt mit %2$@ verbinden. Er behält seine gespeicherten Passwörter, sie würden also an die neue Adresse gesendet."
+            "state": "translated",
+            "value": "Der Server „%1$@“ würde sich mit %3$@ statt mit %2$@ verbinden. Er behält seine gespeicherten Passwörter, sie würden also an die neue Adresse gesendet."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El servidor «%1$@» se conectaría a %3$@ en lugar de a %2$@. Conserva sus contraseñas guardadas, por lo que se enviarían a la nueva dirección."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Le serveur « %1$@ » se connecterait à %3$@ au lieu de %2$@. Il conserve ses mots de passe enregistrés, qui seraient donc envoyés à la nouvelle adresse."
+            "state": "translated",
+            "value": "Le serveur « %1$@ » se connecterait à %3$@ au lieu de %2$@. Il conserve ses mots de passe enregistrés, qui seraient donc envoyés à la nouvelle adresse."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "サーバ「%1$@」は%2$@ではなく%3$@に接続するようになります。保存済みのパスワードは引き継がれるため、新しいアドレスに送信されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O servidor “%1$@” se conectaria a %3$@ em vez de %2$@. Ele mantém as senhas salvas, que seriam enviadas ao novo endereço."
           }
         }
@@ -1778,37 +1778,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A(z) \"%1$@\" kiszolgáló ebben a fájlban ide csatlakozik: %3$@. Új kiszolgálóként lesz importálva, mentett jelszavak, tanúsítvány, csatlakozási parancsok és előzmények nélkül. A Mac-en lévő, ide csatlakozó kiszolgáló (%2$@) változatlan marad."
+            "state": "translated",
+            "value": "A(z) „%1$@” kiszolgáló ebben a fájlban ide csatlakozik: %3$@. Új kiszolgálóként lesz importálva, mentett jelszavak, tanúsítvány, kapcsolódási parancsok és előzmények nélkül. Az ezen a Macen lévő, ide csatlakozó kiszolgáló (%2$@) változatlan marad."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Der Server \"%1$@\" verbindet sich in dieser Datei mit %3$@. Er wird als neuer Server importiert, ohne gespeicherte Passwörter, Zertifikat, Verbindungsbefehle oder Verlauf. Der Server dieses Macs, der sich mit %2$@ verbindet, bleibt unverändert."
+            "state": "translated",
+            "value": "Der Server „%1$@“ verbindet sich in dieser Datei mit %3$@. Er wird als neuer Server importiert, ohne gespeicherte Passwörter, Zertifikat, Verbindungsbefehle oder Verlauf. Der Server dieses Macs, der sich mit %2$@ verbindet, bleibt unverändert."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El servidor «%1$@» se conecta a %3$@ en este archivo. Se importa como un servidor nuevo, sin contraseñas guardadas, certificado, comandos de conexión ni historial. El servidor de este Mac que se conecta a %2$@ no cambia."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Dans ce fichier, le serveur « %1$@ » se connecte à %3$@. Il est importé comme un nouveau serveur, sans mots de passe enregistrés, certificat, commandes de connexion ni historique. Le serveur de ce Mac qui se connecte à %2$@ reste inchangé."
+            "state": "translated",
+            "value": "Dans ce fichier, le serveur « %1$@ » se connecte à %3$@. Il est importé comme un nouveau serveur, sans mots de passe enregistrés, certificat, commandes de connexion ni historique. Le serveur de ce Mac qui se connecte à %2$@ reste inchangé."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "このファイルでは、サーバ「%1$@」は%3$@に接続します。保存済みのパスワード、証明書、接続時コマンド、履歴を含まない新しいサーバとして読み込まれます。%2$@に接続するこのMacのサーバは変更されません。"
+            "state": "translated",
+            "value": "このファイルでは、サーバ「%1$@」は%3$@に接続します。保存済みのパスワード、証明書、接続コマンド、履歴を含まない新しいサーバとして読み込まれます。%2$@に接続するこのMacのサーバは変更されません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Neste arquivo, o servidor “%1$@” se conecta a %3$@. Ele é importado como um novo servidor, sem senhas salvas, certificado, comandos de conexão ou histórico. O servidor deste Mac que se conecta a %2$@ permanece como está."
           }
         }
@@ -1827,38 +1827,38 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A(z) \"%1$@\" kiszolgáló ebben a fájlban ide csatlakozik: %3$@, és leváltja a Mac-en lévő, %2$@ címhez tartozó kiszolgálót. Új kiszolgálóként indul, mentett jelszavak, tanúsítvány, csatlakozási parancsok és előzmények nélkül. A leváltott kiszolgáló el lesz távolítva, az előzményei nem kerülnek át."
+            "state": "translated",
+            "value": "A(z) „%1$@” kiszolgáló ebben a fájlban ide csatlakozik: %3$@, és leváltja az ezen a Macen lévő kiszolgálót (%2$@). Új kiszolgálóként indul, mentett jelszavak, tanúsítvány, kapcsolódási parancsok és előzmények nélkül. A leváltott kiszolgáló el lesz távolítva, az előzményei nem kerülnek át."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Der Server \"%1$@\" verbindet sich in dieser Datei mit %3$@ und ersetzt den Server dieses Macs für %2$@. Er startet als neuer Server, ohne gespeicherte Passwörter, Zertifikat, Verbindungsbefehle oder Verlauf. Der ersetzte Server wird entfernt, sein Verlauf wird nicht übernommen."
+            "state": "translated",
+            "value": "Der Server „%1$@“ verbindet sich in dieser Datei mit %3$@ und ersetzt den Server dieses Macs für %2$@. Er startet als neuer Server, ohne gespeicherte Passwörter, Zertifikat, Verbindungsbefehle oder Verlauf. Der ersetzte Server wird entfernt, sein Verlauf wird nicht übernommen."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El servidor «%1$@» se conecta a %3$@ en este archivo y sustituye al servidor de este Mac para %2$@. Empieza como un servidor nuevo, sin contraseñas guardadas, certificado, comandos de conexión ni historial. El servidor sustituido se elimina y su historial no se traslada."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Dans ce fichier, le serveur « %1$@ » se connecte à %3$@ et remplace le serveur de ce Mac pour %2$@. Il démarre comme un nouveau serveur, sans mots de passe enregistrés, certificat, commandes de connexion ni historique. Le serveur remplacé est supprimé et son historique n’est pas repris."
+            "state": "translated",
+            "value": "Dans ce fichier, le serveur « %1$@ » se connecte à %3$@ et remplace le serveur de ce Mac pour %2$@. Il démarre comme un nouveau serveur, sans mots de passe enregistrés, certificat, commandes de connexion ni historique. Le serveur remplacé est supprimé et son historique n’est pas repris."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "このファイルでは、サーバ「%1$@」は%3$@に接続し、%2$@用のこのMacのサーバを置き換えます。保存済みのパスワード、証明書、接続時コマンド、履歴を含まない新しいサーバとして開始されます。置き換えられるサーバは削除され、その履歴は引き継がれません。"
+            "state": "translated",
+            "value": "このファイルでは、サーバ「%1$@」は%3$@に接続し、%2$@に接続するこのMacのサーバを置き換えます。保存済みのパスワード、証明書、接続コマンド、履歴を含まない新しいサーバとして開始されます。置き換えられるサーバは削除され、その履歴は引き継がれません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Neste arquivo, o servidor “%1$@” se conecta a %3$@ e substitui o servidor deste Mac para %2$@. Ele começa como um novo servidor, sem senhas salvas, certificado, comandos de conexão ou histórico. O servidor substituído é removido e o histórico dele não é transferido."
+            "state": "translated",
+            "value": "Neste arquivo, o servidor “%1$@” se conecta a %3$@ e substitui o servidor deste Mac que se conecta a %2$@. Ele começa como um novo servidor, sem senhas salvas, certificado, comandos de conexão ou histórico. O servidor substituído é removido e o histórico dele não é transferido."
           }
         }
       }
@@ -1876,37 +1876,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A fájl hozzáadja ezt: %2$@ a(z) \"%1$@\" kiszolgálóhoz. Új kiszolgálóként lesz importálva, mentett jelszavak, tanúsítvány, csatlakozási parancsok és előzmények nélkül. A Mac-en lévő kiszolgáló változatlan marad."
+            "state": "translated",
+            "value": "A fájl ezt adja hozzá a(z) „%1$@” kiszolgálóhoz: %2$@. Új kiszolgálóként lesz importálva, mentett jelszavak, tanúsítvány, kapcsolódási parancsok és előzmények nélkül. Az ezen a Macen lévő kiszolgáló változatlan marad."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Die Datei fügt dem Server \"%1$@\" %2$@ hinzu. Er wird als neuer Server importiert, ohne gespeicherte Passwörter, Zertifikat, Verbindungsbefehle oder Verlauf. Der Server dieses Macs bleibt unverändert."
+            "state": "translated",
+            "value": "Die Datei fügt dem Server „%1$@“ %2$@ hinzu. Er wird als neuer Server importiert, ohne gespeicherte Passwörter, Zertifikat, Verbindungsbefehle oder Verlauf. Der Server dieses Macs bleibt unverändert."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El archivo añade %2$@ al servidor «%1$@». Se importa como un servidor nuevo, sin contraseñas guardadas, certificado, comandos de conexión ni historial. El servidor de este Mac no cambia."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Le fichier ajoute %2$@ au serveur « %1$@ ». Il est importé comme un nouveau serveur, sans mots de passe enregistrés, certificat, commandes de connexion ni historique. Le serveur de ce Mac reste inchangé."
+            "state": "translated",
+            "value": "Le fichier ajoute %2$@ au serveur « %1$@ ». Il est importé comme un nouveau serveur, sans mots de passe enregistrés, certificat, commandes de connexion ni historique. Le serveur de ce Mac reste inchangé."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "このファイルはサーバ「%1$@」に%2$@を追加します。保存済みのパスワード、証明書、接続時コマンド、履歴を含まない新しいサーバとして読み込まれます。このMacのサーバは変更されません。"
+            "state": "translated",
+            "value": "このファイルはサーバ「%1$@」に%2$@を追加します。保存済みのパスワード、証明書、接続コマンド、履歴を含まない新しいサーバとして読み込まれます。このMacのサーバは変更されません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O arquivo adiciona %2$@ ao servidor “%1$@”. Ele é importado como um novo servidor, sem senhas salvas, certificado, comandos de conexão ou histórico. O servidor deste Mac permanece como está."
           }
         }
@@ -1925,37 +1925,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A fájl hozzáadja ezt: %2$@ a(z) \"%1$@\" kiszolgálóhoz, és leváltja a Mac-en lévő kiszolgálót. Új kiszolgálóként indul, mentett jelszavak, tanúsítvány, csatlakozási parancsok és előzmények nélkül. A leváltott kiszolgáló el lesz távolítva, az előzményei nem kerülnek át."
+            "state": "translated",
+            "value": "A fájl ezt adja hozzá a(z) „%1$@” kiszolgálóhoz: %2$@, és leváltja az ezen a Macen lévő kiszolgálót. Új kiszolgálóként indul, mentett jelszavak, tanúsítvány, kapcsolódási parancsok és előzmények nélkül. A leváltott kiszolgáló el lesz távolítva, az előzményei nem kerülnek át."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Die Datei fügt dem Server \"%1$@\" %2$@ hinzu und ersetzt den Server dieses Macs. Er startet als neuer Server, ohne gespeicherte Passwörter, Zertifikat, Verbindungsbefehle oder Verlauf. Der ersetzte Server wird entfernt, sein Verlauf wird nicht übernommen."
+            "state": "translated",
+            "value": "Die Datei fügt dem Server „%1$@“ %2$@ hinzu und ersetzt den Server dieses Macs. Er startet als neuer Server, ohne gespeicherte Passwörter, Zertifikat, Verbindungsbefehle oder Verlauf. Der ersetzte Server wird entfernt, sein Verlauf wird nicht übernommen."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El archivo añade %2$@ al servidor «%1$@» y sustituye al servidor de este Mac. Empieza como un servidor nuevo, sin contraseñas guardadas, certificado, comandos de conexión ni historial. El servidor sustituido se elimina y su historial no se traslada."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Le fichier ajoute %2$@ au serveur « %1$@ » et remplace le serveur de ce Mac. Il démarre comme un nouveau serveur, sans mots de passe enregistrés, certificat, commandes de connexion ni historique. Le serveur remplacé est supprimé et son historique n’est pas repris."
+            "state": "translated",
+            "value": "Le fichier ajoute %2$@ au serveur « %1$@ » et remplace le serveur de ce Mac. Il démarre comme un nouveau serveur, sans mots de passe enregistrés, certificat, commandes de connexion ni historique. Le serveur remplacé est supprimé et son historique n’est pas repris."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "このファイルはサーバ「%1$@」に%2$@を追加し、このMacのサーバを置き換えます。保存済みのパスワード、証明書、接続時コマンド、履歴を含まない新しいサーバとして開始されます。置き換えられるサーバは削除され、その履歴は引き継がれません。"
+            "state": "translated",
+            "value": "このファイルはサーバ「%1$@」に%2$@を追加し、このMacのサーバを置き換えます。保存済みのパスワード、証明書、接続コマンド、履歴を含まない新しいサーバとして開始されます。置き換えられるサーバは削除され、その履歴は引き継がれません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O arquivo adiciona %2$@ ao servidor “%1$@” e substitui o servidor deste Mac. Ele começa como um novo servidor, sem senhas salvas, certificado, comandos de conexão ou histórico. O servidor substituído é removido e o histórico dele não é transferido."
           }
         }
@@ -1974,37 +1974,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "proxy: %1$@, %2$@ port"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Proxy %1$@ Port %2$@"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "proxy %1$@ puerto %2$@"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "proxy %1$@ port %2$@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "プロキシ %1$@、ポート%2$@"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "proxy %1$@ porta %2$@"
           }
         }
@@ -2023,37 +2023,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A(z) \"%1$@\" kiszolgáló nem ellenőrzi annak a kiszolgálónak a tanúsítványláncát, amelyhez csatlakozik."
+            "state": "translated",
+            "value": "A(z) „%1$@” kiszolgáló nem ellenőrzi annak a kiszolgálónak a tanúsítványláncát, amelyhez csatlakozik."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Der Server \"%1$@\" prüft die Zertifikatskette des Servers, mit dem er sich verbindet, nicht."
+            "state": "translated",
+            "value": "Der Server „%1$@“ prüft die Zertifikatskette des Servers, mit dem er sich verbindet, nicht."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El servidor «%1$@» no comprueba la cadena de certificados del servidor al que se conecta."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Le serveur « %1$@ » ne vérifie pas la chaîne de certificats du serveur auquel il se connecte."
+            "state": "translated",
+            "value": "Le serveur « %1$@ » ne vérifie pas la chaîne de certificats du serveur auquel il se connecte."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "サーバ「%1$@」は、接続先サーバの証明書チェーンを検証しません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O servidor “%1$@” não verifica a cadeia de certificados do servidor ao qual se conecta."
           }
         }
@@ -2072,37 +2072,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@, %2$@ port, titkosítva"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ Port %2$@, verschlüsselt"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ puerto %2$@, cifrado"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ port %2$@, chiffré"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@、ポート%2$@、暗号化あり"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ porta %2$@, criptografado"
           }
         }
@@ -2121,37 +2121,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@, %2$@ port, titkosítás nélkül"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ Port %2$@, unverschlüsselt"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ puerto %2$@, sin cifrar"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ port %2$@, non chiffré"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@、ポート%2$@、暗号化なし"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ porta %2$@, sem criptografia"
           }
         }
@@ -2610,37 +2610,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ módosulni fog"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ wird geändert"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ cambiará"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ sera modifié"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@が変更されます"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ será alterado"
           }
         }
@@ -2658,37 +2658,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ el lesz távolítva"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ wird entfernt"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ se eliminará"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ sera supprimé"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@が削除されます"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ será removido"
           }
         }
@@ -2707,37 +2707,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ein Server in dieser Datei hat einen ungültigen WebSocket-Pfad. Ein Pfad beginnt mit „/“ und enthält keine Leerzeichen oder „#“."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Un servidor de este archivo tiene una ruta WebSocket no válida. Una ruta empieza por «/» y no contiene espacios ni «#»."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Un serveur de ce fichier a un chemin WebSocket non valide. Un chemin commence par « / » et ne contient ni espace ni « # »."
+            "state": "translated",
+            "value": "Un serveur de ce fichier a un chemin WebSocket non valide. Un chemin commence par « / » et ne contient ni espace ni « # »."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A fájl egyik kiszolgálójának WebSocket-útvonala érvénytelen. Az útvonal „/” jellel kezdődik, és nem tartalmaz szóközt vagy „#” jelet."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "このファイル内のサーバーのWebSocketパスが無効です。パスは「/」で始まり、スペースや「#」を含めることはできません。"
+            "state": "translated",
+            "value": "このファイル内のサーバのWebSocketパスが無効です。パスは「/」で始まり、スペースや「#」を含めることはできません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Um servidor neste arquivo tem um caminho WebSocket inválido. Um caminho começa com “/” e não contém espaços nem “#”."
           }
         }
@@ -2756,37 +2756,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ (WebSocket)"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ (WebSocket)"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ (WebSocket)"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ (WebSocket)"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@（WebSocket）"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ (WebSocket)"
           }
         }
@@ -2805,37 +2805,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ez a szám a megengedett tartományon kívül esik. A mentett érték nem változott."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Diese Zahl liegt außerhalb des erlaubten Bereichs. Der gespeicherte Wert wurde nicht geändert."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Este número está fuera del intervalo permitido. El valor guardado no ha cambiado."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ce nombre est en dehors de la plage autorisée. La valeur enregistrée n’a pas changé."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "この数値は許容範囲外です。保存されている値は変更されていません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Este número está fora do intervalo permitido. O valor salvo não foi alterado."
           }
         }
@@ -2854,37 +2854,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A neked küldött fájlok kérdés nélkül letöltődnek."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Dateien, die dir gesendet werden, werden ohne Nachfrage geladen."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Los archivos que te envíen se descargarán sin preguntar."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Les fichiers que l’on vous envoie seront téléchargés sans demander."
+            "state": "translated",
+            "value": "Les fichiers que l’on vous envoie seront téléchargés sans confirmation."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "送られてきたファイルは確認なしでダウンロードされます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Os arquivos que enviarem a você serão baixados sem perguntar."
           }
         }
@@ -2903,37 +2903,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Az XDCC-botoktól érkező fájlok ismerőseidtől érkezőnek számítanak majd."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Dateien von XDCC-Bots gelten als Dateien von Personen, die du kennst."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Los archivos de bots XDCC contarán como enviados por personas que conoces."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Les fichiers des robots XDCC seront considérés comme venant de personnes que vous connaissez."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "XDCCボットからのファイルは、知っている人から送られたものとして扱われます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Os arquivos de bots XDCC contarão como vindos de pessoas que você conhece."
           }
         }
@@ -2952,37 +2952,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A fájlátvitelek a saját hálózatodon lévő eszközökhöz is csatlakozhatnak."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Dateiübertragungen dürfen sich mit Geräten in deinem eigenen Netzwerk verbinden."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Las transferencias de archivos podrán conectarse a dispositivos de tu propia red."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Les transferts de fichiers pourront se connecter à des appareils de votre propre réseau."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "ファイル転送が自分のネットワーク上のデバイスに接続することがあります。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "As transferências de arquivos poderão se conectar a dispositivos da sua própria rede."
           }
         }
@@ -3001,37 +3001,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A biztonságos átvitelek elfogadják azokat is, akik nem mutatnak be tanúsítványt."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Sichere Übertragungen akzeptieren auch Personen, die kein Zertifikat vorweisen."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Las transferencias seguras aceptarán a personas que no presenten un certificado."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Les transferts sécurisés accepteront les personnes qui ne présentent aucun certificat."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "証明書を提示しない相手とも安全な転送が行われます。"
+            "state": "translated",
+            "value": "安全な転送で、証明書を提示しない相手も受け入れるようになります。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "As transferências seguras aceitarão pessoas que não apresentarem um certificado."
           }
         }
@@ -3050,37 +3050,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A(z) \"%1$@\" kiszolgáló a továbbiakban nem Toron keresztül csatlakozik."
+            "state": "translated",
+            "value": "A(z) „%1$@” kiszolgáló a továbbiakban nem Toron keresztül csatlakozik."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Der Server \"%1$@\" verbindet sich nicht mehr über Tor."
+            "state": "translated",
+            "value": "Der Server „%1$@“ verbindet sich nicht mehr über Tor."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El servidor «%1$@» dejará de conectarse a través de Tor."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Le serveur « %1$@ » ne se connectera plus via Tor."
+            "state": "translated",
+            "value": "Le serveur « %1$@ » ne se connectera plus via Tor."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "サーバ「%1$@」はTor経由で接続しなくなります。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O servidor “%1$@” não se conectará mais pelo Tor."
           }
         }
@@ -3099,37 +3099,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A(z) \"%1$@\" kiszolgáló a továbbiakban nem a következő proxyn keresztül csatlakozik: %2$@, %3$@ port."
+            "state": "translated",
+            "value": "A(z) „%1$@” kiszolgáló a továbbiakban nem a következő proxyn keresztül csatlakozik: %2$@, %3$@ port."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Der Server \"%1$@\" verbindet sich nicht mehr über den Proxy %2$@ Port %3$@."
+            "state": "translated",
+            "value": "Der Server „%1$@“ verbindet sich nicht mehr über den Proxy %2$@ Port %3$@."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El servidor «%1$@» dejará de conectarse a través del proxy %2$@ puerto %3$@."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Le serveur « %1$@ » ne se connectera plus via le proxy %2$@ port %3$@."
+            "state": "translated",
+            "value": "Le serveur « %1$@ » ne se connectera plus via le proxy %2$@ port %3$@."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "サーバ「%1$@」はプロキシ %2$@、ポート%3$@経由で接続しなくなります。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O servidor “%1$@” não se conectará mais pelo proxy %2$@ porta %3$@."
           }
         }

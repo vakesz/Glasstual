@@ -32,7 +32,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ne jelentkezzen be az ügyféltanúsítvánnyal"
+            "value" : "Ne jelentkezz be az ügyféltanúsítvánnyal"
           }
         },
         "ja" : {
@@ -302,13 +302,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Az OAuth-token csak olyan titkosított kapcsolaton kerül elküldésre, amelynek tanúsítványa megbízható. A Glasstual nem újítja meg a tokeneket; lejáratkor illesszen be egy újat."
+            "value" : "Az OAuth-token csak olyan titkosított kapcsolaton kerül elküldésre, amelynek tanúsítványa megbízható. A Glasstual nem újítja meg a tokeneket; lejáratkor illessz be egy újat."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das OAuth-Token wird nur über eine verschlüsselte Verbindung mit vertrauenswürdigem Zertifikat gesendet. Glasstual erneuert keine Tokens; fügen Sie ein neues ein, wenn es abläuft."
+            "value" : "Das OAuth-Token wird nur über eine verschlüsselte Verbindung mit vertrauenswürdigem Zertifikat gesendet. Glasstual erneuert keine Tokens; füge ein neues ein, wenn es abläuft."
           }
         },
         "es" : {
@@ -1070,19 +1070,19 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A SASL addig nem jelentkezik be, amíg meg nem adja, vagy ki nem kapcsolja a Csak ez a mechanizmus beállítást."
+            "value" : "A SASL addig nem jelentkezik be, amíg meg nem adod, vagy ki nem kapcsolod a Csak ez a mechanizmus beállítást."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SASL meldet sich erst an, wenn Sie es hinzufügen oder „Nur diesen Mechanismus verwenden“ ausschalten."
+            "value" : "SASL meldet sich erst an, wenn du es hinzufügst oder „Nur diesen Mechanismus verwenden“ ausschaltest."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SASL no iniciará sesión hasta que lo añada o desactive Usar solo este mecanismo."
+            "value" : "SASL no iniciará sesión hasta que lo añadas o desactives Usar solo este mecanismo."
           }
         },
         "fr" : {
@@ -3278,13 +3278,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A(z) \"%@\" ezeket a titkosítási csomagokat részesíti előnyben, a leginkább előnyben részesített az első."
+            "value" : "A(z) „%@” ezeket a titkosítási csomagokat részesíti előnyben, a leginkább előnyben részesített az első."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\"%@\" bevorzugt diese Cipher-Suites in absteigender Reihenfolge."
+            "value" : "„%@“ bevorzugt diese Cipher-Suites in absteigender Reihenfolge."
           }
         },
         "es" : {
@@ -4094,13 +4094,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A(z) \"%@\" nem érvényes becenév. Az alternatív beceneveket szóközzel válaszd el, például: Guest1 Guest2 Guest3"
+            "value" : "A(z) „%@” nem érvényes becenév. Az alternatív beceneveket szóközzel válaszd el, például: Guest1 Guest2 Guest3"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\"%@\" ist kein gültiger Nickname. Trenne alternative Nicknamen durch Leerzeichen, zum Beispiel: Guest1 Guest2 Guest3"
+            "value" : "„%@“ ist kein gültiger Nickname. Trenne alternative Nicknamen durch Leerzeichen, zum Beispiel: Guest1 Guest2 Guest3"
           }
         },
         "es" : {
@@ -5444,7 +5444,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit einem Schlüssel signiert SASL die Challenge des Servers, statt ein Passwort zu senden. Registriere den öffentlichen Schlüssel bei deinem Konto, zum Beispiel mit NickServ SET PUBKEY bei Atheme. Der private Schlüssel bleibt im Schlüsselbund dieses Macs und wird nie mit den Einstellungen exportiert. Änderungen werden beim Sichern übernommen."
+            "value" : "Mit einem Schlüssel signiert SASL die Challenge des Servers, statt ein Passwort zu senden. Registriere den öffentlichen Schlüssel bei deinem Account, zum Beispiel mit NickServ SET PUBKEY bei Atheme. Der private Schlüssel bleibt im Schlüsselbund dieses Macs und wird nie mit den Einstellungen exportiert. Änderungen werden beim Sichern übernommen."
           }
         },
         "es" : {
@@ -7166,13 +7166,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A kulcskarikában nincs személyazonosításra beállított tanúsítvány.\n\nA tanúsítványnak a következő feltételeknek kell megfelelnie:\n\t• Típusa: \"SSL Client\"\n\t• Rendelkezik hozzá tartozó privát kulccsal"
+            "value" : "A kulcskarikában nincs személyazonosításra beállított tanúsítvány.\n\nA tanúsítványnak a következő feltételeknek kell megfelelnie:\n\t• Típusa: „SSL Client”\n\t• Rendelkezik hozzá tartozó privát kulccsal"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Im Schlüsselbund sind keine Zertifikate zur Identifizierung eingerichtet.\n\nZertifikate müssen folgende Kriterien erfüllen:\n\t• Zertifikatstyp: \"SSL Client\"\n\t• Passender privater Schlüssel vorhanden"
+            "value" : "Im Schlüsselbund sind keine Zertifikate zur Identifizierung eingerichtet.\n\nZertifikate müssen folgende Kriterien erfüllen:\n\t• Zertifikatstyp: „SSL Client“\n\t• Passender privater Schlüssel vorhanden"
           }
         },
         "es" : {
@@ -7261,37 +7261,37 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Kapcsolódás előtt el kell indítani a Tort vagy a Tor Browsert."
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tor oder Tor Browser muss vor dem Verbinden gestartet sein."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tor o Tor Browser debe estar en ejecución antes de conectar."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tor ou Tor Browser doit être ouvert avant la connexion."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "接続する前に、TorまたはTor Browserを実行しておく必要があります。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "O Tor ou o Tor Browser precisa estar em execução antes de conectar."
           }
         }
@@ -7646,7 +7646,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ne csatlakozzon automatikusan a csatornákhoz kapcsolódáskor"
+            "value" : "Ne csatlakozz automatikusan a csatornákhoz kapcsolódáskor"
           }
         },
         "de" : {
@@ -9140,7 +9140,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Für soju-Bouncer. Jedes Netzwerk verbindet sich einzeln und meldet sich mit dem Konto dieser Verbindung an."
+            "value" : "Für soju-Bouncer. Jedes Netzwerk verbindet sich einzeln und meldet sich mit dem Account dieser Verbindung an."
           }
         },
         "es" : {
@@ -9284,7 +9284,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses Konto hat keine Netzwerke."
+            "value" : "Dieser Account hat keine Netzwerke."
           }
         },
         "es" : {
@@ -10333,37 +10333,37 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Verbindungsart"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tipo de conexión"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Type de connexion"
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Kapcsolat típusa"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "接続の種類"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tipo de conexão"
           }
         }
@@ -10381,37 +10381,37 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "IRC"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "IRC"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "IRC"
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "IRC"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "IRC"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "IRC"
           }
         }
@@ -10429,37 +10429,37 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "WebSocket"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "WebSocket"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "WebSocket"
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "WebSocket"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "WebSocket"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "WebSocket"
           }
         }
@@ -10477,37 +10477,37 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pfad"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ruta"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Chemin"
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Útvonal"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "パス"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Caminho"
           }
         }
@@ -10525,37 +10525,37 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Der Pfad, auf dem das WebSocket-Gateway des Servers wartet, etwa /irc oder /webirc/websocket/."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "La ruta en la que escucha la pasarela WebSocket del servidor, como /irc o /webirc/websocket/."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le chemin sur lequel écoute la passerelle WebSocket du serveur, par exemple /irc ou /webirc/websocket/."
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Az útvonal, amelyen a kiszolgáló WebSocket-átjárója figyel, például /irc vagy /webirc/websocket/."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "サーバーのWebSocketゲートウェイが待ち受けるパス（例：/irc、/webirc/websocket/）。"
+            "state" : "translated",
+            "value" : "サーバのWebSocketゲートウェイが待ち受けるパス（例: /irc、/webirc/websocket/）。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "O caminho em que o gateway WebSocket do servidor escuta, como /irc ou /webirc/websocket/."
           }
         }
@@ -10573,37 +10573,37 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Art"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tipo"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Type"
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Típus"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "種類"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tipo"
           }
         }
@@ -10621,37 +10621,37 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pfad"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ruta"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Chemin"
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Útvonal"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "パス"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Caminho"
           }
         }
@@ -10669,37 +10669,37 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Gib einen Pfad ein, der mit „/“ beginnt und keine Leerzeichen oder „#“ enthält."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Introduce una ruta que empiece por «/» y no contenga espacios ni «#»."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Saisissez un chemin qui commence par « / » et ne contient ni espace ni « # »."
+            "state" : "translated",
+            "value" : "Saisissez un chemin qui commence par « / » et ne contient ni espace ni « # »."
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Adj meg egy „/” jellel kezdődő útvonalat, amely nem tartalmaz szóközt vagy „#” jelet."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "「/」で始まり、スペースや「#」を含まないパスを入力してください。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Digite um caminho que comece com “/” e não contenha espaços nem “#”."
           }
         }
@@ -10717,37 +10717,37 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mit „Sicher verbinden“ wird wss:// (WebSocket über TLS) verwendet, sonst das unverschlüsselte ws://."
+            "state" : "translated",
+            "value" : "Mit „Verschlüsselt verbinden“ wird wss:// (WebSocket über TLS) verwendet, sonst das unverschlüsselte ws://."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Con «Conectar de forma segura» activado, la conexión usa wss:// (WebSocket sobre TLS); desactivado, usa ws:// sin cifrar."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Avec « Se connecter de façon sécurisée », la connexion utilise wss:// (WebSocket sur TLS) ; sinon, ws:// non chiffré."
+            "state" : "translated",
+            "value" : "Avec « Se connecter de façon sécurisée », la connexion utilise wss:// (WebSocket sur TLS) ; sinon, ws:// non chiffré."
           }
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A „Biztonságos kapcsolódás” bekapcsolásával a kapcsolat wss:// (WebSocket TLS-en át) protokollt használ, kikapcsolva a titkosítatlan ws://-t."
+            "state" : "translated",
+            "value" : "A „Titkosított kapcsolódás” bekapcsolásával a kapcsolat wss:// (WebSocket TLS-en át) protokollt használ, kikapcsolva a titkosítatlan ws://-t."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "「安全に接続」をオンにするとwss://（TLS上のWebSocket）、オフにすると暗号化されないws://を使用します。"
+            "state" : "translated",
+            "value" : "「セキュアに接続」をオンにするとwss://（TLS上のWebSocket）、オフにすると暗号化されないws://を使用します。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Com “Conectar com segurança” ativado, a conexão usa wss:// (WebSocket sobre TLS); desativado, usa ws:// sem criptografia."
           }
         }
@@ -11534,7 +11534,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Frissítve (a szerver módosította az értéket)"
+            "value" : "Frissítve (a kiszolgáló módosította az értéket)"
           }
         },
         "de" : {
@@ -11582,7 +11582,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Várakozás %lld másodpercig (szerverkorlát)"
+            "value" : "Várakozás %lld másodpercig (kiszolgálókorlát)"
           }
         },
         "de" : {
@@ -11630,7 +11630,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Profil törlése a szerverről…"
+            "value" : "Profil törlése a kiszolgálóról…"
           }
         },
         "de" : {
@@ -11726,7 +11726,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A megjelenített neved, a képed és a színed törlődik a szerverről."
+            "value" : "A megjelenített neved, a képed és a színed törlődik a kiszolgálóról."
           }
         },
         "de" : {
@@ -11870,7 +11870,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A módosítások azonnal a szerverre kerülnek, és nem részei a Mentésnek. Mások a profilokat támogató appokban látják őket."
+            "value" : "A módosítások azonnal a kiszolgálóra kerülnek, és nem részei a Mentésnek. Mások a profilokat támogató appokban látják őket."
           }
         },
         "de" : {
@@ -11966,7 +11966,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ez hosszabb, mint amit a szerver enged (%lld bájt)."
+            "value" : "Ez hosszabb, mint amit a kiszolgáló enged (%lld bájt)."
           }
         },
         "de" : {
@@ -12596,25 +12596,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Quieres guardar los cambios realizados en “%@”?"
+            "value" : "¿Quieres guardar los cambios realizados en «%@»?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voulez-vous enregistrer les modifications apportées à « %@ » ?"
+            "value" : "Voulez-vous enregistrer les modifications apportées à « %@ » ?"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Szeretné menteni a(z) „%@” módosításait?"
+            "value" : "Szeretnéd menteni a(z) „%@” módosításait?"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”に加えた変更を保存しますか?"
+            "value" : "“%@”に加えた変更を保存しますか？"
           }
         },
         "pt-BR" : {
@@ -12656,7 +12656,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ha nem menti a módosításokat, azok elvesznek."
+            "value" : "Ha nem mented a módosításokat, azok elvesznek."
           }
         },
         "ja" : {

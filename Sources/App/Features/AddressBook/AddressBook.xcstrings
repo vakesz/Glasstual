@@ -686,13 +686,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "*!*@*.info (minden \".info\" végű címre illeszkedik)"
+            "value" : "*!*@*.info (minden „.info” végű címre illeszkedik)"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "*!*@*.info (passt auf alle Adressen mit der Endung \".info\")"
+            "value" : "*!*@*.info (passt auf alle Adressen mit der Endung „.info“)"
           }
         },
         "es" : {
@@ -782,13 +782,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "frank*!*@* (minden \"frank\" kezdetű becenévre illeszkedik)"
+            "value" : "frank*!*@* (minden „frank” kezdetű becenévre illeszkedik)"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "frank*!*@* (passt auf alle Nicknamen, die mit \"frank\" beginnen)"
+            "value" : "frank*!*@* (passt auf alle Nicknamen, die mit „frank“ beginnen)"
           }
         },
         "es" : {
@@ -830,13 +830,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "*!matt@* (a \"matt\" felhasználónévre illeszkedik)"
+            "value" : "*!matt@* (a „matt” felhasználónévre illeszkedik)"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "*!matt@* (passt auf den Benutzernamen \"matt\")"
+            "value" : "*!matt@* (passt auf den Benutzernamen „matt“)"
           }
         },
         "es" : {
@@ -1982,7 +1982,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nincs szerver"
+            "value" : "Nincs kiszolgáló"
           }
         },
         "de" : {
@@ -2030,7 +2030,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Az ablakban megjelenített szerver már nincs a szerverlistában."
+            "value" : "Az ablakban megjelenített kiszolgáló már nincs a kiszolgálólistában."
           }
         },
         "de" : {

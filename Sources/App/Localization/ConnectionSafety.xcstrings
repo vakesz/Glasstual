@@ -182,7 +182,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "SASL OAuthのサインインに失敗しました：サーバの応答が交換の一部ではありませんでした。"
+            "value" : "SASL OAuthのサインインに失敗しました: サーバの応答が交換の一部ではありませんでした。"
           }
         },
         "pt-BR" : {
@@ -205,37 +205,37 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A(z) %1$@ más tanúsítványt mutat be, mint amikor engedélyezte a jelszava elküldését. A tanúsítványa továbbra sincs ellenőrizve, mert a tanúsítványellenőrzés ki van kapcsolva ennél a hálózatnál. Lehet, hogy valaki más válaszol ezen a címen."
+            "state" : "translated",
+            "value" : "A(z) %1$@ más tanúsítványt mutat be, mint amikor engedélyezted a jelszavad elküldését. A tanúsítványa továbbra sincs ellenőrizve, mert a tanúsítványellenőrzés ki van kapcsolva ennél a hálózatnál. Lehet, hogy valaki más válaszol ezen a címen."
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@ zeigt ein anderes Zertifikat als damals, als Sie das Senden Ihres Passworts erlaubt haben. Das Zertifikat wird weiterhin nicht geprüft, weil die Zertifikatsprüfung für dieses Netzwerk ausgeschaltet ist. Möglicherweise antwortet jemand anderes unter dieser Adresse."
+            "state" : "translated",
+            "value" : "%1$@ zeigt ein anderes Zertifikat als damals, als du das Senden deines Passworts erlaubt hast. Das Zertifikat wird weiterhin nicht geprüft, weil die Zertifikatsprüfung für dieses Netzwerk ausgeschaltet ist. Möglicherweise antwortet jemand anderes unter dieser Adresse."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@ presenta un certificado distinto del que tenía cuando permitió enviar su contraseña. Su certificado sigue sin comprobarse porque la comprobación de certificados está desactivada para esta red. Es posible que otra persona esté respondiendo en esta dirección."
+            "state" : "translated",
+            "value" : "%1$@ presenta un certificado distinto del que tenía cuando permitiste enviar tu contraseña. Su certificado sigue sin comprobarse porque la comprobación de certificados está desactivada para esta red. Es posible que otra persona esté respondiendo en esta dirección."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@ présente un certificat différent de celui qu’il avait lorsque vous avez autorisé l’envoi de votre mot de passe. Son certificat n’est toujours pas vérifié, car la vérification des certificats est désactivée pour ce réseau. Quelqu’un d’autre répond peut-être à cette adresse."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@は、パスワードの送信を許可したときとは異なる証明書を提示しています。このネットワークでは証明書の検証がオフになっているため、この証明書も検証されていません。別の誰かがこのアドレスで応答している可能性があります。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@ está apresentando um certificado diferente daquele que tinha quando você permitiu o envio da sua senha. O certificado continua sem verificação, porque a verificação de certificados está desativada para esta rede. Outra pessoa pode estar respondendo neste endereço."
           }
         }
@@ -253,37 +253,37 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "A(z) %1$@ tanúsítványa nem lett ellenőrizve, mert a tanúsítványellenőrzés ki van kapcsolva ennél a hálózatnál. A fiók jelszava úgy kerülne elküldésre, hogy nincs bizonyíték arra, hogy a kiszolgáló valóban a(z) %1$@."
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Zertifikat von %1$@ wurde nicht geprüft, weil die Zertifikatsprüfung für dieses Netzwerk ausgeschaltet ist. Ihr Kontopasswort würde gesendet, ohne dass belegt ist, dass der Server wirklich %1$@ ist."
+            "state" : "translated",
+            "value" : "Das Zertifikat von %1$@ wurde nicht geprüft, weil die Zertifikatsprüfung für dieses Netzwerk ausgeschaltet ist. Dein Account-Passwort würde an den Server gesendet, ohne Nachweis, dass es wirklich %1$@ ist."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El certificado de %1$@ no se comprobó porque la comprobación de certificados está desactivada para esta red. Su contraseña de cuenta se enviaría al servidor sin garantía de que sea realmente %1$@."
+            "state" : "translated",
+            "value" : "El certificado de %1$@ no se comprobó porque la comprobación de certificados está desactivada para esta red. La contraseña de tu cuenta se enviaría al servidor sin garantía de que sea realmente %1$@."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le certificat de %1$@ n’a pas été vérifié, car la vérification des certificats est désactivée pour ce réseau. Le mot de passe de votre compte serait envoyé au serveur sans preuve qu’il s’agit bien de %1$@."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "このネットワークでは証明書の検証がオフになっているため、%1$@の証明書は検証されていません。このサーバが本物の%1$@であるという証明がないまま、アカウントのパスワードが送信されます。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "O certificado de %1$@ não foi verificado, porque a verificação de certificados está desativada para esta rede. A senha da sua conta seria enviada ao servidor sem prova de que ele é mesmo %1$@."
           }
         }
@@ -301,37 +301,37 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ne küldje"
+            "state" : "translated",
+            "value" : "Ne küldd el"
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nicht senden"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "No enviar"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ne pas envoyer"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "送信しない"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Não enviar"
           }
         }
@@ -349,37 +349,37 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Jelszó küldése"
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Passwort senden"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Enviar contraseña"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Envoyer le mot de passe"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "パスワードを送信"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Enviar senha"
           }
         }
@@ -397,37 +397,37 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Elküldi a jelszavát egy nem ellenőrzött kiszolgálónak?"
+            "state" : "translated",
+            "value" : "Elküldöd a jelszavadat egy nem ellenőrzött kiszolgálónak?"
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Passwort an einen ungeprüften Server senden?"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "¿Enviar la contraseña a un servidor sin verificar?"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Envoyer votre mot de passe à un serveur non vérifié ?"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "検証されていないサーバにパスワードを送信しますか?"
+            "state" : "translated",
+            "value" : "検証されていないサーバにパスワードを送信しますか？"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Enviar sua senha a um servidor não verificado?"
           }
         }
@@ -452,7 +452,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Kontopasswort wurde nicht gesendet: Diese Verbindung sollte verschlüsselt sein, ist es aber nicht."
+            "value" : "Das Account-Passwort wurde nicht gesendet: Diese Verbindung sollte verschlüsselt sein, ist es aber nicht."
           }
         },
         "es" : {
@@ -500,7 +500,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Kontopasswort wird nicht an %1$@ gesendet: Dieser Server gehört nicht zu den konfigurierten Servern dieses Netzwerks."
+            "value" : "Das Account-Passwort wird nicht an %1$@ gesendet: Dieser Server gehört nicht zu den konfigurierten Servern dieses Netzwerks."
           }
         },
         "es" : {
@@ -541,37 +541,37 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "A fiók jelszava nem lett elküldve: a kiszolgáló tanúsítványa nem lett ellenőrizve."
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Kontopasswort wurde nicht gesendet: Das Zertifikat dieses Servers wurde nicht geprüft."
+            "state" : "translated",
+            "value" : "Das Account-Passwort wurde nicht gesendet: Das Zertifikat dieses Servers wurde nicht geprüft."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "La contraseña de la cuenta no se envió: no se verificó el certificado de este servidor."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le mot de passe du compte n’a pas été envoyé : le certificat de ce serveur n’a pas été vérifié."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "アカウントのパスワードは送信されませんでした。このサーバの証明書は検証されていません。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "A senha da conta não foi enviada: o certificado deste servidor não foi verificado."
           }
         }
@@ -637,13 +637,13 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@ ajánlata elutasítva: %2$@ magánhálózati cím. Ezt a Fájlátvitel beállításaiban engedélyezheted."
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Angebot von %1$@ abgelehnt: %2$@ liegt in einem privaten Netzwerk. Du kannst dies in den Dateiübertragungseinstellungen erlauben."
           }
         },
@@ -781,13 +781,13 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@ fájlátviteli ajánlata elutasítva: a Glasstual nem kapcsolódik ehhez a címhez: %2$@."
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Dateiangebot von %1$@ abgelehnt: Glasstual stellt keine Verbindung zu %2$@ her."
           }
         },
@@ -829,13 +829,13 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "„%1$@” (küldő: %2$@) nem töltődött le automatikusan, mert nincs elég szabad hely. Szabadíts fel helyet, majd válaszd az Elfogadás lehetőséget."
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "„%1$@“ von %2$@ wurde nicht automatisch geladen, weil nicht genug Speicherplatz frei ist. Schaffe Platz und wähle dann „Annehmen“."
           }
         },
@@ -848,7 +848,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %1$@ » de %2$@ n’a pas été téléchargé automatiquement, car l’espace libre est insuffisant. Libérez de l’espace, puis choisissez Accepter."
+            "value" : "« %1$@ » de %2$@ n’a pas été téléchargé automatiquement, car l’espace libre est insuffisant. Libérez de l’espace, puis choisissez Accepter."
           }
         },
         "ja" : {
@@ -973,37 +973,37 @@
         },
         "hu" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Az üzenet többi része nem lett elküldve: túl sok megjelenítés nélkül elküldött sor vár még arra, hogy a kiszolgáló visszaküldje."
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Der Rest der Nachricht wurde nicht gesendet: Zu viele ohne Anzeige gesendete Zeilen warten noch darauf, dass der Server sie zurücksendet."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "El resto del mensaje no se envió: demasiadas líneas enviadas sin mostrarse siguen esperando a que el servidor las devuelva."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le reste du message n’a pas été envoyé : trop de lignes envoyées sans être affichées attendent encore que le serveur les renvoie."
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "メッセージの残りは送信されませんでした。表示せずに送信した行のうち、サーバからのエコーを待っているものが多すぎます。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "O restante da mensagem não foi enviado: linhas demais enviadas sem serem exibidas ainda aguardam que o servidor as devolva."
           }
         }

@@ -158,19 +158,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A /whisper parancsot csatornában használja: olyan privát üzenetet küld, amely ahhoz a csatornához tartozik."
+            "value": "A /whisper parancsot csatornában használd: olyan privát üzenetet küld, amely ahhoz a csatornához tartozik."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwenden Sie /whisper in einem Kanal: Es sendet eine private Nachricht, die zu diesem Kanal gehört."
+            "value": "Verwende /whisper in einem Kanal: Es sendet eine private Nachricht, die zu diesem Kanal gehört."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use /whisper en un canal: envía un mensaje privado que pertenece a ese canal."
+            "value": "Usa /whisper en un canal: envía un mensaje privado que pertenece a ese canal."
           }
         },
         "fr": {
@@ -398,19 +398,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Az újbóli bejelentkezés sikertelen. Továbbra is be van jelentkezve mint %@."
+            "value": "Az újbóli bejelentkezés sikertelen. Továbbra is be vagy jelentkezve mint %@."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die erneute Anmeldung ist fehlgeschlagen. Sie sind weiterhin als %@ angemeldet."
+            "value": "Die erneute Anmeldung ist fehlgeschlagen. Du bist weiterhin als %@ angemeldet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo volver a iniciar sesión. Sigue con la sesión iniciada como %@."
+            "value": "No se pudo volver a iniciar sesión. Sigues con la sesión iniciada como %@."
           }
         },
         "fr": {
@@ -494,19 +494,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akkor jelentkezzen be újra, amikor a kapcsolat regisztrált."
+            "value": "Akkor jelentkezz be újra, amikor a kapcsolat regisztrált."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Melden Sie sich erneut an, sobald die Verbindung registriert ist."
+            "value": "Melde dich erneut an, sobald die Verbindung registriert ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelva a iniciar sesión cuando la conexión se haya registrado."
+            "value": "Vuelve a iniciar sesión cuando la conexión se haya registrado."
           }
         },
         "fr": {
@@ -662,7 +662,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@は使用できません：%2$@。"
+            "value": "%1$@は使用できません: %2$@。"
           }
         },
         "pt-BR": {
@@ -734,19 +734,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A kiszolgáló most már a(z) %@ mechanizmust is kínálja, amely erősebb annál, amellyel bejelentkezett. Az újbóli bejelentkezéshez írja be: /sasl auth."
+            "value": "A kiszolgáló most már a(z) %@ mechanizmust is kínálja, amely erősebb annál, amellyel bejelentkeztél. Az újbóli bejelentkezéshez írd be: /sasl auth."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server bietet jetzt %@ an, das stärker ist als der Mechanismus, mit dem Sie sich angemeldet haben. Geben Sie /sasl auth ein, um sich erneut anzumelden."
+            "value": "Der Server bietet jetzt %@ an, das stärker ist als der Mechanismus, mit dem du dich angemeldet hast. Gib /sasl auth ein, um dich erneut anzumelden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor ahora ofrece %@, que es más seguro que el mecanismo con el que inició sesión. Escriba /sasl auth para volver a iniciar sesión."
+            "value": "El servidor ahora ofrece %@, que es más seguro que el mecanismo con el que iniciaste sesión. Escribe /sasl auth para volver a iniciar sesión."
           }
         },
         "fr": {
@@ -956,7 +956,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O token OAuth foi salvo nas Chaves e será usado no próximo início de sessão."
+            "value": "O token OAuth foi salvo no chaveiro e será usado no próximo início de sessão."
           }
         }
       }
@@ -1022,19 +1022,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) %1$@ nem olyan SASL-mechanizmus, amelyet a Glasstual használni tud. Válasszon ezek közül: %2$@, vagy automatic."
+            "value": "A(z) %1$@ nem olyan SASL-mechanizmus, amelyet a Glasstual használni tud. Válassz ezek közül: %2$@, vagy automatic."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ ist kein SASL-Mechanismus, den Glasstual verwenden kann. Wählen Sie %2$@ oder automatic."
+            "value": "%1$@ ist kein SASL-Mechanismus, den Glasstual verwenden kann. Wähle %2$@ oder automatic."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ no es un mecanismo SASL que Glasstual pueda usar. Elija uno de %2$@, o automatic."
+            "value": "%1$@ no es un mecanismo SASL que Glasstual pueda usar. Elige uno de %2$@, o automatic."
           }
         },
         "fr": {
@@ -1382,7 +1382,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サーバはSASLを提供しています：%@。"
+            "value": "サーバはSASLを提供しています: %@。"
           }
         },
         "pt-BR": {
@@ -1526,7 +1526,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メカニズム：自動。"
+            "value": "メカニズム: 自動。"
           }
         },
         "pt-BR": {
@@ -1574,7 +1574,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メカニズム：まず%@、次にその他。"
+            "value": "メカニズム: まず%@、次にその他。"
           }
         },
         "pt-BR": {
@@ -1622,7 +1622,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メカニズム：%@のみ。"
+            "value": "メカニズム: %@のみ。"
           }
         },
         "pt-BR": {
@@ -1670,7 +1670,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@：%2$@"
+            "value": "%1$@: %2$@"
           }
         },
         "pt-BR": {
@@ -2750,13 +2750,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nem található \"%@\" nevű csatorna"
+            "value": "Nem található „%@” nevű csatorna"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Kanal mit dem Namen \"%@\" gefunden"
+            "value": "Kein Kanal mit dem Namen „%@“ gefunden"
           }
         },
         "es": {
@@ -2894,13 +2894,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nem állítható be szín ehhez: \"%@\", mert nem tűnik érvényes becenévnek."
+            "value": "Nem állítható be szín ehhez: „%@”, mert nem tűnik érvényes becenévnek."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für \"%@\" kann keine Farbe festgelegt werden, da dies kein gültiger Nickname zu sein scheint."
+            "value": "Für „%@“ kann keine Farbe festgelegt werden, da dies kein gültiger Nickname zu sein scheint."
           }
         },
         "es": {
@@ -2942,13 +2942,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" becenév nem használható. Másik próbálása…"
+            "value": "A(z) „%@” becenév nem használható. Másik próbálása…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Nickname \"%@\" kann nicht verwendet werden. Ein anderer wird versucht…"
+            "value": "Der Nickname „%@“ kann nicht verwendet werden. Ein anderer wird versucht…"
           }
         },
         "es": {
@@ -3325,37 +3325,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "\u000304\u0002Figyelmeztetés:\u0002\u0003 Ez a kapcsolat régebbi titkosítási csomagot használ, és nem forward secret. Aki rögzíti ezt a munkamenetet, és később megszerzi a kiszolgáló privát kulcsát, visszafejtheti a forgalmát."
+            "state": "translated",
+            "value": "\u000304\u0002Figyelmeztetés:\u0002\u0003 Ez a kapcsolat régebbi titkosítási csomagot használ, és nem nyújt előremenő titkosságot. Aki rögzíti ezt a munkamenetet, és később megszerzi a kiszolgáló privát kulcsát, visszafejtheti a forgalmát."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "\u000304\u0002Warnung:\u0002\u0003 Diese Verbindung verwendet eine ältere Cipher-Suite und ist nicht forward secret. Wer diese Sitzung aufzeichnet und später den privaten Schlüssel des Servers erlangt, kann sie entschlüsseln."
+            "state": "translated",
+            "value": "\u000304\u0002Warnung:\u0002\u0003 Diese Verbindung verwendet eine ältere Cipher-Suite und bietet keine Forward Secrecy. Wer diese Sitzung aufzeichnet und später den privaten Schlüssel des Servers erlangt, kann sie entschlüsseln."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "\u000304\u0002Advertencia:\u0002\u0003 esta conexión usa un conjunto de cifrado antiguo y no ofrece confidencialidad directa (forward secrecy). Cualquiera que grabe esta sesión y obtenga después la clave privada del servidor podrá descifrarla."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "\u000304\u0002Avertissement :\u0002\u0003 Cette connexion utilise une suite de chiffrement ancienne et n’offre pas la confidentialité persistante ; quiconque enregistre cette session et obtient plus tard la clé privée du serveur pourra la déchiffrer."
+            "state": "translated",
+            "value": "\u000304\u0002Avertissement :\u0002\u0003 cette connexion utilise une suite de chiffrement ancienne et n’offre pas la confidentialité persistante ; quiconque enregistre cette session et obtient plus tard la clé privée du serveur pourra la déchiffrer."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "\u000304\u0002警告:\u0002\u0003 この接続は古い暗号スイートを使用しており、前方秘匿性を備えていません。このセッションを記録し、後からサーバの秘密鍵を入手した第三者は、その内容を復号できます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "\u000304\u0002Aviso:\u0002\u0003 Esta conexão usa um conjunto de cifras mais antigo e não oferece sigilo de encaminhamento (forward secrecy). Qualquer pessoa que gravar esta sessão e obtiver a chave privada do servidor no futuro poderá descriptografá-la."
           }
         }
@@ -4211,13 +4211,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A közvetlen csevegés nem jött létre vele: %@. Nem válaszolt időben."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Direkter Chat mit %@ fehlgeschlagen: Die Person hat nicht rechtzeitig geantwortet."
           }
         },
@@ -4259,13 +4259,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A közvetlen csevegés nem jött létre vele: %@. Nincs szabad port. Bővítsd a porttartományt a Fájlátvitel beállításaiban."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Direkter Chat mit %@ fehlgeschlagen: Kein Port war frei. Erweitere den Portbereich in den Dateiübertragungseinstellungen."
           }
         },
@@ -4307,13 +4307,13 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A közvetlen csevegés nem jött létre vele: %1$@. A(z) „%2$@” hálózati csatoló nem érhető el."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Direkter Chat mit %1$@ fehlgeschlagen: Die Netzwerkschnittstelle „%2$@“ ist nicht verfügbar."
           }
         },
@@ -4326,7 +4326,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la discussion directe avec %1$@ : l’interface réseau « %2$@ » n’est pas disponible."
+            "value": "Échec de la discussion directe avec %1$@ : l’interface réseau « %2$@ » n’est pas disponible."
           }
         },
         "ja": {
@@ -4788,13 +4788,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%1$@\" típusú kiterjesztett kitiltás: %2$@"
+            "value": "„%1$@” típusú kiterjesztett kitiltás: %2$@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erweiterter Bann vom Typ \"%1$@\": %2$@"
+            "value": "Erweiterter Bann vom Typ „%1$@“: %2$@"
           }
         },
         "es": {
@@ -5076,13 +5076,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ korábbi felhasználói címe: %2$@@%3$@, valódi neve: \"%4$@\""
+            "value": "%1$@ korábbi felhasználói címe: %2$@@%3$@, valódi neve: „%4$@”"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ hatte die Benutzeradresse %2$@@%3$@ und den echten Namen \"%4$@\""
+            "value": "%1$@ hatte die Benutzeradresse %2$@@%3$@ und den echten Namen „%4$@“"
           }
         },
         "es": {
@@ -5124,13 +5124,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ felhasználói címe: %2$@@%3$@, valódi neve: \"%4$@\""
+            "value": "%1$@ felhasználói címe: %2$@@%3$@, valódi neve: „%4$@”"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ hat die Benutzeradresse %2$@@%3$@ und den echten Namen \"%4$@\""
+            "value": "%1$@ hat die Benutzeradresse %2$@@%3$@ und den echten Namen „%4$@“"
           }
         },
         "es": {
@@ -5220,19 +5220,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\u0002Azonosító:\u0002 %1$@ • \u0002Állapot:\u0002 %2$@ • \u0002Időköz:\u0002 %3$@ • \u0002Következő futás:\u0002 %4$@ • \u0002Parancs:\u0002 \"%5$@\""
+            "value": "\u0002Azonosító:\u0002 %1$@ • \u0002Állapot:\u0002 %2$@ • \u0002Időköz:\u0002 %3$@ • \u0002Következő futás:\u0002 %4$@ • \u0002Parancs:\u0002 „%5$@”"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\u0002ID:\u0002 %1$@ • \u0002Status:\u0002 %2$@ • \u0002Intervall:\u0002 %3$@ • \u0002Nächste Ausführung:\u0002 %4$@ • \u0002Befehl:\u0002 \"%5$@\""
+            "value": "\u0002ID:\u0002 %1$@ • \u0002Status:\u0002 %2$@ • \u0002Intervall:\u0002 %3$@ • \u0002Nächste Ausführung:\u0002 %4$@ • \u0002Befehl:\u0002 „%5$@“"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "\u0002ID:\u0002 %1$@ • \u0002Estado:\u0002 %2$@ • \u0002Intervalo:\u0002 %3$@ • \u0002Próxima activación:\u0002 %4$@ • \u0002Comando:\u0002 “%5$@”"
+            "value": "\u0002ID:\u0002 %1$@ • \u0002Estado:\u0002 %2$@ • \u0002Intervalo:\u0002 %3$@ • \u0002Próxima activación:\u0002 %4$@ • \u0002Comando:\u0002 «%5$@»"
           }
         },
         "fr": {
@@ -5268,19 +5268,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\u0002Azonosító:\u0002 %1$@ • \u0002Állapot:\u0002 %2$@ • \u0002Időköz:\u0002 %3$@ • \u0002Következő futás:\u0002 %4$@ • \u0002Ismétlés:\u0002 Igen • \u0002Ismétlési korlát:\u0002 %5$@ • \u0002Sorszám:\u0002 %6$ld • \u0002Parancs:\u0002 \"%7$@\""
+            "value": "\u0002Azonosító:\u0002 %1$@ • \u0002Állapot:\u0002 %2$@ • \u0002Időköz:\u0002 %3$@ • \u0002Következő futás:\u0002 %4$@ • \u0002Ismétlés:\u0002 Igen • \u0002Ismétlési korlát:\u0002 %5$@ • \u0002Sorszám:\u0002 %6$ld • \u0002Parancs:\u0002 „%7$@”"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\u0002ID:\u0002 %1$@ • \u0002Status:\u0002 %2$@ • \u0002Intervall:\u0002 %3$@ • \u0002Nächste Ausführung:\u0002 %4$@ • \u0002Wiederholen:\u0002 Ja • \u0002Wiederholungslimit:\u0002 %5$@ • \u0002Durchlauf:\u0002 %6$ld • \u0002Befehl:\u0002 \"%7$@\""
+            "value": "\u0002ID:\u0002 %1$@ • \u0002Status:\u0002 %2$@ • \u0002Intervall:\u0002 %3$@ • \u0002Nächste Ausführung:\u0002 %4$@ • \u0002Wiederholen:\u0002 Ja • \u0002Wiederholungslimit:\u0002 %5$@ • \u0002Durchlauf:\u0002 %6$ld • \u0002Befehl:\u0002 „%7$@“"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "\u0002ID:\u0002 %1$@ • \u0002Estado:\u0002 %2$@ • \u0002Intervalo:\u0002 %3$@ • \u0002Próxima activación:\u0002 %4$@ • \u0002Repetir:\u0002 Sí • \u0002Límite de repeticiones:\u0002 %5$@ • \u0002Iteración:\u0002 %6$ld • \u0002Comando:\u0002 “%7$@”"
+            "value": "\u0002ID:\u0002 %1$@ • \u0002Estado:\u0002 %2$@ • \u0002Intervalo:\u0002 %3$@ • \u0002Próxima activación:\u0002 %4$@ • \u0002Repetir:\u0002 Sí • \u0002Límite de repeticiones:\u0002 %5$@ • \u0002Iteración:\u0002 %6$ld • \u0002Comando:\u0002 «%7$@»"
           }
         },
         "fr": {
@@ -5364,13 +5364,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Érvénytelen szintaxis: \"%@\""
+            "value": "Érvénytelen szintaxis: „%@”"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ungültige Syntax: \"%@\""
+            "value": "Ungültige Syntax: „%@“"
           }
         },
         "es": {
@@ -5988,13 +5988,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%@\" típusú kiterjesztett kitiltás"
+            "value": "„%@” típusú kiterjesztett kitiltás"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erweiterter Bann vom Typ \"%@\""
+            "value": "Erweiterter Bann vom Typ „%@“"
           }
         },
         "es": {
@@ -6534,7 +6534,7 @@
           },
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) %1$@ csatornához való csatlakozás meghaladná a(z) \"%3$@\" előtagú csatornák %#@arg2@ korlátját ezen a kiszolgálón. A kiszolgáló elutasíthatja a csatlakozást."
+            "value": "A(z) %1$@ csatornához való csatlakozás meghaladná a(z) „%3$@” előtagú csatornák %#@arg2@ korlátját ezen a kiszolgálón. A kiszolgáló elutasíthatja a csatlakozást."
           }
         },
         "de": {
@@ -6562,7 +6562,7 @@
           },
           "stringUnit": {
             "state": "translated",
-            "value": "Der Beitritt zu %1$@ würde das Limit von %#@arg2@ mit dem Präfix \"%3$@\" auf diesem Server überschreiten. Der Server könnte den Beitritt ablehnen."
+            "value": "Der Beitritt zu %1$@ würde das Limit von %#@arg2@ mit dem Präfix „%3$@“ auf diesem Server überschreiten. Der Server könnte den Beitritt ablehnen."
           }
         },
         "es": {
@@ -7958,7 +7958,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Server unterstützt keine Banns nach Konto."
+            "value": "Dieser Server unterstützt keine Banns nach Account."
           }
         },
         "es": {
@@ -8006,7 +8006,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Konto von \u0002%@\u0002 ist unbekannt und kann daher nicht gebannt werden."
+            "value": "Der Account von \u0002%@\u0002 ist unbekannt und kann daher nicht gebannt werden."
           }
         },
         "es": {
@@ -9098,7 +9098,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@にダイレクトチャットを提案しています…"
+            "value": "%@にダイレクトチャットを申し出ています…"
           }
         },
         "pt-BR": {
@@ -11015,37 +11015,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Strict Transport Security szabályzat elmentve ehhez a géphez: TLS kötelező."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Strict-Transport-Security-Richtlinie für diesen Host gespeichert: TLS erforderlich."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Se ha guardado una política Strict Transport Security para este host: TLS obligatorio."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Une politique Strict Transport Security a été enregistrée pour cet hôte : TLS obligatoire."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "このホストのStrict Transport Securityポリシーを保存しました: TLSが必須です。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Uma política de Strict Transport Security foi armazenada para este host: TLS obrigatório."
           }
         }
@@ -11112,13 +11112,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erre illeszkedő szöveg: \"%@\""
+            "value": "Erre illeszkedő szöveg: „%@”"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text passend zu \"%@\""
+            "value": "Text passend zu „%@“"
           }
         },
         "es": {
@@ -11400,13 +11400,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ez a parancs csak akkor használható, ha a \u0002Beállítások\u0002 \u0002Stílus\u0002 részében nincs bejelölve a \"Becenévszínek letiltása\" jelölőnégyzet."
+            "value": "Ez a parancs csak akkor használható, ha a \u0002Beállítások\u0002 \u0002Stílus\u0002 részében nincs bejelölve a „Becenévszínek letiltása” jelölőnégyzet."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Befehl kann nur verwendet werden, wenn \"Nickname-Farben deaktivieren\" unter \u0002Einstellungen\u0002 › \u0002Stil\u0002 nicht ausgewählt ist."
+            "value": "Dieser Befehl kann nur verwendet werden, wenn „Nickname-Farben deaktivieren“ unter \u0002Einstellungen\u0002 › \u0002Stil\u0002 nicht ausgewählt ist."
           }
         },
         "es": {
@@ -11832,19 +11832,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A timer paranccsal megadott idő elteltével végrehajthatsz egy parancsot, és igény szerint ismételheted is.\n\nTovábbi információ:\n\t\"/timer help <topic>\"\n\nElérhető témák: ADD, REMOVE, LIST, STOP, RESTART"
+            "value": "A timer paranccsal megadott idő elteltével végrehajthatsz egy parancsot, és igény szerint ismételheted is.\n\nTovábbi információ:\n\t„/timer help <topic>”\n\nElérhető témák: ADD, REMOVE, LIST, STOP, RESTART"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit dem Befehl timer kannst du einen Befehl nach einer bestimmten Zeit ausführen und bei Bedarf wiederholen.\n\nWeitere Informationen:\n\t\"/timer help <topic>\"\n\nVerfügbare Themen: ADD, REMOVE, LIST, STOP, RESTART"
+            "value": "Mit dem Befehl timer kannst du einen Befehl nach einer bestimmten Zeit ausführen und bei Bedarf wiederholen.\n\nWeitere Informationen:\n\t„/timer help <topic>“\n\nVerfügbare Themen: ADD, REMOVE, LIST, STOP, RESTART"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El comando timer sirve para ejecutar un comando tras un tiempo determinado y, opcionalmente, repetirlo.\n\nPara saber más, escribe:\n\t“/timer help <topic>”\n\nTemas disponibles: ADD, REMOVE, LIST, STOP, RESTART"
+            "value": "El comando timer sirve para ejecutar un comando tras un tiempo determinado y, opcionalmente, repetirlo.\n\nPara saber más, escribe:\n\t«/timer help <topic>»\n\nTemas disponibles: ADD, REMOVE, LIST, STOP, RESTART"
           }
         },
         "fr": {
@@ -12168,19 +12168,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer list\"\n\nIdőzítők listázása"
+            "value": "„/timer list”\n\nIdőzítők listázása"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer list\"\n\nTimer auflisten"
+            "value": "„/timer list“\n\nTimer auflisten"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“/timer list”\n\nMostrar la lista de temporizadores"
+            "value": "«/timer list»\n\nMostrar la lista de temporizadores"
           }
         },
         "fr": {
@@ -12216,19 +12216,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer remove <identifier>\"\n\nA \u0002<identifier>\u0002 azonosítójú időzítő eltávolítása.\n\nAz összes időzítő eltávolításához a \u0002<identifier>\u0002 helyére írd azt, hogy \"all\".\n\nAz időzítők azonosítóit a \"/timer list\" paranccsal nézheted meg."
+            "value": "„/timer remove <identifier>”\n\nA \u0002<identifier>\u0002 azonosítójú időzítő eltávolítása.\n\nAz összes időzítő eltávolításához a \u0002<identifier>\u0002 helyére írd azt, hogy „all”.\n\nAz időzítők azonosítóit a „/timer list” paranccsal nézheted meg."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer remove <identifier>\"\n\nDen Timer mit der ID \u0002<identifier>\u0002 entfernen.\n\nUm alle Timer zu entfernen, verwende \"all\" als \u0002<identifier>\u0002.\n\nDie Timer-ID findest du mit \"/timer list\"."
+            "value": "„/timer remove <identifier>“\n\nDen Timer mit der ID \u0002<identifier>\u0002 entfernen.\n\nUm alle Timer zu entfernen, verwende „all“ als \u0002<identifier>\u0002.\n\nDie Timer-ID findest du mit „/timer list“."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“/timer remove <identifier>”\n\nElimina el temporizador asignado a \u0002<identifier>\u0002.\n\nPara eliminar todos los temporizadores, pasa “all” como \u0002<identifier>\u0002.\n\nEl identificador de un temporizador se puede consultar con “/timer list”"
+            "value": "«/timer remove <identifier>»\n\nElimina el temporizador asignado a \u0002<identifier>\u0002.\n\nPara eliminar todos los temporizadores, pasa «all» como \u0002<identifier>\u0002.\n\nEl identificador de un temporizador se puede consultar con «/timer list»"
           }
         },
         "fr": {
@@ -12312,19 +12312,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer restart <identifier>\"\n\nA \u0002<identifier>\u0002 azonosítójú időzítő újraindítása.\n\nAz azonosítót a \"/timer list\" paranccsal találhatod meg.\n\nÚjraindításkor az ismétlésszámláló nullázódik, így a megadott számú ismétlés elölről kezdődik."
+            "value": "„/timer restart <identifier>”\n\nA \u0002<identifier>\u0002 azonosítójú időzítő újraindítása.\n\nAz azonosítót a „/timer list” paranccsal találhatod meg.\n\nÚjraindításkor az ismétlésszámláló nullázódik, így a megadott számú ismétlés elölről kezdődik."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer restart <identifier>\"\n\nDen Timer mit der ID \u0002<identifier>\u0002 neu starten.\n\nDie ID findest du mit \"/timer list\".\n\nBeim Neustart wird der Wiederholungszähler zurückgesetzt. Ein Timer mit begrenzter Wiederholungsanzahl beginnt dadurch von vorn."
+            "value": "„/timer restart <identifier>“\n\nDen Timer mit der ID \u0002<identifier>\u0002 neu starten.\n\nDie ID findest du mit „/timer list“.\n\nBeim Neustart wird der Wiederholungszähler zurückgesetzt. Ein Timer mit begrenzter Wiederholungsanzahl beginnt dadurch von vorn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“/timer restart <identifier>”\n\nReinicia el temporizador asignado a \u0002<identifier>\u0002.\n\nEl identificador de un temporizador se puede consultar con “/timer list”\n\nAl reiniciar un temporizador, se restablece el contador de iteraciones,\nlo que significa que un temporizador configurado para repetirse X veces\nempezará de nuevo desde el principio."
+            "value": "«/timer restart <identifier>»\n\nReinicia el temporizador asignado a \u0002<identifier>\u0002.\n\nEl identificador de un temporizador se puede consultar con «/timer list»\n\nAl reiniciar un temporizador, se restablece el contador de iteraciones,\nlo que significa que un temporizador configurado para repetirse X veces\nempezará de nuevo desde el principio."
           }
         },
         "fr": {
@@ -12360,19 +12360,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer <seconds> <repeat> <command>\"\n\nA \u0002<seconds>\u0002 az időzítő időköze.\n\u0002Nullánál (0) nagyobb egész számnak\u0002 kell lennie.\n\nA \u0002<repeat>\u0002 az ismétlések száma.\n• Egyszeri végrehajtáshoz adj meg egyet (1).\n• A kézi leállításig tartó ismétléshez adj meg nullát (0).\n• X ismétléshez add meg a kívánt számot.\n\nA \u0002<command>\u0002 az időzítő által végrehajtandó parancs.\n\u0002Példa:\u0002 \"msg #glasstual-testing Hey everyone!\"\n\u0002Hatókör:\u0002 A csatornanevet nem váró parancsok célja az időzítő hozzáadásakor kijelölt csatorna vagy privát beszélgetés.\n\n\u00021. példa:\u0002 \"/timer 10 1 <command>\" – a parancs egyszeri végrehajtása tíz másodperc múlva.\n\u00022. példa:\u0002 \"/timer 10 20 <command>\" – a parancs húszszori végrehajtása tíz másodpercenként.\n\u00023. példa:\u0002 \"/timer 10 0 <command>\" – a parancs végrehajtása tíz másodpercenként az univerzum hőhaláláig."
+            "value": "„/timer <seconds> <repeat> <command>”\n\nA \u0002<seconds>\u0002 az időzítő időköze.\n\u0002Nullánál (0) nagyobb egész számnak\u0002 kell lennie.\n\nA \u0002<repeat>\u0002 az ismétlések száma.\n• Egyszeri végrehajtáshoz adj meg egyet (1).\n• A kézi leállításig tartó ismétléshez adj meg nullát (0).\n• X ismétléshez add meg a kívánt számot.\n\nA \u0002<command>\u0002 az időzítő által végrehajtandó parancs.\n\u0002Példa:\u0002 „msg #glasstual-testing Hey everyone!”\n\u0002Hatókör:\u0002 A csatornanevet nem váró parancsok célja az időzítő hozzáadásakor kijelölt csatorna vagy privát beszélgetés.\n\n\u00021. példa:\u0002 „/timer 10 1 <command>” – a parancs egyszeri végrehajtása tíz másodperc múlva.\n\u00022. példa:\u0002 „/timer 10 20 <command>” – a parancs húszszori végrehajtása tíz másodpercenként.\n\u00023. példa:\u0002 „/timer 10 0 <command>” – a parancs végrehajtása tíz másodpercenként az univerzum hőhaláláig."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer <seconds> <repeat> <command>\"\n\n\u0002<seconds>\u0002 ist das Timer-Intervall.\nEs muss eine \u0002ganze Zahl größer als null (0)\u0002 sein.\n\n\u0002<repeat>\u0002 ist die Wiederholungsanzahl.\n• Für eine einmalige Ausführung verwende eins (1).\n• Für Wiederholungen bis zum manuellen Stoppen verwende null (0).\n• Für X Wiederholungen verwende die gewünschte Anzahl.\n\n\u0002<command>\u0002 ist der auszuführende Befehl.\n\u0002Beispiel:\u0002 \"msg #glasstual-testing Hey everyone!\"\n\u0002Geltungsbereich:\u0002 Befehle ohne Kanalargument beziehen sich auf den Kanal oder das Gespräch, der bzw. das beim Hinzufügen des Timers ausgewählt war.\n\n\u0002Beispiel 1:\u0002 \"/timer 10 1 <command>\" – Befehl nach zehn Sekunden einmal ausführen.\n\u0002Beispiel 2:\u0002 \"/timer 10 20 <command>\" – Befehl zwanzigmal im Abstand von zehn Sekunden ausführen.\n\u0002Beispiel 3:\u0002 \"/timer 10 0 <command>\" – Befehl alle zehn Sekunden bis zum Wärmetod des Universums ausführen."
+            "value": "„/timer <seconds> <repeat> <command>“\n\n\u0002<seconds>\u0002 ist das Timer-Intervall.\nEs muss eine \u0002ganze Zahl größer als null (0)\u0002 sein.\n\n\u0002<repeat>\u0002 ist die Wiederholungsanzahl.\n• Für eine einmalige Ausführung verwende eins (1).\n• Für Wiederholungen bis zum manuellen Stoppen verwende null (0).\n• Für X Wiederholungen verwende die gewünschte Anzahl.\n\n\u0002<command>\u0002 ist der auszuführende Befehl.\n\u0002Beispiel:\u0002 „msg #glasstual-testing Hey everyone!“\n\u0002Geltungsbereich:\u0002 Befehle ohne Kanalargument beziehen sich auf den Kanal oder das Gespräch, der bzw. das beim Hinzufügen des Timers ausgewählt war.\n\n\u0002Beispiel 1:\u0002 „/timer 10 1 <command>“ – Befehl nach zehn Sekunden einmal ausführen.\n\u0002Beispiel 2:\u0002 „/timer 10 20 <command>“ – Befehl zwanzigmal im Abstand von zehn Sekunden ausführen.\n\u0002Beispiel 3:\u0002 „/timer 10 0 <command>“ – Befehl alle zehn Sekunden bis zum Wärmetod des Universums ausführen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“/timer <seconds> <repeat> <command>”\n\n\u0002<seconds>\u0002 es el intervalo del temporizador.\nEl intervalo debe ser un \u0002número entero mayor que cero (0)\u0002.\n\n\u0002<repeat>\u0002 es el número de repeticiones del temporizador.\n• Para ejecutar el temporizador solo una vez, usa uno (1) como número de repeticiones.\n• Para repetir el temporizador hasta detenerlo manualmente, usa cero (0) como número de repeticiones.\n• Para repetir el temporizador X veces, usa ese número como número de repeticiones.\n\n\u0002<command>\u0002 es el comando que se ejecuta cuando salta el temporizador.\n\u0002Ejemplo:\u0002 “msg #glasstual-testing ¡Hola a todos!”\n\u0002Alcance:\u0002 el canal o mensaje directo que está seleccionado al añadir un temporizador se usa como destino de los comandos que no reciben un nombre de canal como argumento.\n\n\u0002Ejemplo n.º 1:\u0002 “/timer 10 1 <command>” — ejecuta el comando una vez, después de diez segundos.\n\u0002Ejemplo n.º 2:\u0002 “/timer 10 20 <command>” — ejecuta el comando veinte veces, una vez cada diez segundos.\n\u0002Ejemplo n.º 3:\u0002 “/timer 10 0 <command>” — ejecuta el comando cada diez segundos hasta la muerte térmica del universo."
+            "value": "«/timer <seconds> <repeat> <command>»\n\n\u0002<seconds>\u0002 es el intervalo del temporizador.\nEl intervalo debe ser un \u0002número entero mayor que cero (0)\u0002.\n\n\u0002<repeat>\u0002 es el número de repeticiones del temporizador.\n• Para ejecutar el temporizador solo una vez, usa uno (1) como número de repeticiones.\n• Para repetir el temporizador hasta detenerlo manualmente, usa cero (0) como número de repeticiones.\n• Para repetir el temporizador X veces, usa ese número como número de repeticiones.\n\n\u0002<command>\u0002 es el comando que se ejecuta cuando salta el temporizador.\n\u0002Ejemplo:\u0002 «msg #glasstual-testing ¡Hola a todos!»\n\u0002Alcance:\u0002 el canal o mensaje directo que está seleccionado al añadir un temporizador se usa como destino de los comandos que no reciben un nombre de canal como argumento.\n\n\u0002Ejemplo n.º 1:\u0002 «/timer 10 1 <command>» — ejecuta el comando una vez, después de diez segundos.\n\u0002Ejemplo n.º 2:\u0002 «/timer 10 20 <command>» — ejecuta el comando veinte veces, una vez cada diez segundos.\n\u0002Ejemplo n.º 3:\u0002 «/timer 10 0 <command>» — ejecuta el comando cada diez segundos hasta la muerte térmica del universo."
           }
         },
         "fr": {
@@ -12408,19 +12408,19 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer stop <identifier>\"\n\nA \u0002<identifier>\u0002 azonosítójú időzítő leállítása.\n\nAz azonosítót a \"/timer list\" paranccsal találhatod meg."
+            "value": "„/timer stop <identifier>”\n\nA \u0002<identifier>\u0002 azonosítójú időzítő leállítása.\n\nAz azonosítót a „/timer list” paranccsal találhatod meg."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"/timer stop <identifier>\"\n\nDen Timer mit der ID \u0002<identifier>\u0002 stoppen.\n\nDie ID findest du mit \"/timer list\"."
+            "value": "„/timer stop <identifier>“\n\nDen Timer mit der ID \u0002<identifier>\u0002 stoppen.\n\nDie ID findest du mit „/timer list“."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“/timer stop <identifier>”\n\nDetiene el temporizador asignado a \u0002<identifier>\u0002.\n\nEl identificador de un temporizador se puede consultar con “/timer list”"
+            "value": "«/timer stop <identifier>»\n\nDetiene el temporizador asignado a \u0002<identifier>\u0002.\n\nEl identificador de un temporizador se puede consultar con «/timer list»"
           }
         },
         "fr": {
@@ -12456,13 +12456,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" azonosítójú időzítő nem indítható újra. Adj hozzá egy új időzítőt."
+            "value": "A(z) „%@” azonosítójú időzítő nem indítható újra. Adj hozzá egy új időzítőt."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Timer mit der ID \"%@\" kann nicht neu gestartet werden. Füge einen neuen Timer hinzu."
+            "value": "Der Timer mit der ID „%@“ kann nicht neu gestartet werden. Füge einen neuen Timer hinzu."
           }
         },
         "es": {
@@ -12504,13 +12504,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nem létezik \"%@\" azonosítójú időzítő. Az időzítők listájához írd be: /timer list"
+            "value": "Nem létezik „%@” azonosítójú időzítő. Az időzítők listájához írd be: /timer list"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es gibt keinen Timer mit der ID \"%@\". Mit /timer list erhältst du eine Liste der Timer."
+            "value": "Es gibt keinen Timer mit der ID „%@“. Mit /timer list erhältst du eine Liste der Timer."
           }
         },
         "es": {
@@ -12552,13 +12552,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" azonosítójú időzítő már le van állítva"
+            "value": "A(z) „%@” azonosítójú időzítő már le van állítva"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Timer mit der ID \"%@\" ist bereits gestoppt"
+            "value": "Der Timer mit der ID „%@“ ist bereits gestoppt"
           }
         },
         "es": {
@@ -12600,13 +12600,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" azonosítójú időzítő eltávolítva"
+            "value": "A(z) „%@” azonosítójú időzítő eltávolítva"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Timer mit der ID \"%@\" entfernt"
+            "value": "Timer mit der ID „%@“ entfernt"
           }
         },
         "es": {
@@ -12648,13 +12648,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" azonosítójú időzítő újraindítva"
+            "value": "A(z) „%@” azonosítójú időzítő újraindítva"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Timer mit der ID \"%@\" neu gestartet"
+            "value": "Timer mit der ID „%@“ neu gestartet"
           }
         },
         "es": {
@@ -12696,13 +12696,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" azonosítójú időzítő leállítva"
+            "value": "A(z) „%@” azonosítójú időzítő leállítva"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Timer mit der ID \"%@\" gestoppt"
+            "value": "Timer mit der ID „%@“ gestoppt"
           }
         },
         "es": {
@@ -13080,13 +13080,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" fiókba bejelentkezett felhasználók"
+            "value": "A(z) „%@” fiókba bejelentkezett felhasználók"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Konto \"%@\" angemeldete Benutzer"
+            "value": "Im Account „%@“ angemeldete Benutzer"
           }
         },
         "es": {
@@ -13128,13 +13128,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%@\" címmaszkra és valódi névre illeszkedő felhasználók"
+            "value": "A(z) „%@” címmaszkra és valódi névre illeszkedő felhasználók"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzer mit Hostmaske und echtem Namen passend zu \"%@\""
+            "value": "Benutzer mit Hostmaske und echtem Namen passend zu „%@“"
           }
         },
         "es": {
@@ -13176,13 +13176,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Felhasználók, akiknek valódi neve illeszkedik erre: \"%@\""
+            "value": "Felhasználók, akiknek valódi neve illeszkedik erre: „%@”"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Benutzer, deren echter Name auf \"%@\" passt"
+            "value": "Benutzer, deren echter Name auf „%@“ passt"
           }
         },
         "es": {
@@ -15209,37 +15209,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ (címzett: %2$@)"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ (an %2$@)"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ (para %2$@)"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ (à %2$@)"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@（%2$@ 宛て）"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ (para %2$@)"
           }
         }
@@ -15282,7 +15282,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@がDCC %2$@のオファーを送信しましたが、Glasstualはこれに対応していません。オファーを拒否しました。"
+            "value": "%1$@がDCC %2$@の申し出を送信しましたが、Glasstualはこれに対応していません。申し出を拒否しました。"
           }
         },
         "pt-BR": {
@@ -15305,37 +15305,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Verbindung zu %@ über WebSocket wird hergestellt"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Conectando con %@ mediante WebSocket"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Connexion à %@ via WebSocket"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Csatlakozás ehhez: %@ WebSocketen keresztül"
+            "state": "translated",
+            "value": "Csatlakozás WebSocketen keresztül ehhez: %@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "WebSocketで%@に接続しています"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Conectando a %@ via WebSocket"
           }
         }
@@ -15353,37 +15353,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Der Server hat das WebSocket-Subprotokoll %@ gewählt."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El servidor eligió el subprotocolo WebSocket %@."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Le serveur a choisi le sous-protocole WebSocket %@."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A kiszolgáló a(z) %@ WebSocket-alprotokollt választotta."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "サーバーはWebSocketサブプロトコル%@を選択しました。"
+            "state": "translated",
+            "value": "サーバはWebSocketサブプロトコル%@を選択しました。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O servidor escolheu o subprotocolo WebSocket %@."
           }
         }
@@ -15401,37 +15401,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Der Server hat kein IRC-WebSocket-Subprotokoll gewählt. Zeilen werden als UTF-8-Text gesendet."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El servidor no eligió ningún subprotocolo WebSocket de IRC. Las líneas se envían como texto UTF-8."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Le serveur n’a choisi aucun sous-protocole WebSocket IRC. Les lignes sont envoyées en texte UTF-8."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A kiszolgáló nem választott IRC WebSocket-alprotokollt. A sorok UTF-8 szövegként mennek el."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "サーバーはIRC WebSocketサブプロトコルを選択しませんでした。行はUTF-8テキストとして送信されます。"
+            "state": "translated",
+            "value": "サーバはIRC WebSocketサブプロトコルを選択しませんでした。行はUTF-8テキストとして送信されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O servidor não escolheu nenhum subprotocolo WebSocket de IRC. As linhas são enviadas como texto UTF-8."
           }
         }
@@ -15449,37 +15449,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Für diesen Host gilt Strict Transport Security. Statt über WebSocket wird über IRC mit TLS auf Port %@ verbunden."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Strict Transport Security se aplica a este host. Conectando mediante IRC con TLS en el puerto %@ en lugar de WebSocket."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Strict Transport Security s’applique à cet hôte. Connexion via IRC avec TLS sur le port %@ au lieu de WebSocket."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Erre a gépre Strict Transport Security vonatkozik. Csatlakozás IRC-n TLS-sel a(z) %@ porton WebSocket helyett."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "このホストにはStrict Transport Securityが適用されます。WebSocketの代わりにポート%@でTLSを使用してIRCで接続します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O Strict Transport Security se aplica a este host. Conectando via IRC com TLS na porta %@ em vez de WebSocket."
           }
         }
@@ -15497,37 +15497,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Verwendung: /transport [irc | websocket [Pfad]]"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Uso: /transport [irc | websocket [ruta]]"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Utilisation : /transport [irc | websocket [chemin]]"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Használat: /transport [irc | websocket [útvonal]]"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "使い方: /transport [irc | websocket [パス]]"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Uso: /transport [irc | websocket [caminho]]"
           }
         }
@@ -15545,37 +15545,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Dieser WebSocket-Pfad ist ungültig. Ein Pfad beginnt mit „/“ und enthält keine Leerzeichen oder „#“."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Esa ruta WebSocket no es válida. Una ruta empieza por «/» y no contiene espacios ni «#»."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Ce chemin WebSocket n’est pas valide. Un chemin commence par « / » et ne contient ni espace ni « # »."
+            "state": "translated",
+            "value": "Ce chemin WebSocket n’est pas valide. Un chemin commence par « / » et ne contient ni espace ni « # »."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ez a WebSocket-útvonal érvénytelen. Az útvonal „/” jellel kezdődik, és nem tartalmaz szóközt vagy „#” jelet."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "そのWebSocketパスは無効です。パスは「/」で始まり、スペースや「#」を含めることはできません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Esse caminho WebSocket é inválido. Um caminho começa com “/” e não contém espaços nem “#”."
           }
         }
@@ -15593,37 +15593,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Der erste Server verbindet über IRC: %1$@ Port %2$@. Änderungen gelten ab der nächsten Verbindung."
+            "state": "translated",
+            "value": "Die Verbindung zum ersten Server erfolgt über IRC: %1$@ Port %2$@. Änderungen gelten ab der nächsten Verbindung."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El primer servidor se conecta mediante IRC: %1$@ puerto %2$@. Los cambios se aplican en la próxima conexión."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Le premier serveur se connecte via IRC : %1$@ port %2$@. Les changements s’appliquent à la prochaine connexion."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Az első kiszolgáló IRC-n csatlakozik: %1$@, %2$@ port. A módosítások a következő kapcsolódáskor lépnek életbe."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "最初のサーバーはIRCで接続します：%1$@、ポート%2$@。変更は次回の接続から適用されます。"
+            "state": "translated",
+            "value": "最初のサーバはIRCで接続します: %1$@、ポート%2$@。変更は次回の接続から適用されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O primeiro servidor se conecta via IRC: %1$@ porta %2$@. As alterações valem a partir da próxima conexão."
           }
         }
@@ -15641,37 +15641,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Der erste Server verbindet über WebSocket: %@. Änderungen gelten ab der nächsten Verbindung."
+            "state": "translated",
+            "value": "Die Verbindung zum ersten Server erfolgt über WebSocket: %@. Änderungen gelten ab der nächsten Verbindung."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El primer servidor se conecta mediante WebSocket: %@. Los cambios se aplican en la próxima conexión."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Le premier serveur se connecte via WebSocket : %@. Les changements s’appliquent à la prochaine connexion."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Az első kiszolgáló WebSocketen csatlakozik: %@. A módosítások a következő kapcsolódáskor lépnek életbe."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "最初のサーバーはWebSocketで接続します：%@。変更は次回の接続から適用されます。"
+            "state": "translated",
+            "value": "最初のサーバはWebSocketで接続します: %@。変更は次回の接続から適用されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O primeiro servidor se conecta via WebSocket: %@. As alterações valem a partir da próxima conexão."
           }
         }
@@ -15810,7 +15810,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@が暗号化された接続で%2$@を送ろうとしましたが、ファイル転送設定で安全なオファーがオフになっています。オファーを拒否しました。"
+            "value": "%1$@が暗号化された接続で%2$@を送ろうとしましたが、ファイル転送設定で安全な申し出がオフになっています。申し出を拒否しました。"
           }
         },
         "pt-BR": {
@@ -15858,7 +15858,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@が暗号化されたダイレクトチャットを開始しようとしていますが、ファイル転送設定で安全なオファーがオフになっています。リクエストを拒否しました。"
+            "value": "%@が暗号化されたダイレクトチャットを開始しようとしていますが、ファイル転送設定で安全な申し出がオフになっています。リクエストを拒否しました。"
           }
         },
         "pt-BR": {
@@ -15954,7 +15954,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@に暗号化されたダイレクトチャットを提案しています…"
+            "value": "%@に暗号化されたダイレクトチャットを申し出ています…"
           }
         },
         "pt-BR": {
@@ -17513,38 +17513,38 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "%1$@ ajánlata („%2$@”) eldobva, mert rövid idő alatt túl sok ajánlat érkezett."
+            "state": "translated",
+            "value": "%1$@ fájlátviteli ajánlata („%2$@”) eldobva, mert rövid idő alatt túl sok ajánlat érkezett."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ein Dateiübertragungsangebot von %1$@ für „%2$@“ wurde verworfen, weil in kurzer Zeit zu viele Angebote eingingen."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Se descartó una oferta de transferencia de %1$@ para «%2$@» porque llegaron demasiadas ofertas en poco tiempo."
+            "state": "translated",
+            "value": "Se descartó una oferta de transferencia del archivo «%2$@» enviada por %1$@ porque llegaron demasiadas ofertas en poco tiempo."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Une offre de transfert de %1$@ pour « %2$@ » a été ignorée, car trop d’offres sont arrivées en peu de temps."
+            "state": "translated",
+            "value": "Une offre de transfert du fichier « %2$@ » envoyée par %1$@ a été ignorée, car trop d’offres sont arrivées en peu de temps."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "短時間に届いた提案が多すぎるため、%1$@からの「%2$@」のファイル転送の提案を破棄しました。"
+            "state": "translated",
+            "value": "短時間に届いた申し出が多すぎるため、%1$@からの「%2$@」のファイル転送の申し出を破棄しました。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Uma oferta de transferência de %1$@ para “%2$@” foi descartada porque chegaram ofertas demais em pouco tempo."
+            "state": "translated",
+            "value": "Uma oferta de transferência do arquivo “%2$@”, enviada por %1$@, foi descartada porque chegaram ofertas demais em pouco tempo."
           }
         }
       }
@@ -17586,7 +17586,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%2$@への%1$@のリクエストは、オファーがないまま期限切れになりました。"
+            "value": "%2$@への%1$@のリクエストは、申し出がないまま期限切れになりました。"
           }
         },
         "pt-BR": {
@@ -18396,7 +18396,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A token a kulcskarikádba kerül ehhez a szerverhez, és az OAUTHBEARER bejelentkezéshez használja az app. Soha nem jelenik meg a beszélgetésben."
+            "value": "A token a kulcskarikádba kerül ehhez a kiszolgálóhoz, és az OAUTHBEARER bejelentkezéshez használja az app. Soha nem jelenik meg a beszélgetésben."
           }
         },
         "ja": {
@@ -18408,7 +18408,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O token é guardado nas suas chaves para este servidor e usado para entrar com OAUTHBEARER. Ele nunca aparece na conversa."
+            "value": "O token é guardado no seu chaveiro para este servidor e usado para entrar com OAUTHBEARER. Ele nunca aparece na conversa."
           }
         }
       }
@@ -18546,7 +18546,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ の設定："
+            "value": "%@ の設定:"
           }
         },
         "pt-BR": {
@@ -18594,7 +18594,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@：%2$@"
+            "value": "%1$@: %2$@"
           }
         },
         "pt-BR": {
@@ -18726,7 +18726,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il n’existe aucun réglage « %1$@ ». Tapez %2$@ pour tous les voir."
+            "value": "Il n’existe aucun réglage « %1$@ ». Tapez %2$@ pour tous les voir."
           }
         },
         "hu": {
@@ -18774,7 +18774,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ n’accepte pas « %2$@ ». Valeurs possibles : %3$@."
+            "value": "%1$@ n’accepte pas « %2$@ ». Valeurs possibles : %3$@."
           }
         },
         "hu": {
@@ -18786,7 +18786,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ に「%2$@」は指定できません。指定できる値：%3$@。"
+            "value": "%1$@ に「%2$@」は指定できません。指定できる値: %3$@。"
           }
         },
         "pt-BR": {
@@ -18888,7 +18888,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ele é guardado nas suas chaves para %@ e nunca aparece na conversa."
+            "value": "Ele é guardado no seu chaveiro para %@ e nunca aparece na conversa."
           }
         }
       }
@@ -18972,13 +18972,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adj meg egy ezen a szerveren mentett csatornát, például: /channelconfig #channel list."
+            "value": "Adj meg egy ezen a kiszolgálón mentett csatornát, például: /channelconfig #channel list."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このサーバに保存されたチャンネルを指定してください（例：/channelconfig #channel list）。"
+            "value": "このサーバに保存されたチャンネルを指定してください（例: /channelconfig #channel list）。"
           }
         },
         "pt-BR": {
@@ -19110,7 +19110,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %@ » n’est pas une couleur. Utilisez #rrggbb ou reset."
+            "value": "« %@ » n’est pas une couleur. Utilisez #rrggbb ou reset."
           }
         },
         "hu": {
@@ -19170,7 +19170,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ で無視中："
+            "value": "%@ で無視中:"
           }
         },
         "pt-BR": {
@@ -19302,7 +19302,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Option d’ignorance inconnue « %1$@ ». Utilisez %2$@, ou les mêmes avec un signe moins."
+            "value": "Option d’ignorance inconnue « %1$@ ». Utilisez %2$@, ou les mêmes avec un signe moins."
           }
         },
         "hu": {

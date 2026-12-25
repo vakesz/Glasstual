@@ -21,7 +21,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn ein Passwort gespeichert ist, wird dieser Kontoname auch als IRC-Benutzername gesendet. Beim Deaktivieren von SASL bleibt das Passwort für die NickServ-Identifizierung erhalten."
+            "value": "Wenn ein Passwort gespeichert ist, wird dieser Account-Name auch als IRC-Benutzername gesendet. Beim Deaktivieren von SASL bleibt das Passwort für die NickServ-Identifizierung erhalten."
           }
         },
         "es": {
@@ -69,7 +69,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kontoname"
+            "value": "Account-Name"
           }
         },
         "es": {
@@ -1080,7 +1080,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konto"
+            "value": "Account"
           }
         },
         "es": {

@@ -161,37 +161,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A szkript nem fejeződött be %lld másodpercen belül. Lehet, hogy még fut, de a kimenetét a Glasstual nem használja fel."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Das Skript wurde nicht innerhalb von %lld Sekunden beendet. Es läuft möglicherweise noch, aber seine Ausgabe wird nicht verwendet."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El script no terminó en %lld segundos. Puede que siga ejecutándose, pero su salida no se utilizará."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Le script ne s’est pas terminé en %lld secondes. Il est peut-être encore en cours d’exécution, mais sa sortie ne sera pas utilisée."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "スクリプトは%lld秒以内に終了しませんでした。まだ実行中の可能性がありますが、その出力は使用されません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O script não terminou em %lld segundos. Ele ainda pode estar em execução, mas sua saída não será usada."
           }
         }
@@ -210,37 +210,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Érvénytelen célcsatorna."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ungültiger Zielkanal."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Canal de destino no válido."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Salon de destination non valide."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "送信先のチャンネルが無効です。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Canal de destino inválido."
           }
         }
@@ -259,37 +259,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Használat: \"/moti [parancs]\". Parancsok: %@"
+            "state": "translated",
+            "value": "Használat: „/moti [parancs]”. Parancsok: %@"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Verwendung: \"/moti [Befehl]\". Befehle: %@"
+            "state": "translated",
+            "value": "Verwendung: „/moti [Befehl]“. Befehle: %@"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Uso: «/moti [comando]». Comandos: %@"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Utilisation : « /moti [commande] ». Commandes : %@"
+            "state": "translated",
+            "value": "Utilisation : « /moti [commande] ». Commandes : %@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "使い方: 「/moti [コマンド]」。コマンド: %@"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Uso: “/moti [comando]”. Comandos: %@"
           }
         }

@@ -482,7 +482,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "質問 %1$lld：%2$@。%3$@。"
+            "value" : "質問 %1$lld: %2$@。%3$@。"
           }
         },
         "pt-BR" : {
@@ -530,7 +530,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@ の質問 %1$lld：%3$@。%4$@。"
+            "value" : "%2$@ の質問 %1$lld: %3$@。%4$@。"
           }
         },
         "pt-BR" : {
@@ -626,7 +626,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "/answer に続けて質問番号と答えを入力します（例：/answer 3 send）。"
+            "value" : "/answer に続けて質問番号と答えを入力します（例: /answer 3 send）。"
           }
         },
         "pt-BR" : {
@@ -833,7 +833,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "ここで %lld 件の質問が待っています。/answer と番号で答えてください："
+                  "value" : "ここで %lld 件の質問が待っています。/answer と番号で答えてください:"
                 }
               }
             }
@@ -1040,7 +1040,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "質問 %1$lld には答えを省略せずに入力してください：/answer %1$lld %2$@ または /no。"
+            "value" : "質問 %1$lld には答えを省略せずに入力してください: /answer %1$lld %2$@ または /no。"
           }
         },
         "pt-BR" : {
@@ -1088,7 +1088,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "質問 %1$lld には答えを指定してください：%2$@。"
+            "value" : "質問 %1$lld には答えを指定してください: %2$@。"
           }
         },
         "pt-BR" : {
@@ -1124,7 +1124,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La question %1$lld n’a pas de réponse « %2$@ ». Choisissez %3$@."
+            "value" : "La question %1$lld n’a pas de réponse « %2$@ ». Choisissez %3$@."
           }
         },
         "hu" : {

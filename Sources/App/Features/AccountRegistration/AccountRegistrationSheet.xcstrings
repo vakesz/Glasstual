@@ -110,7 +110,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Szerver"
+            "value": "Kiszolgáló"
           }
         },
         "de": {
@@ -254,7 +254,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ez a szerver a beceneved alapján nevezi el a fiókot. Másikat a Becenév módosítása… menüponttal választhatsz."
+            "value": "Ez a kiszolgáló a beceneved alapján nevezi el a fiókot. Másikat a Becenév módosítása… menüponttal választhatsz."
           }
         },
         "de": {
@@ -302,7 +302,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Egyes szerverek megkövetelik, hogy a fióknév megegyezzen a beceneveddel."
+            "value": "Egyes kiszolgálók megkövetelik, hogy a fióknév megegyezzen a beceneveddel."
           }
         },
         "de": {
@@ -542,7 +542,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Egyes szervereken kötelező"
+            "value": "Egyes kiszolgálókon kötelező"
           }
         },
         "de": {
@@ -878,7 +878,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver tanúsítványa nem lett ellenőrizve. A Glasstual rákérdez a jelszó elküldése előtt."
+            "value": "A kiszolgáló tanúsítványa nem lett ellenőrizve. A Glasstual rákérdez a jelszó elküldése előtt."
           }
         },
         "de": {
@@ -974,7 +974,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A regisztráció lecseréli a szerverhez mentett jelszót."
+            "value": "A regisztráció lecseréli a kiszolgálóhoz mentett jelszót."
           }
         },
         "de": {
@@ -1130,13 +1130,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cuenta “%@” está registrada."
+            "value": "La cuenta «%@» está registrada."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le compte « %@ » est enregistré."
+            "value": "Le compte « %@ » est enregistré."
           }
         },
         "ja": {
@@ -1196,7 +1196,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A senha foi salva nas suas chaves e o Glasstual passa a entrar com SASL."
+            "value": "A senha foi salva no seu chaveiro e o Glasstual passa a entrar com SASL."
           }
         }
       }
@@ -1244,7 +1244,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível salvar a senha nas suas chaves. Adicione-a nas Propriedades do Servidor para entrar automaticamente."
+            "value": "Não foi possível salvar a senha no seu chaveiro. Adicione-a nas Propriedades do Servidor para entrar automaticamente."
           }
         }
       }

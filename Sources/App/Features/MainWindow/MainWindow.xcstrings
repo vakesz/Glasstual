@@ -5466,7 +5466,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konto bannen"
+            "value": "Account bannen"
           }
         },
         "es": {
@@ -11075,37 +11075,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": ": %@"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": ": %@"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": ": %@"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": " : %@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "：%@"
+            "state": "translated",
+            "value": ": %@"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": ": %@"
           }
         }
@@ -11364,7 +11364,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Szerver hozzáadása"
+            "value": "Kiszolgáló hozzáadása"
           }
         },
         "de": {

@@ -1645,37 +1645,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A Glasstual és ez a kiszolgáló nem tudott megegyezni korszerű titkosításban"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Glasstual und dieser Server konnten sich nicht auf eine moderne Verschlüsselung einigen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Glasstual y este servidor no pudieron acordar un cifrado moderno"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Glasstual et ce serveur n’ont pas pu s’accorder sur un chiffrement moderne"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Glasstualとこのサーバは、最新の暗号化方式で合意できませんでした"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O Glasstual e este servidor não chegaram a um acordo sobre uma criptografia moderna"
           }
         }
@@ -1837,37 +1837,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "A Tor nem fut. Indítsa el a Tort vagy a Tor Browsert, majd csatlakozzon újra."
+            "state": "translated",
+            "value": "A Tor nem fut. Indítsd el a Tort vagy a Tor Browsert, majd csatlakozz újra."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Tor läuft nicht. Starten Sie Tor oder den Tor Browser und verbinden Sie sich erneut."
+            "state": "translated",
+            "value": "Tor läuft nicht. Starte Tor oder den Tor Browser und verbinde dich erneut."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Tor no se está ejecutando. Inicia Tor o Tor Browser y vuelve a conectarte."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Tor n’est pas en cours d’exécution. Lancez Tor ou Tor Browser, puis reconnectez-vous."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Torが実行されていません。TorまたはTor Browserを起動してから、もう一度接続してください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "O Tor não está em execução. Inicie o Tor ou o Tor Browser e conecte-se novamente."
           }
         }

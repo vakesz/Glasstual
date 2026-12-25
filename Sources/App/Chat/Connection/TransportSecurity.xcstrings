@@ -13,37 +13,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "A(z) %1$@ titkosított kapcsolatot kér a(z) %2$@ porton, de a legutóbbi kísérlet nem sikerült. Ez a kapcsolat nincs titkosítva."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ verlangt eine verschlüsselte Verbindung über Port %2$@, aber der letzte Versuch ist fehlgeschlagen. Diese Verbindung ist nicht verschlüsselt."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ pide una conexión cifrada en el puerto %2$@, pero el último intento de usarla falló. Esta conexión no está cifrada."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ demande une connexion chiffrée sur le port %2$@, mais la dernière tentative a échoué. Cette connexion n’est pas chiffrée."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "%1$@はポート%2$@での暗号化接続を求めていますが、前回の接続に失敗しました。この接続は暗号化されていません。"
+            "state": "translated",
+            "value": "%1$@はポート%2$@での暗号化接続を求めていますが、前回の暗号化接続の試行は失敗しました。この接続は暗号化されていません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@ pede uma conexão criptografada na porta %2$@, mas a última tentativa de usá-la falhou. Esta conexão não está criptografada."
           }
         }

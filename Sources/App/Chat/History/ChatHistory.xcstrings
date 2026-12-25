@@ -15,19 +15,19 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Olvasatlan üzenetek itt is vannak: %@. A megnyitásukhoz írja be: /chathistory targets."
+            "value" : "Olvasatlan üzenetek itt is vannak: %@. A megnyitásukhoz írd be: /chathistory targets."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auch ungelesene Nachrichten von: %@. Geben Sie /chathistory targets ein, um sie zu öffnen."
+            "value" : "Auch ungelesene Nachrichten von: %@. Gib /chathistory targets ein, um sie zu öffnen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "También hay mensajes sin ver de: %@. Escriba /chathistory targets para abrirlos."
+            "value" : "También hay mensajes sin ver de: %@. Escribe /chathistory targets para abrirlos."
           }
         },
         "fr" : {
@@ -39,7 +39,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未読のメッセージは他にもあります：%@。開くには /chathistory targets と入力してください。"
+            "value" : "未読のメッセージは他にもあります: %@。開くには /chathistory targets と入力してください。"
           }
         },
         "pt-BR" : {
@@ -313,7 +313,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバは会話を一覧表示しませんでした：%@"
+            "value" : "サーバは会話を一覧表示しませんでした: %@"
           }
         },
         "pt-BR" : {
@@ -460,7 +460,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使い方：/chathistory <latest | before | after | around | between | targets | fill> [対象] [参照] [上限]"
+            "value" : "使い方: /chathistory <latest | before | after | around | between | targets | fill> [対象] [参照] [上限]"
           }
         },
         "pt-BR" : {
@@ -485,13 +485,13 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A(z) %@ nem /chathistory alparancs. A kérés begépelt formában történő elküldéséhez használja a /quote CHATHISTORY parancsot."
+            "value" : "A(z) %@ nem /chathistory alparancs. A kérés begépelt formában történő elküldéséhez használd a /quote CHATHISTORY parancsot."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ist kein Unterbefehl von /chathistory. Um eine Anfrage wie eingegeben zu senden, verwenden Sie /quote CHATHISTORY."
+            "value" : "%@ ist kein Unterbefehl von /chathistory. Um eine Anfrage wie eingegeben zu senden, verwende /quote CHATHISTORY."
           }
         },
         "es" : {
@@ -632,19 +632,19 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Válasszon ki egy csatornát vagy privát beszélgetést, vagy nevezzen meg egyet a parancsban."
+            "value" : "Válassz ki egy csatornát vagy privát beszélgetést, vagy nevezz meg egyet a parancsban."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wählen Sie einen Kanal oder eine private Unterhaltung aus oder nennen Sie eine im Befehl."
+            "value" : "Wähle einen Kanal oder eine private Unterhaltung aus oder nenne eine im Befehl."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elija un canal o una conversación privada, o nombre uno en el comando."
+            "value" : "Elige un canal o una conversación privada, o nombra uno en el comando."
           }
         },
         "fr" : {

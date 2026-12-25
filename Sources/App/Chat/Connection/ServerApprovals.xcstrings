@@ -5,195 +5,720 @@
       "comment": "Server Properties, Saved Approvals: line under a server's address saying its certificate was accepted by the user although it could not be verified.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Accepted certificate" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Elfogadott tanúsítvány" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Akzeptiertes Zertifikat" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Certificado aceptado" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Certificat accepté" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "承認済みの証明書" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Certificado aceito" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accepted certificate"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elfogadott tanúsítvány"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akzeptiertes Zertifikat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificado aceptado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificat accepté"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認済みの証明書"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificado aceito"
+          }
+        }
       }
     },
     "approved-legacy-ciphers": {
       "comment": "Server Properties, Saved Approvals: line under a server's address saying older cipher suites were allowed for it.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Older encryption allowed" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Régebbi titkosítás engedélyezve" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Ältere Verschlüsselung erlaubt" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Cifrado antiguo permitido" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Chiffrement ancien autorisé" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "古い暗号化を許可済み" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Criptografia antiga permitida" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Older encryption allowed"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Régebbi titkosítás engedélyezve"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ältere Verschlüsselung erlaubt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cifrado antiguo permitido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiffrement ancien autorisé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "古い暗号化を許可済み"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Criptografia antiga permitida"
+          }
+        }
       }
     },
     "certificate-is-remembered": {
       "comment": "Last sentence of the panel about a server certificate that could not be verified, when continuing stores the certificate.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "If you continue, Glasstual remembers this certificate for this server." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Ha folytatja, a Glasstual megjegyzi ezt a tanúsítványt ehhez a szerverhez." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Wenn Sie fortfahren, merkt sich Glasstual dieses Zertifikat für diesen Server." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Si continúas, Glasstual recordará este certificado para este servidor." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Si vous continuez, Glasstual mémorisera ce certificat pour ce serveur." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "続けると、Glasstualはこのサーバの証明書としてこれを記憶します。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Se você continuar, o Glasstual lembrará este certificado para este servidor." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you continue, Glasstual remembers this certificate for this server."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha folytatod, a Glasstual megjegyzi ezt a tanúsítványt ehhez a kiszolgálóhoz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du fortfährst, merkt sich Glasstual dieses Zertifikat für diesen Server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si continúas, Glasstual recordará este certificado para este servidor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous continuez, Glasstual mémorisera ce certificat pour ce serveur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続けると、Glasstualはこのサーバの証明書としてこれを記憶します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se você continuar, o Glasstual lembrará este certificado para este servidor."
+          }
+        }
       }
     },
     "certificate-replaces-remembered": {
       "comment": "Last sentences of the panel about a server certificate that could not be verified, when the user accepted a different certificate for the same server before.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "This is not the certificate you accepted for this server before. If you continue, Glasstual remembers this one instead." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Ez nem az a tanúsítvány, amelyet korábban elfogadott ehhez a szerverhez. Ha folytatja, a Glasstual ezt jegyzi meg helyette." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Dies ist nicht das Zertifikat, das Sie zuvor für diesen Server akzeptiert haben. Wenn Sie fortfahren, merkt sich Glasstual stattdessen dieses." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Este no es el certificado que aceptaste antes para este servidor. Si continúas, Glasstual recordará este en su lugar." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Ce n’est pas le certificat que vous aviez accepté pour ce serveur. Si vous continuez, Glasstual mémorisera celui-ci à la place." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "これは、このサーバについて以前に承認した証明書ではありません。続けると、Glasstualは代わりにこの証明書を記憶します。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Este não é o certificado que você aceitou antes para este servidor. Se você continuar, o Glasstual lembrará este no lugar dele." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not the certificate you accepted for this server before. If you continue, Glasstual remembers this one instead."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ez nem az a tanúsítvány, amelyet korábban elfogadtál ehhez a kiszolgálóhoz. Ha folytatod, a Glasstual ezt jegyzi meg helyette."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dies ist nicht das Zertifikat, das du zuvor für diesen Server akzeptiert hast. Wenn du fortfährst, merkt sich Glasstual stattdessen dieses."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este no es el certificado que aceptaste antes para este servidor. Si continúas, Glasstual recordará este en su lugar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas le certificat que vous aviez accepté pour ce serveur. Si vous continuez, Glasstual mémorisera celui-ci à la place."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これは、このサーバについて以前に承認した証明書ではありません。続けると、Glasstualは代わりにこの証明書を記憶します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este não é o certificado que você aceitou antes para este servidor. Se você continuar, o Glasstual lembrará este no lugar dele."
+          }
+        }
       }
     },
     "forget-approval": {
       "comment": "Server Properties, Saved Approvals: button that removes what was approved for one server.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Forget" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Elfelejtés" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Vergessen" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Olvidar" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Oublier" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "削除" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Esquecer" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elfelejtés"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergessen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvidar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oublier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquecer"
+          }
+        }
       }
     },
     "forget-approval-for": {
       "comment": "VoiceOver label of the Forget button in Saved Approvals. %@ is the server's address and port.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Forget approvals for %@" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Jóváhagyások elfelejtése: %@" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Genehmigungen für %@ vergessen" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Olvidar las aprobaciones de %@" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Oublier les autorisations pour %@" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "%@の承認を削除" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Esquecer aprovações de %@" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget approvals for %@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jóváhagyások elfelejtése: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genehmigungen für %@ vergessen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvidar las aprobaciones de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oublier les autorisations pour %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@の承認を削除"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquecer aprovações de %@"
+          }
+        }
       }
     },
     "legacy-cipher-applies-once": {
       "comment": "Last sentence of the question about older cipher suites, when the server is not in the network's server list, so nothing is stored.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "This server is not in your server list. If you connect, your answer applies to this connection only." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Ez a szerver nem szerepel a szerverlistájában. Ha kapcsolódik, a válasza csak erre a kapcsolatra vonatkozik." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Dieser Server steht nicht in Ihrer Serverliste. Wenn Sie verbinden, gilt Ihre Antwort nur für diese Verbindung." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Este servidor no está en tu lista de servidores. Si te conectas, tu respuesta se aplicará solo a esta conexión." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Ce serveur ne figure pas dans votre liste de serveurs. Si vous vous connectez, votre réponse ne vaudra que pour cette connexion." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "このサーバはサーバリストにありません。接続すると、回答はこの接続にのみ適用されます。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Este servidor não está na sua lista de servidores. Se você conectar, sua resposta valerá apenas para esta conexão." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server is not in your server list. If you connect, your answer applies to this connection only."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ez a kiszolgáló nem szerepel a kiszolgálólistádban. Ha kapcsolódsz, a válaszod csak erre a kapcsolatra vonatkozik."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Server steht nicht in deiner Serverliste. Wenn du verbindest, gilt deine Antwort nur für diese Verbindung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este servidor no está en tu lista de servidores. Si te conectas, tu respuesta se aplicará solo a esta conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce serveur ne figure pas dans votre liste de serveurs. Si vous vous connectez, votre réponse ne vaudra que pour cette connexion."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバはサーバリストにありません。接続すると、回答はこの接続にのみ適用されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este servidor não está na sua lista de servidores. Se você conectar, sua resposta valerá apenas para esta conexão."
+          }
+        }
       }
     },
     "legacy-cipher-body": {
       "comment": "Body of the question about connecting with older cipher suites. It must not claim what the server supports, because someone on the network can cause the same failure.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Glasstual and this server could not agree on modern encryption. The server may be out of date, or someone may be interfering with your connection.\n\nOlder encryption is not forward secret: anyone who records this connection and later obtains the server’s private key can read it." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "A Glasstual és ez a szerver nem tudott megegyezni korszerű titkosításban. Lehet, hogy a szerver elavult, vagy valaki beavatkozik a kapcsolatba.\n\nA régebbi titkosítás nem biztosít előre titkosságot: aki rögzíti ezt a kapcsolatot, és később megszerzi a szerver privát kulcsát, elolvashatja." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Glasstual und dieser Server konnten sich nicht auf eine moderne Verschlüsselung einigen. Der Server ist möglicherweise veraltet, oder jemand greift in Ihre Verbindung ein.\n\nÄltere Verschlüsselung bietet keine Forward Secrecy: Wer diese Verbindung aufzeichnet und später den privaten Schlüssel des Servers erlangt, kann sie lesen." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Glasstual y este servidor no pudieron acordar un cifrado moderno. Puede que el servidor esté desactualizado o que alguien esté interfiriendo en tu conexión.\n\nEl cifrado antiguo no ofrece confidencialidad directa: quien grabe esta conexión y obtenga después la clave privada del servidor podrá leerla." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Glasstual et ce serveur n’ont pas pu s’accorder sur un chiffrement moderne. Le serveur est peut-être obsolète, ou quelqu’un interfère avec votre connexion.\n\nLe chiffrement ancien n’offre pas la confidentialité persistante : quiconque enregistre cette connexion et obtient plus tard la clé privée du serveur peut la lire." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "Glasstualとこのサーバは、新しい暗号化方式で合意できませんでした。サーバが古いか、第三者が接続を妨害している可能性があります。\n\n古い暗号化には前方秘匿性がありません。この接続を記録し、後からサーバの秘密鍵を入手した人は、内容を読むことができます。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "O Glasstual e este servidor não conseguiram chegar a um acordo sobre uma criptografia moderna. O servidor pode estar desatualizado ou alguém pode estar interferindo na sua conexão.\n\nA criptografia antiga não oferece sigilo de encaminhamento: quem gravar esta conexão e obtiver depois a chave privada do servidor poderá lê-la." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual and this server could not agree on modern encryption. The server may be out of date, or someone may be interfering with your connection.\n\nOlder encryption is not forward secret: anyone who records this connection and later obtains the server’s private key can read it."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Glasstual és ez a kiszolgáló nem tudott megegyezni korszerű titkosításban. Lehet, hogy a kiszolgáló elavult, vagy valaki beavatkozik a kapcsolatba.\n\nA régebbi titkosítás nem nyújt előremenő titkosságot: aki rögzíti ezt a kapcsolatot, és később megszerzi a kiszolgáló privát kulcsát, elolvashatja."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual und dieser Server konnten sich nicht auf eine moderne Verschlüsselung einigen. Der Server ist möglicherweise veraltet, oder jemand greift in deine Verbindung ein.\n\nÄltere Verschlüsselung bietet keine Forward Secrecy: Wer diese Verbindung aufzeichnet und später den privaten Schlüssel des Servers erlangt, kann sie lesen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual y este servidor no pudieron acordar un cifrado moderno. Puede que el servidor esté desactualizado o que alguien esté interfiriendo en tu conexión.\n\nEl cifrado antiguo no ofrece confidencialidad directa: quien grabe esta conexión y obtenga después la clave privada del servidor podrá leerla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual et ce serveur n’ont pas pu s’accorder sur un chiffrement moderne. Le serveur est peut-être obsolète, ou quelqu’un interfère avec votre connexion.\n\nLe chiffrement ancien n’offre pas la confidentialité persistante : quiconque enregistre cette connexion et obtient plus tard la clé privée du serveur peut la lire."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstualとこのサーバは、最新の暗号化方式で合意できませんでした。サーバが古いか、第三者が接続を妨害している可能性があります。\n\n古い暗号化には前方秘匿性がありません。この接続を記録し、後からサーバの秘密鍵を入手した人は、内容を読むことができます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Glasstual e este servidor não conseguiram chegar a um acordo sobre uma criptografia moderna. O servidor pode estar desatualizado ou alguém pode estar interferindo na sua conexão.\n\nA criptografia antiga não oferece sigilo de encaminhamento: quem gravar esta conexão e obtiver depois a chave privada do servidor poderá lê-la."
+          }
+        }
       }
     },
     "legacy-cipher-connect": {
       "comment": "Destructive button of the question about older cipher suites. Connects with them.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Connect" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Kapcsolódás" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Verbinden" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Conectar" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Se connecter" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "接続" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Conectar" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapcsolódás"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar"
+          }
+        }
       }
     },
     "legacy-cipher-dont-connect": {
       "comment": "Default button of the question about older cipher suites. Leaves the server disconnected.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Don’t Connect" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Ne kapcsolódjon" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Nicht verbinden" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "No conectar" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Ne pas se connecter" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "接続しない" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Não conectar" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t Connect"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne kapcsolódj"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verbinden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No conectar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne pas se connecter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続しない"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não conectar"
+          }
+        }
       }
     },
     "legacy-cipher-is-remembered": {
       "comment": "Last sentence of the question about older cipher suites, when the server is in the network's server list and the answer is stored.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "If you connect, Glasstual remembers your answer for this server." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Ha kapcsolódik, a Glasstual megjegyzi a válaszát ehhez a szerverhez." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Wenn Sie verbinden, merkt sich Glasstual Ihre Antwort für diesen Server." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Si te conectas, Glasstual recordará tu respuesta para este servidor." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Si vous vous connectez, Glasstual mémorisera votre réponse pour ce serveur." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "接続すると、Glasstualはこのサーバに対する回答を記憶します。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Se você conectar, o Glasstual lembrará sua resposta para este servidor." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you connect, Glasstual remembers your answer for this server."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha kapcsolódsz, a Glasstual megjegyzi a válaszodat ehhez a kiszolgálóhoz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du verbindest, merkt sich Glasstual deine Antwort für diesen Server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si te conectas, Glasstual recordará tu respuesta para este servidor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous vous connectez, Glasstual mémorisera votre réponse pour ce serveur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続すると、Glasstualはこのサーバに対する回答を記憶します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se você conectar, o Glasstual lembrará sua resposta para este servidor."
+          }
+        }
       }
     },
     "legacy-cipher-title": {
       "comment": "Title of the question about connecting with older cipher suites. %@ is the server's address.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Connect to %@ with older encryption?" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Kapcsolódik régebbi titkosítással ehhez: %@?" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Mit älterer Verschlüsselung mit %@ verbinden?" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "¿Conectar a %@ con un cifrado antiguo?" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Se connecter à %@ avec un chiffrement ancien ?" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "古い暗号化で%@に接続しますか？" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Conectar a %@ com criptografia antiga?" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to %@ with older encryption?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapcsolódsz régebbi titkosítással ehhez: %@?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit älterer Verschlüsselung mit %@ verbinden?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Conectar a %@ con un cifrado antiguo?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter à %@ avec un chiffrement ancien ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "古い暗号化で%@に接続しますか？"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar a %@ com criptografia antiga?"
+          }
+        }
       }
     },
     "saved-approvals-empty": {
       "comment": "Server Properties, Saved Approvals: shown when nothing was approved for the servers of this network.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "No certificates or older encryption approved." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Nincs jóváhagyott tanúsítvány vagy régebbi titkosítás." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Keine Zertifikate und keine ältere Verschlüsselung genehmigt." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "No se han aprobado certificados ni cifrado antiguo." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Aucun certificat ni chiffrement ancien autorisé." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "承認済みの証明書や古い暗号化はありません。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Nenhum certificado ou criptografia antiga aprovados." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No certificates or older encryption approved."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nincs jóváhagyott tanúsítvány vagy régebbi titkosítás."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Zertifikate und keine ältere Verschlüsselung genehmigt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han aprobado certificados ni cifrado antiguo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun certificat ni chiffrement ancien autorisé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認済みの証明書や古い暗号化はありません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum certificado ou criptografia antiga aprovados."
+          }
+        }
       }
     },
     "saved-approvals-help": {
       "comment": "Server Properties, Saved Approvals: footer explaining when forgetting takes effect.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Glasstual asks again the next time it connects to a server you forget." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "A Glasstual újra kérdez, amikor legközelebb egy elfelejtett szerverhez kapcsolódik." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Glasstual fragt bei der nächsten Verbindung zu einem vergessenen Server erneut." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Glasstual volverá a preguntar la próxima vez que se conecte a un servidor olvidado." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Glasstual redemandera à la prochaine connexion à un serveur oublié." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "削除したサーバに次回接続するとき、Glasstualはもう一度確認します。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "O Glasstual perguntará de novo na próxima conexão a um servidor esquecido." } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasstual asks again the next time it connects to a server you forget."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha elfelejted egy kiszolgáló jóváhagyásait, a Glasstual a következő kapcsolódáskor újra rákérdez."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du die Genehmigungen eines Servers mit „Vergessen“ entfernst, fragt Glasstual bei der nächsten Verbindung erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si olvidas las aprobaciones de un servidor, Glasstual volverá a preguntar la próxima vez que se conecte a él."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous oubliez les autorisations d’un serveur, Glasstual redemandera à la prochaine connexion à ce serveur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認を削除したサーバに次回接続するとき、Glasstualはもう一度確認します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Glasstual perguntará de novo na próxima vez que se conectar a um servidor cujas aprovações você esquecer."
+          }
+        }
       }
     },
     "saved-approvals-title": {
       "comment": "Server Properties: title of the section listing the certificates and older cipher suites the user approved.",
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Saved Approvals" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Mentett jóváhagyások" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Gesicherte Genehmigungen" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Aprobaciones guardadas" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Autorisations enregistrées" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "保存された承認" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Aprovações salvas" } }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Approvals"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentett jóváhagyások"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesicherte Genehmigungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobaciones guardadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisations enregistrées"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存された承認"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprovações salvas"
+          }
+        }
       }
     }
   },

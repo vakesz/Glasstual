@@ -161,13 +161,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%1$@\" szabály műveletének végrehajtása a(z) \"%2$@\" felhasználón"
+            "value": "A(z) „%1$@” szabály műveletének végrehajtása a(z) „%2$@” felhasználón"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktion der Regel \"%1$@\" für Benutzer \"%2$@\" wird ausgeführt"
+            "value": "Aktion der Regel „%1$@“ für Benutzer „%2$@“ wird ausgeführt"
           }
         },
         "es": {
@@ -209,13 +209,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A(z) \"%1$@\" szabály műveletének végrehajtása a(z) \"%2$@\" felhasználón a(z) \"%3$@\" csatornán"
+            "value": "A(z) „%1$@” szabály műveletének végrehajtása a(z) „%2$@” felhasználón a(z) „%3$@” csatornán"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktion der Regel \"%1$@\" für Benutzer \"%2$@\" im Kanal \"%3$@\" wird ausgeführt"
+            "value": "Aktion der Regel „%1$@“ für Benutzer „%2$@“ im Kanal „%3$@“ wird ausgeführt"
           }
         },
         "es": {
@@ -881,13 +881,13 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"%@\" szabály"
+            "value": "„%@” szabály"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regel \"%@\""
+            "value": "Regel „%@“"
           }
         },
         "es": {
@@ -1264,37 +1264,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ez a művelet túl hosszú. Legfeljebb %lld karaktert használj."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Diese Aktion ist zu lang. Verwende höchstens %lld Zeichen."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Esta acción es demasiado larga. Usa como máximo %lld caracteres."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Cette action est trop longue. Utilisez au maximum %lld caractères."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "このアクションは長すぎます。%lld文字以内にしてください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Esta ação é longa demais. Use no máximo %lld caracteres."
           }
         }
@@ -1312,37 +1312,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Adj meg vesszővel elválasztott parancsneveket vagy 1 és 999 közötti numerikus parancsokat, amelyek nem szerepelnek fent. Ha egy felsorolt esemény parancsát adod meg, az az eseményt jelöli ki."
+            "state": "translated",
+            "value": "Adj meg vesszővel elválasztott parancsneveket vagy 1 és 999 közötti numerikus parancsokat, amelyek nem szerepelnek fent. Egy felsorolt esemény parancsának megadása azt az eseményt jelöli ki."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Gib durch Kommas getrennte Befehlsnamen oder numerische Antworten von 1 bis 999 ein, die oben nicht aufgeführt sind. Der Befehl eines aufgeführten Ereignisses wählt dieses Ereignis aus."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Añade comandos con nombre o numéricos del 1 al 999 que no figuren arriba, separados por comas. El comando de un evento de la lista selecciona ese evento."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ajoutez des commandes nommées ou des codes numériques de 1 à 999, séparés par des virgules, qui ne figurent pas ci-dessus. La commande d’un événement répertorié sélectionne cet événement."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "上に記載されていない、名前付きコマンドまたは1〜999の数値を、カンマで区切って追加します。一覧にあるイベントのコマンドを入力すると、そのイベントが選択されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Adicione comandos nomeados ou códigos numéricos de 1 a 999 que não estejam listados acima, separados por vírgulas. O comando de um evento da lista seleciona esse evento."
           }
         }

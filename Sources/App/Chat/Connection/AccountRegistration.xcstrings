@@ -62,7 +62,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem fogadja el ezt a fióknevet."
+            "value": "A kiszolgáló nem fogadja el ezt a fióknevet."
           }
         },
         "de": {
@@ -110,7 +110,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ez a szerver megköveteli, hogy a fióknév megegyezzen a beceneveddel."
+            "value": "Ez a kiszolgáló megköveteli, hogy a fióknév megegyezzen a beceneveddel."
           }
         },
         "de": {
@@ -158,7 +158,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szervernek becenévre van szüksége a fiók regisztrálása előtt."
+            "value": "A kiszolgálónak becenévre van szüksége a fiók regisztrálása előtt."
           }
         },
         "de": {
@@ -206,7 +206,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Már be vagy jelentkezve egy fiókba ezen a szerveren."
+            "value": "Már be vagy jelentkezve egy fiókba ezen a kiszolgálón."
           }
         },
         "de": {
@@ -254,7 +254,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver szerint a jelszó túl gyenge. Válassz erősebbet."
+            "value": "A kiszolgáló szerint a jelszó túl gyenge. Válassz erősebbet."
           }
         },
         "de": {
@@ -302,7 +302,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem fogadja el ezt a jelszót."
+            "value": "A kiszolgáló nem fogadja el ezt a jelszót."
           }
         },
         "de": {
@@ -350,7 +350,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver szerint az e-mail-cím érvénytelen."
+            "value": "A kiszolgáló szerint az e-mail-cím érvénytelen."
           }
         },
         "de": {
@@ -398,7 +398,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem fogadja el ezt az e-mail-címet."
+            "value": "A kiszolgáló nem fogadja el ezt az e-mail-címet."
           }
         },
         "de": {
@@ -446,7 +446,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver azt kéri, hogy a regisztráció előtt fejeződjön be a kapcsolódás. Próbáld újra."
+            "value": "A kiszolgáló azt kéri, hogy a regisztráció előtt fejeződjön be a kapcsolódás. Próbáld újra."
           }
         },
         "de": {
@@ -458,7 +458,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor pide que termine la conexión antes de registrarte. Inténtalo de nuevo."
+            "value": "El servidor pide que termines de conectarte antes de registrarte. Inténtalo de nuevo."
           }
         },
         "fr": {
@@ -542,7 +542,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A fiókregisztráció átmenetileg nem érhető el ezen a szerveren. Próbáld újra később."
+            "value": "A fiókregisztráció átmenetileg nem érhető el ezen a kiszolgálón. Próbáld újra később."
           }
         },
         "de": {
@@ -590,7 +590,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ez a szerver csak fiókba bejelentkezett felhasználókat enged be. Ha egy fiók még a kódjára vár, kapcsolódj újra, és fejezd be a /verify paranccsal."
+            "value": "Ez a kiszolgáló csak fiókba bejelentkezett felhasználókat enged be. Ha egy fiók még a kódjára vár, kapcsolódj újra, és fejezd be a /verify paranccsal."
           }
         },
         "de": {
@@ -686,7 +686,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver elutasította a regisztrációt (%@)."
+            "value": "A kiszolgáló elutasította a regisztrációt (%@)."
           }
         },
         "de": {
@@ -734,7 +734,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ez a szerver nem támogatja a fiókregisztrációt."
+            "value": "Ez a kiszolgáló nem támogatja a fiókregisztrációt."
           }
         },
         "de": {
@@ -782,7 +782,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fiók regisztrálásához kapcsolódj a szerverhez."
+            "value": "Fiók regisztrálásához kapcsolódj a kiszolgálóhoz."
           }
         },
         "de": {
@@ -830,7 +830,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver nem válaszolt a regisztrációs kérésre."
+            "value": "A kiszolgáló nem válaszolt a regisztrációs kérésre."
           }
         },
         "de": {
@@ -926,7 +926,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A jelszó nem lett elküldve, mert ez a kapcsolat olyan szerverhez vezet, amely nem tartozik a hálózat beállított szerverei közé."
+            "value": "A jelszó nem lett elküldve, mert ez a kapcsolat olyan kiszolgálóhoz vezet, amely nem tartozik a hálózat beállított kiszolgálói közé."
           }
         },
         "de": {
@@ -974,7 +974,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A jelszó nem lett elküldve, mert a szerver tanúsítványa nem lett ellenőrizve."
+            "value": "A jelszó nem lett elküldve, mert a kiszolgáló tanúsítványa nem lett ellenőrizve."
           }
         },
         "de": {
@@ -1166,7 +1166,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ezen a szerveren a fióknévnek meg kell egyeznie a beceneveddel."
+            "value": "Ezen a kiszolgálón a fióknévnek meg kell egyeznie a beceneveddel."
           }
         },
         "de": {
@@ -1214,7 +1214,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ez a szerver e-mail-címet kér."
+            "value": "Ez a kiszolgáló e-mail-címet kér."
           }
         },
         "de": {
@@ -1646,7 +1646,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ez a szerver fiókot követel meg. Válaszd a Kiszolgáló › Fiók regisztrálása… menüpontot, vagy írd be a /register parancsot."
+            "value": "Ez a kiszolgáló fiókot követel meg. Válaszd a Kiszolgáló › Fiók regisztrálása… menüpontot, vagy írd be a /register parancsot."
           }
         },
         "de": {
@@ -1706,19 +1706,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cuenta “%1$@” necesita verificación: %2$@"
+            "value": "La cuenta «%1$@» necesita verificación: %2$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le compte « %1$@ » doit être vérifié : %2$@"
+            "value": "Le compte « %1$@ » doit être vérifié : %2$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アカウント「%1$@」の確認が必要です：%2$@"
+            "value": "アカウント「%1$@」の確認が必要です: %2$@"
           }
         },
         "pt-BR": {
@@ -1802,13 +1802,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registrando la cuenta “%@”…"
+            "value": "Registrando la cuenta «%@»…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrement du compte « %@ »…"
+            "value": "Enregistrement du compte « %@ »…"
           }
         },
         "ja": {
@@ -1850,13 +1850,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cuenta “%@” está registrada. La contraseña se guardó en tu llavero y Glasstual iniciará sesión con SASL a partir de ahora."
+            "value": "La cuenta «%@» está registrada. La contraseña se guardó en tu llavero y Glasstual iniciará sesión con SASL a partir de ahora."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le compte « %@ » est enregistré. Le mot de passe est enregistré dans votre trousseau et Glasstual se connecte désormais avec SASL."
+            "value": "Le compte « %@ » est enregistré. Le mot de passe est enregistré dans votre trousseau et Glasstual se connecte désormais avec SASL."
           }
         },
         "ja": {
@@ -1868,7 +1868,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A conta “%@” está registrada. A senha foi salva nas suas chaves e o Glasstual passa a entrar com SASL."
+            "value": "A conta “%@” está registrada. A senha foi salva no seu chaveiro e o Glasstual passa a entrar com SASL."
           }
         }
       }
@@ -1898,13 +1898,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cuenta “%@” está registrada, pero no se pudo guardar la contraseña en tu llavero."
+            "value": "La cuenta «%@» está registrada, pero no se pudo guardar la contraseña en tu llavero."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le compte « %@ » est enregistré, mais le mot de passe n’a pas pu être enregistré dans votre trousseau."
+            "value": "Le compte « %@ » est enregistré, mais le mot de passe n’a pas pu être enregistré dans votre trousseau."
           }
         },
         "ja": {
@@ -1916,7 +1916,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A conta “%@” está registrada, mas não foi possível salvar a senha nas suas chaves."
+            "value": "A conta “%@” está registrada, mas não foi possível salvar a senha no seu chaveiro."
           }
         }
       }
@@ -1946,13 +1946,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cuenta “%@” está verificada. Añade su contraseña en Propiedades del servidor para iniciar sesión automáticamente."
+            "value": "La cuenta «%@» está verificada. Añade su contraseña en Propiedades del servidor para iniciar sesión automáticamente."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le compte « %@ » est vérifié. Ajoutez son mot de passe dans les propriétés du serveur pour vous connecter automatiquement."
+            "value": "Le compte « %@ » est vérifié. Ajoutez son mot de passe dans les propriétés du serveur pour vous connecter automatiquement."
           }
         },
         "ja": {
@@ -1982,7 +1982,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver regisztrálta a(z) „%@” fiókot. A regisztráció már nem várakozott, ezért nem lett jelszó mentve."
+            "value": "A kiszolgáló regisztrálta a(z) „%@” fiókot. A regisztráció már nem várakozott, ezért nem lett jelszó mentve."
           }
         },
         "de": {
@@ -1994,13 +1994,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor registró la cuenta “%@”. El registro ya no estaba en espera, así que no se guardó ninguna contraseña."
+            "value": "El servidor registró la cuenta «%@». El registro ya no estaba en espera, así que no se guardó ninguna contraseña."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le serveur a enregistré le compte « %@ ». L’enregistrement n’était plus en attente, aucun mot de passe n’a donc été enregistré."
+            "value": "Le serveur a enregistré le compte « %@ ». L’enregistrement n’était plus en attente, aucun mot de passe n’a donc été enregistré."
           }
         },
         "ja": {
@@ -2054,7 +2054,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アカウント登録に失敗しました：%@"
+            "value": "アカウント登録に失敗しました: %@"
           }
         },
         "pt-BR": {
@@ -2078,7 +2078,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A szerver üzenete: %@"
+            "value": "A kiszolgáló üzenete: %@"
           }
         },
         "de": {
@@ -2102,7 +2102,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サーバからのメッセージ：%@"
+            "value": "サーバからのメッセージ: %@"
           }
         },
         "pt-BR": {
@@ -2222,7 +2222,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ez a szerver lehetővé teszi a fiókregisztrációt:"
+            "value": "Ez a kiszolgáló lehetővé teszi a fiókregisztrációt:"
           }
         },
         "de": {
@@ -2246,7 +2246,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このサーバはアカウント登録に対応しています："
+            "value": "このサーバはアカウント登録に対応しています:"
           }
         },
         "pt-BR": {
@@ -2654,7 +2654,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Glasstual kapcsolódáskor tudja meg, hogy a szerver támogatja-e a fiókregisztrációt. Kapcsolódáshoz és regisztráláshoz írd be: /register <account | *> <email | *> <password>."
+            "value": "A Glasstual kapcsolódáskor tudja meg, hogy a kiszolgáló támogatja-e a fiókregisztrációt. Kapcsolódáshoz és regisztráláshoz írd be: /register <account | *> <email | *> <password>."
           }
         },
         "de": {
@@ -2780,7 +2780,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A senha é enviada a %@ para registrar a conta e guardada nas suas chaves quando der certo. Ela nunca aparece na conversa."
+            "value": "A senha é enviada a %@ para registrar a conta e guardada no seu chaveiro quando der certo. Ela nunca aparece na conversa."
           }
         }
       }
