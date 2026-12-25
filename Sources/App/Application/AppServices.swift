@@ -178,6 +178,18 @@ final class AppServices {
 	)
 	private(set) lazy var conversationIndex = ConversationIndexCoordinator(actions: intentActions)
 
+	/// Redraws a conversation when its timed mute is over.
+	private(set) lazy var muteExpiry = ConversationMuteExpiry(
+		sessions: { [weak self] in
+			guard let self, isTerminating == false else { return [] }
+			return chatSession?.sessions ?? []
+		},
+		redraw: { [weak self] in
+			self?.mainWindow?.sidebarNeedsRefresh()
+			DockIcon.updateDockIcon(for: self?.chatSession)
+		}
+	)
+
 	// MARK: - Images
 
 	private lazy var inlineImageLoader = InlineImageLoader(budget: InlineImageBudget())
@@ -245,6 +257,7 @@ extension AppServices {
 			chatSession?.addObserver(menuController)
 		}
 		chatSession?.addObserver(conversationIndex)
+		chatSession?.addObserver(muteExpiry)
 		conversationIndex.schedule()
 	}
 
@@ -269,6 +282,7 @@ extension AppServices {
 		services.themeNicknameFormat = { [theme] in theme.theme.nicknameFormat }
 		services.updateDockBadge = { [weak self] in DockIcon.updateDockIcon(for: self?.chatSession) }
 		services.openAccountWindow = { [weak self] session, window in self?.open(window, for: session) }
+		services.conversationMuteDidChange = { [weak self] in self?.muteExpiry.muteDidChange() }
 	}
 
 	private func open(_ window: AccountWindow, for session: ServerSession) {

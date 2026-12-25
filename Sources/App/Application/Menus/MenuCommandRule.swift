@@ -139,6 +139,9 @@ extension MenuCommand {
 		// Channel and conversation
 		case .toggleFavorite:
 			.init(requirements: .channelOrDirect, symbol: "pin")
+		case .conversationNotifications, .notifyAllMessages, .notifyMentionsOnly, .muteForOneHour,
+		     .muteForEightHours, .muteUntilTomorrow, .muteUntilTurnedOff, .unmuteConversation:
+			.init(requirements: .channelOrDirect)
 		case .joinChannel:
 			.init(requirements: .joinable, visibility: .paired, symbol: "arrow.right.square")
 		case .leaveChannel:

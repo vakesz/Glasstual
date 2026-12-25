@@ -494,4 +494,33 @@ struct SidebarOutlineViewTests {
 			}
 		}
 	}
+
+	@Test("A muted conversation carries a bell that VoiceOver names, and loses both when unmuted")
+	func mutedConversationShowsTheBell() throws {
+		let fixture = Fixture()
+		defer { fixture.close() }
+		let channel = fixture.channels[0]
+		func cell() throws -> SidebarCellView {
+			fixture.model.filterText = ""
+			fixture.apply()
+			let node = try #require(fixture.outline.tree.nodes[.conversation(channel.uniqueIdentifier)])
+			let row = fixture.outline.row(forItem: node)
+			return try #require(fixture.outline.view(atColumn: 0, row: row, makeIfNecessary: true) as? SidebarCellView)
+		}
+
+		#expect(try cell().muteImage.isHidden)
+		#expect(try cell().accessibilityChildren()?.isEmpty == true)
+
+		channel.setNotifications(ConversationNotifications(level: nil, mute: .untilTurnedOff))
+		let muted = String(localized: .Sidebar.muted)
+		#expect(try cell().muteImage.isHidden == false)
+		#expect(try cell().muteImage.toolTip == muted)
+		#expect(try cell().accessibilityLabel()?.contains(muted) == true)
+		#expect(try (cell().accessibilityChildren()?.first as? NSImageView)?.accessibilityIdentifier()
+			== AccessibilityIdentifier.sidebarRowMuted)
+
+		channel.setNotifications(ConversationNotifications(level: nil, mute: .off))
+		#expect(try cell().muteImage.isHidden)
+		#expect(try cell().accessibilityChildren()?.isEmpty == true)
+	}
 }

@@ -176,6 +176,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
 		startWatchingNetworkPath()
 
+		services.muteExpiry.start()
+
 		let idleMonitor = IdleMonitor(chatSession: { [weak self] in self?.chatSession })
 		idleMonitor.start()
 		self.idleMonitor = idleMonitor

@@ -96,8 +96,11 @@ extension ServerSession {
 				return
 			}
 			let highlight = context.isHighlight
-			if highlight, isSafeToPostNotification(for: message, in: channel) {
-				notifyEvent(.highlight, lineType: lineType, target: channel, nickname: sender, text: text)
+			if isSafeToPostNotification(for: message, in: channel) {
+				notifyEvent(
+					highlight ? .highlight : .channelMessage,
+					lineType: lineType, target: channel, nickname: sender, text: text
+				)
 			}
 			if highlight {
 				setHighlightState(for: channel)

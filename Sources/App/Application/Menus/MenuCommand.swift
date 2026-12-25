@@ -94,6 +94,14 @@ enum MenuCommand: String, CaseIterable, Sendable {
 
 	// Channel
 	case toggleFavorite
+	case conversationNotifications
+	case notifyAllMessages
+	case notifyMentionsOnly
+	case muteForOneHour
+	case muteForEightHours
+	case muteUntilTomorrow
+	case muteUntilTurnedOff
+	case unmuteConversation
 	case joinChannel
 	case leaveChannel
 	case addChannel
@@ -208,6 +216,26 @@ enum MenuCommand: String, CaseIterable, Sendable {
 }
 
 extension MenuCommand {
+	/// The level the command picks for the conversation.
+	var notificationLevel: NotificationLevel? {
+		switch self {
+		case .notifyAllMessages: .allMessages
+		case .notifyMentionsOnly: .mentions
+		default: nil
+		}
+	}
+
+	/// The mute the command starts.
+	var muteDuration: MuteDuration? {
+		switch self {
+		case .muteForOneHour: .oneHour
+		case .muteForEightHours: .eightHours
+		case .muteUntilTomorrow: .untilTomorrow
+		case .muteUntilTurnedOff: .untilTurnedOff
+		default: nil
+		}
+	}
+
 	/// The preference selected by an appearance command, shared by validation and execution.
 	var preferredAppearance: PreferredAppearance? {
 		switch self {
@@ -216,6 +244,12 @@ extension MenuCommand {
 		case .appearanceDark: .dark
 		default: nil
 		}
+	}
+
+	/// Unmute names the end of a timed mute.
+	@MainActor static func unmuteTitle(for mute: NotificationMute) -> String {
+		guard case let .until(end) = mute else { return String(localized: .MainWindow.menuNotificationsUnmute) }
+		return String(localized: .MainWindow.menuNotificationsUnmuteEnding(DateFormatting.upcoming(end)))
 	}
 
 	/// The sidebar item names what the click will do, so its

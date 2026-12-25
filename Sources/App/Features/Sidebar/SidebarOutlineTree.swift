@@ -114,6 +114,9 @@ final class SidebarOutlineNode: NSObject {
 			if conversation.isFavorite {
 				phrases.append(String(localized: .Sidebar.favoriteAccessibility))
 			}
+			if let mute = conversation.muteDescription {
+				phrases.append(mute)
+			}
 			if conversation.hasJoinError {
 				phrases.append(String(localized: .MainWindow.sidebarJoinFailed))
 			}

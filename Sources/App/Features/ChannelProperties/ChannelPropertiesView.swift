@@ -102,7 +102,6 @@ struct ChannelPropertiesView: View {
 
 			Section {
 				Toggle(.ChannelProperties.joinOnConnect, isOn: $model.config.autoJoin)
-				Toggle(.ChannelProperties.muteThisConversation, isOn: $model.isMuted)
 				Toggle(.ChannelProperties.showUnreadCountInChannelList, isOn: $model.config.showsUnreadCount)
 				Picker(.ChannelProperties.generalEventMessages, selection: $model.config.generalEventMessageDisplay) {
 					Text(.ChannelProperties.generalEventMessagesShow).tag(GeneralEventMessageDisplay.show)
@@ -113,6 +112,8 @@ struct ChannelPropertiesView: View {
 				Toggle(.ChannelProperties.disableHighlights, isOn: $model.config.ignoreHighlights)
 				Toggle(model.inlineMediaOverrideTitle, isOn: $model.inlineMediaOverride)
 			}
+
+			notificationsSection
 
 			if let profile = model.serverProfile {
 				Section {
@@ -138,6 +139,28 @@ struct ChannelPropertiesView: View {
 		.formStyle(.grouped)
 	}
 
+	private var notificationsSection: some View {
+		Section {
+			Picker(.ChannelProperties.notifyAbout, selection: $model.notificationLevel) {
+				Text(.ChannelProperties.notifyAboutAllMessages).tag(NotificationLevel.allMessages)
+				Text(.ChannelProperties.notifyAboutMentionsOnly).tag(NotificationLevel.mentions)
+			}
+			.accessibilityIdentifier(AccessibilityIdentifier.channelPropertiesNotifications)
+
+			Picker(.ChannelProperties.mute, selection: $model.muteChoice) {
+				Text(.ChannelProperties.muteOff).tag(ChannelPropertiesModel.MuteChoice.off)
+				if case let .until(end) = model.muteChoice {
+					Text(.ChannelProperties.muteUntil(DateFormatting.upcoming(end)))
+						.tag(ChannelPropertiesModel.MuteChoice.until(end))
+				}
+				ForEach(MuteDuration.allCases, id: \.self) { duration in
+					Text(duration.title).tag(ChannelPropertiesModel.MuteChoice.start(duration))
+				}
+			}
+			.accessibilityIdentifier(AccessibilityIdentifier.channelPropertiesMute)
+		}
+	}
+
 	private var defaultsPane: some View {
 		Form {
 			Section {
@@ -156,5 +179,16 @@ struct ChannelPropertiesView: View {
 			}
 		}
 		.formStyle(.grouped)
+	}
+}
+
+private extension MuteDuration {
+	var title: LocalizedStringResource {
+		switch self {
+		case .oneHour: .ChannelProperties.muteOneHour
+		case .eightHours: .ChannelProperties.muteEightHours
+		case .untilTomorrow: .ChannelProperties.muteUntilTomorrow
+		case .untilTurnedOff: .ChannelProperties.muteUntilTurnedOff
+		}
 	}
 }

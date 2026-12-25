@@ -52,7 +52,7 @@ struct SettingsSessionArchiveTests {
 			"ignoreGeneralEventMessages": true, "generalEventMessageDisplay": "hide", "ignoreHighlights": true,
 			"inlineMediaDisabled": true, "inlineMediaEnabled": true, "pushNotifications": false,
 			"showsUnreadCount": false, "isFavorite": true, "label": "Swift", "defaultModes": "+nt",
-			"defaultTopic": "Topic",
+			"defaultTopic": "Topic", "notificationLevel": "allMessages",
 		]]
 		session["highlightList"] = [[
 			"uniqueIdentifier": "highlight", "matchKeyword": "release", "matchChannelId": "channel",
@@ -83,6 +83,8 @@ struct SettingsSessionArchiveTests {
 		#expect(session.serverList.first?.webSocketURL == "ws://irc.example.test:8443/socket")
 		#expect(session.conversationList.first?.isFavorite == true)
 		#expect(session.conversationList.first?.defaultTopic == "Topic")
+		#expect(session.conversationList.first?.notifications
+			== ConversationNotifications(level: .allMessages, mute: .untilTurnedOff))
 		#expect(session.highlightList.first?.matchIsExcluded == true)
 		#expect(session.ignoreList.map(\.muteMessages) == [true, false])
 		#expect(session.ignoreList.map(\.trackUserActivity) == [false, true])
@@ -126,5 +128,54 @@ struct SettingsSessionArchiveTests {
 		#expect(throws: SettingsTransferError.self) {
 			try SettingsSessionArchive.decode([.dictionary(dictionary)])
 		}
+	}
+
+	private func withChannelField(_ name: String, _ value: PropertyListValue) throws -> PropertyListValue {
+		var dictionary = Self.everyField
+		var channel = try #require(dictionary["conversationList"]?.array?.first?.dictionary)
+		channel[name] = value
+		dictionary["conversationList"] = [.dictionary(channel)]
+		return [.dictionary(dictionary)]
+	}
+
+	@Test("A notification level this build does not know rejects the document")
+	func unknownNotificationLevelIsRejected() throws {
+		let archive = try withChannelField("notificationLevel", "whispers")
+
+		#expect(throws: SettingsTransferError.self) { try SettingsSessionArchive.decode(archive) }
+	}
+
+	@Test("A timed mute is neither exported nor imported, and is not reported as unknown")
+	func timedMuteIsLeftOut() throws {
+		let archive = try withChannelField("mutedUntil", .date(.now.addingTimeInterval(3600)))
+		let decoded = try SettingsSessionArchive.decode(archive)
+		#expect(decoded.ignoredFields.isEmpty)
+		#expect(decoded.sessions.first?.conversationList.first?.mutedUntil == nil)
+
+		var config = ServerConfig(connectionName: "Exported")
+		config.conversationList = [ConversationConfig(name: "#swift")]
+		config.conversationList[0].mutedUntil = .now.addingTimeInterval(3600)
+		#expect(SettingsSessionArchive.portable(config).conversationList.first?.mutedUntil == nil)
+	}
+
+	@Test("An import or a restore leaves a running timed mute alone", arguments: [ConfigUpdate.transfer, .restore])
+	func importKeepsTheTimedMute(reason: ConfigUpdate) throws {
+		let fixture = ChatEnvironmentFixture()
+		let end = Date.now.addingTimeInterval(3600)
+		var config = ServerConfig(connectionName: "Live")
+		config.conversationList = [ConversationConfig(name: "#swift")]
+		let session = fixture.chatSession.createSession(with: config)
+		let channel = try #require(session.conversationList.first)
+		var muted = channel.config
+		muted.mutedUntil = end
+		channel.updateConfig(muted)
+
+		var imported = SettingsSessionArchive.portable(session.config)
+		imported.conversationList[0].label = "Imported"
+		session.updateConfig(imported, for: reason)
+
+		#expect(channel.config.label == "Imported")
+		#expect(channel.config.mutedUntil == end)
+		#expect(session.config.conversationList.first?.mutedUntil == end)
 	}
 }

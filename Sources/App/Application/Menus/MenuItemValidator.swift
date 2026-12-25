@@ -127,6 +127,12 @@ struct MenuItemValidator {
 			item.title = MenuCommand.memberListTitle(isVisible: mainWindow.columnModel.isMemberListVisible)
 		case .toggleFavorite:
 			item.title = String(localized: conversation?.config.isFavorite == true ? .Sidebar.unpinFavorite : .Sidebar.pinFavorite)
+		case .notifyAllMessages, .notifyMentionsOnly:
+			item.isTicked = conversation.map { $0.config.effectiveNotificationLevel == command.notificationLevel } ?? false
+		case .muteUntilTurnedOff:
+			item.isTicked = conversation?.config.notifications.mute == .untilTurnedOff
+		case .unmuteConversation:
+			item.title = MenuCommand.unmuteTitle(for: conversationMute)
 		case .muteNotifications:
 			item.isTicked = notificationsAreMuted()
 		case .muteNotificationSounds:
@@ -175,6 +181,8 @@ struct MenuItemValidator {
 			MenuServerActionRules(session: session).canDisconnect
 		case .cancelReconnect:
 			MenuServerActionRules(session: session).canCancelReconnect
+		case .unmuteConversation:
+			conversationMute != .off
 		case .deleteServer:
 			MenuServerActionRules(session: session).canDeleteServer
 		case .signInAgainWithSASL:
@@ -184,6 +192,10 @@ struct MenuItemValidator {
 		default:
 			isAllowedForMembers(command, on: item)
 		}
+	}
+
+	private var conversationMute: NotificationMute {
+		conversation?.config.notifications.activeMute(at: .now) ?? .off
 	}
 
 	private var isJoined: Bool {

@@ -18,6 +18,20 @@ extension MenuActionController {
 		chatSession?.save()
 	}
 
+	/// Every item of the Notifications submenu: a level, a mute to start, or Unmute.
+	@objc func changeConversationNotifications(_ sender: NSMenuItem?) {
+		guard isRunning, let command = sender?.command, let conversation = context.selectedConversation else { return }
+		var notifications = conversation.config.notifications
+		if let level = command.notificationLevel {
+			notifications.level = level
+		} else if let duration = command.muteDuration {
+			notifications.mute = duration.mute(from: .now)
+		} else if command == .unmuteConversation {
+			notifications.mute = .off
+		}
+		conversation.setNotifications(notifications)
+	}
+
 	@objc func joinChannel(_: Any?) {
 		guard isRunning, let session = context.selectedSession, let channel = context.selectedConversation,
 		      session.canJoin(channel)

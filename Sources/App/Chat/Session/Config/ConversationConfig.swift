@@ -36,9 +36,13 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 		settingsDefault ? inlineMediaDisabled == false : inlineMediaEnabled
 	}
 
-	/// Whether this conversation notifies at all. The Messages "Hide Alerts"
-	/// switch, under the name it has always been stored as.
+	/// Whether this conversation notifies at all: `false` is a mute without an
+	/// end. Read and written together with the two below through `notifications`.
 	var pushNotifications = true
+	/// When a timed mute ends.
+	var mutedUntil: Date?
+	/// What the person asked to hear about. `nil` follows the kind.
+	var notificationLevel: NotificationLevel?
 	var showsUnreadCount = true
 	/// A pinned channel or direct conversation stays available across launches.
 	var isFavorite = false
@@ -85,6 +89,8 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 		case inlineMediaDisabled
 		case inlineMediaEnabled
 		case pushNotifications
+		case mutedUntil
+		case notificationLevel
 		case showsUnreadCount
 		case isFavorite
 		case label
@@ -101,6 +107,8 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 		type = container.decodeOptional(UInt.self, forKey: .type)
 			.flatMap(ConversationKind.init(rawValue:)) ?? Self.codingDefaults.type
 		decode(\.pushNotifications, forKey: .pushNotifications, from: container)
+		mutedUntil = container.decodeOptional(Date.self, forKey: .mutedUntil)
+		notificationLevel = container.decodeOptional(NotificationLevel.self, forKey: .notificationLevel)?.unlessStandard(for: type)
 		decode(\.showsUnreadCount, forKey: .showsUnreadCount, from: container)
 		decode(\.isFavorite, forKey: .isFavorite, from: container)
 
@@ -154,6 +162,8 @@ nonisolated struct ConversationConfig: Codable, Sendable, Equatable, Hashable {
 		var container = encoder.container(keyedBy: CodingKeys.self)
 
 		try encode(\.pushNotifications, forKey: .pushNotifications, into: &container)
+		try container.encodeIfPresent(mutedUntil, forKey: .mutedUntil)
+		try container.encodeIfPresent(notificationLevel, forKey: .notificationLevel)
 		try encode(\.isFavorite, forKey: .isFavorite, into: &container)
 		try encode(\.showsUnreadCount, forKey: .showsUnreadCount, into: &container)
 

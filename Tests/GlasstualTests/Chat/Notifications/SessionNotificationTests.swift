@@ -194,4 +194,232 @@ struct SessionNotificationTests {
 		#expect(posted.payload.conversationIdentifier == channel.uniqueIdentifier)
 		#expect(posted.playsSound == false)
 	}
+
+	// MARK: - The order of decisions
+
+	/// One thing that stands between an event and the person.
+	nonisolated enum Circumstance {
+		case quitting
+		case notificationsOff
+		case mutedPerson
+		case ownMessage
+		case mutedConversation
+		/// A timed mute, still running and just over.
+		case mutedForAnHour
+		case muteJustEnded
+		case allMessages
+		case mentionsOnly
+		case channelMessagesOff
+		case highlightsIgnored
+		case focusFilter
+		case mentionsOff
+		/// The conversation is open in the key window.
+		case onScreen
+		/// Another conversation is open in the key window, and notifications wait
+		/// for Glasstual to be in the background.
+		case inFront
+	}
+
+	/// What the person notices of an event.
+	nonisolated enum Outcome {
+		case nothing
+		/// Spoken to VoiceOver, with no banner.
+		case spoken
+		case banner
+		case spokenAndBanner
+	}
+
+	nonisolated struct Decision: CustomTestStringConvertible {
+		let event: UserNotificationEvent
+		var place = "#glasstual"
+		var circumstances: [Circumstance] = []
+		let outcome: Outcome
+
+		var testDescription: String {
+			"\(event) in \(place), \(circumstances): \(outcome)"
+		}
+	}
+
+	nonisolated static let decisions: [Decision] = [
+		// Nothing in the way.
+		Decision(event: .highlight, outcome: .spokenAndBanner),
+		Decision(event: .privateMessage, place: "alice", outcome: .banner),
+		Decision(event: .newPrivateMessage, place: "alice", outcome: .banner),
+		Decision(event: .privateNotice, place: "alice", outcome: .banner),
+		Decision(event: .kick, outcome: .banner),
+		// A private message or a notice from services, filed in a channel.
+		Decision(event: .privateMessage, outcome: .banner),
+		Decision(event: .privateNotice, outcome: .banner),
+
+		// What silences everything, a file transfer's question included.
+		Decision(event: .highlight, circumstances: [.quitting], outcome: .nothing),
+		Decision(event: .fileTransferReceiveRequested, place: "alice", circumstances: [.quitting], outcome: .nothing),
+		Decision(event: .highlight, circumstances: [.notificationsOff], outcome: .nothing),
+		Decision(event: .fileTransferReceiveRequested, place: "alice", circumstances: [.notificationsOff], outcome: .nothing),
+		Decision(event: .highlight, circumstances: [.mutedPerson], outcome: .nothing),
+		Decision(event: .kick, circumstances: [.mutedPerson], outcome: .nothing),
+		Decision(event: .fileTransferReceiveRequested, place: "alice", circumstances: [.mutedPerson], outcome: .nothing),
+
+		// The reader's own text, but not what the reader does otherwise.
+		Decision(event: .highlight, circumstances: [.ownMessage], outcome: .nothing),
+		Decision(event: .privateMessage, place: "alice", circumstances: [.ownMessage], outcome: .nothing),
+		Decision(event: .kick, circumstances: [.ownMessage], outcome: .banner),
+
+		// A muted conversation and a Focus filter leave a file transfer's question alone.
+		Decision(event: .highlight, circumstances: [.mutedConversation], outcome: .nothing),
+		Decision(event: .kick, circumstances: [.mutedConversation], outcome: .nothing),
+		Decision(event: .privateMessage, place: "alice", circumstances: [.mutedConversation], outcome: .nothing),
+		Decision(event: .fileTransferReceiveRequested, place: "alice", circumstances: [.mutedConversation], outcome: .banner),
+		Decision(event: .highlight, circumstances: [.focusFilter], outcome: .nothing),
+		Decision(event: .privateMessage, place: "alice", circumstances: [.focusFilter], outcome: .nothing),
+		Decision(event: .fileTransferReceiveRequested, place: "alice", circumstances: [.focusFilter], outcome: .banner),
+		Decision(event: .highlight, circumstances: [.highlightsIgnored], outcome: .nothing),
+		Decision(event: .kick, circumstances: [.highlightsIgnored], outcome: .banner),
+
+		// A timed mute counts until its end and no longer.
+		Decision(event: .highlight, circumstances: [.mutedForAnHour], outcome: .nothing),
+		Decision(event: .highlight, circumstances: [.muteJustEnded], outcome: .spokenAndBanner),
+		Decision(event: .privateMessage, place: "alice", circumstances: [.muteJustEnded], outcome: .banner),
+
+		// The level: a channel starts at mentions, a direct conversation at all messages.
+		Decision(event: .channelMessage, outcome: .nothing),
+		Decision(event: .channelMessage, circumstances: [.allMessages], outcome: .banner),
+		Decision(event: .highlight, circumstances: [.allMessages], outcome: .spokenAndBanner),
+		Decision(event: .kick, circumstances: [.mentionsOnly], outcome: .banner),
+		Decision(event: .privateMessage, place: "alice", circumstances: [.mentionsOnly], outcome: .nothing),
+		Decision(event: .highlight, place: "alice", circumstances: [.mentionsOnly], outcome: .spokenAndBanner),
+		Decision(event: .privateNotice, circumstances: [.mentionsOnly], outcome: .banner),
+		Decision(event: .channelMessage, circumstances: [.allMessages, .mutedForAnHour], outcome: .nothing),
+		Decision(event: .channelMessage, circumstances: [.allMessages, .mutedPerson], outcome: .nothing),
+		Decision(event: .channelMessage, circumstances: [.allMessages, .ownMessage], outcome: .nothing),
+		Decision(event: .channelMessage, circumstances: [.allMessages, .focusFilter], outcome: .nothing),
+		Decision(event: .channelMessage, circumstances: [.allMessages, .channelMessagesOff], outcome: .nothing),
+		Decision(event: .channelMessage, circumstances: [.allMessages, .mentionsOff], outcome: .banner),
+		Decision(event: .channelMessage, circumstances: [.allMessages, .onScreen], outcome: .nothing),
+		Decision(event: .highlight, circumstances: [.allMessages, .mentionsOff], outcome: .spokenAndBanner),
+		Decision(event: .highlight, circumstances: [.allMessages, .mentionsOff, .channelMessagesOff], outcome: .spoken),
+
+		// From here on a highlight has reached the person: it is spoken without a banner.
+		Decision(event: .highlight, circumstances: [.mentionsOff], outcome: .spoken),
+		Decision(event: .privateMessage, place: "alice", circumstances: [.mentionsOff], outcome: .nothing),
+		Decision(event: .kick, circumstances: [.mentionsOff], outcome: .nothing),
+		Decision(event: .fileTransferReceiveRequested, place: "alice", circumstances: [.mentionsOff], outcome: .banner),
+		Decision(event: .highlight, circumstances: [.onScreen], outcome: .spoken),
+		Decision(event: .privateMessage, place: "alice", circumstances: [.onScreen], outcome: .nothing),
+		Decision(event: .fileTransferReceiveRequested, place: "alice", circumstances: [.onScreen], outcome: .banner),
+		Decision(event: .highlight, circumstances: [.inFront], outcome: .spoken),
+
+		// An earlier refusal keeps a later one from being spoken.
+		Decision(event: .highlight, circumstances: [.mutedConversation, .mentionsOff], outcome: .nothing),
+		Decision(event: .highlight, circumstances: [.focusFilter, .onScreen], outcome: .nothing),
+		Decision(event: .highlight, circumstances: [.mutedPerson, .onScreen], outcome: .nothing),
+	]
+
+	@Test("What stands between an event and the person", arguments: Self.decisions)
+	func decisionOrder(_ decision: Decision) throws {
+		let circumstances = decision.circumstances
+		var settings = ChatSettings()
+		settings.notifyAboutMentions = circumstances.contains(.mentionsOff) == false
+		settings.notifyAboutChannelMessages = circumstances.contains(.channelMessagesOff) == false
+		settings.postNotificationsWhileInFocus = circumstances.contains(.inFront) == false
+		let fixture = ChatEnvironmentFixture(settings: settings)
+		let session = TestServerSession(configDictionary: ["nickname": "me"], nicknamePassword: nil, fixture: fixture)
+		let kind: ConversationKind = decision.place.hasPrefix("#") ? .channel : .direct
+		let conversation = try #require(session.findConversationOrCreate(decision.place, as: kind))
+		var config = conversation.config
+		config.pushNotifications = circumstances.contains(.mutedConversation) == false
+		if circumstances.contains(.mutedForAnHour) {
+			config.mutedUntil = .now.addingTimeInterval(3600)
+		} else if circumstances.contains(.muteJustEnded) {
+			config.mutedUntil = .now.addingTimeInterval(-1)
+		}
+		if circumstances.contains(.allMessages) {
+			config.notificationLevel = .allMessages
+		} else if circumstances.contains(.mentionsOnly) {
+			config.notificationLevel = .mentions
+		}
+		config.ignoreHighlights = circumstances.contains(.highlightsIgnored)
+		conversation.updateConfig(config)
+		if circumstances.contains(.mutedPerson) {
+			session.setUserMuted(true, nickname: "alice")
+		}
+		if circumstances.contains(.focusFilter) {
+			fixture.chatSession.focusFilter = FocusFilterState()
+		}
+		if circumstances.contains(.onScreen) {
+			fixture.output.select(conversation)
+		}
+		fixture.output.isKeyWindow = circumstances.contains(.onScreen) || circumstances.contains(.inFront)
+		fixture.notifications.areNotificationsDisabled = circumstances.contains(.notificationsOff)
+		session.isTerminating = circumstances.contains(.quitting)
+
+		session.notifyEvent(
+			decision.event, lineType: .privateMessage, target: conversation,
+			nickname: circumstances.contains(.ownMessage) ? "me" : "alice", text: "hi"
+		)
+
+		let spoken = fixture.notifications.announcements.isEmpty == false
+		let posted = fixture.notifications.posted.isEmpty == false
+		let outcome: Outcome = switch (spoken, posted) {
+		case (false, false): .nothing
+		case (true, false): .spoken
+		case (false, true): .banner
+		case (true, true): .spokenAndBanner
+		}
+		#expect(outcome == decision.outcome)
+	}
+
+	// MARK: - Channel messages
+
+	/// Draws nothing and answers the print completion, where a channel message
+	/// becomes a notification.
+	private final class CompletingPresentation: ChatItemPresenting {
+		let presentationIdentifier = "notification-presentation"
+
+		func print(_: ChatLine, completionBlock: PrintedLineCompletion?) {
+			completionBlock?(PrintedLineContext(isHighlight: false, lineNumber: "1"))
+		}
+
+		func lastPrintedLine() -> ChatLine? {
+			nil
+		}
+
+		nonisolated func setTopic(_: String?) {} // nonisolated: pure
+		func mark() {}
+		func mark(before _: String) {}
+		func mark(at _: Date) {}
+		func noteReaction(_: String, fromNickname _: String, toMessageIdentifier _: String) {}
+		func prependEarlierChatLines(_: [ChatLine]) {}
+		func tearDown(_: ChatItemTeardown) {}
+	}
+
+	@Test("An ordinary channel message notifies at All Messages and names the channel, and a notice does not")
+	func channelMessages() throws {
+		var settings = ChatSettings()
+		settings.notifyAboutChannelMessages = true
+		let fixture = ChatEnvironmentFixture(settings: settings)
+		let session = TestServerSession(configDictionary: [:], nicknamePassword: nil, fixture: fixture)
+		session.linePrintObserver = nil
+		let channel = try #require(session.findConversationOrCreate("#glasstual"))
+		let presentation = CompletingPresentation()
+		channel.presentation = presentation
+		func receive(_ command: String) throws {
+			try session.receivePrivmsgAndNotice(#require(
+				Message(line: ":alice!u@h \(command) #glasstual :hello", on: session)
+			))
+		}
+
+		try receive("PRIVMSG")
+		#expect(fixture.notifications.posted.isEmpty)
+
+		channel.setNotifications(ConversationNotifications(level: .allMessages, mute: .off))
+		try receive("NOTICE")
+		#expect(fixture.notifications.posted.isEmpty)
+		try receive("PRIVMSG")
+		let posted = try #require(fixture.notifications.posted.first)
+		#expect(fixture.notifications.posted.count == 1)
+		#expect(posted.event == .channelMessage)
+		#expect(posted.subtitle == "#glasstual")
+		#expect(posted.body == "hello")
+	}
 }

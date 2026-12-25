@@ -377,4 +377,41 @@ struct ChannelPropertiesModelTests {
 		model.secretKey = "typed"
 		#expect(model.outsideChange(to: stored) == .ask)
 	}
+
+	@Test("A duration chosen in the mute picker becomes the end it leads to")
+	func muteChoice() throws {
+		let model = ChannelPropertiesModel(config: ConversationConfig(name: "#swift"))
+		#expect(model.muteChoice == .off)
+
+		model.muteChoice = .start(.oneHour)
+		let end = try #require(model.config.mutedUntil)
+		#expect(abs(end.timeIntervalSinceNow - 3600) < 60)
+		#expect(model.muteChoice == .until(end))
+		model.muteChoice = .start(.untilTurnedOff)
+		#expect(model.muteChoice == .start(.untilTurnedOff))
+		#expect(model.isMuted)
+		model.muteChoice = .off
+		#expect(model.hasUnsavedChanges == false)
+	}
+
+	@Test("A mute that ends while other edits are open is shown without a question, unless it was edited")
+	func muteEndingElsewhere() {
+		var stored = ConversationConfig(name: "#swift")
+		stored.mutedUntil = .now.addingTimeInterval(3600)
+		var ended = stored
+		ended.mutedUntil = nil
+
+		let model = ChannelPropertiesModel(config: stored)
+		model.config.defaultTopic = "edited"
+		model.followMute(of: ended)
+		#expect(model.outsideChange(to: ended) == .ignore)
+		#expect(model.muteChoice == .off)
+		#expect(model.config.defaultTopic == "edited")
+
+		let editor = ChannelPropertiesModel(config: stored)
+		editor.muteChoice = .start(.untilTurnedOff)
+		editor.followMute(of: ended)
+		#expect(editor.outsideChange(to: ended) == .ask)
+		#expect(editor.muteChoice == .start(.untilTurnedOff))
+	}
 }

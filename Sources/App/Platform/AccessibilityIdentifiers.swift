@@ -431,6 +431,13 @@ enum AccessibilityIdentifier {
 		"sidebar-row-\(kind)-\(name)"
 	}
 
+	/// The bell of a muted conversation's sidebar row, inside that row.
+	static let sidebarRowMuted = "sidebar-row-muted"
+
+	/// Channel Properties: what the channel notifies about, and its mute.
+	static let channelPropertiesNotifications = "channel-properties-notifications"
+	static let channelPropertiesMute = "channel-properties-mute"
+
 	/// The main window's Add Server toolbar button.
 	static let toolbarAddServer = "toolbar-add-server"
 	/// The Add Server button of the empty state shown when no server is set up.

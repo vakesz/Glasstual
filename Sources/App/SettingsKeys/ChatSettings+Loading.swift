@@ -65,6 +65,7 @@ extension ChatSettings {
 		snapshot.showsServerProfiles = stores[SettingsKeys.Messages.showServerProfiles]
 		snapshot.soundIsMuted = stores[SettingsKeys.Notifications.soundIsMuted]
 		snapshot.notifyAboutMentions = stores[SettingsKeys.Notifications.notifyAboutMentions]
+		snapshot.notifyAboutChannelMessages = stores[SettingsKeys.Notifications.notifyAboutChannelMessages]
 		snapshot.postNotificationsWhileInFocus = stores[SettingsKeys.Notifications.postWhileInFocus]
 
 		snapshot.highlightCurrentNickname = stores[SettingsKeys.Highlights.trackLocalNickname]

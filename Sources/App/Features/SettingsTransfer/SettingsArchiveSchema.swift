@@ -7,6 +7,9 @@ import Foundation
 /// What an archived field may hold.
 nonisolated enum SettingsArchiveField: Sendable {
 	case text, flag, unsigned, port, real, bytes, texts
+	/// The state of one Mac at one moment. An archive that holds it is read as
+	/// if it did not.
+	case momentary
 	/// A list of records with identifiers of their own.
 	case records(SettingsArchiveRecord)
 	case nested(SettingsArchiveRecord)
@@ -91,7 +94,9 @@ private nonisolated extension ServerEndpoint.CodingKeys {
 private nonisolated extension ConversationConfig.CodingKeys {
 	var archiveField: SettingsArchiveField {
 		switch self {
-		case .uniqueIdentifier, .name, .label, .defaultModes, .defaultTopic, .generalEventMessageDisplay: .text
+		case .uniqueIdentifier, .name, .label, .defaultModes, .defaultTopic, .generalEventMessageDisplay,
+		     .notificationLevel: .text
+		case .mutedUntil: .momentary
 		case .type: .unsigned
 		case .autoJoin, .ignoreGeneralEventMessages, .ignoreHighlights, .inlineMediaDisabled, .inlineMediaEnabled,
 		     .pushNotifications, .showsUnreadCount, .isFavorite: .flag

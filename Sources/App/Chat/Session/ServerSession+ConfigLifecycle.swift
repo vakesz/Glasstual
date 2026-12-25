@@ -84,6 +84,8 @@ extension ServerSession {
 			/* The sidebar owns the disclosure and no editor offers it, so the
 			 value an edit carries is the one from when its window opened. */
 			newConfig.sidebarItemExpanded = config.sidebarItemExpanded
+		} else {
+			keepTimedMutes(in: &newConfig)
 		}
 
 		// A restore also removes live conversations its configuration left out.
@@ -111,6 +113,20 @@ extension ServerSession {
 		presence.updateTracking()
 		ServerSessionConfigWasUpdated(subject: self).post()
 		chatSession?.propagateBouncerParentSettings(from: self)
+	}
+
+	/// An archive carries no timed mute, so the ones running on this Mac stay.
+	private func keepTimedMutes(in newConfig: inout ServerConfig) {
+		let running = Dictionary(
+			conversationList.compactMap { conversation in
+				conversation.config.mutedUntil.map { (conversation.uniqueIdentifier, $0) }
+			},
+			uniquingKeysWith: { first, _ in first }
+		)
+		for (index, conversation) in newConfig.conversationList.enumerated() {
+			guard let end = running[conversation.uniqueIdentifier] else { continue }
+			newConfig.conversationList[index].mutedUntil = end
+		}
 	}
 
 	func writePasswordsToKeychain() {

@@ -124,4 +124,15 @@ struct MenuItemSnapshotTests {
 		}
 		#expect(children.map(\.title) == ["Give Operator Status"])
 	}
+
+	@Test("A submenu left with nothing in it is dropped with its separator")
+	func emptySubmenusAreDropped() {
+		let validator = RecordingMenuValidator()
+		validator.disabledTitles = ["All Messages"]
+		let parent = validator.menu(["Notifications", "Close"])
+		parent.item(at: 0)?.submenu = validator.menu(["All Messages"])
+		parent.insertItem(.separator(), at: 1)
+
+		#expect(MenuItemSnapshot.validating(parent).map(\.title) == ["Close"])
+	}
 }

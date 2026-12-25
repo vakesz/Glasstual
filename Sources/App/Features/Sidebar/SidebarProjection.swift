@@ -159,7 +159,8 @@ struct SidebarProjection {
 			highlightCount: conversation.config.ignoreHighlights ? 0 : conversation.nicknameHighlightCount,
 			unreadBadgeTint: unreadBadgeTint,
 			isFavorite: conversation.config.isFavorite,
-			directChatSecurity: conversation.directChatConnection?.securityIndicator
+			directChatSecurity: conversation.directChatConnection?.securityIndicator,
+			mute: conversation.config.notifications.activeMute(at: .now)
 		)
 	}
 }

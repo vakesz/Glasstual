@@ -107,14 +107,7 @@ struct FocusFilterStateTests {
 	@Test("The policy refuses a suppressed event but not a transfer")
 	func policyHonorsSuppression() {
 		func admits(_ event: UserNotificationEvent, suppressed: Bool) -> Bool {
-			UserNotificationPolicy.admits(UserNotificationAdmissionContext(
-				event: event,
-				isTerminating: false,
-				nicknameIsLocalUser: false,
-				senderIsMuted: false,
-				conversationIsMuted: false,
-				focusSuppresses: suppressed
-			))
+			UserNotificationPolicy.delivery(of: UserNotificationContext(event: event, focusSuppresses: suppressed)) != .none
 		}
 
 		#expect(admits(.highlight, suppressed: true) == false)

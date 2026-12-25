@@ -111,6 +111,7 @@ class Conversation: ChatItem {
 		if self.config.name != config.name {
 			associatedSession?.typingSender.remove(in: self)
 		}
+		let muteChanged = self.config.notifications.mute != config.notifications.mute
 		self.config = config
 		persistSecretKey()
 
@@ -120,6 +121,10 @@ class Conversation: ChatItem {
 
 		if fireChangedNotification {
 			ConversationConfigWasUpdated(subject: self).post()
+		}
+
+		if muteChanged {
+			associatedSession?.environment.services.conversationMuteDidChange()
 		}
 	}
 

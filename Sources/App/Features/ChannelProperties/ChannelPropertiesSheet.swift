@@ -178,6 +178,7 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 	private func underlyingConfigurationChanged(_ message: ConversationConfigWasUpdated) {
 		let channel = message.subject
 		guard isAskingToReload == false else { return }
+		model.followMute(of: channel.config)
 		switch model.outsideChange(to: channel.config) {
 		case .ignore:
 			break

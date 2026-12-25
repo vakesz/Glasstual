@@ -54,10 +54,15 @@ struct MenuItemSnapshot: Identifiable {
 	private static func snapshot(_ menu: NSMenu, context: MenuTargetContext?) -> [MenuItemSnapshot] {
 		menu.update()
 
-		let shown = menu.items.map { item in
+		let submenus = menu.items.map { $0.submenu.map { snapshot($0, context: context) } }
+		let shown = zip(menu.items, submenus).map { item, submenu in
+			/* A submenu whose every item was left out has nothing to open. */
+			if let submenu, submenu.isEmpty {
+				return false
+			}
 			/* An item with no action is a label or a submenu holder, which
 			 nothing validated. */
-			item.isHidden == false
+			return item.isHidden == false
 				&& (item.isSeparatorItem || item.isEnabled || item.action == nil
 					|| MenuContextualVisibility.hidesWhenUnavailable(item.command) == false)
 		}
@@ -70,8 +75,8 @@ struct MenuItemSnapshot: Identifiable {
 
 			let content: Content = if item.isSeparatorItem {
 				.separator
-			} else if let submenu = item.submenu {
-				.submenu(snapshot(submenu, context: context))
+			} else if let submenu = submenus[index] {
+				.submenu(submenu)
 			} else {
 				.command(action: item.action, target: item.target)
 			}

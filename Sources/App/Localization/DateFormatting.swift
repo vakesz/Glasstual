@@ -171,6 +171,17 @@ nonisolated enum DateFormatting {
 		return dateFormatter.string(from: date)
 	}
 
+	/// A moment ahead, such as the end of a mute: the time alone when it is
+	/// still today, and the date with it otherwise.
+	static func upcoming(_ date: Date, relativeTo now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> String {
+		formatted(
+			date,
+			dateStyle: calendar.isDate(date, inSameDayAs: now) ? .none : .medium,
+			timeStyle: .short,
+			relative: false
+		)
+	}
+
 	/** The same, for the date representations servers actually send: an ISO 8601
 	 timestamp, or a Unix epoch in seconds.
 

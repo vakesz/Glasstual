@@ -6,10 +6,10 @@ import Foundation
 nonisolated extension SettingsKeys {
 	/** What the person is told about, and how.
 
-	 Four switches, the way Messages has four: is a conversation muted, does a
-	 mention reach me, does it make a sound, and does it count on the Dock. The
-	 per-conversation half is `ConversationConfig.pushNotifications`; the rest is
-	 here. */
+	 These apply to every conversation: does a mention reach me, does a message
+	 in a channel I asked to hear everything from, does it make a sound, and does
+	 it count on the Dock. What one conversation notifies about, and whether it is
+	 muted, is `ConversationConfig.notifications`. */
 	enum Notifications {
 		private static let group = "Notifications -> "
 
@@ -18,6 +18,14 @@ nonisolated extension SettingsKeys {
 			group + "Notify About Mentions",
 			default: true,
 			shown: .in(.notifications, as: .Settings.notificationsNotifyMentions)
+		)
+
+		/// Whether an ordinary message notifies in the channels set to notify
+		/// about all messages.
+		static let notifyAboutChannelMessages = SettingsKey(
+			group + "Notify About Channel Messages",
+			default: true,
+			shown: .in(.notifications, as: .Settings.notificationsNotifyChannelMessages)
 		)
 
 		static let soundIsMuted = SettingsKey(
@@ -56,8 +64,8 @@ nonisolated extension SettingsKeys {
 		)
 
 		static let all: [any AnySettingsKey] = [
-			notifyAboutMentions, soundIsMuted, postWhileInFocus, displayDockBadge,
-			publicMessageCountOnDockBadge, announceToVoiceOver,
+			notifyAboutMentions, notifyAboutChannelMessages, soundIsMuted, postWhileInFocus,
+			displayDockBadge, publicMessageCountOnDockBadge, announceToVoiceOver,
 		]
 	}
 }

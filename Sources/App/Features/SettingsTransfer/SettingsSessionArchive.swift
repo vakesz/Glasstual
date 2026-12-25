@@ -57,6 +57,8 @@ nonisolated enum SettingsSessionArchive {
 		config.conversationList = config.conversationList.map {
 			var conversation = $0
 			conversation.pendingSecretKey = .unchanged
+			// A timed mute is the state of this Mac today, not a setting.
+			conversation.mutedUntil = nil
 			return conversation
 		}
 		return config
@@ -123,6 +125,7 @@ nonisolated enum SettingsSessionArchive {
 			}
 			let coerced: PropertyListValue?
 			switch field {
+			case .momentary: continue
 			case .text: coerced = value.string.map(PropertyListValue.string)
 			case .flag: coerced = SettingsKey(name, default: false).coerce(value)
 			case .unsigned: coerced = SettingsKey(name, default: UInt(0)).coerce(value)
@@ -168,6 +171,8 @@ nonisolated enum SettingsSessionArchive {
 				&& record.unsigned(ConversationConfig.CodingKeys.type).map { ConversationKind(rawValue: $0) != nil } != false
 				&& record.text(ConversationConfig.CodingKeys.generalEventMessageDisplay)
 				.map { GeneralEventMessageDisplay(rawValue: $0) != nil } != false
+				&& record.text(ConversationConfig.CodingKeys.notificationLevel)
+				.map { NotificationLevel(rawValue: $0) != nil } != false
 		case .highlight: record.text(HighlightMatchCondition.CodingKeys.matchKeyword)?.isEmpty == false
 		case .ignore: record.unsigned(AddressBookEntry.CodingKeys.entryType)
 			.map { AddressBookEntryKind(rawValue: $0) != nil } != false

@@ -6,15 +6,19 @@ import SwiftUI
 /** The Notifications row: what interrupts, whether it makes a sound and
  whether it counts on the Dock.
 
- Four switches, the way Messages has four. Muting one conversation is not here
- because it is not an application-wide choice: it belongs to that server or
- channel, and lives in its properties sheet. */
+ Muting one conversation and choosing what it notifies about are not here,
+ because they are not application-wide choices: they are in the conversation's
+ menu and in Channel Properties. */
 struct NotificationsPane: View {
 	@Bindable var model: SettingsModel
 
 	var body: some View {
 		Section {
-			SettingsToggle(SettingsKeys.Notifications.notifyAboutMentions, note: .Settings.notificationsMuteNote)
+			SettingsToggle(SettingsKeys.Notifications.notifyAboutMentions)
+			SettingsToggle(
+				SettingsKeys.Notifications.notifyAboutChannelMessages,
+				note: .Settings.notificationsMuteNote
+			)
 			/* The row asks whether sounds play; the setting records whether they
 			 are muted, under the name the menu command writes. */
 			SettingsToggle(

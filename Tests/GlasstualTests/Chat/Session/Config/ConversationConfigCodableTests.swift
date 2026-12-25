@@ -62,6 +62,34 @@ struct ConversationConfigCodableTests {
 			],
 			isDecoded: { $0.generalEventMessageDisplay == .hide }
 		),
+		// Written before mutes had an end or levels existed.
+		StoredCase(
+			testDescription: "muted channel",
+			fixture: [
+				"name": "#swift",
+				"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000010",
+				"pushNotifications": false,
+			],
+			isDecoded: {
+				$0.notifications == ConversationNotifications(level: nil, mute: .untilTurnedOff)
+					&& $0.effectiveNotificationLevel == .mentions
+			}
+		),
+		StoredCase(
+			testDescription: "level and timed mute of a direct conversation",
+			fixture: [
+				"name": "alice",
+				"uniqueIdentifier": "8B2F4C1A-0000-4000-8000-000000000011",
+				"type": 1,
+				"notificationLevel": "mentions",
+				"mutedUntil": .date(Date(timeIntervalSince1970: 1_800_000_000)),
+			],
+			isDecoded: {
+				$0.notifications == ConversationNotifications(
+					level: .mentions, mute: .until(Date(timeIntervalSince1970: 1_800_000_000))
+				)
+			}
+		),
 	]
 
 	@Test("A stored configuration re-encodes unchanged", arguments: storedCases)
@@ -149,5 +177,23 @@ struct ConversationConfigCodableTests {
 
 		#expect(config.pendingSecretKey == .unchanged)
 		#expect(config.keychainItem.passwordRead == .absent)
+	}
+
+	@Test("An unknown level and an unreadable end read as if they were not stored")
+	func unreadableNotificationsFallBack() throws {
+		let restored = try #require(PropertyListModel.decode(ConversationConfig.self, from: [
+			"name": "#swift", "notificationLevel": "whispers", "mutedUntil": "soon",
+		]))
+
+		#expect(restored.notifications == ConversationNotifications(level: nil, mute: .off))
+	}
+
+	@Test("A mute without an end wins over a leftover date")
+	func muteWithoutAnEndWins() throws {
+		let restored = try #require(PropertyListModel.decode(ConversationConfig.self, from: [
+			"name": "#swift", "pushNotifications": false, "mutedUntil": .date(.now),
+		]))
+
+		#expect(restored.notifications.mute == .untilTurnedOff)
 	}
 }

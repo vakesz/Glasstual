@@ -8,9 +8,9 @@ import Foundation
 extension ServerSession {
 	/** Raises one event: the Dock bounce and the notification itself.
 
-	 An event only reaches a person when it was addressed to them and the
-	 conversation it happened in is not muted. Everything else is already in
-	 the transcript with an unread badge against it. */
+	 `UserNotificationPolicy` decides whether the event reaches the person at
+	 all. Whatever does not is already in the transcript with an unread badge
+	 against it. */
 	func notifyEvent(
 		_ event: UserNotificationEvent,
 		lineType: ChatLineKind,
@@ -19,19 +19,12 @@ extension ServerSession {
 		text: String? = nil,
 		userInfo suppliedUserInfo: UserNotificationPayload? = nil
 	) {
-		guard UserNotificationPolicy.admits(UserNotificationAdmissionContext(
-			event: event,
-			isTerminating: isTerminating,
-			nicknameIsLocalUser: nickname.map(nicknameIsMyself) ?? false,
-			senderIsMuted: nickname.map(isUserMuted(nickname:)) ?? false,
-			conversationIsMuted: target.map { conversationIsMuted($0, for: event) } ?? false,
-			focusSuppresses: environment.services.chatSession?.focusFilter?.suppresses(
-				event: event,
-				network: config.uniqueIdentifier,
-				isDirect: target.map(\.isDirect)
-			) ?? false
-		)), let presenter = environment.services.notifications,
-		presenter.areNotificationsDisabled == false else { return }
+		guard let presenter = environment.services.notifications else { return }
+
+		let delivery = UserNotificationPolicy.delivery(of: notificationContext(
+			for: event, target: target, nickname: nickname, isSilenced: isTerminating || presenter.areNotificationsDisabled
+		))
+		guard delivery != .none else { return }
 
 		/* Spoken whether or not a banner follows: the conversation being open
 		 in the key window is what the banner is withheld for, and a person who
@@ -45,13 +38,7 @@ extension ServerSession {
 			)))
 		}
 
-		guard UserNotificationPolicy.postsNotification(
-			event: event,
-			notifiesAboutMentions: environment.settings.notifyAboutMentions,
-			postWhileFocused: environment.settings.postNotificationsWhileInFocus,
-			mainWindowIsFocused: output.map { window in window.isKeyWindow || window.isMainWindow } == true,
-			targetIsSelected: output?.isItemSelected(target) == true
-		), let content = userNotificationContent(
+		guard delivery == .banner, let content = userNotificationContent(
 			for: event,
 			lineType: lineType,
 			target: target,
@@ -84,13 +71,30 @@ extension ServerSession {
 		))
 	}
 
-	/// Whether `conversation` has alerts switched off for this event.
-	private func conversationIsMuted(_ conversation: Conversation, for event: UserNotificationEvent) -> Bool {
-		if event == .highlight, conversation.config.ignoreHighlights {
-			return true
-		}
-
-		return conversation.config.pushNotifications == false
+	/// Everything the policy weighs for one event, read as it is now.
+	private func notificationContext(
+		for event: UserNotificationEvent, target: Conversation?, nickname: String?, isSilenced: Bool
+	) -> UserNotificationContext {
+		UserNotificationContext(
+			event: event,
+			isSilenced: isSilenced,
+			senderIsMuted: nickname.map(isUserMuted(nickname:)) ?? false,
+			senderIsLocalUser: nickname.map(nicknameIsMyself) ?? false,
+			conversationIsMuted: target?.config.notifications.isMuted(at: .now) ?? false,
+			highlightsAreIgnored: target?.config.ignoreHighlights ?? false,
+			focusSuppresses: environment.services.chatSession?.focusFilter?.suppresses(
+				event: event,
+				network: config.uniqueIdentifier,
+				isDirect: target.map(\.isDirect)
+			) ?? false,
+			level: target?.config.effectiveNotificationLevel,
+			isInChannel: target?.isChannel ?? false,
+			notifiesAboutMentions: environment.settings.notifyAboutMentions,
+			notifiesAboutChannelMessages: environment.settings.notifyAboutChannelMessages,
+			postsWhileFocused: environment.settings.postNotificationsWhileInFocus,
+			mainWindowIsFocused: output.map { window in window.isKeyWindow || window.isMainWindow } == true,
+			conversationIsSelected: output?.isItemSelected(target) == true
+		)
 	}
 
 	/** What one event's notification says.
@@ -105,7 +109,7 @@ extension ServerSession {
 		text: String?
 	) -> UserNotificationContent? {
 		switch event {
-		case .highlight, .newPrivateMessage, .privateMessage, .privateNotice:
+		case .highlight, .channelMessage, .newPrivateMessage, .privateMessage, .privateNotice:
 			textUserNotificationContent(
 				for: event,
 				lineType: lineType,
@@ -152,7 +156,7 @@ extension ServerSession {
 	) -> UserNotificationContent? {
 		guard let nickname, let text else { return nil }
 
-		let location = event == .highlight ? target?.name : nil
+		let location = event == .highlight || event == .channelMessage ? target?.name : nil
 		let isAction = lineType == .action || lineType == .actionNoHighlight
 		let body = isAction
 			? String(localized: .ChatNotifications.bodyActionWithNickname(nickname, text))

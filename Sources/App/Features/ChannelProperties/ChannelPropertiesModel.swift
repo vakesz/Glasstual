@@ -134,6 +134,14 @@ final class ChannelPropertiesModel {
 		config != baseline || secretKeyWasEdited
 	}
 
+	/// Shows a mute that ended or changed elsewhere, unless the mute was edited
+	/// here. That alone is no reason to ask about the other edits.
+	func followMute(of config: ConversationConfig) {
+		guard self.config.notifications.mute == baseline.notifications.mute else { return }
+		self.config.notifications.mute = config.notifications.mute
+		baseline.notifications.mute = config.notifications.mute
+	}
+
 	/// What the sheet does about the channel being reconfigured elsewhere.
 	enum OutsideChange: Equatable {
 		/// Nothing the sheet shows changed.
@@ -169,11 +177,43 @@ final class ChannelPropertiesModel {
 		return channel.channelProfile
 	}
 
-	/// Whether this conversation is silenced. The setting is stored the other
-	/// way round, as whether notifications are shown.
+	var notificationLevel: NotificationLevel {
+		get { config.effectiveNotificationLevel }
+		set { config.notifications.level = newValue }
+	}
+
+	/// One row of the mute picker.
+	enum MuteChoice: Hashable {
+		case off
+		/// The timed mute already running, by its end.
+		case until(Date)
+		case start(MuteDuration)
+	}
+
+	/// The mute as the picker shows it. A duration counts from when it is
+	/// chosen, so the picker then shows the end it leads to.
+	var muteChoice: MuteChoice {
+		get {
+			switch config.notifications.activeMute(at: .now) {
+			case .off: .off
+			case let .until(end): .until(end)
+			case .untilTurnedOff: .start(.untilTurnedOff)
+			}
+		}
+		set {
+			config.notifications.mute = switch newValue {
+			case .off: .off
+			case let .until(end): .until(end)
+			case let .start(duration): duration.mute(from: .now)
+			}
+		}
+	}
+
+	/// Whether the channel is muted, with or without an end. Muting it here has
+	/// none.
 	var isMuted: Bool {
-		get { config.pushNotifications == false }
-		set { config.pushNotifications = newValue == false }
+		get { config.notifications.isMuted(at: .now) }
+		set { config.notifications.mute = newValue ? .untilTurnedOff : .off }
 	}
 
 	/** The channel's inline-media override, which is one switch and not two.

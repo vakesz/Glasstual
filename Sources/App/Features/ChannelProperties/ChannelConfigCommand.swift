@@ -36,6 +36,11 @@ struct ChannelConfigField {
 		}
 	}
 
+	/// The levels by the word typed for each.
+	private static let notificationLevels: [(word: String, level: NotificationLevel)] = [
+		("all", .allMessages), ("mentions", .mentions),
+	]
+
 	static let all: [ChannelConfigField] = [
 		.configFlag("autojoin", \.autoJoin),
 		Self(name: "events", kind: .choice(GeneralEventMessageDisplay.allCases.map(\.rawValue))) {
@@ -48,6 +53,13 @@ struct ChannelConfigField {
 		.configFlag("ignore-highlights", \.ignoreHighlights),
 		.flag("inline-media", \.inlineMediaOverride),
 		.flag("muted", \.isMuted),
+		Self(name: "notifications", kind: .choice(notificationLevels.map(\.word))) { model in
+			notificationLevels.first { $0.level == model.notificationLevel }?.word ?? ""
+		} write: { model, text in
+			guard let level = notificationLevels.first(where: { $0.word == text.lowercased() })?.level else { return false }
+			model.notificationLevel = level
+			return true
+		},
 		.configFlag("unread-count", \.showsUnreadCount),
 		.configFlag("favorite", \.isFavorite),
 		.text("label", \.label),

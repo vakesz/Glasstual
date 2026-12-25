@@ -86,6 +86,17 @@ struct ConversationRow: Identifiable, Equatable {
 	var networkIdentityStyle: ServerIdentityStyle?
 	/// The lock of a direct chat carried over TLS; `nil` for any other row.
 	var directChatSecurity: DCCSecurityIndicator?
+	/// The mute in force when the row was built.
+	var mute = NotificationMute.off
+
+	/// What the bell on a muted row says, or `nil` on any other.
+	var muteDescription: String? {
+		switch mute {
+		case .off: nil
+		case .untilTurnedOff: String(localized: .Sidebar.muted)
+		case let .until(end): String(localized: .Sidebar.mutedUntil(DateFormatting.upcoming(end)))
+		}
+	}
 
 	/// Asks for attention: a channel where the nickname was said, or a
 	/// conversation with one person that has anything unread — every line of a

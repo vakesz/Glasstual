@@ -66,6 +66,7 @@ struct SettingsKeyNamingTests {
 		/* And seeds these three for the website screenshots. */
 		#expect(SettingsKeys.Appearance.preferredAppearance.name == "Appearance -> Preferred Appearance")
 		#expect(SettingsKeys.Notifications.notifyAboutMentions.name == "Notifications -> Notify About Mentions")
+		#expect(SettingsKeys.Notifications.notifyAboutChannelMessages.name == "Notifications -> Notify About Channel Messages")
 		#expect(SettingsKeys.Notifications.displayDockBadge.name == "Notifications -> Display Dock Badge")
 	}
 

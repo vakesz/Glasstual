@@ -13,6 +13,8 @@ final class SidebarCellView: NSTableCellView {
 	private let subtitleStack = NSStackView()
 	let leadingImage = NSImageView()
 	let securityImage = NSImageView()
+	/// The bell of a muted conversation.
+	let muteImage = NSImageView()
 	/// The unread count: plain trailing text, as a source list draws it.
 	let unreadCountField = NSTextField(labelWithString: "")
 	/// A count addressed to the reader: a filled capsule, as Mail draws one.
@@ -49,7 +51,7 @@ final class SidebarCellView: NSTableCellView {
 		labels.alignment = .leading
 		labels.spacing = 1
 		labels.detachesHiddenViews = true
-		let stack = NSStackView(views: [leadingImage, labels, securityImage, spacer, unreadCountField, countBadge])
+		let stack = NSStackView(views: [leadingImage, labels, securityImage, muteImage, spacer, unreadCountField, countBadge])
 		stack.orientation = .horizontal
 		stack.alignment = .centerY
 		stack.spacing = UISpacing.regular
@@ -68,7 +70,10 @@ final class SidebarCellView: NSTableCellView {
 			leadingWidth,
 			leadingHeight,
 		])
-		for view in [titleField, subtitleField, networkImage, subtitleStack, leadingImage, securityImage, unreadCountField, countBadge] {
+		for view in [
+			titleField, subtitleField, networkImage, subtitleStack, leadingImage, securityImage, muteImage,
+			unreadCountField, countBadge,
+		] {
 			view.setAccessibilityElement(false)
 		}
 		/* One element per row, as a cell: the row's name, state and counts are
@@ -76,6 +81,7 @@ final class SidebarCellView: NSTableCellView {
 		setAccessibilityElement(true)
 		setAccessibilityRole(.cell)
 		setAccessibilityChildren([])
+		muteImage.setAccessibilityIdentifier(AccessibilityIdentifier.sidebarRowMuted)
 		applyMetrics()
 	}
 
@@ -102,6 +108,7 @@ final class SidebarCellView: NSTableCellView {
 		let secondary = NSImage.SymbolConfiguration(pointSize: metrics.secondaryPointSize, weight: .regular)
 		networkImage.symbolConfiguration = secondary
 		securityImage.symbolConfiguration = secondary
+		muteImage.symbolConfiguration = secondary
 		subtitleField.font = .systemFont(ofSize: metrics.secondaryPointSize)
 		applyFonts()
 	}
@@ -137,6 +144,7 @@ final class SidebarCellView: NSTableCellView {
 		securityImage.image = nil
 		securityImage.isHidden = true
 		securityImage.toolTip = nil
+		show(mute: nil)
 		unreadCountField.stringValue = ""
 		unreadCountField.isHidden = true
 		unreadCountField.toolTip = nil
@@ -185,6 +193,7 @@ final class SidebarCellView: NSTableCellView {
 				securityImage.toolTip = description
 				securityImage.isHidden = false
 			}
+			show(mute: conversation.muteDescription)
 			switch conversation.countPresentation {
 			case .none:
 				break
@@ -203,6 +212,20 @@ final class SidebarCellView: NSTableCellView {
 		}
 		titleField.toolTip = titleField.stringValue
 		updateColors()
+	}
+
+	/// Draws the bell for `description`, or takes it away. While it is there it
+	/// is the cell's one accessibility child, which the end-to-end harness reads;
+	/// the row's own label already says it.
+	private func show(mute description: String?) {
+		muteImage.image = description.flatMap {
+			NSImage(systemSymbolName: "bell.slash.fill", accessibilityDescription: $0)
+		}
+		muteImage.toolTip = description
+		muteImage.isHidden = description == nil
+		muteImage.setAccessibilityElement(description != nil)
+		muteImage.setAccessibilityLabel(description)
+		setAccessibilityChildren(description == nil ? [] : [muteImage])
 	}
 
 	/// Native outline proxies expose the cell's metadata. Keep disclosure and
@@ -279,12 +302,13 @@ final class SidebarCellView: NSTableCellView {
 		for field in [titleField, subtitleField, unreadCountField] {
 			field.cell?.backgroundStyle = backgroundStyle
 		}
-		for image in [leadingImage, securityImage, networkImage] {
+		for image in [leadingImage, securityImage, muteImage, networkImage] {
 			image.cell?.backgroundStyle = backgroundStyle
 		}
 		subtitleField.textColor = backgroundStyle == .emphasized ? .labelColor : .secondaryLabelColor
 		networkImage.contentTintColor = .secondaryLabelColor
 		securityImage.contentTintColor = .secondaryLabelColor
+		muteImage.contentTintColor = .secondaryLabelColor
 		leadingImage.contentTintColor = .controlAccentColor
 		unreadCountField.textColor = .secondaryLabelColor
 		leadingImage.alphaValue = 1
@@ -292,6 +316,7 @@ final class SidebarCellView: NSTableCellView {
 			titleField.textColor = .labelColor
 			leadingImage.contentTintColor = .labelColor
 			securityImage.contentTintColor = .labelColor
+			muteImage.contentTintColor = .labelColor
 			networkImage.contentTintColor = .labelColor
 			unreadCountField.textColor = .labelColor
 			return

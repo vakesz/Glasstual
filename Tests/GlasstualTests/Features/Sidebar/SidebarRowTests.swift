@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Foundation
 @testable import Glasstual
 import Testing
 
@@ -67,5 +68,19 @@ struct SidebarRowTests {
 		#expect(channel(unread: 3).drawsTitleAsUnread)
 		#expect(channel(unread: 3, showsUnreadCount: false).drawsTitleAsUnread == false)
 		#expect(channel().drawsTitleAsUnread == false)
+	}
+
+	@MainActor
+	@Test("A muted row says so, and until when")
+	func mutedRow() {
+		var row = channel()
+		#expect(row.muteDescription == nil)
+		row.mute = .untilTurnedOff
+		#expect(row.muteDescription == String(localized: .Sidebar.muted))
+		let end = Date.now.addingTimeInterval(3600)
+		row.mute = .until(end)
+		#expect(row.muteDescription == String(localized: .Sidebar.mutedUntil(DateFormatting.upcoming(end))))
+		// Being mentioned is still shown on a muted row.
+		#expect(channel(unread: 2, highlights: 1).countPresentation == .badge(2))
 	}
 }

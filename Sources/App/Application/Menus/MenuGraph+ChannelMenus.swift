@@ -8,9 +8,52 @@ extension MenuGraph {
 		String(localized: .Sidebar.pinFavorite), .toggleFavorite, #selector(MenuActionController.toggleFavorite(_:))
 	)
 
+	private static let notificationsEntry = Entry.item(
+		String(localized: .MainWindow.menuNotifications), .conversationNotifications, children: [
+			.item(
+				String(localized: .MainWindow.menuNotificationsAllMessages),
+				.notifyAllMessages,
+				#selector(MenuActionController.changeConversationNotifications(_:))
+			),
+			.item(
+				String(localized: .MainWindow.menuNotificationsMentionsOnly),
+				.notifyMentionsOnly,
+				#selector(MenuActionController.changeConversationNotifications(_:))
+			),
+			.separator(),
+			.item(
+				String(localized: .MainWindow.menuNotificationsMuteOneHour),
+				.muteForOneHour,
+				#selector(MenuActionController.changeConversationNotifications(_:))
+			),
+			.item(
+				String(localized: .MainWindow.menuNotificationsMuteEightHours),
+				.muteForEightHours,
+				#selector(MenuActionController.changeConversationNotifications(_:))
+			),
+			.item(
+				String(localized: .MainWindow.menuNotificationsMuteUntilTomorrow),
+				.muteUntilTomorrow,
+				#selector(MenuActionController.changeConversationNotifications(_:))
+			),
+			.item(
+				String(localized: .MainWindow.menuNotificationsMuteUntilTurnedOff),
+				.muteUntilTurnedOff,
+				#selector(MenuActionController.changeConversationNotifications(_:))
+			),
+			.separator(),
+			.item(
+				String(localized: .MainWindow.menuNotificationsUnmute),
+				.unmuteConversation,
+				#selector(MenuActionController.changeConversationNotifications(_:))
+			),
+		]
+	)
+
 	/// The Channel menu, which the sidebar and the transcript offer as well.
 	static let channelEntries: [Entry] = [
 		favoriteEntry,
+		notificationsEntry,
 		.separator(),
 		.item(String(localized: .MainWindow.menuChannelJoin), .joinChannel, #selector(MenuActionController.joinChannel(_:))),
 		.item(String(localized: .MainWindow.menuChannelLeave), .leaveChannel, #selector(MenuActionController.leaveConversation(_:))),
@@ -101,6 +144,7 @@ extension MenuGraph {
 	 one of them. */
 	static let directEntries: [Entry] = [
 		favoriteEntry,
+		notificationsEntry,
 		.separator(),
 		.item(String(localized: .MainWindow.menuQueryClose), .closeQuery, #selector(MenuActionController.leaveConversation(_:))),
 		.separator(),

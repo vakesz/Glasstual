@@ -11,6 +11,8 @@ import Foundation
 nonisolated enum UserNotificationEvent: UInt, CaseIterable, Sendable {
 	case highlight = 1000
 	case newPrivateMessage = 1001
+	/// A message in a channel set to notify about all of them.
+	case channelMessage = 1002
 	case privateMessage = 1004
 	case privateNotice = 1005
 	case kick = 1006
@@ -46,6 +48,7 @@ nonisolated enum UserNotificationEvent: UInt, CaseIterable, Sendable {
 		case .privateMessage: .ChatNotifications.typePrivateMessage
 		case .privateNotice: .ChatNotifications.typePrivateNotice
 		case .highlight: .ChatNotifications.typeHighlight
+		case .channelMessage: .ChatNotifications.typeChannelMessage
 		case .fileTransferSendSuccessful: .ChatNotifications.typeFileTransferSendSuccessful
 		case .fileTransferReceiveSuccessful: .ChatNotifications.typeFileTransferReceiveSuccessful
 		case .fileTransferSendFailed: .ChatNotifications.typeFileTransferSendFailed

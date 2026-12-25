@@ -115,13 +115,7 @@ struct UserNotificationControllerTests {
 	@Test("A muted conversation is refused, and a file transfer still asks")
 	func muteSilencesAConversationButNotATransfer() {
 		func admits(_ event: UserNotificationEvent, muted: Bool) -> Bool {
-			UserNotificationPolicy.admits(UserNotificationAdmissionContext(
-				event: event,
-				isTerminating: false,
-				nicknameIsLocalUser: false,
-				senderIsMuted: false,
-				conversationIsMuted: muted
-			))
+			UserNotificationPolicy.delivery(of: UserNotificationContext(event: event, conversationIsMuted: muted)) != .none
 		}
 
 		#expect(admits(.highlight, muted: true) == false)
@@ -132,13 +126,7 @@ struct UserNotificationControllerTests {
 	@Test("Mentions and private messages post while the person asks for them")
 	func mentionsPostWhenWanted() {
 		func posts(_ event: UserNotificationEvent, mentions: Bool = true) -> Bool {
-			UserNotificationPolicy.postsNotification(
-				event: event,
-				notifiesAboutMentions: mentions,
-				postWhileFocused: true,
-				mainWindowIsFocused: false,
-				targetIsSelected: false
-			)
+			UserNotificationPolicy.delivery(of: UserNotificationContext(event: event, notifiesAboutMentions: mentions)) == .banner
 		}
 
 		#expect(posts(.highlight))
@@ -153,21 +141,13 @@ struct UserNotificationControllerTests {
 	/// on screen.
 	@Test("Nothing posts for the conversation in front of the person")
 	func focusedSelectionSuppressesTheNotification() {
-		#expect(UserNotificationPolicy.postsNotification(
-			event: .highlight,
-			notifiesAboutMentions: true,
-			postWhileFocused: true,
-			mainWindowIsFocused: true,
-			targetIsSelected: true
-		) == false)
+		#expect(UserNotificationPolicy.delivery(of: UserNotificationContext(
+			event: .highlight, postsWhileFocused: true, mainWindowIsFocused: true, conversationIsSelected: true
+		)) == .withoutBanner)
 
-		#expect(UserNotificationPolicy.postsNotification(
-			event: .highlight,
-			notifiesAboutMentions: true,
-			postWhileFocused: false,
-			mainWindowIsFocused: true,
-			targetIsSelected: false
-		) == false)
+		#expect(UserNotificationPolicy.delivery(of: UserNotificationContext(
+			event: .highlight, postsWhileFocused: false, mainWindowIsFocused: true, conversationIsSelected: false
+		)) == .withoutBanner)
 	}
 
 	/** A reply typed into a notification went nowhere once the query it came

@@ -13298,49 +13298,49 @@
       }
     },
     "notifications-mute-note": {
-      "comment": "Explanatory note under the mentions checkbox in the Notifications pane.",
+      "comment": "Explanatory note under the notification checkboxes in the Notifications pane. Notifications is the submenu in a conversation’s menu.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mute a single conversation from its Server or Channel properties."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Egy adott beszélgetést a kiszolgáló vagy a csatorna beállításainál némíthatsz el."
+            "value": "To mute one conversation or choose what it notifies about, use Notifications in its menu."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Eine einzelne Unterhaltung kannst du in ihren Server- oder Kanaleinstellungen stummschalten."
+            "state": "needs_review",
+            "value": "Um eine einzelne Unterhaltung stummzuschalten oder festzulegen, worüber sie benachrichtigt, verwende „Benachrichtigungen“ in ihrem Menü."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Silenciar una conversación individual desde las propiedades del servidor o del canal."
+            "state": "needs_review",
+            "value": "Para silenciar una conversación o elegir de qué te avisa, usa «Notificaciones» en su menú."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Mettez une seule conversation en sourdine depuis les propriétés du serveur ou du canal."
+            "state": "needs_review",
+            "value": "Pour mettre une conversation en sourdine ou choisir ce qu’elle notifie, utilisez « Notifications » dans son menu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Egy beszélgetés némításához vagy annak megadásához, hogy miről értesítsen, használd a menüjében az „Értesítések” pontot."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "サーバまたはチャンネルのプロパティから、個別の会話を消音できます。"
+            "state": "needs_review",
+            "value": "個別の会話を消音したり、通知する内容を選んだりするには、その会話のメニューの「通知」を使います。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Silencie uma única conversa nas propriedades do servidor ou do canal."
+            "state": "needs_review",
+            "value": "Para silenciar uma conversa ou escolher sobre o que ela avisa, use “Notificações” no menu dela."
           }
         }
       }
@@ -18429,6 +18429,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este texto é longo demais ou contém caracteres que não podem ser enviados. O texto salvo não foi alterado."
+          }
+        }
+      }
+    },
+    "notifications-notify-channel-messages": {
+      "comment": "Checkbox in the Notifications pane. All Messages is the menu item that makes a channel notify about every message.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify me about channels set to All Messages"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bei Kanälen benachrichtigen, die auf „Alle Nachrichten“ stehen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Avisarme de los canales configurados en «Todos los mensajes»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Me notifier des canaux réglés sur « Tous les messages »"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Értesítés a „Minden üzenet” beállítású csatornákról"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "「すべてのメッセージ」に設定したチャンネルを通知"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Avisar sobre canais definidos como “Todas as mensagens”"
           }
         }
       }

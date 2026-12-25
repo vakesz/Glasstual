@@ -40,6 +40,9 @@ final class ChatServices {
 	/// Opens one of the windows a connection's account is set up in.
 	var openAccountWindow: @MainActor (ServerSession, AccountWindow) -> Void = { _, _ in }
 
+	/// A conversation was muted or unmuted, or its mute has another end.
+	var conversationMuteDidChange: @MainActor () -> Void = {}
+
 	/// Every file transfer of every connection, and the way to the feature that
 	/// shows them.
 	let fileTransfers: DCCFileTransferRegistry

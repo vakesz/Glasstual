@@ -52,6 +52,7 @@ enum Registry {
 		HistoryGapBannerScenario(),
 		ShowOriginalMessageScenario(),
 		MentionsRelaunchScenario(),
+		MuteConversationScenario(),
 	]
 }
 

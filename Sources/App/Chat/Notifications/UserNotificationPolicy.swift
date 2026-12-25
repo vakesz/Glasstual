@@ -4,94 +4,125 @@
 
 import Foundation
 
-struct UserNotificationAdmissionContext {
+/// What is known about an event when it happens.
+struct UserNotificationContext {
 	let event: UserNotificationEvent
-	let isTerminating: Bool
-	let nicknameIsLocalUser: Bool
+	/// The application is quitting, or notifications are off altogether.
+	var isSilenced = false
 	/// The person who caused the event is muted.
-	let senderIsMuted: Bool
-	/// The conversation the event happened in has alerts switched off.
-	let conversationIsMuted: Bool
+	var senderIsMuted = false
+	var senderIsLocalUser = false
+	/// The conversation the event happened in is muted.
+	var conversationIsMuted = false
+	/// The channel's mentions do not notify.
+	var highlightsAreIgnored = false
 	/// The active Focus filter silences the event. Computed from `FocusFilterState`.
 	var focusSuppresses = false
+	/// What the conversation notifies about, or `nil` for an event outside one.
+	var level: NotificationLevel?
+	/// The conversation is a channel rather than a person.
+	var isInChannel = false
+
+	var notifiesAboutMentions = true
+	var notifiesAboutChannelMessages = true
+	var postsWhileFocused = true
+	var mainWindowIsFocused = false
+	var conversationIsSelected = false
+}
+
+/// How loudly an event reaches the person.
+enum UserNotificationDelivery: Equatable {
+	case none
+	/// VoiceOver may speak it, but no notification is posted.
+	case withoutBanner
+	case banner
 }
 
 /** Which events reach the person, and how loudly.
 
- Notifications answer four questions and no more: is this conversation muted,
- does the person want to hear about mentions, may a sound play, and may the
- Dock badge count. Everything here is a pure function of those, so the rules
- are testable without a notification centre. */
+ Everything here is a pure function of the context, so the rules are testable
+ without a notification centre. */
 enum UserNotificationPolicy {
 	static func isTextEvent(_ event: UserNotificationEvent) -> Bool {
 		switch event {
-		case .highlight, .newPrivateMessage, .privateMessage, .privateNotice:
+		case .highlight, .channelMessage, .newPrivateMessage, .privateMessage, .privateNotice:
 			true
 		default:
 			false
 		}
 	}
 
-	/// Whether an event is worth answering at all, before anything is built for
-	/// it. A muted conversation's unread badge is raised by `setUnreadState`,
-	/// which is why a refusal here needs no shade of its own.
-	static func admits(_ context: UserNotificationAdmissionContext) -> Bool {
-		if context.isTerminating {
-			return false
-		}
+	/** What becomes of one event. The first refusal decides, from what the person
+	 is not to be told at all down to what they can already see.
+
+	 A muted conversation's unread badge is raised by `setUnreadState`, which is
+	 why a refusal here needs no shade of its own. */
+	static func delivery(of context: UserNotificationContext) -> UserNotificationDelivery {
+		let event = context.event
 
 		/* Muting a person covers everything they do, the question their file
-		 transfer asks included. A muted conversation and a Focus filter are not
-		 about the person, so they leave that question alone below. */
-		if context.senderIsMuted {
-			return false
+		 transfer asks included. */
+		if context.isSilenced || context.senderIsMuted {
+			return .none
 		}
 
-		if isTextEvent(context.event), context.nicknameIsLocalUser {
-			return false
+		if isTextEvent(event), context.senderIsLocalUser {
+			return .none
 		}
 
-		/* A file transfer belongs to no conversation, so muting one cannot
-		 silence the question it asks. */
-		if context.conversationIsMuted, context.event.isFileTransfer == false {
-			return false
+		/* Accepting or declining a file transfer is the notification's own
+		 question, and someone is waiting for the answer. A muted conversation, a
+		 Focus filter and the switches below leave it alone. */
+		if event.isFileTransfer {
+			return .banner
 		}
 
-		/* Like a muted conversation, a Focus filter cannot silence the question
-		 a file transfer asks. */
-		if context.focusSuppresses, context.event.isFileTransfer == false {
-			return false
+		if context.conversationIsMuted || (event == .highlight && context.highlightsAreIgnored) {
+			return .none
 		}
 
-		return true
+		if context.focusSuppresses || levelAdmits(context) == false {
+			return .none
+		}
+
+		guard switchesAdmit(context) else {
+			return .withoutBanner
+		}
+
+		/* A conversation the person is reading in a window they are looking at
+		 needs no banner for what is already on screen. */
+		if context.mainWindowIsFocused, context.conversationIsSelected || context.postsWhileFocused == false {
+			return .withoutBanner
+		}
+
+		return .banner
 	}
 
-	/** Whether the event posts a notification.
+	/** Whether the conversation's level lets the event through.
 
-	 A file transfer always does: accepting or declining it is the notification's
-	 own question. Everything else is addressed to the person, who has to have
-	 asked to hear about it. A conversation the person is
-	 reading in a window they are looking at needs no banner for what is already
-	 on screen. */
-	static func postsNotification(
-		event: UserNotificationEvent,
-		notifiesAboutMentions: Bool,
-		postWhileFocused: Bool,
-		mainWindowIsFocused: Bool,
-		targetIsSelected: Bool
-	) -> Bool {
-		if event.isFileTransfer {
-			return true
+	 The level is about what people write in the conversation. A private message
+	 or a notice from services that is only filed in a channel was still sent to
+	 the person, so a channel's level does not hold it back. */
+	private static func levelAdmits(_ context: UserNotificationContext) -> Bool {
+		guard context.level == .mentions else { return true }
+
+		return switch context.event {
+		case .channelMessage: false
+		case .newPrivateMessage, .privateMessage, .privateNotice: context.isInChannel
+		default: true
 		}
+	}
 
-		guard notifiesAboutMentions else {
-			return false
+	/// Whether the application-wide switches let the event through. In a channel
+	/// set to all messages, a mention is one of them as well as a mention.
+	private static func switchesAdmit(_ context: UserNotificationContext) -> Bool {
+		switch context.event {
+		case .channelMessage:
+			context.notifiesAboutChannelMessages
+		case .highlight where context.isInChannel && context.level == .allMessages:
+			context.notifiesAboutMentions || context.notifiesAboutChannelMessages
+		default:
+			context.notifiesAboutMentions
 		}
-
-		if mainWindowIsFocused, targetIsSelected || postWhileFocused == false {
-			return false
-		}
-
-		return true
 	}
 }

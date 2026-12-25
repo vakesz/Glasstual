@@ -85,6 +85,7 @@ nonisolated struct ChatSettings: Sendable, Equatable {
 	var showsServerProfiles = true
 	var soundIsMuted = false
 	var notifyAboutMentions = false
+	var notifyAboutChannelMessages = false
 	var postNotificationsWhileInFocus = false
 
 	// MARK: Highlights

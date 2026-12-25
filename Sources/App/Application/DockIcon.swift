@@ -38,7 +38,7 @@ enum DockIcon {
 
 	/// What one conversation adds to the badge.
 	@MainActor static func attentionCount(for conversation: Conversation) -> UInt {
-		let messages = conversation.config.pushNotifications ? conversation.dockUnreadCount : 0
+		let messages = conversation.config.notifications.isMuted(at: .now) ? 0 : conversation.dockUnreadCount
 		return UInt(max(messages, conversation.nicknameHighlightCount, 0))
 	}
 

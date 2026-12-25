@@ -70,4 +70,18 @@ struct DateFormattingTests {
 		#expect(formatted.count == 8)
 		#expect(formatted.filter { $0 == ":" }.count == 2)
 	}
+
+	@Test("A moment ahead names its day only when that is not today")
+	func upcomingMoments() throws {
+		let calendar = Calendar.current
+		let morning = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 9)))
+		let evening = try #require(calendar.date(byAdding: .hour, value: 11, to: morning))
+		let nextDay = try #require(calendar.date(byAdding: .day, value: 1, to: evening))
+
+		let today = DateFormatting.upcoming(evening, relativeTo: morning)
+		let tomorrow = DateFormatting.upcoming(nextDay, relativeTo: morning)
+
+		#expect(today == evening.formatted(date: .omitted, time: .shortened))
+		#expect(tomorrow == nextDay.formatted(date: .abbreviated, time: .shortened))
+	}
 }
