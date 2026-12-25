@@ -16,6 +16,7 @@
 <h2>Conversations</h2>
 <p>Join, leave and move between channels and private conversations.</p>
 <table>
+<tbody>
 	<tr id="command-join"><th scope="row"><code>/join [channel[,channel]] [key[,key]]</code><span class="aliases">Also: /j</span></th><td>Join one or more channels<span class="hint">Separate channels and their keys with commas. With no channel, rejoins the selected channel.</span></td></tr>
 	<tr id="command-leave"><th scope="row"><code>/leave [channel] [reason]</code><span class="aliases">Also: /part</span></th><td>Leave a channel or close a private conversation<span class="hint">Omit the channel to use the selected channel.</span></td></tr>
 	<tr id="command-cycle"><th scope="row"><code>/cycle</code><span class="aliases">Also: /hop, /rejoin</span></th><td>Leave and rejoin the selected channel</td></tr>
@@ -28,11 +29,13 @@
 	<tr id="command-topic"><th scope="row"><code>/topic [channel] [topic]</code><span class="aliases">Also: /t</span></th><td>Read or change the channel topic<span class="hint">Omit the channel to use the selected channel. Omit the topic to read it.</span></td></tr>
 	<tr id="command-autojoin"><th scope="row"><code>/autojoin</code></th><td>Join the configured automatic channels</td></tr>
 	<tr id="command-setqueryname"><th scope="row"><code>/setqueryname &lt;nickname&gt;</code></th><td>Retitle the selected private conversation<span class="hint">Enter the user’s nickname on this network.</span></td></tr>
+</tbody>
 </table>
 
 <h2>Messages</h2>
 <p>Send messages, actions and notices.</p>
 <table>
+<tbody>
 	<tr id="command-msg"><th scope="row"><code>/msg &lt;target[,target]&gt; &lt;message&gt;</code><span class="aliases">Also: /umsg</span></th><td>Send a message to a person or channel<span class="hint">Use a nickname or channel as the target. Separate multiple targets with commas.</span></td></tr>
 	<tr id="command-me"><th scope="row"><code>/me &lt;message&gt;</code><span class="aliases">Also: /ume</span></th><td>Send an action in the selected conversation<span class="hint">Type the message after the command. Spaces are part of the message.</span></td></tr>
 	<tr id="command-notice"><th scope="row"><code>/notice &lt;target[,target]&gt; &lt;message&gt;</code><span class="aliases">Also: /unotice</span></th><td>Send an IRC notice<span class="hint">Use a nickname or channel as the target. Separate multiple targets with commas.</span></td></tr>
@@ -46,11 +49,13 @@
 	<tr id="command-redact"><th scope="row"><code>/redact [message id [reason]]</code></th><td>Delete a message in the selected conversation<span class="hint">The message id is the message's msgid tag. Without a message id, your most recent message in the conversation is deleted. Requires server support for message redaction.</span></td></tr>
 	<tr id="command-ctcp"><th scope="row"><code>/ctcp &lt;nickname&gt; &lt;command&gt; [arguments]</code></th><td>Send a CTCP request<span class="hint">Enter a nickname and a CTCP command such as VERSION or PING.</span></td></tr>
 	<tr id="command-ctcpreply"><th scope="row"><code>/ctcpreply &lt;nickname&gt; &lt;command&gt; [arguments]</code></th><td>Send a CTCP reply<span class="hint">Enter a nickname and a CTCP command such as VERSION or PING.</span></td></tr>
+</tbody>
 </table>
 
 <h2>Channel moderation</h2>
 <p>Change ranks and modes, and ban, quiet or remove people.</p>
 <table>
+<tbody>
 	<tr id="command-mode"><th scope="row"><code>/mode [target] [flags] [arguments]</code><span class="aliases">Also: /m</span></th><td>View or change IRC modes<span class="hint">Start with + or - to change modes on the selected channel, or enter a target first.</span></td></tr>
 	<tr id="command-op"><th scope="row"><code>/op [channel] &lt;nickname&gt; [more nicknames]</code></th><td>Grant channel operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
 	<tr id="command-deop"><th scope="row"><code>/deop [channel] &lt;nickname&gt; [more nicknames]</code></th><td>Remove channel operator status<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
@@ -65,11 +70,13 @@
 	<tr id="command-unban"><th scope="row"><code>/unban [channel] &lt;nickname|mask&gt;</code></th><td>Remove a channel ban<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
 	<tr id="command-quiet"><th scope="row"><code>/quiet [channel] &lt;nickname|mask&gt;</code></th><td>Prevent a user from speaking in a channel<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
 	<tr id="command-unquiet"><th scope="row"><code>/unquiet [channel] &lt;nickname|mask&gt;</code></th><td>Restore a user’s ability to speak<span class="hint">Omit the channel to use the selected channel. Requires the appropriate channel privileges.</span></td></tr>
+</tbody>
 </table>
 
 <h2>People</h2>
 <p>Find out about people and control what you see from them.</p>
 <table>
+<tbody>
 	<tr id="command-whois"><th scope="row"><code>/whois [nickname]</code></th><td>Look up a user’s information<span class="hint">Omit the nickname in a private conversation to look up that person.</span></td></tr>
 	<tr id="command-whowas"><th scope="row"><code>/whowas &lt;nickname&gt;</code></th><td>Look up a previously used nickname<span class="hint">Enter the user’s nickname on this network.</span></td></tr>
 	<tr id="command-who"><th scope="row"><code>/who &lt;channel|mask&gt; [flags]</code></th><td>Request information about matching users<span class="hint">Replace &lt;placeholders&gt; with values. Items in [brackets] are optional.</span></td></tr>
@@ -81,11 +88,13 @@
 	<tr id="command-mute"><th scope="row"><code>/mute</code></th><td>Mute notification sounds</td></tr>
 	<tr id="command-unmute"><th scope="row"><code>/unmute</code></th><td>Restore notification sounds</td></tr>
 	<tr id="command-setcolor"><th scope="row"><code>/setcolor &lt;nickname&gt; [#rrggbb | reset]</code></th><td>Choose a nickname’s display color<span class="hint">Enter the user’s nickname on this network.</span></td></tr>
+</tbody>
 </table>
 
 <h2>Connection and account</h2>
 <p>Connect, change your nickname and status, and sign in.</p>
 <table>
+<tbody>
 	<tr id="command-server"><th scope="row"><code>/server &lt;address&gt; [[+]port] [password]</code></th><td>Connect to another IRC server<span class="hint">Prefix the port with + to use TLS, for example +6697.</span></td></tr>
 	<tr id="command-conn"><th scope="row"><code>/conn [server]</code></th><td>Connect or reconnect to this network<span class="hint">Omit the server to reconnect to the current endpoint.</span></td></tr>
 	<tr id="command-quit"><th scope="row"><code>/quit [reason]</code></th><td>Disconnect from this network<span class="hint">The reason is optional and can contain spaces.</span></td></tr>
@@ -103,45 +112,55 @@
 	<tr id="command-sslcontext"><th scope="row"><code>/sslcontext</code></th><td>Inspect this connection’s TLS certificate</td></tr>
 	<tr id="command-serverconfig"><th scope="row"><code>/serverconfig [list | &lt;setting&gt; [value] | reset &lt;setting&gt;]</code></th><td>Show or change this server’s settings<span class="hint">The same settings as Server Properties, checked the same way. Passwords and tokens are asked for in a secure field: type the setting alone.</span></td></tr>
 	<tr id="command-channelconfig"><th scope="row"><code>/channelconfig [channel] [list | &lt;setting&gt; [value] | reset &lt;setting&gt;]</code></th><td>Show or change a saved channel’s settings<span class="hint">The same settings as Channel Properties. Without a channel, the one you are in. The key is asked for in a secure field.</span></td></tr>
+</tbody>
 </table>
 
 <h2>History and display</h2>
 <p>Load history and manage the transcript.</p>
 <table>
+<tbody>
 	<tr id="command-chathistory"><th scope="row"><code>/chathistory &lt;latest | before | after | around | between | targets | fill&gt; [target] [arguments]</code></th><td>Request history from the server<span class="hint">Server support is required. latest, before, after, around and between fetch messages; targets finds conversations you missed; fill loads missing messages.</span></td></tr>
 	<tr id="command-clear"><th scope="row"><code>/clear</code></th><td>Clear the selected transcript</td></tr>
 	<tr id="command-clearall"><th scope="row"><code>/clearall</code></th><td>Clear transcripts on configured connections</td></tr>
 	<tr id="command-notifybubble"><th scope="row"><code>/notifybubble [channel] &lt;message&gt;</code></th><td>Show a local notification<span class="hint">An optional channel links the notification to that conversation.</span></td></tr>
 	<tr id="command-notifysound"><th scope="row"><code>/notifysound &lt;sound name&gt;</code></th><td>Play a notification sound<span class="hint">Enter the name of a system notification sound, such as Glass.</span></td></tr>
+</tbody>
 </table>
 
 <h2>Files and direct chats</h2>
 <p>Send files, start direct chats and request packs.</p>
 <table>
+<tbody>
 	<tr id="command-dcc"><th scope="row"><code>/dcc chat|schat [nickname] | send|ssend &lt;nickname&gt; &lt;path&gt; | accept|decline &lt;id&gt; | trust &lt;id&gt; &lt;answer&gt; | fingerprint | certificates [nickname] | forget &lt;nickname&gt;</code></th><td>Start a direct chat or send a file<span class="hint">Use chat for a direct conversation or send with a file path for a file transfer.</span></td></tr>
 	<tr id="command-xdcc"><th scope="row"><code>/xdcc send|get &lt;bot&gt; &lt;#pack&gt; | batch &lt;bot&gt; &lt;packs&gt; | list &lt;bot&gt; | info &lt;bot&gt; &lt;#pack&gt; | cancel [bot] | remove &lt;bot&gt; [#pack] | requests</code></th><td>Request packs from XDCC bots and manage the requests<span class="hint">Packs are numbers such as #5; batch takes a list such as 1-5,7, at most 20 packs.</span></td></tr>
+</tbody>
 </table>
 
 <h2>Bouncers</h2>
 <p>Commands for ZNC bouncers.</p>
 <table>
+<tbody>
 	<tr id="command-attach"><th scope="row"><code>/attach [channel]</code></th><td>Attach a ZNC channel<span class="hint">Requires a ZNC connection. Omit the channel to use the selected channel.</span></td></tr>
 	<tr id="command-detach"><th scope="row"><code>/detach [channel]</code></th><td>Detach a ZNC channel<span class="hint">Requires a ZNC connection. Omit the channel to use the selected channel.</span></td></tr>
 	<tr id="command-znccert"><th scope="row"><code>/znccert</code></th><td>Inspect the certificate reported by ZNC</td></tr>
+</tbody>
 </table>
 
 <h2>Questions</h2>
 <p>Answer the questions Glasstual asks in the conversation. See <a href="interaction-style.html">Choose how Glasstual asks you questions</a>.</p>
 <table>
+<tbody>
 	<tr id="command-answer"><th scope="row"><code>/answer &lt;number&gt; [answer] [--remember]</code></th><td>Answer a question by its number<span class="hint">Name the answer by its word or button title. Questions about passwords, certificates and links need it spelled out. --remember stops asking where the question offers it.</span></td></tr>
 	<tr id="command-yes"><th scope="row"><code>/yes [number] [--remember]</code></th><td>Answer yes to the question waiting here<span class="hint">Chooses the one way forward. Questions about passwords, certificates and links need /answer with the answer spelled out.</span></td></tr>
 	<tr id="command-no"><th scope="row"><code>/no [number]</code></th><td>Decline the question waiting here<span class="hint">Chooses the way out, which never sends, opens or deletes anything.</span></td></tr>
 	<tr id="command-prompts"><th scope="row"><code>/prompts</code></th><td>List the questions waiting for an answer</td></tr>
+</tbody>
 </table>
 
 <h2>Diagnostics and automation</h2>
 <p>Check the connection, send raw lines and run commands later.</p>
 <table>
+<tbody>
 	<tr id="command-lagcheck"><th scope="row"><code>/lagcheck</code></th><td>Measure the connection round-trip time</td></tr>
 	<tr id="command-mylag"><th scope="row"><code>/mylag</code></th><td>Report connection latency to this conversation</td></tr>
 	<tr id="command-myversion"><th scope="row"><code>/myversion</code></th><td>Report your Glasstual version</td></tr>
@@ -151,17 +170,20 @@
 	<tr id="command-debug"><th scope="row"><code>/debug raw on|raw off | &lt;message&gt;</code><span class="aliases">Also: /echo</span></th><td>Print text or toggle the raw protocol log<span class="hint">Enter text to display locally, or raw on / raw off to toggle the protocol log.</span></td></tr>
 	<tr id="command-quote"><th scope="row"><code>/quote &lt;IRC line&gt;</code><span class="aliases">Also: /raw</span></th><td>Send a raw IRC protocol line<span class="hint">Enter a complete IRC protocol line. Include a colon before a trailing parameter containing spaces.</span></td></tr>
 	<tr id="command-aquote"><th scope="row"><code>/aquote &lt;IRC line&gt;</code><span class="aliases">Also: /araw</span></th><td>Send a raw IRC line on every connection<span class="hint">Enter a complete IRC protocol line. Include a colon before a trailing parameter containing spaces.</span></td></tr>
+</tbody>
 </table>
 
 <h2>Server operators</h2>
 <p>Commands that need server operator privileges.</p>
 <table>
+<tbody>
 	<tr id="command-adchat"><th scope="row"><code>/adchat &lt;message&gt;</code><span class="aliases">Also: /chatops, /globops, /locops, /nachat, /wallops</span></th><td>Send a server operator message<span class="hint">Requires server operator privileges. Supported masks, durations and options depend on the server.</span></td></tr>
 	<tr id="command-kill"><th scope="row"><code>/kill &lt;nickname&gt; [reason]</code></th><td>Disconnect a user from the server<span class="hint">Requires server operator privileges. Supported masks, durations and options depend on the server.</span></td></tr>
 	<tr id="command-gline"><th scope="row"><code>/gline &lt;+|-&gt;&lt;mask|nickname&gt; [duration] [reason]</code></th><td>Manage a network-wide ban<span class="hint">Requires server operator privileges. Supported masks, durations and options depend on the server.</span></td></tr>
 	<tr id="command-gzline"><th scope="row"><code>/gzline &lt;+|-&gt;&lt;mask|nickname&gt; [duration] [reason]</code><span class="aliases">Also: /zline</span></th><td>Manage an IP-address ban<span class="hint">Requires server operator privileges. Supported masks, durations and options depend on the server.</span></td></tr>
 	<tr id="command-shun"><th scope="row"><code>/shun &lt;+|-&gt;&lt;mask|nickname&gt; [duration] [reason]</code></th><td>Manage a server-side user restriction<span class="hint">Requires server operator privileges. Supported masks, durations and options depend on the server.</span></td></tr>
 	<tr id="command-tempshun"><th scope="row"><code>/tempshun &lt;+|-&gt;&lt;mask|nickname&gt; [reason]</code></th><td>Temporarily restrict a user on the server<span class="hint">Requires server operator privileges. Supported masks, durations and options depend on the server.</span></td></tr>
+</tbody>
 </table>
 
 <p>Scripts you install add their own commands, which the suggestions list as scripts.</p>

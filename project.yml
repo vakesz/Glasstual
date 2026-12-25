@@ -97,6 +97,10 @@ settings:
     GENERATE_INFOPLIST_FILE: NO
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
+    # The tables Xcode generates from the string catalogs. Unnamed, the copy
+    # step guesses the encoding and prints a note for every one of them. The
+    # name has to be lowercase: the step refuses the same files as "UTF-8".
+    STRINGS_FILE_INPUT_ENCODING: utf-8
     REMOVE_HEADERS_FROM_EMBEDDED_BUNDLES: YES
     # Only Glasstual links AppIntents. Other targets skip the metadata tool,
     # which Xcode would otherwise schedule for every target and warn about.
