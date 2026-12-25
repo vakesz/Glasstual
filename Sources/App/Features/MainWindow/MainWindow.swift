@@ -58,7 +58,7 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 	var inputHistory: InputHistory!
 	/// The replies waiting in conversations the reader has left.
 	var replyDrafts = InputReplyDrafts()
-	var nicknameCompletionStatus: NicknameCompletion!
+	var inputCompletion: InputCompletion!
 	/// The views the sidebar items are drawn into. The window owns them; the items
 	/// hold only a weak back-reference the registry installs.
 	private(set) lazy var transcriptControllers = TranscriptControllerRegistry(
@@ -113,7 +113,7 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 		installUIObjects()
 		inputHistory = InputHistory(window: self)
 		let scriptCommands = { [scripts = dependencies.scripts] in scripts.commandNames }
-		nicknameCompletionStatus = NicknameCompletion(window: self, scriptCommands: scriptCommands)
+		inputCompletion = InputCompletion(window: self, scriptCommands: scriptCommands)
 		inputTextField.scriptCommands = scriptCommands
 		updateAppearance()
 	}

@@ -21,7 +21,7 @@ struct CompletionRequest {
 
 	/// `channelPrefixes` are what a channel name starts with on the server the
 	/// text is for (`CHANTYPES`).
-	init?(textValue: String, selection: NSRange, channelPrefixes: [String]) {
+	init?(textValue: String, selection: NSRange, channelPrefixes: [String], settings: InputCompletionSettings) {
 		guard selection.location != NSNotFound else {
 			return nil
 		}
@@ -33,7 +33,7 @@ struct CompletionRequest {
 			for index in stride(from: selection.location - 1, through: 0, by: -1) {
 				let character = text.character(at: index)
 
-				if NicknameCompletionDelimiters.isWordDelimiter(character) {
+				if InputCompletionDelimiters.isWordDelimiter(character) {
 					searchStart = index + 1
 					break
 				}
@@ -65,7 +65,8 @@ struct CompletionRequest {
 		let completionSuffixRange = Self.completionSuffixRange(
 			in: text,
 			selection: selection,
-			kind: resolvedKind
+			kind: resolvedKind,
+			settings: settings
 		)
 
 		kind = resolvedKind
@@ -80,7 +81,8 @@ struct CompletionRequest {
 	private static func completionSuffixRange(
 		in text: NSString,
 		selection: NSRange,
-		kind: CompletionKind
+		kind: CompletionKind,
+		settings: InputCompletionSettings
 	) -> NSRange {
 		guard selection.length == 0 else {
 			return selection
@@ -89,10 +91,9 @@ struct CompletionRequest {
 		let start = selection.location
 		var range = NSRange(location: start, length: 0)
 
-		if kind == .nickname,
-		   let preferredSuffix = SettingsKeys.Input.tabCompletionSuffix.storedValue,
-		   preferredSuffix.isEmpty == false
-		{
+		let preferredSuffix = settings.suffix
+
+		if kind == .nickname, preferredSuffix.isEmpty == false {
 			let searchRange = NSRange(location: start, length: text.length - start)
 			let suffixRange = text.range(of: preferredSuffix, options: [], range: searchRange)
 
@@ -116,11 +117,8 @@ struct CompletionRequest {
 			}
 		}
 
-		if range.length == 0,
-		   SettingsKeys.Input.tabCompletionCutForward.value,
-		   start < text.length
-		{
-			for index in start ..< text.length where NicknameCompletionDelimiters.isSuffixDelimiter(text.character(at: index)) {
+		if range.length == 0, settings.cutsForward, start < text.length {
+			for index in start ..< text.length where InputCompletionDelimiters.isSuffixDelimiter(text.character(at: index)) {
 				range.length = index - start
 				return range
 			}
@@ -143,7 +141,7 @@ struct CompletionRequest {
  beginning with `/` was read as starting at the field's start and completed as
  a command, and a nickname on the previous line was offered as the word being
  typed. */
-nonisolated enum NicknameCompletionDelimiters {
+nonisolated enum InputCompletionDelimiters {
 	/// U+002C COMMA, which separates nicknames the user is addressing.
 	private static let comma: UniChar = 0x2C
 	/// U+003A COLON, the customary suffix after an addressed nickname.

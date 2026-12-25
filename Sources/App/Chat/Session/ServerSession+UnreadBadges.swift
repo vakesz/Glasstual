@@ -10,6 +10,19 @@ extension ServerSession {
 		output.isKeyWindow && output.isItemSelected(conversation)
 	}
 
+	/** The reader has read `conversation`, without necessarily looking at it.
+
+	 Other clients of the account hear only about a conversation this reads:
+	 one with nothing unread has no news for them. */
+	func readConversation(_ conversation: Conversation) {
+		let hadUnreadLines = conversation.isUnread || conversation.nicknameHighlightCount > 0
+		conversation.resetState()
+		if hadUnreadLines {
+			readMarkers.markConversation(asRead: conversation)
+		}
+		environment.services.updateDockBadge()
+	}
+
 	func setHighlightState(for conversation: Conversation) {
 		guard let output, conversationIsSelectedInKeyWindow(conversation, output: output) == false else { return }
 

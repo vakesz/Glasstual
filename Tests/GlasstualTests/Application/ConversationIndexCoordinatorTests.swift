@@ -28,6 +28,13 @@ struct ConversationIndexCoordinatorTests {
 		func connect(server _: String) throws(IntentActionError) {}
 		func disconnect(server _: String) throws(IntentActionError) {}
 		func openConversation(id _: String) throws(IntentActionError) {}
+		func setAway(_: String?, onServer _: String?) async throws(IntentActionError) {}
+		func setPresent(onServer _: String?) async throws(IntentActionError) {}
+		func markAsRead(conversation _: String?) throws(IntentActionError) {}
+		func unreadCount(_: IntentUnreadKind, in _: String?) throws(IntentActionError) -> Int {
+			0
+		}
+
 		func setFocusFilter(_: FocusFilterState?) {}
 	}
 

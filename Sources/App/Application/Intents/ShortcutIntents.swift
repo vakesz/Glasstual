@@ -137,5 +137,11 @@ struct GlasstualShortcuts: AppShortcutsProvider {
 			shortTitle: LocalizedStringResource("disconnect-title", table: "ShortcutIntents"),
 			systemImageName: "bolt.horizontal.circle"
 		)
+		AppShortcut(
+			intent: SetAwayStatusIntent(),
+			phrases: ["Set my away status in \(.applicationName)"],
+			shortTitle: LocalizedStringResource("set-away-title", table: "ShortcutIntents"),
+			systemImageName: "moon.zzz"
+		)
 	}
 }

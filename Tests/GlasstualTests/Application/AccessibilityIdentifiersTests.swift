@@ -45,6 +45,8 @@ struct AccessibilityIdentifiersTests {
 			== "settings-interaction-style-conversation")
 		#expect(AccessibilityIdentifier.settingsThemePreset(TranscriptThemePreset.classic.rawValue)
 			== "settings-theme-preset-classic")
+		#expect(AccessibilityIdentifier.settingsThemePreset(TranscriptThemePreset.standard.rawValue)
+			== "settings-theme-preset-standard")
 	}
 
 	@Test("Alerts and their buttons")

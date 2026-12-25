@@ -3,10 +3,11 @@
 
 import Foundation
 
-/** The shipped transcript themes beyond Lines and Bubbles.
+/** The colour choices of the preset menu.
 
- Classic is the palette the default shipped before the default followed the
- system colours, for a reader who preferred it.
+ Standard is the palette of Lines and Bubbles, which follows the system
+ colours. Classic is the palette the default shipped before that, for a reader
+ who preferred it.
 
  A preset is a value, not a format: applying one writes an ordinary versioned
  ``TranscriptTheme`` document, so import, export, validation and the
@@ -16,6 +17,7 @@ import Foundation
  in dark mode — which is what holds the AAA floors the contrast tests check.
  */
 nonisolated enum TranscriptThemePreset: String, CaseIterable, Identifiable, Sendable {
+	case standard
 	case classic
 	case github
 	case tokyoNight
@@ -28,14 +30,20 @@ nonisolated enum TranscriptThemePreset: String, CaseIterable, Identifiable, Send
 		rawValue
 	}
 
-	/** The name stored on the applied theme.
+	/** The name stored on a theme of this preset with `layout`.
 
 	 Proper nouns by design — GitHub, Tokyo Night, Dracula and the rest travel
 	 the way product names do — so they are stored verbatim and never
 	 localized. Classic is the one common word, so it is stored verbatim like
-	 the rest and shown through ``displayTitle``. */
-	var title: String {
+	 the rest and shown through ``displayTitle``. Standard colours carry the
+	 name of the shipped theme of their layout. */
+	func storedName(for layout: TranscriptThemeLayout) -> String {
 		switch self {
+		case .standard:
+			switch layout {
+			case .lines: TranscriptTheme.lines.name
+			case .bubbles: TranscriptTheme.bubbles.name
+			}
 		case .classic: "Classic"
 		case .github: "GitHub"
 		case .tokyoNight: "Tokyo Night"
@@ -49,34 +57,37 @@ nonisolated enum TranscriptThemePreset: String, CaseIterable, Identifiable, Send
 	/// The name shown in the preset menu.
 	var displayTitle: String {
 		switch self {
+		case .standard: String(localized: .TranscriptTheme.defaultColors)
 		case .classic: String(localized: .TranscriptTheme.classicPreset)
-		default: title
+		default: storedName(for: .lines)
 		}
 	}
 
-	/// The preset as a shipped theme of its own: its palette under its title,
-	/// with the Lines layout and the default fonts, spacing and formats.
+	/// The preset as a shipped theme of its own: its palette under its stored
+	/// name, with the Lines layout and the default fonts, spacing and formats.
 	func theme() -> TranscriptTheme {
-		TranscriptTheme(name: title, layout: .lines, palette: palette)
+		TranscriptTheme(name: storedName(for: .lines), layout: .lines, palette: palette)
 	}
 
-	/// `theme` in this preset's colours and under its title. The layout, fonts,
+	/// `theme` in this preset's colours and under its name. The layout, fonts,
 	/// spacing and formats stay the reader's own.
 	func applying(to theme: TranscriptTheme) -> TranscriptTheme {
 		var applied = theme
-		applied.name = title
+		applied.name = storedName(for: theme.layout)
 		applied.palette = palette
 		return applied
 	}
 
-	/// Every shipped theme value: Lines, Bubbles and each preset. A stored
-	/// theme matching none of these is a customization.
+	/// Every shipped theme value: Bubbles and each preset, of which the
+	/// standard one is Lines. A stored theme matching none of these is a
+	/// customization.
 	static var allShippedThemes: [TranscriptTheme] {
-		[.lines, .bubbles] + allCases.map { $0.theme() }
+		[.bubbles] + allCases.map { $0.theme() }
 	}
 
 	private var palette: TranscriptThemePalette {
 		switch self {
+		case .standard: TranscriptTheme.lines.palette
 		case .classic: .classic
 		case .github: .github
 		case .tokyoNight: .tokyoNight

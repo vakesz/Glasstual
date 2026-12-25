@@ -112,9 +112,7 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 			return
 		}
 
-		conversation.resetState()
-		conversation.associatedSession?.readMarkers.markConversation(asRead: conversation)
-		DockIcon.updateDockIcon(for: chatSession)
+		conversation.associatedSession?.readConversation(conversation)
 	}
 
 	private func sendReply(_ replyMessage: String?, for payload: UserNotificationPayload, in chatSession: ChatSession) {

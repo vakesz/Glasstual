@@ -6,7 +6,7 @@ import AppKit
 import Testing
 
 @MainActor
-private final class CaseMappingCompletionWindow: NicknameCompletionWindow {
+private final class CaseMappingCompletionWindow: InputCompletionWindow {
 	var inputTextField: InputField!
 	var selectedSession: ServerSession?
 	var selectedConversation: Conversation?
@@ -15,8 +15,8 @@ private final class CaseMappingCompletionWindow: NicknameCompletionWindow {
 /// A nickname is completed under the casemapping the server advertised, because
 /// that is the rule the server applies when it decides two names are the same.
 @MainActor
-@Suite("Nickname completion casemapping", .serialized)
-struct NicknameCompletionCaseMappingTests {
+@Suite("Input completion casemapping", .serialized)
+struct InputCompletionCaseMappingTests {
 	/// Types `typed` into a field of a channel that holds `nicknames`, completes
 	/// once and answers what the field then holds.
 	private func completed(
@@ -47,7 +47,7 @@ struct NicknameCompletionCaseMappingTests {
 		window.inputTextField = textField
 		textField.stringValue = typed
 		textField.setSelectedRange(NSRange(location: (typed as NSString).length, length: 0))
-		NicknameCompletion(window: window).completeNickname(true)
+		InputCompletion(window: window).complete(movingForward: true)
 		return textField.string
 	}
 

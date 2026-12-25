@@ -96,17 +96,9 @@ struct TranscriptThemeSection: View {
 		return String(localized: .TranscriptTheme.replaceThemeConfirmation(preset.displayTitle))
 	}
 
-	/// Lines and Bubbles share one palette, so the layout says which of the two
-	/// is in use.
 	private var currentPresetName: String {
-		let theme = model.transcriptTheme
-		if theme.palette == TranscriptTheme.lines.palette {
-			return switch theme.layout {
-			case .lines: String(localized: .TranscriptTheme.lines)
-			case .bubbles: String(localized: .TranscriptTheme.bubbles)
-			}
-		}
-		if let preset = TranscriptThemePreset.allCases.first(where: { $0.theme().palette == theme.palette }) {
+		let palette = model.transcriptTheme.palette
+		if let preset = TranscriptThemePreset.allCases.first(where: { $0.theme().palette == palette }) {
 			return preset.displayTitle
 		}
 		return String(localized: .TranscriptTheme.customTheme)

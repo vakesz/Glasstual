@@ -35,6 +35,22 @@ struct InputHistoryScopeTests {
 		body()
 	}
 
+	@Test("Walking the input history skips a repeat of the entry before it")
+	func walkingSkipsConsecutiveDuplicates() {
+		withChannelSpecificHistory(false) {
+			let history = InputHistory(window: makeWindow())
+
+			history.add(NSAttributedString(string: "first"))
+			history.add(NSAttributedString(string: "second"))
+			history.add(NSAttributedString(string: "second"))
+
+			#expect(history.up(NSAttributedString(string: ""))?.string == "second")
+			#expect(history.up(NSAttributedString(string: "second"))?.string == "first")
+			#expect(history.down(NSAttributedString(string: "first"))?.string == "second")
+			#expect(history.down(NSAttributedString(string: "second"))?.string == "")
+		}
+	}
+
 	/// With per-channel history and nothing focused there is no buffer to
 	/// write into, which is what the optional scope says.
 	@Test("A channel-specific history has no scope until a view is focused")

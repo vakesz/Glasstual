@@ -87,6 +87,36 @@ final class ChatSessionIntentActions: IntentActions {
 		openLink(link)
 	}
 
+	/** Goes through `toggleAwayStatus`, so the away is the user's own: an idle
+	 or Focus away ending does not clear it. */
+	func setAway(_ message: String?, onServer id: String?) async throws(IntentActionError) {
+		let comment = try IntentAway.validated(message)
+		for session in try await awayTargets(onServer: id) {
+			session.toggleAwayStatus(true, withComment: comment)
+		}
+	}
+
+	func setPresent(onServer id: String?) async throws(IntentActionError) {
+		for session in try await awayTargets(onServer: id) {
+			session.toggleAwayStatus(false, withComment: nil)
+		}
+	}
+
+	func markAsRead(conversation id: String?) throws(IntentActionError) {
+		for conversation in try conversations(identifiedBy: id) {
+			conversation.associatedSession?.readConversation(conversation)
+		}
+	}
+
+	func unreadCount(_ kind: IntentUnreadKind, in id: String?) throws(IntentActionError) -> Int {
+		try conversations(identifiedBy: id).reduce(0) { total, conversation in
+			switch kind {
+			case .messages: total + conversation.unreadCount
+			case .mentions: total + conversation.nicknameHighlightCount
+			}
+		}
+	}
+
 	/// A filter delivered before there is a chat session is read again once the
 	/// launch has made one: see ``GlasstualFocusFilter/restoreActiveFilter(in:)``.
 	func setFocusFilter(_ state: FocusFilterState?) {
@@ -97,6 +127,29 @@ final class ChatSessionIntentActions: IntentActions {
 		guard let chatSession = chatSession() else { throw .applicationNotReady }
 		guard let session = chatSession.findSession(withId: id) else { throw .serverNotFound }
 		return session
+	}
+
+	/// The named server, waited for, or else every server that is logged in.
+	private func awayTargets(onServer id: String?) async throws(IntentActionError) -> [ServerSession] {
+		if let id {
+			let session = try server(id)
+			try await awaitReady(session)
+			return [session]
+		}
+		guard let chatSession = chatSession() else { throw .applicationNotReady }
+		let loggedIn = chatSession.sessions.filter(\.isLoggedIn)
+		guard loggedIn.isEmpty == false else { throw .notConnected }
+		return loggedIn
+	}
+
+	/// The conversation with `id`, or with `nil` every one there is.
+	private func conversations(identifiedBy id: String?) throws(IntentActionError) -> [Conversation] {
+		guard let chatSession = chatSession() else { throw .applicationNotReady }
+		guard let id else { return chatSession.sessions.flatMap(\.conversationList) }
+		guard let conversation = chatSession.findItem(withId: id) as? Conversation else {
+			throw .conversationNotFound
+		}
+		return [conversation]
 	}
 
 	/// Waits, bounded, for a server that is connecting, or waiting out the delay

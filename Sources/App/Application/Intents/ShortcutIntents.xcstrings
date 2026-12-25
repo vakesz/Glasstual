@@ -1636,6 +1636,280 @@
           }
         }
       }
+    },
+    "set-away-title": {
+      "comment": "Name of the Shortcuts action that marks the user away or back.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Set IRC Away Status" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "IRC-távollét beállítása" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "IRC-Abwesenheit festlegen" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Definir estado de ausencia en IRC" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Définir le statut d’absence IRC" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "IRCの離席状態を設定" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Definir status de ausência no IRC" } }
+      }
+    },
+    "set-away-description": {
+      "comment": "Description of the away status action in Shortcuts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Marks you away, or back, on one server or all of them. People on the server can see the message." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Távollévőnek vagy visszatértnek jelöl egy vagy az összes kiszolgálón. A kiszolgáló felhasználói látják az üzenetet." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Setzt dich auf einem oder allen Servern auf abwesend oder wieder anwesend. Andere auf dem Server können die Nachricht sehen." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Te marca como ausente o de vuelta en un servidor o en todos. Las personas del servidor pueden ver el mensaje." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Vous marque absent ou de retour sur un serveur ou sur tous. Les personnes présentes sur le serveur peuvent voir le message." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "1つまたはすべてのサーバで、離席中または復帰を設定します。メッセージはサーバのほかのユーザに表示されます。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Marca você como ausente ou de volta em um ou em todos os servidores. As pessoas no servidor podem ver a mensagem." } }
+      }
+    },
+    "away-parameter": {
+      "comment": "Shortcuts parameter: whether to be marked away.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Away" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Távol" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Abwesend" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Ausente" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Absent" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "離席中" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Ausente" } }
+      }
+    },
+    "set-away-done": {
+      "comment": "Confirmation after a shortcut marked the user away.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You are marked away." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Távollévőnek vagy jelölve." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Du bist als abwesend markiert." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Estás marcado como ausente." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Vous êtes marqué absent." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "離席中に設定しました。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Você está marcado como ausente." } }
+      }
+    },
+    "set-present-done": {
+      "comment": "Confirmation after a shortcut ended the user's away status.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "You are no longer marked away." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Már nem vagy távollévőnek jelölve." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Du bist nicht mehr als abwesend markiert." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Ya no estás marcado como ausente." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Vous n’êtes plus marqué absent." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "離席状態を解除しました。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Você não está mais marcado como ausente." } }
+      }
+    },
+    "mark-read-title": {
+      "comment": "Name of the Shortcuts action that marks conversations as read.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Mark IRC Conversation as Read" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "IRC-beszélgetés megjelölése olvasottként" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "IRC-Unterhaltung als gelesen markieren" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Marcar conversación de IRC como leída" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Marquer une conversation IRC comme lue" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "IRCの会話を既読にする" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Marcar conversa do IRC como lida" } }
+      }
+    },
+    "mark-read-description": {
+      "comment": "Description of the mark as read action in Shortcuts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Clears the unread count of one conversation, or of all of them." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Törli egy vagy az összes beszélgetés olvasatlanszámlálóját." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Setzt die Anzahl ungelesener Nachrichten einer oder aller Unterhaltungen zurück." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Borra el contador de no leídos de una conversación o de todas." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Efface le compteur de messages non lus d’une conversation ou de toutes." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "1つまたはすべての会話の未読数を消去します。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Zera o contador de não lidas de uma conversa ou de todas." } }
+      }
+    },
+    "mark-read-done": {
+      "comment": "Confirmation after a shortcut marked a conversation as read. %@ is the conversation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Marked %@ as read." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Olvasottként megjelölve: %@." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "%@ als gelesen markiert." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "%@ se marcó como leída." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "%@ marquée comme lue." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "%@を既読にしました。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "%@ marcada como lida." } }
+      }
+    },
+    "mark-read-all-done": {
+      "comment": "Confirmation after a shortcut marked every conversation as read.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Marked every conversation as read." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Minden beszélgetés olvasottként megjelölve." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Alle Unterhaltungen als gelesen markiert." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Todas las conversaciones se marcaron como leídas." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Toutes les conversations ont été marquées comme lues." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "すべての会話を既読にしました。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Todas as conversas foram marcadas como lidas." } }
+      }
+    },
+    "unread-count-title": {
+      "comment": "Name of the Shortcuts action that returns how much is unread.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Get IRC Unread Count" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "IRC-olvasatlanok számának lekérése" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Anzahl ungelesener IRC-Nachrichten abrufen" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Obtener el número de no leídos de IRC" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Obtenir le nombre de messages IRC non lus" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "IRCの未読数を取得" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Obter número de não lidas do IRC" } }
+      }
+    },
+    "unread-count-description": {
+      "comment": "Description of the unread count action in Shortcuts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Returns the number of unread messages or mentions." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Visszaadja az olvasatlan üzenetek vagy az említések számát." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Gibt die Anzahl ungelesener Nachrichten oder Erwähnungen zurück." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Devuelve el número de mensajes sin leer o de menciones." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Renvoie le nombre de messages non lus ou de mentions." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "未読メッセージまたはメンションの数を返します。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Retorna o número de mensagens não lidas ou de menções." } }
+      }
+    },
+    "count-parameter": {
+      "comment": "Shortcuts parameter: what to count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Count" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Számlálás" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Anzahl" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Recuento" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Nombre" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "カウント対象" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Contagem" } }
+      }
+    },
+    "unread-kind-type": {
+      "comment": "Type name of the choice between counting messages and mentions in Shortcuts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Unread Count Type" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Számlálás típusa" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Art der Zählung" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Tipo de recuento" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Type de comptage" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "カウントの種類" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Tipo de contagem" } }
+      }
+    },
+    "unread-kind-messages": {
+      "comment": "Choice in Shortcuts: count unread messages.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Unread Messages" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Olvasatlan üzenetek" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Ungelesene Nachrichten" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Mensajes sin leer" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Messages non lus" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "未読メッセージ" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Mensagens não lidas" } }
+      }
+    },
+    "unread-kind-mentions": {
+      "comment": "Choice in Shortcuts: count unread mentions.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Mentions" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Említések" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Erwähnungen" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Menciones" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Mentions" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "メンション" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Menções" } }
+      }
+    },
+    "unread-messages-done": {
+      "comment": "Answer of the unread count action when counting messages. %lld is the count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "translated", "value": "%lld unread message." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld unread messages." } }
+        } } },
+        "hu": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld olvasatlan üzenet." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld olvasatlan üzenet." } }
+        } } },
+        "de": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld ungelesene Nachricht." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld ungelesene Nachrichten." } }
+        } } },
+        "es": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld mensaje sin leer." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld mensajes sin leer." } }
+        } } },
+        "fr": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld message non lu." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld messages non lus." } }
+        } } },
+        "ja": { "variations": { "plural": {
+          "other": { "stringUnit": { "state": "needs_review", "value": "未読メッセージは%lld件です。" } }
+        } } },
+        "pt-BR": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld mensagem não lida." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld mensagens não lidas." } }
+        } } }
+      }
+    },
+    "unread-mentions-done": {
+      "comment": "Answer of the unread count action when counting mentions. %lld is the count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "translated", "value": "%lld mention." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld mentions." } }
+        } } },
+        "hu": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld említés." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld említés." } }
+        } } },
+        "de": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld Erwähnung." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld Erwähnungen." } }
+        } } },
+        "es": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld mención." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld menciones." } }
+        } } },
+        "fr": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld mention." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld mentions." } }
+        } } },
+        "ja": { "variations": { "plural": {
+          "other": { "stringUnit": { "state": "needs_review", "value": "メンションは%lld件です。" } }
+        } } },
+        "pt-BR": { "variations": { "plural": {
+          "one": { "stringUnit": { "state": "needs_review", "value": "%lld menção." } },
+          "other": { "stringUnit": { "state": "needs_review", "value": "%lld menções." } }
+        } } }
+      }
+    },
+    "error-away-line-breaks": {
+      "comment": "Shortcuts error: the away message has more than one line.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "An away message has to fit on one line." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "A távolléti üzenetnek el kell férnie egy sorban." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Eine Abwesenheitsnachricht muss in eine Zeile passen." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "El mensaje de ausencia tiene que caber en una línea." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Un message d’absence doit tenir sur une seule ligne." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "離席メッセージは1行にする必要があります。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "A mensagem de ausência precisa caber em uma linha." } }
+      }
     }
   },
   "version": "1.0"

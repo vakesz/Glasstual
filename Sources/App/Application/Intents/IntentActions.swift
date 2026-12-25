@@ -33,6 +33,7 @@ nonisolated enum IntentActionError: Error, Equatable, Sendable {
 	case invalidChannelName
 	case emptyMessage
 	case messageTooLong
+	case awayMessageHasLineBreaks
 }
 
 /// Whether a server can take a message or a join now.
@@ -80,6 +81,16 @@ nonisolated enum IntentMessage {
 	}
 }
 
+/// An away message is one line. Line breaks are refused rather than joined,
+/// and an empty one is the usual "back later".
+nonisolated enum IntentAway {
+	static func validated(_ text: String?) throws(IntentActionError) -> String {
+		let trimmed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+		guard trimmed.contains(where: \.isNewline) == false else { throw .awayMessageHasLineBreaks }
+		return trimmed.isEmpty ? String(localized: .IRC.beBackLater) : trimmed
+	}
+}
+
 /** What Shortcuts, Siri and Spotlight may ask of the chat layer.
 
  Everything crosses as a `Sendable` snapshot or an identifier. `sendMessage`
@@ -94,6 +105,13 @@ protocol IntentActions: AnyObject {
 	func connect(server id: String) throws(IntentActionError)
 	func disconnect(server id: String) throws(IntentActionError)
 	func openConversation(id: String) throws(IntentActionError)
+	/// Marks the user away on one server, or with `nil` on every connected one.
+	func setAway(_ message: String?, onServer id: String?) async throws(IntentActionError)
+	func setPresent(onServer id: String?) async throws(IntentActionError)
+	/// Marks one conversation as read, or with `nil` all of them.
+	func markAsRead(conversation id: String?) throws(IntentActionError)
+	/// What is unread in one conversation, or with `nil` in all of them.
+	func unreadCount(_ kind: IntentUnreadKind, in id: String?) throws(IntentActionError) -> Int
 	/// Applies the filter the active Focus carries, or lifts it with `nil`.
 	func setFocusFilter(_ state: FocusFilterState?)
 }

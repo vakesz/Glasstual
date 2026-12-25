@@ -6,16 +6,15 @@ import AppKit
 import Testing
 
 @MainActor
-private final class CompletionWindow: NicknameCompletionWindow {
+private final class CompletionWindow: InputCompletionWindow {
 	var inputTextField: InputField!
 	var selectedSession: ServerSession?
 	var selectedConversation: Conversation?
 }
 
 @MainActor
-@Suite("Input handling", .serialized)
-struct InputHandlingTests {
-	private static let perSelectionHistoryKey = SettingsKeys.Input.historyIsPerSelection.name
+@Suite("Input completion", .serialized)
+struct InputCompletionTests {
 	private static let completionSuffixKey = SettingsKeys.Input.tabCompletionSuffix.name
 
 	/// The tests run against the scheme's scratch defaults suite, so whatever
@@ -63,30 +62,8 @@ struct InputHandlingTests {
 		return channel
 	}
 
-	@Test("Walking the input history skips a repeat of the entry before it")
-	func inputHistoryNavigatesEntriesAndSkipsConsecutiveDuplicates() {
-		withSetting(Self.perSelectionHistoryKey, setTo: false) {
-			let window = MainWindow(
-				contentRect: .zero,
-				styleMask: .borderless,
-				backing: .buffered,
-				defer: false
-			)
-			let history = InputHistory(window: window)
-
-			history.add(NSAttributedString(string: "first"))
-			history.add(NSAttributedString(string: "second"))
-			history.add(NSAttributedString(string: "second"))
-
-			#expect(history.up(NSAttributedString(string: ""))?.string == "second")
-			#expect(history.up(NSAttributedString(string: "second"))?.string == "first")
-			#expect(history.down(NSAttributedString(string: "first"))?.string == "second")
-			#expect(history.down(NSAttributedString(string: "second"))?.string == "")
-		}
-	}
-
 	@Test("Completing a local command keeps the command prefix and adds a space")
-	func nicknameCompletionCompletesLocalCommandAndPreservesCommandPrefix() {
+	func completionCompletesLocalCommandAndPreservesCommandPrefix() {
 		let host = hostWindow()
 		let textField = makeTextField(in: host)
 		let window = CompletionWindow()
@@ -94,15 +71,15 @@ struct InputHandlingTests {
 		textField.stringValue = "/jo"
 		textField.setSelectedRange(NSRange(location: 3, length: 0))
 
-		let completion = NicknameCompletion(window: window)
+		let completion = InputCompletion(window: window)
 
-		completion.completeNickname(true)
+		completion.complete(movingForward: true)
 		#expect(textField.string == "/join ")
 		#expect(textField.selectedRange.location == 6)
 	}
 
 	@Test("Completing a nickname draws on the channel members and the configured suffix")
-	func nicknameCompletionUsesChannelMembersAndConfiguredSuffix() {
+	func completionUsesChannelMembersAndConfiguredSuffix() {
 		withSetting(Self.completionSuffixKey, setTo: ": ") {
 			let session = TestServerSession()
 			let channel = makeChannel(on: session, nicknames: ["Alice"])
@@ -116,15 +93,15 @@ struct InputHandlingTests {
 			textField.stringValue = "Al"
 			textField.setSelectedRange(NSRange(location: 2, length: 0))
 
-			let completion = NicknameCompletion(window: window)
+			let completion = InputCompletion(window: window)
 
-			completion.completeNickname(true)
+			completion.complete(movingForward: true)
 			#expect(textField.string == "Alice: ")
 		}
 	}
 
 	@Test("Repeated completion cycles through one coherent session in both directions")
-	func nicknameCompletionCyclesThroughCandidates() {
+	func completionCyclesThroughCandidates() {
 		withSetting(Self.completionSuffixKey, setTo: ": ") {
 			let session = TestServerSession()
 			let channel = makeChannel(on: session, nicknames: ["Bob", "Alice"])
@@ -137,15 +114,15 @@ struct InputHandlingTests {
 			window.inputTextField = textField
 			textField.setSelectedRange(NSRange(location: 0, length: 0))
 
-			let completion = NicknameCompletion(window: window)
+			let completion = InputCompletion(window: window)
 
-			completion.completeNickname(true)
+			completion.complete(movingForward: true)
 			#expect(textField.string == "Alice: ")
 
-			completion.completeNickname(true)
+			completion.complete(movingForward: true)
 			#expect(textField.string == "Bob: ")
 
-			completion.completeNickname(false)
+			completion.complete(movingForward: false)
 			#expect(textField.string == "Alice: ")
 		}
 	}
@@ -163,19 +140,19 @@ struct InputHandlingTests {
 			window.selectedConversation = channel
 			window.inputTextField = textField
 
-			let completion = NicknameCompletion(window: window)
+			let completion = InputCompletion(window: window)
 
-			completion.completeNickname(true)
+			completion.complete(movingForward: true)
 			#expect(textField.string == "Alice: ")
 
 			channel.addUser(session.findUserOrCreate("Aaron"))
 			channel.removeMember(withNickname: "Alice")
 
-			completion.completeNickname(true)
+			completion.complete(movingForward: true)
 			#expect(textField.string == "Bob: ")
-			completion.completeNickname(true)
+			completion.complete(movingForward: true)
 			#expect(textField.string == "Carol: ")
-			completion.completeNickname(true)
+			completion.complete(movingForward: true)
 			#expect(textField.string == "Alice: ")
 		}
 	}
@@ -195,10 +172,10 @@ struct InputHandlingTests {
 			textField.stringValue = "ni"
 			textField.setSelectedRange(NSRange(location: 2, length: 0))
 
-			let completion = NicknameCompletion(window: window)
+			let completion = InputCompletion(window: window)
 			var offered: [String] = []
 			for _ in 0 ..< 3 {
-				completion.completeNickname(true)
+				completion.complete(movingForward: true)
 				offered.append(textField.string)
 			}
 
@@ -235,25 +212,25 @@ struct InputHandlingTests {
 		window.inputTextField = textField
 		window.selectedSession = session
 		window.selectedConversation = channel
-		let completion = NicknameCompletion(window: window)
+		let completion = InputCompletion(window: window)
 		textField.stringValue = "say @member"
 		textField.setSelectedRange(NSRange(location: textField.string.utf16.count, length: 0))
-		completion.completeNickname(true)
+		completion.complete(movingForward: true)
 		#expect(textField.string == "say @member2047 ")
-		completion.completeNickname(true)
+		completion.complete(movingForward: true)
 		#expect(textField.string == "say @member2046 ")
-		completion.completeNickname(false)
+		completion.complete(movingForward: false)
 		#expect(textField.string == "say @member2047 ")
 
 		completion.clear()
 		textField.stringValue = "say @memberT"
 		textField.setSelectedRange(NSRange(location: textField.string.utf16.count, length: 0))
-		completion.completeNickname(true)
+		completion.complete(movingForward: true)
 		#expect(textField.string == "say @_memberTrimmed ")
 		completion.clear()
 		textField.stringValue = "say @"
 		textField.setSelectedRange(NSRange(location: textField.string.utf16.count, length: 0))
-		completion.completeNickname(true)
+		completion.complete(movingForward: true)
 		#expect(textField.string == "say @member2047 ")
 		#expect(channel.findMember("member2047")?.totalWeight == 100)
 		#expect(memberList.presentationRevision == publicationCount)
@@ -265,7 +242,7 @@ struct InputHandlingTests {
 	/// `shouldChangeText` refuse. The session must not then record a range for
 	/// an edit that never happened, or the next Tab replaces from it.
 	@Test("A refused completion changes neither the field nor the session")
-	func nicknameCompletionLeavesNoSessionWhenTheEditIsRefused() {
+	func completionLeavesNoSessionWhenTheEditIsRefused() {
 		withSetting(Self.completionSuffixKey, setTo: ": ") {
 			let session = TestServerSession()
 			let channel = makeChannel(on: session, nicknames: ["Alice"])
@@ -280,13 +257,13 @@ struct InputHandlingTests {
 			textField.setSelectedRange(NSRange(location: 2, length: 0))
 			textField.isEditable = false
 
-			let completion = NicknameCompletion(window: window)
+			let completion = InputCompletion(window: window)
 
-			completion.completeNickname(true)
+			completion.complete(movingForward: true)
 			#expect(textField.string == "Al")
 			#expect(textField.selectedRange == NSRange(location: 2, length: 0))
 
-			completion.completeNickname(true)
+			completion.complete(movingForward: true)
 			#expect(textField.string == "Al")
 		}
 	}

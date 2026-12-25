@@ -15,6 +15,7 @@ nonisolated extension IntentActionError: CustomLocalizedStringResourceConvertibl
 		case .messageTooLong: .ShortcutIntents.errorMessageTooLong(
 				IntentMessage.maximumCharacters, lines: IntentMessage.maximumLines
 			)
+		case .awayMessageHasLineBreaks: .ShortcutIntents.errorAwayLineBreaks
 		}
 	}
 }

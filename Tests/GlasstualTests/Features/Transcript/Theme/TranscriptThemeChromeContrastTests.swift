@@ -54,7 +54,7 @@ struct TranscriptThemeChromeContrastTests {
 
 	private static var grounds: [(String, TranscriptThemePalette)] {
 		[("Default", TranscriptTheme.defaultPalette)]
-			+ TranscriptThemePreset.allCases.map { ($0.title, $0.theme().palette) }
+			+ TranscriptThemePreset.allCases.map { ($0.theme().name, $0.theme().palette) }
 	}
 
 	private static func srgb(_ color: NSColor) -> SRGBColor {

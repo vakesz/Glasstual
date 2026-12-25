@@ -34,12 +34,25 @@ struct TranscriptThemePresetTests {
 		let applied = preset.applying(to: customized)
 
 		#expect(applied.isValid)
-		#expect(applied.name == preset.title)
+		#expect(applied.name == preset.storedName(for: customized.layout))
 		#expect(applied.palette == preset.theme().palette)
 		var expected = customized
 		expected.name = applied.name
 		expected.palette = applied.palette
 		#expect(applied == expected)
+	}
+
+	/// The default colours are no theme of their own: a theme that takes them
+	/// is Lines or Bubbles again, by its layout.
+	@Test("The default colours keep the Lines and Bubbles names")
+	func standardKeepsTheShippedNames() {
+		#expect(TranscriptThemePreset.standard.theme() == .lines)
+
+		var customized = TranscriptTheme.bubbles
+		customized.name = "Mine"
+		customized.palette = TranscriptThemePreset.nord.theme().palette
+
+		#expect(TranscriptThemePreset.standard.applying(to: customized) == .bubbles)
 	}
 }
 
@@ -82,7 +95,7 @@ struct TranscriptThemePresetContrastTests {
 					.contrastRatio(against: palette.highlightBackground.resolved(
 						isDark: isDark, increasesContrast: increasesContrast
 					))
-				#expect(highlight >= floor, "\(preset.title) highlightText \(isDark ? "dark" : "light"): \(highlight)")
+				#expect(highlight >= floor, "\(preset.rawValue) highlightText \(isDark ? "dark" : "light"): \(highlight)")
 				for ground in grounds {
 					let resolvedGround = palette[keyPath: ground.color]
 						.resolved(isDark: isDark, increasesContrast: increasesContrast)
@@ -91,7 +104,7 @@ struct TranscriptThemePresetContrastTests {
 							.resolved(isDark: isDark, increasesContrast: increasesContrast)
 							.contrastRatio(against: resolvedGround)
 						let mode = "\(isDark ? "dark" : "light")\(increasesContrast ? " high-contrast" : "")"
-						#expect(ratio >= floor, "\(preset.title) \(role.name) on the \(mode) \(ground.name): \(ratio)")
+						#expect(ratio >= floor, "\(preset.rawValue) \(role.name) on the \(mode) \(ground.name): \(ratio)")
 					}
 				}
 			}

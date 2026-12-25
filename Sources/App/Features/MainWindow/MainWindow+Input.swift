@@ -47,16 +47,9 @@ extension MainWindow {
 				if setUnreadMarker {
 					conversation.transcriptController?.mark()
 				}
-				/* Other clients of the account hear only about a conversation
-				 this reads: one with nothing unread has no news for them. */
-				let hadUnreadLines = conversation.isUnread || conversation.nicknameHighlightCount > 0
-				conversation.resetState()
-				if hadUnreadLines {
-					session.readMarkers.markConversation(asRead: conversation)
-				}
+				session.readConversation(conversation)
 			}
 		}
-		DockIcon.updateDockIcon(for: chatSession)
 		sidebarNeedsRefresh()
 	}
 
@@ -78,10 +71,6 @@ extension MainWindow {
 		sidebarNeedsRefresh()
 	}
 
-	private func completeNickname(_ movingForward: Bool) {
-		nicknameCompletionStatus.completeNickname(movingForward)
-	}
-
 	/// Answers whether the window acted on Tab; `false` leaves the key to the
 	/// message field's own keyboard navigation.
 	func tab(_: NSEvent) -> Bool {
@@ -98,7 +87,7 @@ extension MainWindow {
 			if inputTextField.commandDiscovery.isEditingCommand, inputTextField.acceptSlashCommand() {
 				return true
 			}
-			completeNickname(movingForward)
+			inputCompletion.complete(movingForward: movingForward)
 		case .unreadConversation:
 			navigateConversationEntries(movingForward, withNavigationType: .unread)
 		case .none:
@@ -222,7 +211,7 @@ extension MainWindow {
 		if draft.length > 0, draft.string != command {
 			inputHistory.add(draft)
 		}
-		nicknameCompletionStatus.clear()
+		inputCompletion.clear()
 		inputTextField.attributedStringValue = NSAttributedString(string: command)
 		if isVisible == false || isKeyWindow == false {
 			makeKeyAndOrderFront(nil)
@@ -232,7 +221,7 @@ extension MainWindow {
 	}
 
 	private func inputTextAsCommand(_ command: RemoteCommand) {
-		nicknameCompletionStatus.clear()
+		inputCompletion.clear()
 		/* NSTextView returns its live mutable text storage. Snapshot it before
 		 clearing the editor, or the value handed to the session becomes empty too. */
 		let value = NSAttributedString(attributedString: inputTextField.attributedStringValue)

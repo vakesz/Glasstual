@@ -11,7 +11,7 @@ struct StylePane: View {
 	static var searchLabels: [LocalizedStringResource] {
 		[.TranscriptTheme.themeName, .TranscriptTheme.theme, .TranscriptTheme.layout, .TranscriptTheme.lines,
 		 .TranscriptTheme.bubbles, .TranscriptTheme.importTheme, .TranscriptTheme.exportTheme,
-		 .TranscriptTheme.colors, .TranscriptTheme.light, .TranscriptTheme.dark,
+		 .TranscriptTheme.colors, .TranscriptTheme.light, .TranscriptTheme.dark, .TranscriptTheme.defaultColors,
 		 .TranscriptTheme.lineSpacing, .TranscriptTheme.messageSpacing, .TranscriptTheme.horizontalPadding,
 		 .Settings.styleFontLabel, .Settings.styleFontChange, .Settings.styleNicknameFormatLabel,
 		 .Settings.styleTimestampFormatLabel, .Settings.restoreDefaults]

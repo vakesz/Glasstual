@@ -85,8 +85,15 @@ struct SettingsThemeImportTests {
 		model.applyTranscriptPreset(.nord)
 
 		var expected = own
-		expected.name = TranscriptThemePreset.nord.title
+		expected.name = TranscriptThemePreset.nord.theme().name
 		expected.palette = TranscriptThemePreset.nord.theme().palette
+		#expect(store.theme == expected)
+		#expect(model.hasCustomPalette == false)
+
+		model.applyTranscriptPreset(.standard)
+
+		expected.name = TranscriptTheme.bubbles.name
+		expected.palette = TranscriptTheme.bubbles.palette
 		#expect(store.theme == expected)
 		#expect(model.hasCustomPalette == false)
 

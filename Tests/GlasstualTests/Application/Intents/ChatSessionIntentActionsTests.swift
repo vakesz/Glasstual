@@ -120,6 +120,129 @@ struct ChatSessionIntentActionsTests {
 		#expect(Set(fixture.actions.conversations().map(\.serverName)) == [announced])
 	}
 
+	/// A second server of the fixture's chat session, logged in or not.
+	private func addServer(to fixture: Fixture, isLoggedIn: Bool) -> TestServerSession {
+		let session = TestServerSession()
+		session.isLoggedIn = isLoggedIn
+		fixture.chatSession.sessions.append(session)
+		return session
+	}
+
+	private func awayLines(_ session: TestServerSession) -> [String] {
+		session.sentLines.compactMap { $0 as? String }.filter { $0.hasPrefix("AWAY") }
+	}
+
+	@Test("Away is set on the named server, or on every connected one, and ended again")
+	func away() async throws {
+		let fixture = try makeFixture()
+		let other = addServer(to: fixture, isLoggedIn: true)
+		let offline = addServer(to: fixture, isLoggedIn: false)
+
+		try await fixture.actions.setAway("Lunch", onServer: other.uniqueIdentifier)
+		#expect(awayLines(fixture.session).isEmpty)
+		#expect(other.away.message == "Lunch")
+
+		try await fixture.actions.setAway("", onServer: nil)
+		#expect(fixture.session.away.message == String(localized: .IRC.beBackLater))
+		#expect(awayLines(fixture.session).count == 1)
+		#expect(awayLines(offline).isEmpty)
+
+		try await fixture.actions.setPresent(onServer: nil)
+		#expect(fixture.session.away.message == nil)
+		#expect(other.away.message == nil)
+		#expect(awayLines(offline).isEmpty)
+	}
+
+	@Test("Away fails with no server connected, and a message of two lines sends nothing")
+	func awayRefusals() async throws {
+		let fixture = try makeFixture()
+
+		await #expect(throws: IntentActionError.awayMessageHasLineBreaks) {
+			try await fixture.actions.setAway("out\nto lunch", onServer: nil)
+		}
+		#expect(awayLines(fixture.session).isEmpty)
+
+		fixture.session.isLoggedIn = false
+		await #expect(throws: IntentActionError.notConnected) {
+			try await fixture.actions.setAway("Lunch", onServer: nil)
+		}
+		await #expect(throws: IntentActionError.serverNotFound) {
+			try await fixture.actions.setPresent(onServer: "nope")
+		}
+	}
+
+	@Test("An idle away ending leaves the away a shortcut set")
+	func awayIsTheUsersOwn() async throws {
+		let fixture = try makeFixture()
+		fixture.session.applyAutoAway(owner: .idle, message: "Idle")
+
+		try await fixture.actions.setAway("Lunch", onServer: nil)
+		fixture.session.clearAutoAway()
+
+		#expect(fixture.session.away.message == "Lunch")
+	}
+
+	@Test("Unread messages and mentions are counted in one conversation or all of them")
+	func unreadCounts() throws {
+		let fixture = try makeFixture()
+		let channel = try #require(fixture.session.findConversation("#swift"))
+		let direct = try #require(fixture.session.findConversation("alice"))
+		channel.unreadCount = 5
+		channel.nicknameHighlightCount = 2
+		direct.unreadCount = 3
+
+		#expect(try fixture.actions.unreadCount(.messages, in: nil) == 8)
+		#expect(try fixture.actions.unreadCount(.mentions, in: nil) == 2)
+		#expect(try fixture.actions.unreadCount(.messages, in: direct.uniqueIdentifier) == 3)
+		#expect(throws: IntentActionError.conversationNotFound) {
+			try fixture.actions.unreadCount(.messages, in: "nope")
+		}
+		#expect(throws: IntentActionError.conversationNotFound) {
+			try fixture.actions.markAsRead(conversation: "nope")
+		}
+	}
+
+	@Test("Marking as read tells the server only about a conversation with something unread")
+	func markingAsRead() throws {
+		let fixture = try makeFixture()
+		let session = fixture.session
+		session.enableCapability(.serverTime)
+		session.enableCapability(.readMarker)
+		let unread = try #require(session.findConversation("#swift"))
+		let read = try #require(session.findConversation("alice"))
+		let other = try #require(session.findConversationOrCreate("#other"))
+		let scrollback = TestAppServices.host.scrollback
+		for conversation in [unread, read, other] {
+			var line = ChatLine()
+			line.command = "privmsg"
+			line.lineType = .privateMessage
+			line.messageIdentifier = "line-\(conversation.name)"
+			line.nickname = "peer"
+			line.messageBody = "hello"
+			line.receivedAt = Date(timeIntervalSince1970: 1_700_000_000)
+			line.serverTimestamp = line.receivedAt
+			scrollback.duplicates.indexChatLine(line, forView: conversation.uniqueIdentifier)
+		}
+		defer {
+			for conversation in [unread, read, other] {
+				scrollback.removeHistory(forView: conversation.uniqueIdentifier, forget: true)
+			}
+		}
+		unread.unreadCount = 2
+		other.unreadCount = 1
+
+		try fixture.actions.markAsRead(conversation: read.uniqueIdentifier)
+		#expect(session.readMarkers.pendingDates.isEmpty)
+
+		try fixture.actions.markAsRead(conversation: unread.uniqueIdentifier)
+		#expect(Set(session.readMarkers.pendingDates.keys) == [unread.uniqueIdentifier])
+		#expect(other.unreadCount == 1)
+
+		try fixture.actions.markAsRead(conversation: nil)
+		#expect(Set(session.readMarkers.pendingDates.keys) == [unread.uniqueIdentifier, other.uniqueIdentifier])
+		#expect(try fixture.actions.unreadCount(.messages, in: nil) == 0)
+	}
+
 	@Test("Nothing works before the chat session exists")
 	func notReady() async {
 		let actions = ChatSessionIntentActions(chatSession: { nil }, openLink: { _ in })

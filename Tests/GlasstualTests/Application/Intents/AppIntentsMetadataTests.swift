@@ -23,6 +23,9 @@ struct AppIntentsMetadataTests {
 			"ConnectServerIntent",
 			"DisconnectServerIntent",
 			"OpenConversationIntent",
+			"SetAwayStatusIntent",
+			"MarkConversationReadIntent",
+			"UnreadCountIntent",
 			"GlasstualFocusFilter",
 		] {
 			#expect(actions[name] != nil, "\(name)")
@@ -35,7 +38,7 @@ struct AppIntentsMetadataTests {
 		let provider = try #require(metadata["autoShortcutProviderMangledName"] as? String)
 		#expect(provider.isEmpty == false)
 		let shortcuts = try #require(metadata["autoShortcuts"] as? [[String: Any]])
-		#expect(shortcuts.count == 5)
+		#expect(shortcuts.count == 6)
 	}
 
 	/// The extracted strings carry a key and a table, so a misspelt key only

@@ -240,6 +240,54 @@
           }
         }
       }
+    },
+    "Set my away status in ${applicationName}": {
+      "comment": "Siri and Shortcuts phrase that marks the user away or back. ${applicationName} is the app name and must stay in every translation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set my away status in ${applicationName}"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Távolléti állapotom beállítása a(z) ${applicationName} appban"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Meinen Abwesenheitsstatus in ${applicationName} festlegen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Definir mi estado de ausencia en ${applicationName}"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Définir mon statut d’absence dans ${applicationName}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "${applicationName}で離席状態を設定"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Definir meu status de ausência no ${applicationName}"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
