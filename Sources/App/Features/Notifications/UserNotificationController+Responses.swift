@@ -14,7 +14,7 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 		_: UNUserNotificationCenter,
 		openSettingsFor _: UNNotification?
 	) {
-		AppServices.delegate.menuController?.showNotificationSettings()
+		dependencies.showNotificationSettings()
 	}
 
 	func userNotificationCenter(
@@ -63,7 +63,7 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 			return
 		}
 
-		guard let chatSession = AppServices.chatSession else {
+		guard let chatSession = dependencies.chatSession() else {
 			return
 		}
 
@@ -82,7 +82,8 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 			return
 		}
 
-		ApplicationForeground.bringForward(AppServices.delegate.mainWindow)
+		guard let mainWindow = dependencies.mainWindow() else { return }
+		ApplicationForeground.bringForward(mainWindow)
 
 		guard let sessionId = payload.sessionIdentifier else {
 			return
@@ -90,7 +91,7 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 
 		guard let conversationId = payload.conversationIdentifier else {
 			if let session = chatSession.findSession(withId: sessionId) {
-				AppServices.delegate.mainWindow.select(session)
+				mainWindow.select(session)
 			}
 
 			return
@@ -100,7 +101,7 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 			return
 		}
 
-		AppServices.delegate.mainWindow.select(conversation)
+		mainWindow.select(conversation)
 	}
 
 	private func markConversationAsRead(for payload: UserNotificationPayload, in chatSession: ChatSession) {
@@ -113,7 +114,7 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 
 		conversation.resetState()
 		conversation.associatedSession?.readMarkers.markConversation(asRead: conversation)
-		DockIcon.updateDockIcon()
+		DockIcon.updateDockIcon(for: chatSession)
 	}
 
 	private func sendReply(_ replyMessage: String?, for payload: UserNotificationPayload, in chatSession: ChatSession) {
@@ -162,7 +163,7 @@ extension UserNotificationController: UNUserNotificationCenterDelegate {
 		identifier: String,
 		payload: UserNotificationPayload
 	) {
-		let center = AppServices.fileTransfers
+		let center = dependencies.fileTransfers()
 		let sessionIdentifier = payload.sessionIdentifier
 
 		if actionIdentifier == UserNotificationCategory.Action.declineFileTransfer.rawValue {

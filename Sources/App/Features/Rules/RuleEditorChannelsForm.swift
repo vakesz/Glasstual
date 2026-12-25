@@ -13,10 +13,10 @@ struct MessageRuleSessionOption: Identifiable {
 	let name: String
 	let channels: [MessageRuleChannelOption]
 
-	/// The connections and their channels, as the editor lists them for a rule
-	/// limited to specific conversations.
-	static func current() -> [MessageRuleSessionOption] {
-		(AppServices.chatSession?.sessions ?? []).map { session in
+	/// The connections in `sessions` and their channels, as the editor lists
+	/// them for a rule limited to specific conversations.
+	static func options(for sessions: [ServerSession]) -> [MessageRuleSessionOption] {
+		sessions.map { session in
 			MessageRuleSessionOption(
 				id: session.uniqueIdentifier,
 				name: session.networkName ?? session.serverAddress ?? session.userNickname,

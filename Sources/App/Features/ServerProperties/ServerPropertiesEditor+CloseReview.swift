@@ -75,8 +75,8 @@ extension ServerPropertiesEditor {
 		guard isReviewingUnsavedChanges == false else { return false }
 		isReviewingUnsavedChanges = true
 		defer { isReviewingUnsavedChanges = false }
-		let outcome = await Alerts.run(Self.closeReviewRequest(windowTitle: windowTitle), on: alertPresentation)
-		return await answerCloseReview(ServerPropertiesCloseAnswer(outcome.response))
+		let answer = await prompts.ask(Self.closeReviewRequest(windowTitle: windowTitle), on: alertPresentation)
+		return await answerCloseReview(ServerPropertiesCloseAnswer(answer.response))
 	}
 
 	/** Carries out an answer to the close review: Save keeps the window open

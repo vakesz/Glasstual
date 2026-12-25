@@ -94,4 +94,6 @@ protocol IntentActions: AnyObject {
 	func connect(server id: String) throws(IntentActionError)
 	func disconnect(server id: String) throws(IntentActionError)
 	func openConversation(id: String) throws(IntentActionError)
+	/// Applies the filter the active Focus carries, or lifts it with `nil`.
+	func setFocusFilter(_ state: FocusFilterState?)
 }

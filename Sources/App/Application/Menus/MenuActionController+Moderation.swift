@@ -128,7 +128,7 @@ private extension MenuActionController {
 		guard nicknames.isEmpty == false else { return }
 
 		let request = kind.request(members: nicknames.formatted(.list(type: .and)), channel: channel.name)
-		Alerts.present(
+		services.prompts.present(
 			request, about: session.promptScope(in: channel, boundToConnection: true, revealsMainWindow: false)
 		) { answer in
 			guard answer.response == .default, Self.channelAcceptsModeration(channel, on: session) else { return }
@@ -185,7 +185,10 @@ private extension MenuActionController {
 			mainWindow.prefillInput(command, selecting: selection)
 			return
 		}
-		Alerts.present(Self.virtualHostRequest, about: session.promptScope(in: target.conversation, boundToConnection: false)) { answer in
+		services.prompts.present(Self.virtualHostRequest, about: session.promptScope(
+			in: target.conversation,
+			boundToConnection: false
+		)) { answer in
 			guard answer.response == .default, let input = answer.text else { return }
 			let vhost = input.firstToken
 			guard vhost.isEmpty == false else { return }

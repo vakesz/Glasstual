@@ -21,7 +21,7 @@ struct TranscriptDecorationLayoutFragmentTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let view = controller.ensureBackingView()
 		view.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = view
@@ -117,7 +117,8 @@ struct TranscriptDecorationLayoutFragmentTests {
 		let plain = text.range(of: "plain").location
 
 		let tint = storage.attribute(.transcriptRowTint, at: mention, effectiveRange: nil) as? NSColor
-		#expect(tint == AppServices.theme.resolved(AppServices.theme.theme.palette.highlightBackground))
+		let theme = TestAppServices.host.theme
+		#expect(tint == theme.resolved(theme.theme.palette.highlightBackground))
 		#expect(storage.attribute(.transcriptRowTint, at: plain, effectiveRange: nil) == nil)
 		#expect(storage.attribute(.backgroundColor, at: mention, effectiveRange: nil) == nil)
 		let decorated = try #require(fragment(at: mention, in: view) as? TranscriptDecorationLayoutFragment)

@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import Foundation
+import Observation
 
 /// Completes the pending Settings field even when quit leaves its window open.
+/// Observable only so that the fields can read it from the window's environment.
 @MainActor
+@Observable
 final class SettingsEditingSession {
-	private var pending: (identifier: UUID, finish: () -> Void)?
+	@ObservationIgnored private var pending: (identifier: UUID, finish: () -> Void)?
 
 	/// Editing another field first completes the previous one. Repeated edits
 	/// in the same field replace its completion with the current binding.

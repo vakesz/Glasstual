@@ -31,7 +31,7 @@ struct TranscriptViewHighlightContrastTests {
 		let store = source.makeStore(fixture)
 		defer {
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 		let runs = [
 			TranscriptTextRun(text: "keyword", traits: .highlighted),
@@ -69,12 +69,13 @@ struct TranscriptViewHighlightContrastTests {
 
 	@Test("An action still colours a run that is not highlighted")
 	func plainActionRunsKeepTheirColour() throws {
-		let view = makeTranscriptView(themeStore: AppServices.theme)
+		let theme = TestAppServices.makeTheme()
+		let view = makeTranscriptView(themeStore: theme)
 		view.appendLines([line([TranscriptTextRun(text: "#swift", action: .channel("#swift"))])])
 		let storage = try #require(view.textView.textStorage)
 		let location = (storage.string as NSString).range(of: "#swift").location
 		let text = storage.attribute(.foregroundColor, at: location, effectiveRange: nil) as? NSColor
-		#expect(text == AppServices.theme.resolved(AppServices.theme.theme.palette.link))
+		#expect(text == theme.resolved(theme.theme.palette.link))
 	}
 
 	private func makeTranscriptView(themeStore: ThemeStore) -> TranscriptView {
@@ -85,7 +86,7 @@ struct TranscriptViewHighlightContrastTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let view = TranscriptView(viewController: controller, themeStore: themeStore)
 		view.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		view.setBufferLimit(100)

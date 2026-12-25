@@ -31,9 +31,7 @@ struct TranscriptRevealMessageTests {
 		                        styleMask: .borderless, backing: .buffered, defer: false)
 		let controller = TranscriptController(
 			item: conversation,
-			in: window,
-			settings: AppServices.transcriptSettings,
-			scrollback: Scrollback.shared
+			in: window
 		)
 		conversation.presentation = controller
 		controller.loadsHistoryLazily = { false }

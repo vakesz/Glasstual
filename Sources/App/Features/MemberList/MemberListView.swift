@@ -7,6 +7,9 @@ import SwiftUI
 /// selection and the pointer hit-testing needed to follow a profile on scroll.
 struct MemberListView: View {
 	@Bindable var model: MemberList
+	let theme: ThemeStore
+	/// The native member commands the rows run.
+	let commands: MenuActionController?
 	private let settings = ObservableSettings.shared
 
 	/** No title band and no toolbar items of its own: the window's inspector
@@ -14,14 +17,14 @@ struct MemberListView: View {
 	 context menu or its accessibility action, anchored to that row. The table's
 	 group names the list and counts its members for Accessibility clients. */
 	var body: some View {
-		MemberListTableContent(model: model)
+		MemberListTableContent(model: model, commands: commands)
 			/* The system's inspector material by default, showing through the
 			 table's clear rows. The theme's opaque chrome ground is drawn only when
 			 the reader asks the theme to carry the window's chrome. */
 			.background {
 				if settings[SettingsKeys.Appearance.themesWindowChrome] {
 					Rectangle()
-						.fill(Color(nsColor: AppServices.theme.chromeBackground))
+						.fill(Color(nsColor: theme.chromeBackground))
 						.ignoresSafeArea(.container, edges: .top)
 				}
 			}
@@ -32,11 +35,13 @@ struct MemberListView: View {
 /// The native table, redrawn for every membership and presentation change.
 private struct MemberListTableContent: View {
 	let model: MemberList
+	let commands: MenuActionController?
 	private let settings = ObservableSettings.shared
 
 	var body: some View {
 		MemberListTable(
 			model: model,
+			commands: commands,
 			revision: model.presentationRevision,
 			selection: model.selectedMemberIDs,
 			profileMember: model.memberShowingProfile,

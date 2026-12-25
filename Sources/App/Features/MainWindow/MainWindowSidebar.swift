@@ -11,6 +11,7 @@ import SwiftUI
  Settings or overflow buttons). */
 struct MainWindowSidebar: View {
 	@Bindable var sidebar: Sidebar
+	let theme: ThemeStore
 	let addServer: () -> Void
 
 	private let settings = ObservableSettings.shared
@@ -26,7 +27,7 @@ struct MainWindowSidebar: View {
 			.background {
 				if settings[SettingsKeys.Appearance.themesWindowChrome] {
 					Rectangle()
-						.fill(Color(nsColor: AppServices.theme.chromeBackground))
+						.fill(Color(nsColor: theme.chromeBackground))
 						.ignoresSafeArea(.container, edges: .top)
 				}
 			}

@@ -14,7 +14,7 @@ extension MenuActionController {
 		 be filled in once that window exists. */
 		mainMenuFormatMenuItem?.submenu = mainWindow.formattingMenu?.makeMenu()
 
-		AppServices.fileTransfers.startUsingDownloadDestinationURL()
+		services.fileTransfers.startUsingDownloadDestinationURL()
 		applyMenuSymbols()
 
 		context.observeMenuSessions(sentBy: self)
@@ -24,11 +24,11 @@ extension MenuActionController {
 		context.prepareForApplicationTermination()
 		serverDuplicationTasks.values.forEach { $0.cancel() }
 		serverDuplicationTasks.removeAll()
-		AppServices.fileTransfers.prepareForApplicationTermination()
+		services.fileTransfers.prepareForApplicationTermination()
 	}
 
 	func settingsChanged() {
-		ChatServices.shared.dccAddresses.invalidate()
+		services.chatServices.dccAddresses.invalidate()
 	}
 
 	/** Which menu the sidebar pops up over a row, and what that row means while

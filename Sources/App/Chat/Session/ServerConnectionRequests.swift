@@ -5,15 +5,22 @@ import Foundation
 
 /// Presents merge choices and cancels pending connection requests at termination.
 @MainActor
-enum ServerConnectionRequests {
-	private static var pendingRequests: [UUID: Task<Void, Never>] = [:]
+final class ServerConnectionRequests {
+	/// Names the chat session a request adds its server to, and says when the
+	/// application is on its way out.
+	private let services: ChatServices
+	private var pendingRequests: [UUID: Task<Void, Never>] = [:]
 
-	static func cancelPendingRequests() {
+	init(services: ChatServices) {
+		self.services = services
+	}
+
+	func cancelPendingRequests() {
 		pendingRequests.values.forEach { $0.cancel() }
 		pendingRequests.removeAll()
 	}
 
-	static func connect(to channel: SupportChannel) {
+	func connect(to channel: SupportChannel) {
 		connect(
 			to: SupportChannel.serverInfo,
 			channels: channel.rawValue,
@@ -25,7 +32,7 @@ enum ServerConnectionRequests {
 		)
 	}
 
-	static func connect(
+	func connect(
 		to serverInfo: String,
 		channels: String?,
 		options: ServerConnectionOptions
@@ -36,17 +43,17 @@ enum ServerConnectionRequests {
 		connect(using: request)
 	}
 
-	static func connect(using request: ServerConnectionRequest) {
-		guard ChatServices.shared.applicationState?.applicationIsTerminating != true else { return }
+	func connect(using request: ServerConnectionRequest) {
+		guard services.applicationState?.applicationIsTerminating != true else { return }
 		let identifier = UUID()
 		pendingRequests[identifier] = Task {
 			defer { pendingRequests.removeValue(forKey: identifier) }
-			guard ChatServices.shared.applicationState?.applicationIsTerminating != true,
-			      let chatSession = ChatServices.shared.chatSession else { return }
+			guard services.applicationState?.applicationIsTerminating != true,
+			      let chatSession = services.chatSession else { return }
 			await ServerConnectionResolution.resolve(
 				using: request,
 				sessions: { chatSession.sessions },
-				confirmMerge: mergeChoice,
+				confirmMerge: Self.mergeChoice,
 				createConnection: chatSession.createSession(for:)
 			)
 		}

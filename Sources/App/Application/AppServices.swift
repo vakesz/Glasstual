@@ -1,195 +1,356 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import Foundation
+import AppKit
 
-/** Long-lived dependencies owned by the running application, and the running
- application delegate itself. The store is main-actor isolated because the
- delegate coordinates these lifecycles and several of them publish UI state.
+/** Builds and owns the long-lived objects of the running application.
 
- `delegate` is implicitly unwrapped because the app's UI and IRC layers only run
- while a delegate exists. */
+ The application delegate makes one before AppKit finishes launching, which is
+ before the default settings are registered. So everything that reads the
+ settings, the keychain or the disk is lazy, and is made when the launch or a
+ command first needs it.
+
+ Only `Application` names this type. A feature is handed the objects it uses
+ through its initializer. What an object made here needs later, such as the main
+ window, it reads through a closure that borrows this one. */
 @MainActor
-enum AppServices {
-	static let appearance = Appearance()
-	static let scenes = ApplicationScenes()
-	static let notifications = UserNotificationController()
+final class AppServices {
+	// MARK: - What the application is showing
+
+	/// The connections. The delegate makes them once the settings are readable.
+	var chatSession: ChatSession?
+	/// The delegate owns the window; the menu controller belongs to the
+	/// application object.
+	weak var mainWindow: MainWindow?
+	weak var menuController: MenuActionController?
+	/// How far the launch or the shutdown has got.
+	weak var applicationState: (any ApplicationStatePresenting)?
+
+	// MARK: - Settings and appearance
+
+	/// The appearance is the process's, as `NSApp` has one: only one of these
+	/// may resolve it.
+	lazy var appearance = Appearance()
+	private(set) lazy var theme = ThemeStore(stores: .live, appearance: appearance)
+	/// What every transcript renders a printed line against, kept so a line does
+	/// not read the defaults store.
+	private(set) lazy var transcriptSettings = TranscriptSettingsStore()
+	let settingsEditing = SettingsEditingSession()
+	private(set) lazy var settingsReloads = SettingsReloadPerformer(
+		transcriptSettings: transcriptSettings,
+		appearance: appearance,
+		theme: theme,
+		chatSession: { [weak self] in self?.chatSession }
+	)
+	private(set) lazy var settingsTransfer = SettingsTransferSession(
+		sessionSource: .application(SettingsTransferApplication(
+			chatSession: { [weak self] in self?.chatSession },
+			isTerminating: { [weak self] in self?.isTerminating == true },
+			reload: { [weak self] in self?.settingsReloads.perform(forKeys: $0) }
+		)),
+		editing: settingsEditing
+	)
+
+	// MARK: - Questions and alerts
+
+	/// Every question waiting for an answer, and the one place questions are
+	/// asked, as alerts or in the conversation.
+	let promptRegistry: PendingPromptRegistry
+	let prompts: PromptRouter
+	private(set) lazy var fileLogAlerts = FileLogAlerts(prompts: prompts)
+
+	// MARK: - The chat layer
+
+	/// The lines stored for every conversation. One database file has one owner.
+	lazy var scrollback = Scrollback(location: .standard)
+	private(set) lazy var chatServices = makeChatServices()
+	private(set) lazy var connectionRequests = ServerConnectionRequests(services: chatServices)
+	private(set) lazy var fileTransfers = FileTransferStore(scenes: scenes)
+	private(set) lazy var messageRules = MessageRules()
+	private(set) lazy var scripts = ScriptCatalogStore()
+	private(set) lazy var notifications = UserNotificationController(dependencies: UserNotificationDependencies(
+		chatSession: { [weak self] in self?.chatSession },
+		mainWindow: { [weak self] in self?.mainWindow },
+		fileTransfers: { [unowned self] in fileTransfers },
+		showNotificationSettings: { [weak self] in self?.scenes.openSettings(.notifications) }
+	))
+
+	/// The settings a session branches on as they are now, against the
+	/// application's services.
+	var chatEnvironment: ChatEnvironment {
+		ChatEnvironment(settings: .current(), services: chatServices)
+	}
+
+	// MARK: - Windows
+
+	let scenes = ApplicationScenes()
+	/// The edits quitting waits for before it tears anything down.
+	let settingsSaves = ServerConfigSaveQueue()
 
 	/** What each windowed feature has open. The scene bridge above installs and
 	 opens the windows; these own what is inside them. */
-	static let serverChannelLists = ServerChannelListWindowSessions(
-		scenes: AppServices.scenes,
-		restore: { AppServices.chatSession?.findSession(withId: $0) }
+	private(set) lazy var serverChannelLists = ServerChannelListWindowSessions(scenes: scenes, restore: findSession)
+	private(set) lazy var addressBooks = AddressBookWindowSessions(scenes: scenes, restore: findSession)
+	private(set) lazy var highlightLogs = HighlightLogWindowSessions(
+		scenes: scenes,
+		restore: findSession,
+		reveal: { [weak self] in
+			await HighlightLogReveal.show($0, of: self?.chatSession, in: self?.mainWindow)
+		}
 	)
-	static let highlightLogs = HighlightLogWindowSessions(
-		scenes: AppServices.scenes,
-		restore: { AppServices.chatSession?.findSession(withId: $0) }
+	private(set) lazy var channelSpotlight = ChannelSpotlightWindow(scenes: scenes, makeModel: { [weak self] in
+		ChannelSpotlightModel(chatSession: { self?.chatSession }, mainWindow: { self?.mainWindow })
+	})
+	private(set) lazy var channelMaskList = ChannelMaskListWindow(scenes: scenes)
+	private(set) lazy var transcriptLogViewer = TranscriptLogViewerWindow(scenes: scenes)
+	private(set) lazy var scrollbackSearch = ScrollbackSearchWindow(
+		model: ScrollbackSearchModel(
+			search: { [unowned self] in await scrollback.search($0) },
+			targets: { [weak self] in ScrollbackSearchTargets.current(of: self?.chatSession, in: self?.mainWindow) },
+			reveal: { [weak self] in
+				await ScrollbackSearchReveal.show($0, of: self?.chatSession, in: self?.mainWindow)
+			}
+		),
+		scenes: scenes
 	)
-	static let addressBooks = AddressBookWindowSessions(
-		scenes: AppServices.scenes,
-		restore: { AppServices.chatSession?.findSession(withId: $0) }
-	)
-	static let channelSpotlight = ChannelSpotlightWindow(scenes: AppServices.scenes)
-	static let channelMaskList = ChannelMaskListWindow(scenes: AppServices.scenes)
-	static let transcriptLogViewer = TranscriptLogViewerWindow(scenes: AppServices.scenes)
-	static let scrollbackSearch = ScrollbackSearchWindow(model: ScrollbackSearchModel(), scenes: AppServices.scenes)
-	static let serverProperties = ServerPropertiesWindows(
-		scenes: AppServices.scenes,
-		restore: { AppServices.chatSession?.findSession(withId: $0) },
+	private(set) lazy var serverProperties = ServerPropertiesWindows(
+		scenes: scenes,
+		dependencies: { [unowned self] in
+			ServerPropertiesDependencies(
+				prompts: prompts,
+				credentials: chatServices.credentialPersistence,
+				saves: settingsSaves,
+				approvals: chatServices.serverApprovals
+			)
+		},
+		restore: findSession,
 		save: configurationEditor.save(server:to:)
 	)
 	/// What the connection code addresses when one of the windows above, or a
 	/// sheet of the main window, is about the connection it is reporting on.
-	static let sessionWindows = SessionWindowPresenter(
-		mainWindowSheets: { AppServices.delegate?.mainWindow?.sheetModel },
+	private(set) lazy var sessionWindows = SessionWindowPresenter(
+		mainWindowSheets: { [weak self] in self?.mainWindow?.sheetModel },
 		maskList: channelMaskList,
 		highlightLogs: highlightLogs,
 		addressBooks: addressBooks,
 		serverProperties: serverProperties,
-		applicationIsTerminating: { AppServices.delegate?.applicationIsTerminating == true }
+		applicationIsTerminating: { [weak self] in self?.isTerminating == true }
 	)
 
-	/// Every question waiting for an answer, and the one place questions are
-	/// asked, as alerts or in the conversation.
-	static let promptRegistry = PendingPromptRegistry()
-	static let prompts = PromptRouter(registry: promptRegistry)
+	// MARK: - Commands and links
+
+	/// What the property windows, the sheets and the commands below save through.
+	private(set) lazy var configurationEditor = ConfigurationEditor(
+		chatSession: { [weak self] in self?.chatSession },
+		display: { [weak self] in self?.mainWindow }
+	)
 	/// `/serverconfig`, `/channelconfig` and `/setcolor` with a colour.
-	static let configurationCommands = ConfigurationCommands(editor: configurationEditor)
-	/// What the property windows, the sheets and those commands save through.
-	static let configurationEditor = ConfigurationEditor(
-		chatSession: { AppServices.chatSession },
-		display: { AppServices.delegate?.mainWindow }
+	private(set) lazy var configurationCommands = ConfigurationCommands(editor: configurationEditor)
+	private(set) lazy var linkHandler = ApplicationLinkHandler(
+		prompts: prompts,
+		sessions: { [weak self] in self?.chatSession?.sessions ?? [] },
+		isTerminating: { [weak self] in self?.isTerminating == true },
+		connect: connectionRequests.connect(using:),
+		perform: ApplicationLinkHandler.performer(
+			menu: { [weak self] in self?.menuController },
+			scripts: scripts,
+			connectionRequests: connectionRequests
+		)
 	)
 
-	static let theme = ThemeStore()
-	static let fileTransfers = FileTransferStore()
-
-	/// What Shortcuts, Siri and Spotlight may ask of the chat session, and the
-	/// index that tells Spotlight about its conversations.
-	static let intentActions: any IntentActions = ChatSessionIntentActions(
-		chatSession: { AppServices.chatSession },
-		openLink: { _ = ApplicationLinkHandler.open($0) }
+	/// What Shortcuts, Siri, Spotlight and Focus may ask of the chat session, and
+	/// the index that tells Spotlight about its conversations.
+	private(set) lazy var intentActions: any IntentActions = ChatSessionIntentActions(
+		chatSession: { [weak self] in self?.chatSession },
+		openLink: { [weak self] in self?.linkHandler.open($0) }
 	)
-	static let conversationIndex = ConversationIndexCoordinator(actions: AppServices.intentActions)
+	private(set) lazy var conversationIndex = ConversationIndexCoordinator(actions: intentActions)
 
-	static let scripts = ScriptCatalogStore()
-	static let messageRules = MessageRules()
+	// MARK: - Images
 
-	/// What every transcript renders a printed line against, kept so a line does
-	/// not read the defaults store.
-	static let transcriptSettings = TranscriptSettingsStore()
-
-	private weak static var delegateStorage: ApplicationDelegate?
-
-	static var delegate: ApplicationDelegate! {
-		delegateStorage
-	}
-
-	static var chatSession: ChatSession! {
-		delegateStorage?.chatSession
-	}
-
-	static func setDelegate(_ delegate: ApplicationDelegate) {
-		delegateStorage = delegate
-	}
-}
-
-extension FileLogCommands {
-	/** The one queue every transcript file log writes through, composed here
-	 with the alerts a failing write raises.
-
-	 Telling the user is presentation, and the sink only reports why a write
-	 failed, so the alerts are installed by
-	 `Application/` like every other live object the lower layers read. */
-	static let shared = FileLogCommands(reportFailure: { FileLogAlerts.report($0) })
-}
-
-extension KeychainPersistence {
-	/// The process-wide credential writer, composed here with the application's
-	/// error presenter: a static that names a live object is installed by
-	/// `Application/` and read as a service everywhere else.
-	static let shared = KeychainPersistence(reportFailure: { error, retry in
-		KeychainAlerts.showFailure(error, about: PromptScope(origin: .application, revealsMainWindow: false), retry: retry)
-	})
-}
-
-extension ChatServices {
-	static let shared = ChatServices(
-		certificates: CertificatePresenter(),
-		connectToServer: ServerConnectionRequests.connect(using:)
-	)
-}
-
-extension DCCPeerCertificateStore {
-	/// The certificates the user trusts for secure DCC peers, kept beside the
-	/// application's other support files.
-	static let shared = DCCPeerCertificateStore(
-		fileURL: ApplicationPaths.groupContainerApplicationSupportURL?
-			.appendingPathComponent("DCC Peer Certificates.plist", isDirectory: false)
-	)
-}
-
-extension DCCLocalIdentityStore {
-	/// Each network's secure DCC identity, kept in the keychain.
-	static let shared = DCCLocalIdentityStore(storage: KeychainDCCIdentityStorage())
-}
-
-extension STSPolicyStore {
-	static let applicationStore = STSPolicyStore(stores: .live)
-}
-
-extension ServerApprovalStore {
-	static let applicationStore = ServerApprovalStore(stores: .live)
-}
-
-extension Scrollback {
-	static let shared = Scrollback()
-}
-
-extension ScrollbackSession {
-	static let shared = ScrollbackSession()
-}
-
-extension InlineImageLoader {
-	static let shared = InlineImageLoader()
-}
-
-extension TranscriptHighlightExpressions {
-	/// The compiled highlight keywords every transcript renders with.
-	static let shared = TranscriptHighlightExpressions()
-}
-
-extension InlineImageBudget {
-	static let shared = InlineImageBudget()
-}
-
-extension RemoteImageStore {
+	private lazy var inlineImageLoader = InlineImageLoader(budget: InlineImageBudget())
+	private let highlightExpressions = TranscriptHighlightExpressions()
 	/// The icons networks advertise, shared by every server row.
-	static let networkIcons = RemoteImageStore(configuration: .networkIcons)
+	private lazy var networkIcons = RemoteImageStore(configuration: .networkIcons)
 	/// The profile pictures people set on the server, shared by member rows and
 	/// transcript headers.
-	static let avatars: RemoteImageStore = {
+	private lazy var avatars: RemoteImageStore = {
 		let store = RemoteImageStore(configuration: .avatars)
 		store.releaseOwner(on: SessionProfilesDidChange.self) { $0.isReset ? $0.subject.uniqueIdentifier : nil }
 		return store
 	}()
+
+	init() {
+		promptRegistry = PendingPromptRegistry()
+		prompts = PromptRouter(registry: promptRegistry)
+	}
+
+	/// The window for a menu command. The launch makes it before AppKit can send
+	/// one, so there is no command to run without it.
+	var requiredMainWindow: MainWindow {
+		guard let mainWindow else {
+			preconditionFailure("A menu command ran before the main window was made")
+		}
+		return mainWindow
+	}
+
+	private var isTerminating: Bool {
+		applicationState?.applicationIsTerminating == true
+	}
+
+	/// Finds the connection a restored window belongs to.
+	private var findSession: @MainActor (String) -> ServerSession? {
+		{ [weak self] in self?.chatSession?.findSession(withId: $0) }
+	}
 }
 
-extension SettingsTransferSession {
-	static let shared = SettingsTransferSession()
-}
+// MARK: - Composition
 
-extension ServerConfigSaveQueue {
-	static let shared = ServerConfigSaveQueue()
-}
+extension AppServices {
+	/** Hands the chat layer the window, the menus and `delegate`, and makes the
+	 window, the menus and the Spotlight index observe the chat session. The
+	 connection code reaches the application only through what is set here.
 
-extension SettingsEditingSession {
-	static let shared = SettingsEditingSession()
-}
+	 Called once, after the window exists and before the saved connections are
+	 restored, so that the observers see their rows appear. */
+	func connect(to delegate: ApplicationDelegate) {
+		applicationState = delegate
+		mainWindow = delegate.mainWindow
+		connectChatServices()
+		connectPrompts()
 
-extension ChatEnvironment {
-	/// Live setting values against the application's services.
-	static var application: ChatEnvironment {
-		ChatEnvironment(settings: .current(), services: ChatServices.shared)
+		/* Every branch the connection code takes on a setting reads its snapshot,
+		 so it is refreshed before anything else reacts to the write. */
+		ObservableSettings.shared.performReload = { [weak self] action in
+			self?.chatSession?.refreshEnvironmentSettings()
+			self?.settingsReloads.perform(action)
+		}
+
+		if let mainWindow {
+			chatSession?.addObserver(mainWindow)
+		}
+		if let menuController {
+			chatSession?.addObserver(menuController)
+		}
+		chatSession?.addObserver(conversationIndex)
+		conversationIndex.schedule()
+	}
+
+	private func connectChatServices() {
+		let services = chatServices
+		services.output = mainWindow
+		services.sessionWindows = sessionWindows
+		services.prompts = prompts
+		services.configurationCommands = configurationCommands
+		services.menu = menuController
+		services.channelList = serverChannelLists
+		services.applicationState = applicationState
+		services.notifications = notifications
+		services.fileTransfers = fileTransfers
+		services.messageRules = messageRules.engine
+		services.runScript = { [scripts] command, input, target, session in
+			scripts.runScript(forOutgoingCommand: command, input: input, target: target, on: session)
+		}
+		services.chatSession = chatSession
+		services.themeNicknameFormat = { [theme] in theme.theme.nicknameFormat }
+		services.updateDockBadge = { [weak self] in DockIcon.updateDockIcon(for: self?.chatSession) }
+	}
+
+	/// Tells the prompt router where a question can appear in the window and
+	/// which connection each session is on.
+	private func connectPrompts() {
+		prompts.resolveAnchor = { [weak self] scope in
+			self?.mainWindow?.promptAnchor(for: scope)
+		}
+		prompts.revealWindow = { [weak self] in
+			guard let window = self?.mainWindow, window.isVisible == false else { return }
+			ApplicationForeground.bringForward(window)
+		}
+		prompts.announce = { [weak self] prompt in
+			self?.mainWindow?.announcePrompt(prompt)
+		}
+		promptRegistry.isConnectionCurrent = { [weak self] scope in
+			guard let connection = scope.connection else { return true }
+			guard let sessionID = scope.sessionID,
+			      let session = self?.chatSession?.findSession(withId: sessionID)
+			else { return false }
+			return session.promptConnection == connection
+		}
+	}
+
+	private func makeChatServices() -> ChatServices {
+		ChatServices(
+			certificates: CertificatePresenter(prompts: prompts),
+			connectToServer: { [weak self] in self?.connectionRequests.connect(using: $0) },
+			credentialPersistence: KeychainPersistence(reportFailure: { [prompts] error, retry in
+				KeychainAlerts.showFailure(
+					error,
+					about: PromptScope(origin: .application, revealsMainWindow: false),
+					through: prompts,
+					retry: retry
+				)
+			}),
+			scrollback: scrollback,
+			fileLogs: FileLogCommands(reportFailure: { [weak self] in self?.fileLogAlerts.report($0) }),
+			stsPolicies: STSPolicyStore(stores: .live),
+			serverApprovals: ServerApprovalStore(stores: .live),
+			dccPeerCertificates: DCCPeerCertificateStore(
+				fileURL: ApplicationPaths.groupContainerApplicationSupportURL?
+					.appendingPathComponent("DCC Peer Certificates.plist", isDirectory: false)
+			)
+		)
+	}
+
+	/// What the main window is made with, once there is a chat session to draw.
+	func mainWindowDependencies(
+		drawing chatSession: ChatSession,
+		commands menuController: MenuActionController
+	) -> MainWindowDependencies {
+		MainWindowDependencies(
+			chatSession: chatSession,
+			menuController: menuController,
+			promptRegistry: promptRegistry,
+			appearance: appearance,
+			scripts: scripts,
+			settingsTransfer: settingsTransfer,
+			networkIcons: networkIcons,
+			transcript: transcriptDependencies,
+			applicationState: applicationState
+		)
+	}
+
+	var transcriptDependencies: TranscriptDependencies {
+		TranscriptDependencies(
+			theme: theme,
+			settings: transcriptSettings,
+			inlineImageLoader: inlineImageLoader,
+			highlightExpressions: highlightExpressions,
+			scrollback: scrollback,
+			avatars: avatars,
+			prompts: prompts,
+			applicationState: applicationState
+		)
+	}
+
+	func makeSettingsModel() -> SettingsModel {
+		SettingsModel(dependencies: SettingsDependencies(
+			themeStore: theme,
+			fileTransfers: fileTransfers,
+			messageRules: messageRules,
+			transfer: settingsTransfer,
+			editing: settingsEditing,
+			reloads: settingsReloads,
+			fileLogAlerts: fileLogAlerts,
+			chatServices: chatServices
+		))
+	}
+
+	func makeOnboardingModel() -> OnboardingModel {
+		OnboardingModel(dependencies: OnboardingDependencies(
+			theme: theme,
+			settingsReloads: settingsReloads,
+			chatSession: { [weak self] in self?.chatSession },
+			mainWindow: { [weak self] in self?.mainWindow }
+		))
 	}
 }

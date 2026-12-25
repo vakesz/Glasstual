@@ -123,7 +123,9 @@ final class TranscriptView: NSView, NSTextViewDelegate {
 		self.themeStore = themeStore
 		topicBar = TranscriptTopicBar(themeStore: themeStore)
 		self.viewController = viewController
-		commands = TranscriptCommands(sink: viewController.commandSink, settings: viewController.settings)
+		commands = TranscriptCommands(
+			sink: viewController.commandSink, settings: viewController.settings, prompts: viewController.prompts
+		)
 		inlineImageLoader = viewController.inlineImageLoader
 		viewIdentifier = viewController.uniqueIdentifier
 		textView = TranscriptTextView(usingTextLayoutManager: true)

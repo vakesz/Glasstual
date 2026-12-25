@@ -48,8 +48,10 @@ enum TranscriptMessageDeletion {
 
 	 Returns the reason the reader typed, which is empty for none, or `nil` when
 	 they backed out. */
-	static func confirm(in conversation: Conversation, on session: ServerSession) async -> String? {
-		let answer = await Alerts.ask(request, about: session.promptScope(in: conversation, boundToConnection: false))
+	static func confirm(
+		in conversation: Conversation, on session: ServerSession, through prompts: any PromptPresenting
+	) async -> String? {
+		let answer = await prompts.ask(request, about: session.promptScope(in: conversation, boundToConnection: false))
 		guard answer.response == .default else { return nil }
 		return answer.text ?? ""
 	}

@@ -74,8 +74,12 @@ actor ScrollbackSession {
 		}
 	}
 
+	/// The session over the database at `location`, for the history that owns
+	/// `duplicates` and `recovery`.
 	init(
-		location: ScrollbackLocation? = .standard,
+		location: ScrollbackLocation?,
+		duplicates: ScrollbackDuplicateIndex,
+		recovery: ScrollbackStorageRecovery,
 		filenameSetting: ScrollbackFilenameSetting = .stored
 	) {
 		/* One stream, drained by one task: a task per report would reach the main
@@ -83,7 +87,7 @@ actor ScrollbackSession {
 		 the final one. */
 		let (progress, reportProgress) = AsyncStream<Double>.makeStream()
 		Task { @MainActor in
-			await Scrollback.shared.recovery.consume(progress)
+			await recovery.consume(progress)
 		}
 		self.init(
 			store: ScrollbackStore(
@@ -91,16 +95,21 @@ actor ScrollbackSession {
 				migrationProgress: { fraction in
 					reportProgress.yield(fraction)
 				},
-				saveFailureHandler: { reason in
-					await Scrollback.noteSaveFailure(reason)
+				/* A save the store made on its own did not land: the banner shows
+					the reason, as it does for a failed write. */
+				saveFailureHandler: { @MainActor reason in
+					recovery.storageFailure = reason
 				},
-				deletionHandler: { identifiers, viewIdentifier in
-					await Scrollback.noteWillDeleteLines(identifiers, inView: viewIdentifier)
+				/* The store is about to drop these lines, so the duplicate index
+					withdraws what they contributed. The transcript retires its own
+					cursors when the rows leave the document. */
+				deletionHandler: { @MainActor identifiers, viewIdentifier in
+					duplicates.forgetLines(identifiers, inView: viewIdentifier)
 				}
 			),
 			location: { location },
-			reportFailure: { Scrollback.shared.recovery.storageFailure = $0 },
-			noteUnreadable: { Scrollback.shared.recovery.canStartNewHistory = $0 },
+			reportFailure: { recovery.storageFailure = $0 },
+			noteUnreadable: { recovery.canStartNewHistory = $0 },
 			migrationProgress: reportProgress
 		)
 	}

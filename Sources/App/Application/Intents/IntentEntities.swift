@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppIntents
+import AppKit
 import CoreSpotlight
 
 /// A configured server, as Shortcuts lists it.
@@ -95,12 +96,12 @@ nonisolated struct ConversationEntityQuery: EntityStringQuery {
 nonisolated enum IntentCatalog {
 	@MainActor
 	static func servers() -> [ServerEntity] {
-		actions().servers().map { ServerEntity(id: $0.id, name: $0.name) }
+		((try? actions())?.servers() ?? []).map { ServerEntity(id: $0.id, name: $0.name) }
 	}
 
 	@MainActor
 	static func conversations() -> [ConversationEntity] {
-		actions().conversations().map(ConversationEntity.init(snapshot:))
+		conversationSnapshots().map(ConversationEntity.init(snapshot:))
 	}
 
 	/// The conversations offered as suggestions, which follow the Spotlight
@@ -109,14 +110,22 @@ nonisolated enum IntentCatalog {
 	@MainActor
 	static func suggestedConversations() -> [ConversationEntity] {
 		ConversationIndexPlan.suggestedConversations(
-			actions().conversations(),
+			conversationSnapshots(),
 			options: ConversationIndexCoordinator.storedOptions()
 		).map(ConversationEntity.init(snapshot:))
 	}
 
 	@MainActor
-	static func actions() -> any IntentActions {
-		AppServices.intentActions
+	private static func conversationSnapshots() -> [IntentConversationSnapshot] {
+		(try? actions())?.conversations() ?? []
+	}
+
+	/// The system makes the intents itself, so nothing can be handed to them:
+	/// they find the application they run in through its delegate.
+	@MainActor
+	static func actions() throws(IntentActionError) -> any IntentActions {
+		guard let delegate = NSApp.delegate as? ApplicationDelegate else { throw .applicationNotReady }
+		return delegate.services.intentActions
 	}
 
 	/// Case- and diacritic-insensitive substring match; an empty query matches everything.

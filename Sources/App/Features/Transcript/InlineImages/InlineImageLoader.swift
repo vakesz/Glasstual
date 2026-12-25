@@ -71,7 +71,7 @@ final class InlineImageLoader {
 
 	init(
 		limits: InlineImageLimits = .init(),
-		budget: InlineImageBudget = .shared,
+		budget: InlineImageBudget,
 		protocolClasses: [URLProtocol.Type] = [],
 		hostResolver: InlineImageHostResolver? = nil
 	) {

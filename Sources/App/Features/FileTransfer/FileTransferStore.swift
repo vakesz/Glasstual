@@ -23,14 +23,18 @@ final class FileTransferStore {
 	/// Whether the volume a path is on can take so many bytes. The volume
 	/// itself answers, except in tests.
 	private let hasRoom: @MainActor (String?, UInt64) -> Bool
+	/// Where the transfer list is shown. A store without scenes shows none.
+	private let scenes: ApplicationScenes?
 	var pendingDestinationTransferIDs: Set<String> = []
 	let workspace = FileTransferWorkspace()
 	private lazy var notifications = NotificationSubscriptions()
 
 	init(
+		scenes: ApplicationScenes? = nil,
 		defaultDownloadDestinationURL: URL? = ApplicationPaths.userDownloadsURL,
 		hasRoom: @escaping @MainActor (String?, UInt64) -> Bool = FileTransferStore.destination(_:hasRoomFor:)
 	) {
+		self.scenes = scenes
 		self.defaultDownloadDestinationURL = defaultDownloadDestinationURL
 		self.hasRoom = hasRoom
 		notifications.observe(ChatSessionWillDestroySession.self) { [weak self] message in
@@ -39,11 +43,11 @@ final class FileTransferStore {
 	}
 
 	func present() {
-		AppServices.scenes.open(ApplicationSceneID.fileTransfers)
+		scenes?.open(ApplicationSceneID.fileTransfers)
 	}
 
 	func dismiss() {
-		AppServices.scenes.dismiss(ApplicationSceneID.fileTransfers)
+		scenes?.dismiss(ApplicationSceneID.fileTransfers)
 	}
 
 	isolated deinit {

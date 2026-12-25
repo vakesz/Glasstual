@@ -332,16 +332,12 @@ class ServerSession: ChatItem {
 
 	/** Settings and services this session reads instead of reaching for the
 	 application's singletons. The chat session it belongs to keeps the setting half
-	 current; a session made without one gets the live values and no window. */
+	 current. */
 	var environment: ChatEnvironment
 
-	@available(*, unavailable, message: "Use init(config:) or init(configDictionary:)")
+	@available(*, unavailable, message: "Use init(config:environment:)")
 	override init() {
 		fatalError("Unavailable")
-	}
-
-	convenience init(config: ServerConfig) {
-		self.init(config: config, environment: .application)
 	}
 
 	init(config: ServerConfig, environment: ChatEnvironment) {

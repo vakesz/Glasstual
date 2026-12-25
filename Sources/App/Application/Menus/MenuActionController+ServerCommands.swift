@@ -10,7 +10,7 @@ extension MenuActionController {
 	/// Nothing may act on the sidebar once the application has begun shutting
 	/// down.
 	var isRunning: Bool {
-		AppServices.delegate.applicationIsTerminating == false
+		services.applicationState?.applicationIsTerminating == false
 	}
 
 	@objc func connect(_: Any?) {
@@ -37,12 +37,12 @@ extension MenuActionController {
 
 	@objc func showServerChannelList(_: Any?) {
 		guard isRunning, let session = context.selectedSession, session.isLoggedIn else { return }
-		AppServices.serverChannelLists.openChannelList(for: session)
+		services.serverChannelLists.openChannelList(for: session)
 	}
 
 	@objc func addServer(_: Any?) {
 		guard isRunning else { return }
-		MenuSheetPresenter.presentServerProperties(for: nil)
+		sheets.presentServerProperties(for: nil)
 	}
 
 	@objc func duplicateServer(_: Any?) {
@@ -90,7 +90,7 @@ extension MenuActionController {
 
 	private func askToRetryDuplicating(_ session: ServerSession, after error: KeychainReadError) {
 		let body = String(localized: .KeychainCredentials.keychainReadFailedDuplicateBody(error.localizedDescription))
-		Alerts.present(
+		services.prompts.present(
 			error.alert(body: body),
 			about: session.promptScope(boundToConnection: false)
 		) { [weak self, weak session] answer in
@@ -131,7 +131,7 @@ extension MenuActionController {
 			let names = networks.map(\.label).formatted(.list(type: .and))
 			body += "\n\n" + String(localized: .Bouncer.deleteAccountNetworksNotice(names))
 		}
-		Alerts.present(
+		services.prompts.present(
 			Self.deleteServerRequest(name: session.name, body: body),
 			about: session.promptScope(boundToConnection: false, revealsMainWindow: false),
 			completion: completion

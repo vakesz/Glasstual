@@ -141,9 +141,7 @@ struct HighlightLogTests {
 		window.order(.below, relativeTo: 0)
 		window.sidebar.chatSessionSource = { chatSession }
 		window.sidebar.filterText = ""
-		let controller = TranscriptController(
-			item: conversation, in: window, settings: AppServices.transcriptSettings, scrollback: Scrollback.shared
-		)
+		let controller = TranscriptController(item: conversation, in: window)
 		conversation.presentation = controller
 		controller.loadsHistoryLazily = { false }
 		defer {

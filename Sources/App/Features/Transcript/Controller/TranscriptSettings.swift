@@ -29,7 +29,7 @@ nonisolated struct TranscriptSettings: Sendable, Equatable {
 	}
 }
 
-/** The one copy of ``TranscriptSettings``, owned by `AppServices`.
+/** The copy of ``TranscriptSettings`` every transcript shares.
 
  An in-app write reaches it through `SettingsReload`, which refreshes it ahead
  of every redraw that would read it. A value written another way arrives as a

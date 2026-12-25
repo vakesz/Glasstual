@@ -36,7 +36,8 @@ struct ChatHistoryReferenceTests {
 		session.isLoggedIn = true
 		session.enableCapability([.batch, .serverTime, .messageTags, .chatHistory])
 		let channel = try #require(session.findConversationOrCreate("#history"))
-		defer { Scrollback.shared.duplicates.forgetViewIfEmpty(channel.uniqueIdentifier) }
+		let duplicates = TestAppServices.host.scrollback.duplicates
+		defer { duplicates.forgetViewIfEmpty(channel.uniqueIdentifier) }
 		var known = ChatLine()
 		known.lineType = .privateMessage
 		known.receivedAt = Date(timeIntervalSince1970: 100.5)
@@ -44,9 +45,9 @@ struct ChatHistoryReferenceTests {
 		var local = ChatLine()
 		local.lineType = .debug
 		local.receivedAt = Date(timeIntervalSince1970: 5000)
-		Scrollback.shared.duplicates.indexChatLines([known, local], forView: channel.uniqueIdentifier)
+		duplicates.indexChatLines([known, local], forView: channel.uniqueIdentifier)
 		defer {
-			Scrollback.shared.duplicates.forgetLines([known.uniqueIdentifier, local.uniqueIdentifier], inView: channel.uniqueIdentifier)
+			duplicates.forgetLines([known.uniqueIdentifier, local.uniqueIdentifier], inView: channel.uniqueIdentifier)
 		}
 		session.chatHistory.catchUp(channel)
 		/* The catch-up counts from the last server timestamp, five seconds
@@ -167,8 +168,9 @@ struct ChatHistoryReferenceTests {
 		known.lineType = .privateMessage
 		known.receivedAt = time
 		known.serverTimestamp = time
-		Scrollback.shared.duplicates.indexChatLine(known, forView: channel.uniqueIdentifier)
-		defer { Scrollback.shared.duplicates.forgetLines([known.uniqueIdentifier], inView: channel.uniqueIdentifier) }
+		let duplicates = TestAppServices.host.scrollback.duplicates
+		duplicates.indexChatLine(known, forView: channel.uniqueIdentifier)
+		defer { duplicates.forgetLines([known.uniqueIdentifier], inView: channel.uniqueIdentifier) }
 
 		switch page {
 		case .scrollBack:

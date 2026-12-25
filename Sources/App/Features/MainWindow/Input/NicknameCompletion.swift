@@ -21,6 +21,8 @@ final class NicknameCompletion {
 	}
 
 	private weak var window: (any NicknameCompletionWindow)?
+	/// The names of the installed scripts, offered as commands.
+	private let scriptCommands: () -> [String]
 	private var session: CompletionSession?
 
 	/// What the selected server considers the same name. A nickname and a
@@ -30,8 +32,9 @@ final class NicknameCompletion {
 		window?.selectedSession?.supportInfo.caseMapping ?? .rfc1459
 	}
 
-	init(window: any NicknameCompletionWindow) {
+	init(window: any NicknameCompletionWindow, scriptCommands: @escaping () -> [String] = { [] }) {
 		self.window = window
+		self.scriptCommands = scriptCommands
 	}
 
 	func completeNickname(_ movingForward: Bool) {
@@ -103,7 +106,7 @@ final class NicknameCompletion {
 		if request.kind == .command {
 			var commands = CommandIndex.candidates(
 				includingDeveloperCommands: SettingsKeys.Commands.developerMode.value,
-				scriptCommands: AppServices.scripts.commandNames
+				scriptCommands: scriptCommands()
 			).map(\.name)
 			commands.sort { $0.localizedCompare($1) == .orderedAscending }
 

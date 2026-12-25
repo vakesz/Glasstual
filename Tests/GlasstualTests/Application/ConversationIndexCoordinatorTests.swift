@@ -28,6 +28,7 @@ struct ConversationIndexCoordinatorTests {
 		func connect(server _: String) throws(IntentActionError) {}
 		func disconnect(server _: String) throws(IntentActionError) {}
 		func openConversation(id _: String) throws(IntentActionError) {}
+		func setFocusFilter(_: FocusFilterState?) {}
 	}
 
 	private final class Fixture {

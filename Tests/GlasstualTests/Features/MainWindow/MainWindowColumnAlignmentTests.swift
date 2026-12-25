@@ -55,12 +55,12 @@ struct MainWindowColumnAlignmentTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let transcriptView = controller.ensureBackingView()
 		let memberList = MemberList()
 		let host = NSHostingController(rootView: HStack(spacing: 0) {
 			TranscriptViewRepresentable(transcriptView: transcriptView)
-			MemberListView(model: memberList)
+			MemberListView(model: memberList, theme: TestAppServices.host.theme, commands: nil)
 				.frame(width: 200)
 		})
 		host.preferredContentSize = NSSize(width: 800, height: 600)

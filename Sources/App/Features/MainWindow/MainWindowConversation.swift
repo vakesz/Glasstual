@@ -9,6 +9,9 @@ import SwiftUI
 struct MainWindowConversation: View {
 	let columns: MainWindowColumnModel
 	let inputContentView: InputFieldContentView
+	let promptRegistry: PendingPromptRegistry
+	/// The history the notices over the transcript report on.
+	let scrollback: Scrollback
 
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.colorSchemeContrast) private var contrast
@@ -49,8 +52,10 @@ struct MainWindowConversation: View {
 			/* Notices sit under the toolbar on the bar material, over the text,
 			 the way Mail's banners do. */
 			VStack(spacing: 0) {
-				ScrollbackMigrationBanner(recovery: Scrollback.shared.recovery)
-				TranscriptHistoryRecoveryView(controller: columns.transcript?.viewController)
+				ScrollbackMigrationBanner(recovery: scrollback.recovery)
+				TranscriptHistoryRecoveryView(
+					controller: columns.transcript?.viewController, scrollback: scrollback
+				)
 			}
 			.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
 				noticeHeight = height
@@ -66,7 +71,7 @@ struct MainWindowConversation: View {
 		VStack(spacing: 0) {
 			promptTray
 				.padding(.horizontal, UISpacing.regular)
-				.padding(.bottom, AppServices.promptRegistry.pending.isEmpty ? 0 : UISpacing.tight)
+				.padding(.bottom, promptRegistry.pending.isEmpty ? 0 : UISpacing.tight)
 				.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
 					promptTrayHeight = height
 				}
@@ -99,10 +104,9 @@ struct MainWindowConversation: View {
 
 	/// The questions waiting in the conversation on screen, and elsewhere.
 	private var promptTray: some View {
-		let registry = AppServices.promptRegistry
 		let itemID = columns.transcript?.viewController?.associatedItem?.uniqueIdentifier
-		let feedback = registry.feedback.flatMap { $0.itemID == itemID ? $0.text : nil }
-		return PromptTrayView(registry: registry, itemID: itemID, feedback: feedback) { anchor in
+		let feedback = promptRegistry.feedback.flatMap { $0.itemID == itemID ? $0.text : nil }
+		return PromptTrayView(registry: promptRegistry, itemID: itemID, feedback: feedback) { anchor in
 			columns.window?.showPromptAnchor(anchor)
 		} answered: { prompt, result in
 			columns.window?.promptWasAnswered(prompt, result: result)

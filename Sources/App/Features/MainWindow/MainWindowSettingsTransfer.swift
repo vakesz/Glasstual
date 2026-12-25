@@ -15,10 +15,14 @@ import UniformTypeIdentifiers
 @MainActor
 @Observable
 final class MainWindowSettingsTransferModel {
-	let session = SettingsTransferSession.shared
+	let session: SettingsTransferSession
 
 	fileprivate var importRequest = PendingFileRequest<Void>()
 	fileprivate var isChoosingExportOptions = false
+
+	init(session: SettingsTransferSession) {
+		self.session = session
+	}
 
 	/// The export this window's Save panel offers.
 	fileprivate var exportedData: Data? {

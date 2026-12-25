@@ -18,8 +18,8 @@ final class Application: NSApplication, CustomKeyboardEventResponder {
 		}
 
 		let applicationController = ApplicationDelegate()
-		let menuController = MenuActionController()
-		applicationController.menuController = menuController
+		let menuController = MenuActionController(services: applicationController.services)
+		applicationController.services.menuController = menuController
 		delegate = applicationController
 		self.applicationController = applicationController
 		self.menuController = menuController

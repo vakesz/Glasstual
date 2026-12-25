@@ -15,7 +15,9 @@ import AppKit
  The window is read for each sheet rather than held, because the menus exist
  before the main window does. */
 @MainActor
-enum MenuSheetPresenter {
+struct MenuSheetPresenter {
+	let services: AppServices
+
 	/** The launch sequence every sheet command shares.
 
 	 The sheet already on screen comes down first, and only then is the new one
@@ -24,25 +26,25 @@ enum MenuSheetPresenter {
 	 it, for a command that then did nothing. `start` is the sheet's own entry
 	 point, because each one opens with what it needs rather than with a shared
 	 signature. */
-	private static func present<Sheet: SheetSession>(
+	private func present<Sheet: SheetSession>(
 		_ make: @autoclosure () -> Sheet,
 		start: (Sheet) -> Void
 	) {
-		guard let window = AppServices.delegate?.mainWindow else { return }
+		guard let window else { return }
 		window.sheetModel.dismissPresentedSheet()
 		let sheet = make()
 		sheet.window = window
 		start(sheet)
 	}
 
-	private static var window: MainWindow? {
-		AppServices.delegate?.mainWindow
+	private var window: MainWindow? {
+		services.mainWindow
 	}
 
 	/** Opens `request` as a command in the message field, when the reader chose
 	 the conversation and there is a conversation to type it in. `false` leaves
 	 the caller to open the sheet. */
-	private static func opensAsCommand(_ request: EditorRequest) -> Bool {
+	private func opensAsCommand(_ request: EditorRequest) -> Bool {
 		guard let window, window.selectedItem != nil,
 		      case let .prefill(command, selection) = EditorRouting.route(request, style: SettingsKeys.Interaction.style.value)
 		else { return false }
@@ -53,7 +55,7 @@ enum MenuSheetPresenter {
 	/** Opens the Server Properties window, on an existing connection or on a
 	 new one. The window is not a sheet, so whatever sheet the main window is
 	 showing stays where it is. */
-	static func presentServerProperties(
+	func presentServerProperties(
 		for session: ServerSession?,
 		at destination: ServerPropertiesDestination = .default
 	) {
@@ -65,15 +67,15 @@ enum MenuSheetPresenter {
 		}
 		/* The address book is a window of its own: Window ▸ People. */
 		if let session, let request = AddressBookDestination(destination) {
-			AppServices.addressBooks.open(for: session, request: request.editRequest)
+			services.addressBooks.open(for: session, request: request.editRequest)
 			return
 		}
-		AppServices.serverProperties.open(for: session)
+		services.serverProperties.open(for: session)
 	}
 
 	/// The conversation's way into the connection sheet: `/serverconfig`, or
 	/// `/ignore` for the address book.
-	private static func opensServerPropertiesAsCommand(at destination: ServerPropertiesDestination) -> Bool {
+	private func opensServerPropertiesAsCommand(at destination: ServerPropertiesDestination) -> Bool {
 		switch destination {
 		case .default:
 			opensAsCommand(.serverProperties)
@@ -89,22 +91,28 @@ enum MenuSheetPresenter {
 	/// Opens the channel sheet, on an existing channel or on a new one for
 	/// `session`. Adding a channel in the conversation style puts `/join` in
 	/// the message field instead.
-	static func presentChannelProperties(for channel: Conversation?, on session: ServerSession?) {
+	func presentChannelProperties(for channel: Conversation?, on session: ServerSession?) {
 		if channel == nil, session != nil, opensAsCommand(.addChannel) {
 			return
 		}
+		let editor = services.configurationEditor
+		let dependencies = ChannelPropertiesDependencies(
+			prompts: services.prompts,
+			credentials: services.chatServices.credentialPersistence,
+			saves: services.settingsSaves
+		)
 		let save: (ConversationConfig) -> Void = { [weak session, weak channel] config in
 			guard let session else { return }
 			if let channel {
-				AppServices.configurationEditor.apply(channel: config, to: channel)
+				editor.apply(channel: config, to: channel)
 			} else {
-				AppServices.configurationEditor.add(channel: config, to: session)
+				editor.add(channel: config, to: session)
 			}
 		}
 		if let channel, opensAsCommand(.channelProperties(channel: channel.name)) {
 			return
 		}
-		present(channel.map { ChannelPropertiesSheet(channel: $0, onSave: save) }
+		present(channel.map { ChannelPropertiesSheet(channel: $0, dependencies: dependencies, onSave: save) }
 			?? ChannelPropertiesSheet(
 				config: nil,
 				onSession: session,
@@ -112,11 +120,12 @@ enum MenuSheetPresenter {
 					in: session?.config.conversationList ?? [],
 					excluding: nil
 				),
+				dependencies: dependencies,
 				onSave: save
 			)) { $0.startSheet() }
 	}
 
-	static func presentChannelTopic(for channel: Conversation) {
+	func presentChannelTopic(for channel: Conversation) {
 		guard ChannelActionPermissions(channel: channel, session: channel.associatedSession).canModifyTopic else { return }
 		if opensAsCommand(.topic(channel: channel.name, current: channel.topic ?? "")) {
 			return
@@ -129,7 +138,7 @@ enum MenuSheetPresenter {
 		}) { $0.startSheet() }
 	}
 
-	static func presentChannelModes(for channel: Conversation) {
+	func presentChannelModes(for channel: Conversation) {
 		guard ChannelActionPermissions(channel: channel, session: channel.associatedSession).canChangeModes else { return }
 		if opensAsCommand(.modes(channel: channel.name)) {
 			return
@@ -146,7 +155,7 @@ enum MenuSheetPresenter {
 
 	/// Invites `nicknames` to one of `channels`, which are the other channels the
 	/// connection is in.
-	static func presentChannelInvite(for nicknames: [String], on session: ServerSession, to channels: [String]) {
+	func presentChannelInvite(for nicknames: [String], on session: ServerSession, to channels: [String]) {
 		if opensAsCommand(.invite(nicknames: nicknames)) {
 			return
 		}
@@ -158,7 +167,7 @@ enum MenuSheetPresenter {
 		}) { $0.start(withChannels: channels) }
 	}
 
-	static func presentNicknameChange(for session: ServerSession) {
+	func presentNicknameChange(for session: ServerSession) {
 		if opensAsCommand(.nickname(current: session.userNickname)) {
 			return
 		}
@@ -168,7 +177,7 @@ enum MenuSheetPresenter {
 		}) { $0.startSheet() }
 	}
 
-	static func presentSASLSignIn(for session: ServerSession) {
+	func presentSASLSignIn(for session: ServerSession) {
 		if opensAsCommand(.saslSignIn) {
 			return
 		}
@@ -176,19 +185,20 @@ enum MenuSheetPresenter {
 	}
 
 	/// Registers an account on `session`, connecting first when it is not.
-	static func presentAccountRegistration(for session: ServerSession) {
+	func presentAccountRegistration(for session: ServerSession) {
 		if opensAsCommand(.registerAccount) {
 			return
 		}
 		present(AccountRegistrationSheet(session: session)) { $0.startSheet() }
 	}
 
-	static func presentNicknameColor(for nickname: String) {
+	func presentNicknameColor(for nickname: String) {
 		if opensAsCommand(.nicknameColor(nickname: nickname)) {
 			return
 		}
-		present(NicknameColorSheet(nickname: nickname) {
-			AppServices.configurationEditor.nicknameColorsChanged()
+		let editor = services.configurationEditor
+		present(NicknameColorSheet(nickname: nickname, theme: services.theme) {
+			editor.nicknameColorsChanged()
 		}) { $0.startSheet() }
 	}
 }

@@ -61,9 +61,21 @@ enum SettingsTransferHost {
 	case mainWindow, settings
 }
 
+/// Where a transfer finds the servers it exports and replaces.
 enum SettingsTransferSessionSource {
-	case application, stored
+	/// The running application's, which is told once an import replaced them.
+	case application(SettingsTransferApplication)
+	case stored
 	case chatSession(ChatSession)
+}
+
+/// The running application as a transfer sees it.
+@MainActor
+struct SettingsTransferApplication {
+	let chatSession: () -> ChatSession?
+	let isTerminating: () -> Bool
+	/// Makes the application act on the settings with these keys.
+	let reload: (_ changedKeys: [String]) -> Void
 }
 
 nonisolated struct SettingsTransferResult: Sendable {

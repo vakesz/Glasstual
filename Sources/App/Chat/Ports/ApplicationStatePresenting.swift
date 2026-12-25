@@ -9,6 +9,8 @@ import Foundation
 @MainActor
 protocol ApplicationStatePresenting: AnyObject {
 	var ghostModeIsOn: Bool { get }
+	/// Whether the launch sequence has finished, which is when connections may start.
+	var applicationIsLaunched: Bool { get }
 	var applicationIsTerminating: Bool { get }
 	/// Decremented by each session as it finishes its termination work.
 	func noteSessionDidFinishTerminating()

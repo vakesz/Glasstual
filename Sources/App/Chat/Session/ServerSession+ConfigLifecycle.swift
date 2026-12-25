@@ -198,7 +198,7 @@ extension ServerSession {
 		presence.forgetTrackedUsers()
 		if !preservingLocalData {
 			sessionCredentials.delete(config.ownedKeychainItems)
-			config.forgetDCCPeerCertificates()
+			config.forgetDCCPeerCertificates(in: environment.services.dccPeerCertificates)
 			forgetApprovals(of: config.serverList, keeping: [])
 			output?.destroyInputHistory(for: self)
 		}

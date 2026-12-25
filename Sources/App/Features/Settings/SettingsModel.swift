@@ -54,8 +54,20 @@ final class SettingsModel {
 		destinations.first { $0.id == selection }
 	}
 
-	let themeStore: ThemeStore
-	let fileTransfers: FileTransferStore
+	@ObservationIgnored let dependencies: SettingsDependencies
+
+	var themeStore: ThemeStore {
+		dependencies.themeStore
+	}
+
+	var fileTransfers: FileTransferStore {
+		dependencies.fileTransfers
+	}
+
+	/// The servers the panes list.
+	var sessions: [ServerSession] {
+		dependencies.chatServices.chatSession?.sessions ?? []
+	}
 
 	var transcriptTheme: TranscriptTheme {
 		themeStore.theme
@@ -89,12 +101,10 @@ final class SettingsModel {
 	private var notificationsAreActive = false
 
 	init(
-		themeStore: ThemeStore,
-		fileTransfers: FileTransferStore,
+		dependencies: SettingsDependencies,
 		readThemeDocument: @escaping @Sendable (URL) async throws -> Data = { try await SettingsDocumentReader.read(from: $0) }
 	) {
-		self.themeStore = themeStore
-		self.fileTransfers = fileTransfers
+		self.dependencies = dependencies
 		self.readThemeDocument = readThemeDocument
 		destinations = SettingsDestination.builtIn
 	}
@@ -118,12 +128,12 @@ final class SettingsModel {
 	}
 
 	func deactivate() {
-		SettingsEditingSession.shared.finishEditing()
+		dependencies.editing.finishEditing()
 		cancelThemeImport()
 		fontPanel.release()
 		notifications.cancelAll()
 		notificationsAreActive = false
-		SettingsReloadPerformer.perform([.highlightKeywords, .settingsChanged])
+		dependencies.reloads.perform([.highlightKeywords, .settingsChanged])
 	}
 
 	private func prepareNotifications() {
@@ -171,7 +181,7 @@ final class SettingsModel {
 		guard let row = destinations.first(where: { $0.panes.contains(pane) }), row.id != selection else {
 			return false
 		}
-		SettingsEditingSession.shared.finishEditing()
+		dependencies.editing.finishEditing()
 		selection = row.id
 		selectionChanged(to: row.id)
 		return true
@@ -189,7 +199,7 @@ final class SettingsModel {
 	}
 
 	func refreshIRCv3Connections() {
-		ircv3Connections = AppServices.chatSession.sessions.map { session in
+		ircv3Connections = sessions.map { session in
 			IRCv3ConnectionSummary(
 				id: session.uniqueIdentifier,
 				name: session.networkNameAlt.isEmpty ? session.serverAddress ?? "" : session.networkNameAlt,

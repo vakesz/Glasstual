@@ -47,7 +47,7 @@ struct DockIconBadgeStrategyTests {
 		draw(count: 4)
 
 		key.value = false
-		DockIcon.updateDockIcon()
+		DockIcon.updateDockIcon(for: nil)
 
 		#expect(NSApp.dockTile.badgeLabel == nil)
 	}

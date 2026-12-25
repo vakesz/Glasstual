@@ -8,16 +8,19 @@ import UniformTypeIdentifiers
 
 /// Validates scripts opened from Finder and presents installation instructions.
 @MainActor
-enum ScriptInstallGuide {
-	static func open(_ urls: [URL]) {
-		Task { @MainActor in
+struct ScriptInstallGuide {
+	let scripts: ScriptCatalogStore
+	let prompts: any PromptPresenting
+
+	func open(_ urls: [URL]) {
+		Task {
 			for url in urls {
 				await open(url)
 			}
 		}
 	}
 
-	private static func open(_ url: URL) async {
+	private func open(_ url: URL) async {
 		let accessWasGranted = url.startAccessingSecurityScopedResource()
 		defer {
 			if accessWasGranted {
@@ -64,25 +67,25 @@ enum ScriptInstallGuide {
 	/// appears wherever the reader is, or as an alert with no window to show it in.
 	private static let noticeScope = PromptScope(origin: .application, revealsMainWindow: false)
 
-	private static func showInstallationInstructions(_ url: URL) async {
+	private func showInstallationInstructions(_ url: URL) async {
 		do {
 			guard UserScript(url: url)?.kind == .appleScript,
 			      NSAppleScript(contentsOf: url, error: nil) != nil
 			else { throw ImportError.invalidScript }
 			let defaultScriptsURL = ApplicationPaths.customScriptsURL
 
-			guard let scriptsURL = AppServices.scripts.customScriptsURL ?? defaultScriptsURL
+			guard let scriptsURL = scripts.customScriptsURL ?? defaultScriptsURL
 			else {
 				throw CocoaError(.fileNoSuchFile)
 			}
 			if url.resolvingSymlinksInPath().standardizedFileURL.deletingLastPathComponent() ==
 				scriptsURL.resolvingSymlinksInPath().standardizedFileURL
 			{
-				AppServices.scripts.refreshCommands()
+				scripts.refreshCommands()
 				await showInstalledScript(url.lastPathComponent)
 				return
 			}
-			_ = await Alerts.ask(
+			_ = await prompts.ask(
 				AlertRequest(
 					title: String(localized: .Scripts.scriptInstallTitle),
 					body: String(localized: .Scripts.scriptInstallInstructions(scriptsURL.path)),
@@ -97,10 +100,10 @@ enum ScriptInstallGuide {
 		}
 	}
 
-	private static func showInstalledScript(_ filename: String) async {
+	private func showInstalledScript(_ filename: String) async {
 		let filenameWithoutExtension = (filename as NSString).deletingPathExtension
 
-		_ = await Alerts.ask(
+		_ = await prompts.ask(
 			AlertRequest(
 				title: PromptStrings.DocumentImport.scriptInstalledTitle(name: filenameWithoutExtension),
 				body: PromptStrings.DocumentImport.scriptCommandBody(name: filenameWithoutExtension),
@@ -120,15 +123,15 @@ enum ScriptInstallGuide {
 		}
 	}
 
-	private static func presentImportError(_ error: Error) async {
-		logger.error("Script installation failed: \(error.localizedDescription, privacy: .public)")
-		_ = await Alerts.ask(
+	private func presentImportError(_ error: Error) async {
+		Self.logger.error("Script installation failed: \(error.localizedDescription, privacy: .public)")
+		_ = await prompts.ask(
 			AlertRequest(
 				title: String(localized: .Scripts.importFailedTitle),
 				body: error.localizedDescription,
 				defaultButton: PromptStrings.Action.confirmation
 			),
-			about: noticeScope
+			about: Self.noticeScope
 		)
 	}
 }

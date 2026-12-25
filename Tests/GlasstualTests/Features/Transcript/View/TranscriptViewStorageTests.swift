@@ -17,7 +17,7 @@ import Testing
 struct TranscriptViewStorageTests {
 	@Test("Both selection endpoints follow body text across markers, theme headers and prefix trimming")
 	func selectionEndpointsSurviveRestylingAndTrim() throws {
-		let themeStore = AppServices.theme
+		let themeStore = TestAppServices.host.theme
 		let previousTheme = themeStore.theme
 		let previousData = SettingsKeys.Theme.transcriptTheme.value
 		let copyOnSelect = SettingsKeys.Messages.copyOnSelect.value
@@ -260,7 +260,7 @@ struct TranscriptViewStorageTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = transcriptView
@@ -310,7 +310,7 @@ struct TranscriptViewStorageTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.frame = NSRect(x: 0, y: 0, width: 800, height: 200)
 
@@ -540,7 +540,7 @@ struct TranscriptViewStorageTests {
 	/// bubble carries it, so a run's explicit IRC colour still shows.
 	@Test("Bubble fills are fallback backgrounds, below IRC colors")
 	func bubbleBackgroundPreservesExplicitColors() throws {
-		let controller = AppServices.theme
+		let controller = TestAppServices.host.theme
 		let previousTheme = controller.theme
 		let previousData = SettingsKeys.Theme.transcriptTheme.value
 		defer {

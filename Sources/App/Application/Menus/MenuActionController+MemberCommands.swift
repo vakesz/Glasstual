@@ -172,9 +172,9 @@ private extension MenuActionController {
 		else { return }
 		let ignores = session.findIgnores(forHostmask: hostmask)
 		if ignores.count == 1 {
-			MenuSheetPresenter.presentServerProperties(for: session, at: .editIgnoreEntry(ignores[0]))
+			sheets.presentServerProperties(for: session, at: .editIgnoreEntry(ignores[0]))
 		} else {
-			MenuSheetPresenter.presentServerProperties(for: session, at: .addressBook)
+			sheets.presentServerProperties(for: session, at: .addressBook)
 		}
 	}
 
@@ -219,11 +219,12 @@ private extension MenuActionController {
 		context.deselectMembers(for: sender)
 		let session = target.session
 		let nicknames = target.nicknames
+		let fileTransfers = services.fileTransfers
 		mainWindow.sheetModel.chooseTransferFiles { urls in
 			guard session.isLoggedIn else { return }
 			for nickname in nicknames {
 				for url in urls {
-					AppServices.fileTransfers.offerSender(
+					fileTransfers.offerSender(
 						for: session,
 						nickname: nickname,
 						path: url.path,

@@ -46,34 +46,29 @@ final class SettingsTransferSession {
 
 	private var chatSession: ChatSession? {
 		switch sessionSource {
-		case .application: AppServices.chatSession
+		case let .application(application): application.chatSession()
 		case .stored: nil
 		case let .chatSession(chatSession): chatSession
 		}
 	}
 
-	private var usesApplication: Bool {
-		if case .application = sessionSource {
-			return true
+	private var application: SettingsTransferApplication? {
+		if case let .application(application) = sessionSource {
+			return application
 		}
-		return false
+		return nil
 	}
 
 	private let closeWait: Duration
 
 	init(stores: SettingsStores = .live, recoveryDirectory: URL? = nil,
-	     sessionSource: SettingsTransferSessionSource = .application, closeWait: Duration = closeWait,
+	     sessionSource: SettingsTransferSessionSource, closeWait: Duration = closeWait,
 	     editing: SettingsEditingSession? = nil)
 	{
 		self.stores = stores
 		self.sessionSource = sessionSource
 		self.closeWait = closeWait
-		let applicationEditing: SettingsEditingSession? = if case .application = sessionSource {
-			.shared
-		} else {
-			nil
-		}
-		self.editing = editing ?? applicationEditing
+		self.editing = editing
 		recoveryStore = SettingsRecoveryStore(directory: recoveryDirectory ?? SettingsRecoveryDirectory.url)
 	}
 
@@ -318,7 +313,7 @@ final class SettingsTransferSession {
 			stores: stores,
 			chatSession: chatSession,
 			closeWait: closeWait,
-			usesApplication: usesApplication,
+			application: application,
 			liveSnapshot: { try self.liveSnapshot() }
 		).apply(plan)
 	}

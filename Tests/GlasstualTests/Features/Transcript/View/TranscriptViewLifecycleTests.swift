@@ -48,7 +48,7 @@ struct TranscriptViewLifecycleTests {
 			backing: .buffered,
 			defer: false
 		)
-		var controller: TranscriptController? = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		var controller: TranscriptController? = TranscriptController(item: session, in: window)
 		let transcriptView = try #require(controller?.ensureBackingView())
 		weak let weakController = controller
 
@@ -113,7 +113,7 @@ struct TranscriptViewLifecycleTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.setTopic(topic)
 		transcriptView.replaceLines([transcriptLine("hello there")])
@@ -141,7 +141,7 @@ struct TranscriptViewLifecycleTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.frame = window.contentView?.bounds ?? NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = transcriptView
@@ -256,7 +256,7 @@ struct TranscriptViewLifecycleTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.appendLines([transcriptLine("hello")])
 		transcriptView.appendLines([transcriptLine("there")])
@@ -283,7 +283,7 @@ struct TranscriptViewLifecycleTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let transcriptView = controller.ensureBackingView()
 		transcriptView.appendLines([transcriptLine("hello"), transcriptLine("there")])
 		/* An identifier the transcript does not hold marks its first line,
@@ -319,7 +319,7 @@ struct TranscriptViewLifecycleTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let transcriptView = controller.ensureBackingView()
 		var liveLine = transcriptLine("live")
 		liveLine.markers = [.currentSession("Current Session")]
@@ -506,10 +506,10 @@ struct TranscriptViewLifecycleTests {
 			profileChannel.addMember(
 				Member(user: session.findUserOrCreate(member), prefixes: session.currentUserPrefixes)
 			)
-			controller = TranscriptController(item: profileChannel, in: window, settings: AppServices.transcriptSettings)
+			controller = TranscriptController(item: profileChannel, in: window)
 			channel = profileChannel
 		} else {
-			controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+			controller = TranscriptController(item: session, in: window)
 		}
 		let transcriptView = controller.ensureBackingView()
 		let container = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 600))

@@ -30,7 +30,7 @@ struct ThemeStoreTests {
 		let store = source.makeStore(fixture)
 		defer {
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 		let light = store.backgroundColor
 
@@ -56,7 +56,7 @@ struct ThemeStoreTests {
 		let store = source.makeStore(fixture)
 		defer {
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 
 		source.appearance.increasesContrast = true
@@ -102,7 +102,7 @@ struct ThemeStoreTests {
 		#expect(storedTheme(in: fixture) == data)
 		let roundTrip = try SettingsArchive.decode(SettingsArchive.snapshot(from: fixture.stores, sessions: []).encoded())
 		#expect(roundTrip.values[SettingsKeys.Theme.transcriptTheme.name]?.data == data)
-		let model = SettingsModel(themeStore: controller, fileTransfers: AppServices.fileTransfers)
+		let model = SettingsModel(themeStore: controller)
 		var replacement = TranscriptTheme.bubbles
 		replacement.fontSize = 24
 		replacement.fontName = "Menlo"
@@ -120,7 +120,7 @@ struct ThemeStoreTests {
 		let fixture = try SettingsTransferFixture()
 		defer {
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 		let newer = try newerDocument()
 		store(newer, in: fixture)
@@ -149,7 +149,7 @@ struct ThemeStoreTests {
 		let fixture = try SettingsTransferFixture()
 		defer {
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 		try store(newerDocument(), in: fixture)
 		let store = ThemeAppearanceSource().makeStore(fixture)
@@ -170,7 +170,7 @@ struct ThemeStoreTests {
 		let fixture = try SettingsTransferFixture()
 		defer {
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 		store(Data("not a property list".utf8), in: fixture)
 		let store = ThemeAppearanceSource().makeStore(fixture)
@@ -195,7 +195,7 @@ struct ThemeStoreTests {
 		defer {
 			NotificationCenter.default.removeObserver(token)
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 
 		let invalidated = invalidates({ _ = store.backgroundColor }, when: store.appearanceDidChange)

@@ -67,25 +67,25 @@ extension MenuContentViewTests {
 				controller.showChannelModifyTopicSheet(nil)
 				controller.showChannelModifyModesSheet(nil)
 			}
-			MenuSheetPresenter.presentChannelTopic(for: channel)
-			MenuSheetPresenter.presentChannelModes(for: channel)
+			controller.sheets.presentChannelTopic(for: channel)
+			controller.sheets.presentChannelModes(for: channel)
 			#expect(window.sheetModel.presentedSheet?.owner === owner)
 		}
 	}
 
 	@Test("Topic submission rechecks a restriction added while the editor is open")
 	func topicSubmissionRechecksRestriction() async throws {
-		try await withChannelMenu { _, window, session, _ in
+		try await withChannelMenu { controller, window, session, _ in
 			let channel = try preparePermissionChannel(session)
 			defer { window.sheetModel.dismissPresentedSheet() }
-			MenuSheetPresenter.presentChannelTopic(for: channel)
+			controller.sheets.presentChannelTopic(for: channel)
 			let sheet = try #require(window.sheetModel.presentedSheet?.owner as? ChannelTopicSheet)
 			sheet.model.formattedTopic = "Updated topic"
 			_ = channel.modeInfo?.updateModes("+t")
 			sheet.submit()
 			#expect(session.sentLines.count == 0)
 			_ = channel.modeInfo?.updateModes("-t")
-			MenuSheetPresenter.presentChannelTopic(for: channel)
+			controller.sheets.presentChannelTopic(for: channel)
 			let allowed = try #require(window.sheetModel.presentedSheet?.owner as? ChannelTopicSheet)
 			allowed.model.formattedTopic = "Allowed topic"
 			allowed.submit()
@@ -95,11 +95,11 @@ extension MenuContentViewTests {
 
 	@Test("Mode submission rechecks privilege or membership lost while editing", arguments: [false, true])
 	func modeSubmissionRechecksMembership(parted: Bool) async throws {
-		try await withChannelMenu { _, window, session, _ in
+		try await withChannelMenu { controller, window, session, _ in
 			let channel = try preparePermissionChannel(session)
 			channel.changeMember(session.userNickname, mode: ChannelModeSymbol(Character("o")), value: true)
 			defer { window.sheetModel.dismissPresentedSheet() }
-			MenuSheetPresenter.presentChannelModes(for: channel)
+			controller.sheets.presentChannelModes(for: channel)
 			let sheet = try #require(window.sheetModel.presentedSheet?.owner as? ChannelModesSheet)
 			sheet.model.setMode(.moderated, enabled: true)
 			if parted {

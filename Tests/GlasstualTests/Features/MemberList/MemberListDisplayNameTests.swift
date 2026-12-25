@@ -8,13 +8,16 @@ import Testing
 @MainActor
 @Suite("Member list display names", .timeLimit(.minutes(1)))
 struct MemberListDisplayNameTests {
+	private let avatars = RemoteImageStore(configuration: .avatars)
+
 	private func presentation(on session: TestServerSession) throws -> ServerProfilePresentation {
 		let channel = try #require(session.findConversation("#c"))
 		return ServerProfilePresentation(
 			session: session,
 			conversation: channel,
 			nicknames: channel.memberInfo?.memberList.map(\.user.nickname) ?? [],
-			inlineMediaDefault: false
+			inlineMediaDefault: false,
+			images: avatars
 		)
 	}
 
@@ -64,7 +67,7 @@ struct MemberListDisplayNameTests {
 
 		#expect(presentation.fetchesAvatars == false)
 		#expect(presentation.avatar(for: peer.profile, pixelSize: 64) == nil)
-		#expect(try RemoteImageStore.avatars.isFetching(
+		#expect(try avatars.isFetching(
 			#require(URL(string: "https://example.org/64.png")), route: .system
 		) == false)
 	}

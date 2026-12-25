@@ -44,8 +44,11 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 	@ObservationIgnored weak var closeReview: WindowCloseReview?
 
 	@ObservationIgnored private let notifications = NotificationSubscriptions()
-	@ObservationIgnored var credentialPersistence = KeychainPersistence.shared
-	@ObservationIgnored var settingsSaves = ServerConfigSaveQueue.shared
+	@ObservationIgnored let prompts: PromptRouter
+	/// The certificates and cipher suites the Network Socket pane lists.
+	@ObservationIgnored let approvals: ServerApprovalStore
+	@ObservationIgnored var credentialPersistence: KeychainPersistence
+	@ObservationIgnored var settingsSaves: ServerConfigSaveQueue
 	@ObservationIgnored let certificateSelection = ClientCertificateSelection()
 	@ObservationIgnored private var certificatePanelRequest: UUID?
 	@ObservationIgnored private weak var clientCertificatePanel: SFChooseIdentityPanel?
@@ -54,7 +57,15 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 	/// `nil` for a connection the save is about to create.
 	@ObservationIgnored private let onSave: @MainActor (ServerConfig, ServerSession?) -> Void
 
-	init(session: ServerSession?, onSave: @escaping @MainActor (ServerConfig, ServerSession?) -> Void) {
+	init(
+		session: ServerSession?,
+		dependencies: ServerPropertiesDependencies,
+		onSave: @escaping @MainActor (ServerConfig, ServerSession?) -> Void
+	) {
+		prompts = dependencies.prompts
+		approvals = dependencies.approvals
+		credentialPersistence = dependencies.credentials
+		settingsSaves = dependencies.saves
 		self.onSave = onSave
 		self.session = session
 		sessionId = session?.uniqueIdentifier
@@ -166,7 +177,7 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 				model.isSaving = false
 				/* The failure is about this window's edits, so it is told on
 				 this window, over them. */
-				Alerts.present(KeychainAlerts.failureAlert(error, canRetry: false), on: alertPresentation)
+				prompts.present(KeychainAlerts.failureAlert(error, canRetry: false), on: alertPresentation)
 				completion?(false)
 				return false
 			}
@@ -176,7 +187,7 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 	/// Nothing was written, because the keychain would not say what a secret
 	/// would replace. The edits stay, and Try Again saves them.
 	private func askToSaveAgain(after error: KeychainReadError) {
-		Alerts.present(error.alert(body: error.saveFailureMessage), on: alertPresentation) { [weak self] outcome in
+		prompts.present(error.alert(body: error.saveFailureMessage), on: alertPresentation) { [weak self] outcome in
 			guard outcome.response == .default else { return }
 			self?.submit()
 		}
@@ -242,7 +253,10 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 				in: model.config.conversationList,
 				excluding: config?.uniqueIdentifier
 			),
-			savesCredentials: false
+			savesCredentials: false,
+			dependencies: ChannelPropertiesDependencies(
+				prompts: prompts, credentials: credentialPersistence, saves: settingsSaves
+			)
 		) { [weak self] channelConfig in
 			self?.applyChannel(channelConfig)
 		}
@@ -342,7 +356,7 @@ final class ServerPropertiesEditor: NSObject, SessionScoped, ServerPropertiesCom
 
 	private func presentCertificatePicker(_ identities: [SecIdentity]) {
 		guard !identities.isEmpty else {
-			Alerts.present(Self.noCertificatesRequest, on: alertPresentation)
+			prompts.present(Self.noCertificatesRequest, on: alertPresentation)
 			return
 		}
 		guard let panel = SFChooseIdentityPanel.shared() else { return }

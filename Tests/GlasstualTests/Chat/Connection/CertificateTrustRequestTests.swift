@@ -102,7 +102,7 @@ struct CertificateTrustRequestTests {
 
 	@Test("An unrelated connection cannot cancel the application's pending certificate prompt")
 	func unrelatedConnectionClose() {
-		let panel = CertificatePresenter()
+		let panel = CertificatePresenter(prompts: RecordingSessionOutput())
 		var decisions: [Bool] = []
 		let pending = panel.beginTrustRequest(retention: .remembered) { decisions.append($0) }
 		let session = ServerSession(config: ServerConfig(), environment: ChatEnvironment(
@@ -119,7 +119,7 @@ struct CertificateTrustRequestTests {
 	/// with one refuses at once: the refusals show the order.
 	@Test("Certificate questions are asked in the order they came, one at a time")
 	func questionsWaitTheirTurn() {
-		let panel = CertificatePresenter()
+		let panel = CertificatePresenter(prompts: RecordingSessionOutput())
 		var refused: [Int] = []
 		let first = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(1) }
 		let second = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(2) }
@@ -135,7 +135,7 @@ struct CertificateTrustRequestTests {
 
 	@Test("A question that is cancelled while it waits is skipped")
 	func cancelledQuestionLeavesTheQueue() {
-		let panel = CertificatePresenter()
+		let panel = CertificatePresenter(prompts: RecordingSessionOutput())
 		var refused: [Int] = []
 		let first = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(1) }
 		let second = panel.beginTrustRequest(retention: .remembered) { _ in refused.append(2) }
@@ -162,7 +162,7 @@ struct CertificateTrustRequestTests {
 
 	@Test("A missing XPC connection refuses trust and releases the prompt reservation")
 	func missingConnection() {
-		let presenter = CertificatePresenter()
+		let presenter = CertificatePresenter(prompts: RecordingSessionOutput())
 		let session = ServerSession(config: ServerConfig(), environment: ChatEnvironment(
 			settings: .current(), services: ChatServices(certificates: presenter)
 		))
@@ -186,7 +186,7 @@ struct CertificateTrustRequestTests {
 
 	@Test("Malformed certificate data releases the application's prompt reservation")
 	func malformedCertificate() {
-		let panel = CertificatePresenter()
+		let panel = CertificatePresenter(prompts: RecordingSessionOutput())
 		var decisions: [Bool] = []
 		let pending = panel.beginTrustRequest(retention: .remembered) { decisions.append($0) }
 		pending.present(.none)
@@ -198,7 +198,7 @@ struct CertificateTrustRequestTests {
 	func refusesOverridesWhenProhibited(applicationIsTerminating: Bool) {
 		let application = RecordingApplicationState()
 		application.applicationIsTerminating = applicationIsTerminating
-		let panel = CertificatePresenter()
+		let panel = CertificatePresenter(prompts: RecordingSessionOutput())
 		let session = ServerSession(config: ServerConfig(), environment: ChatEnvironment(
 			settings: .current(), services: ChatServices(applicationState: application, certificates: panel)
 		))

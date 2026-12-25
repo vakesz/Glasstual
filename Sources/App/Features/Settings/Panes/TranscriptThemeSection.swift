@@ -39,7 +39,7 @@ struct TranscriptThemeSection: View {
 		VStack(alignment: .leading, spacing: UISpacing.regular) {
 			ValidationMessageLabel(String(localized: .TranscriptTheme.newerThemeNotice))
 			Button(.TranscriptTheme.replaceSavedTheme) {
-				SettingsEditingSession.shared.finishEditing()
+				model.dependencies.editing.finishEditing()
 				model.themeStore.replaceNewerStoredTheme()
 			}
 		}

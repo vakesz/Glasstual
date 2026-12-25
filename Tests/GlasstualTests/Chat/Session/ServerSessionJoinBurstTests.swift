@@ -95,7 +95,7 @@ struct ServerSessionJoinBurstTests {
 	/// Nothing here should reach the real notification centre; a test that
 	/// posted one would put a banner in front of whoever ran the suite.
 	private func withNotificationsSilenced(_ body: () throws -> Void) rethrows {
-		let controller = AppServices.notifications
+		let controller = TestAppServices.host.notifications
 		let wasDisabled = controller.areNotificationsDisabled
 		defer { controller.areNotificationsDisabled = wasDisabled }
 

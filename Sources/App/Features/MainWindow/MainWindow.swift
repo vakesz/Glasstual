@@ -27,8 +27,11 @@ struct MainWindowSelectionChanged: SubjectMessage {
 final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomKeyboardEventResponder {
 	private(set) var formattingMenu: TextFormattingMenu!
 	private(set) var inputContentView: InputFieldContentView!
-	let columnModel = MainWindowColumnModel(theme: AppServices.theme)
+	private let dependencies: MainWindowDependencies
+	let columnModel: MainWindowColumnModel
 	let sheetModel = MainWindowSheetModel()
+	/// The settings import and export the File menu starts on this window.
+	let settingsTransfer: MainWindowSettingsTransferModel
 	let chrome = MainWindowChrome()
 	private var hostingController: NSHostingController<MainWindowRootView>?
 
@@ -58,7 +61,11 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 	var nicknameCompletionStatus: NicknameCompletion!
 	/// The views the sidebar items are drawn into. The window owns them; the items
 	/// hold only a weak back-reference the registry installs.
-	private(set) lazy var transcriptControllers = TranscriptControllerRegistry(window: self)
+	private(set) lazy var transcriptControllers = TranscriptControllerRegistry(
+		window: self,
+		dependencies: dependencies.transcript,
+		commands: .raised(in: self, through: menuController)
+	)
 	/// The application-wide snapshot ``appearanceStorage`` was built from.
 	private var appearanceSnapshot: ResolvedAppearance?
 	/// What the window has open. The sidebar shares it.
@@ -84,12 +91,16 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 	private var hasConfigured = false
 	private let notifications = NotificationSubscriptions()
 
-	override init(
+	init(
 		contentRect: NSRect,
 		styleMask style: NSWindow.StyleMask,
 		backing bufferingType: NSWindow.BackingStoreType,
-		defer flag: Bool
+		defer flag: Bool,
+		dependencies: MainWindowDependencies
 	) {
+		self.dependencies = dependencies
+		columnModel = MainWindowColumnModel(theme: dependencies.transcript.theme)
+		settingsTransfer = MainWindowSettingsTransferModel(session: dependencies.settingsTransfer)
 		super.init(contentRect: contentRect, styleMask: style, backing: bufferingType, defer: flag)
 		prepareInitialState()
 	}
@@ -101,7 +112,9 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 		setAccessibilityIdentifier(AccessibilityIdentifier.mainWindow)
 		installUIObjects()
 		inputHistory = InputHistory(window: self)
-		nicknameCompletionStatus = NicknameCompletion(window: self)
+		let scriptCommands = { [scripts = dependencies.scripts] in scripts.commandNames }
+		nicknameCompletionStatus = NicknameCompletion(window: self, scriptCommands: scriptCommands)
+		inputTextField.scriptCommands = scriptCommands
 		updateAppearance()
 	}
 
@@ -110,8 +123,8 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 		formattingMenu.attach(to: self)
 		inputContentView = InputFieldContentView(frame: .zero)
 		loadingScreen = MainWindowLoadingScreen()
-		memberList = MemberList()
-		sidebar = Sidebar(selection: selection)
+		memberList = MemberList(avatars: dependencies.transcript.avatars)
+		sidebar = Sidebar(selection: selection, networkIcons: dependencies.networkIcons)
 		sidebar.attach(to: self)
 		selection.onChange = { [weak self] oldItem, newItem in
 			guard let self else { return }
@@ -143,17 +156,22 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 		registerKeyHandlers()
 	}
 
-	/// The connections the window draws. It is `nil` until the application
-	/// finishes waking, which window restoration can precede.
-	var chatSession: ChatSession? {
-		AppServices.chatSession
+	/// The connections the window draws.
+	var chatSession: ChatSession {
+		dependencies.chatSession
 	}
 
 	var menuController: MenuActionController {
-		guard let menuController = AppServices.delegate.menuController else {
-			preconditionFailure("Menu controller is unavailable while the main window is loading")
-		}
-		return menuController
+		dependencies.menuController
+	}
+
+	/// The questions waiting in the window's conversations.
+	var promptRegistry: PendingPromptRegistry {
+		dependencies.promptRegistry
+	}
+
+	var applicationState: (any ApplicationStatePresenting)? {
+		dependencies.applicationState
 	}
 
 	private func installWindowChrome() {
@@ -179,12 +197,15 @@ private extension MainWindow {
 		let rootView = MainWindowRootView(
 			columns: columnModel,
 			sheets: sheetModel,
+			settingsTransfer: settingsTransfer,
 			chrome: chrome,
 			loadingScreen: loadingScreen,
 			sidebar: sidebar,
 			memberList: memberList,
 			inputContentView: inputContentView,
-			commands: AppServices.delegate.menuController
+			promptRegistry: promptRegistry,
+			scrollback: dependencies.transcript.scrollback,
+			commands: menuController
 		)
 		let hostingController = NSHostingController(rootView: rootView)
 		/* The window sizes itself. Given the minimum size, SwiftUI widens the
@@ -227,7 +248,7 @@ extension MainWindow {
 	 those through `ThemeAppearanceChanged` and its observed snapshot, so they
 	 update in place. */
 	private func updateAppearance() {
-		let properties = AppServices.appearance.properties
+		let properties = dependencies.appearance.properties
 		guard appearanceSnapshot != properties else { return }
 		appearanceSnapshot = properties
 		appearance = properties.appKitAppearance
@@ -273,7 +294,9 @@ extension MainWindow {
 		state _: NSCoder,
 		completionHandler: @escaping (NSWindow?, (any Error)?) -> Void
 	) {
-		completionHandler(AppServices.delegate.mainWindow, nil)
+		/* AppKit calls the class itself, so the window is found through the
+		 application it belongs to. */
+		completionHandler((NSApp.delegate as? ApplicationDelegate)?.services.mainWindow, nil)
 	}
 
 	/* The selected item is not encoded into the window's restorable state.
@@ -329,7 +352,9 @@ extension MainWindow {
 		}
 
 		if action.contains(.inputHistoryScope) {
-			inputHistory?.noteInputHistoryObjectScopeDidChange(selectedItemIdentifier: selectedItem?.uniqueIdentifier)
+			inputHistory?.noteInputHistoryObjectScopeDidChange(
+				selectedItemIdentifier: selectedItem?.uniqueIdentifier, sessions: chatSession.sessions
+			)
 		}
 
 		/* Both change how a line is laid out. The theme controller has already
@@ -345,7 +370,7 @@ extension MainWindow {
 	private func reloadDockIconBadge() {
 		if SettingsKeys.Notifications.displayDockBadge.value {
 			DockIcon.resetCachedCount()
-			DockIcon.updateDockIcon()
+			DockIcon.updateDockIcon(for: chatSession)
 		} else {
 			DockIcon.drawWithoutCount()
 		}
@@ -358,18 +383,18 @@ extension MainWindow {
 	/// The dock tile is drawn for the screen the window is on, so a move
 	/// between displays redraws it. Nothing else about the window changes.
 	private func redrawDockIconForScreenChange() {
-		guard AppServices.delegate.applicationIsTerminating == false else { return }
+		guard applicationState?.applicationIsTerminating != true else { return }
 		DockIcon.resetCachedCount()
-		DockIcon.updateDockIcon()
+		DockIcon.updateDockIcon(for: chatSession)
 	}
 
 	private func resetSelectedItemState() {
-		guard AppServices.delegate.applicationIsTerminating == false else { return }
+		guard applicationState?.applicationIsTerminating != true else { return }
 		if let selectedItem {
 			selectedItem.resetState()
 			noteItemWasViewed(selectedItem)
 		}
-		DockIcon.updateDockIcon()
+		DockIcon.updateDockIcon(for: chatSession)
 	}
 
 	func noteItemWasViewed(_ item: ChatItem) {
@@ -401,7 +426,7 @@ extension MainWindow {
 	/// A password half typed into a question's secure field does not stay
 	/// behind a window the reader left.
 	func windowDidResignKey(_: Notification) {
-		AppServices.promptRegistry.discardTypedSecrets()
+		promptRegistry.discardTypedSecrets()
 	}
 
 	func windowDidResize(_: Notification) {

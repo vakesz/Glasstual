@@ -77,10 +77,10 @@ extension SettingsModel {
 
 	private func setTranscriptFolder(_ bookmark: Data?) {
 		if TranscriptFolderAccess.setBookmark(bookmark) == false {
-			FileLogAlerts.report(.folderUnavailable)
+			dependencies.fileLogAlerts.report(.folderUnavailable)
 		}
-		AppServices.chatSession?.refreshEnvironmentSettings()
-		SettingsReloadPerformer.perform(.logTranscripts)
+		dependencies.chatServices.chatSession?.refreshEnvironmentSettings()
+		dependencies.reloads.perform(.logTranscripts)
 		refreshFolders()
 	}
 

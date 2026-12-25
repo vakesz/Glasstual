@@ -57,7 +57,7 @@ struct TranscriptControllerApplicationTests {
 	func duplicateRenderCompletion() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		defer { controller.tearDown(.permanentRemoval) }
 		let message = line("duplicate")
 		var results: [Bool] = []
@@ -74,7 +74,7 @@ struct TranscriptControllerApplicationTests {
 	func conversationLinesCountBeforeRenderingAndOnlyOnce() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -110,7 +110,7 @@ struct TranscriptControllerApplicationTests {
 	func cancelledRenderingForgetsWaitingLines() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -136,7 +136,7 @@ struct TranscriptControllerApplicationTests {
 	func jumpToPresentFollowsSubsequentPrints(fromHistory: Bool) async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -189,7 +189,7 @@ struct TranscriptControllerApplicationTests {
 	func staleOlderPageCannotMutateController(destroy: Bool) async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		controller.loadsHistoryLazily = { false }
 		let gate = TranscriptPageGate()
 		controller.historyPageFetcher = { request in
@@ -216,7 +216,7 @@ struct TranscriptControllerApplicationTests {
 		await retiredFetch?.value
 		await controller.drainRenderJobs()
 		#expect(view.displayedLines.allSatisfy { $0.lineNumber != stale.uniqueIdentifier })
-		#expect(try Scrollback.shared.duplicates.containsMessageIdentifier(
+		#expect(try TestAppServices.host.scrollback.duplicates.containsMessageIdentifier(
 			#require(stale.messageIdentifier), forView: controller.uniqueIdentifier
 		) == false)
 		if !destroy {
@@ -228,7 +228,7 @@ struct TranscriptControllerApplicationTests {
 	func initialReplayKeepsLiveState() async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		controller.loadsHistoryLazily = { false }
 		controller.reloadsScrollbackOnLaunch = { true }
 		defer { controller.tearDown(.permanentRemoval) }
@@ -265,7 +265,7 @@ struct TranscriptControllerApplicationTests {
 	func movedDisplayedCursorRejectsPage() async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -294,7 +294,7 @@ struct TranscriptControllerApplicationTests {
 		await gate.finish([stale.scrollbackEntry(forView: controller.uniqueIdentifier)])
 		await controller.drainRenderJobs()
 		#expect(view.displayedLines.map(\.lineNumber) == [current.uniqueIdentifier])
-		#expect(try !Scrollback.shared.duplicates.containsMessageIdentifier(
+		#expect(try !TestAppServices.host.scrollback.duplicates.containsMessageIdentifier(
 			#require(stale.messageIdentifier), forView: controller.uniqueIdentifier
 		))
 		let currentIdentifier = current.uniqueIdentifier
@@ -314,7 +314,7 @@ struct TranscriptControllerApplicationTests {
 	func failedPageDoesNotAdvanceCursor() async throws {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -347,7 +347,7 @@ struct TranscriptControllerApplicationTests {
 	func completionOrderSurvivesBatchingAndTrim() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -458,7 +458,7 @@ struct TranscriptControllerApplicationTests {
 			#expect(!controller.serverHistory.failed)
 			#expect(controller.serverHistory.exhaustedBefore == nil)
 			#expect(controller.backingView?.displayedLines.map(\.receivedAt) == [Date(timeIntervalSince1970: 200)])
-			#expect(!Scrollback.shared.duplicates.containsMessageIdentifier(
+			#expect(!TestAppServices.host.scrollback.duplicates.containsMessageIdentifier(
 				identifier,
 				forView: channel.uniqueIdentifier
 			))
@@ -484,7 +484,7 @@ struct TranscriptControllerApplicationTests {
 			let label = try #require(try outgoingHistoryLabel(on: session))
 			let duplicate = line("already stored", date: 50)
 			let identifier = try #require(duplicate.messageIdentifier)
-			Scrollback.shared.duplicates.indexChatLines([duplicate], forView: channel.uniqueIdentifier)
+			TestAppServices.host.scrollback.duplicates.indexChatLines([duplicate], forView: channel.uniqueIdentifier)
 			for wire in [
 				"@label=\(label) BATCH +page chathistory \(channel.name)",
 				"@batch=page;msgid=\(identifier);time=1970-01-01T00:00:50.000Z :alice!u@h PRIVMSG \(channel.name) :already stored",
@@ -517,7 +517,7 @@ struct TranscriptControllerApplicationTests {
 			#expect(controller.serverHistory.exhaustedBefore == nil)
 			#expect(controller.backingView?.displayedLines.map(\.receivedAt) == [50, 100]
 				.map { Date(timeIntervalSince1970: $0) })
-			#expect(Scrollback.shared.duplicates.containsMessageIdentifier(
+			#expect(TestAppServices.host.scrollback.duplicates.containsMessageIdentifier(
 				identifier,
 				forView: channel.uniqueIdentifier
 			))
@@ -528,7 +528,7 @@ struct TranscriptControllerApplicationTests {
 			)
 			/* The fetch takes its turn behind the write the prepend queued, so the
 			 row is stored by the time the page is read. */
-			let outcome = await ScrollbackSession.shared.fetchOutcome(fetch)
+			let outcome = await TestAppServices.host.scrollback.fetchOutcome(fetch)
 			guard case let .page(entries) = outcome else {
 				Issue.record("An accepted server row is not a valid local history cursor: \(outcome)")
 				return
@@ -547,7 +547,7 @@ struct TranscriptControllerApplicationTests {
 	func initialReadFailureIsRetryable() async {
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		controller.loadsHistoryLazily = { false }
 		controller.reloadsScrollbackOnLaunch = { true }
 		defer { controller.tearDown(.permanentRemoval) }
@@ -575,7 +575,7 @@ struct TranscriptControllerApplicationTests {
 		let member = Member(user: session.findUserOrCreate("alice"), prefixes: session.currentUserPrefixes)
 		channel.addMember(member)
 		let window = window()
-		let controller = TranscriptController(item: channel, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: channel, in: window)
 		controller.loadsHistoryLazily = { false }
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }
@@ -642,7 +642,7 @@ struct TranscriptControllerApplicationTests {
 		session.forwardsProcessedMessages = true
 		session.linePrintObserver = nil
 		let window = window()
-		let controller = TranscriptController(item: channel, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: channel, in: window)
 		controller.loadsHistoryLazily = { false }
 		channel.presentation = controller
 		defer {

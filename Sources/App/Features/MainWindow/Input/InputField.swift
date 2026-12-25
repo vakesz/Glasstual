@@ -31,9 +31,12 @@ final class InputField: FormattedTextView {
 	let focusModel = InputFocusModel()
 	/// The typing notices this field's conversation owes and is owed. Built on
 	/// first use, which is the field joining a window.
-	private(set) lazy var typingNotice = InputTypingNotice(accessoryModel: accessoryModel) {
-		AppServices.delegate.mainWindow.selectedConversation
+	private(set) lazy var typingNotice = InputTypingNotice(accessoryModel: accessoryModel) { [weak self] in
+		(self?.window as? MainWindow)?.selectedConversation
 	}
+
+	/// The names of the installed scripts, offered as commands.
+	var scriptCommands: () -> [String] = { [] }
 
 	private let placeholder = InputFieldPlaceholder()
 	/// The text-size setting the current ``preferredFont`` was built for,

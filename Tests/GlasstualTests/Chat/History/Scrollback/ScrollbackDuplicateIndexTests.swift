@@ -39,19 +39,17 @@ struct ScrollbackDuplicateIndexTests {
 
 	@Test("A pruned line is withdrawn from the index it was added to")
 	func pruningWithdrawsTheLine() {
-		let history = Scrollback.shared
-		let index = history.duplicates
+		let index = ScrollbackDuplicateIndex()
 		let view = "view-\(UUID().uuidString)"
 		let date = Date()
 		let line = chatLine(body: "hello", messageIdentifier: "msg-1", at: date)
-		defer { history.removeHistory(forView: view, forget: true) }
 
 		index.indexChatLine(line, forView: view)
 
 		#expect(index.containsMessageIdentifier("msg-1", forView: view))
 		#expect(index.containsLine(receivedAt: date, nickname: "alice", messageBody: "hello", forView: view))
 
-		Scrollback.noteWillDeleteLines([line.uniqueIdentifier], inView: view)
+		index.forgetLines([line.uniqueIdentifier], inView: view)
 
 		#expect(index.containsMessageIdentifier("msg-1", forView: view) == false)
 		#expect(

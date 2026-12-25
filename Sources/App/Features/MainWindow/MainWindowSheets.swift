@@ -16,10 +16,9 @@ private let mainWindowSheetLogger = Logger(
 
  Not the window's own presentation -- the columns are that -- but the
  presentations it happens to host: the sheet chain its features and the shared
- alerts attach to, the file chooser a transfer offer opens and
- the settings archive's import and export. They share one owner because they
- share one rule: only the outermost of them is ever the window's, and each of the
- rest belongs to whatever raised it. */
+ alerts attach to and the file chooser a transfer offer opens. They share one
+ owner because they share one rule: only the outermost of them is ever the
+ window's, and each of the rest belongs to whatever raised it. */
 @MainActor
 @Observable
 final class MainWindowSheetModel {
@@ -27,7 +26,6 @@ final class MainWindowSheetModel {
 	/// raised on top of itself.
 	private(set) var presentedSheet: MainWindowSheet?
 	var isChoosingTransferFiles = false
-	let settingsTransfer = MainWindowSettingsTransferModel()
 
 	@ObservationIgnored private var transferFileSelection: (([URL]) -> Void)?
 

@@ -79,6 +79,12 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	/// What a line is rendered against; one copy shared by every transcript.
 	let settings: TranscriptSettingsStore
 	let scrollback: Scrollback
+	/// The profile pictures drawn in sender headers.
+	let avatars: RemoteImageStore
+	/// Where the questions this transcript's commands raise are asked.
+	let prompts: any PromptPresenting
+	private let theme: ThemeStore
+	private weak var applicationState: (any ApplicationStatePresenting)?
 	private(set) var scrollbackMutationTask: Task<Void, Never>?
 
 	var highlightCursor = TranscriptHighlightCursor()
@@ -167,15 +173,17 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	/// Draws `item`: a server session's console, or one conversation in it.
 	init(
 		item: ChatItem, in window: MainWindow,
-		inlineImageLoader: InlineImageLoader = .shared,
-		highlightExpressions: TranscriptHighlightExpressions = .shared,
-		settings: TranscriptSettingsStore,
-		scrollback: Scrollback = .shared, commands: TranscriptCommandSink = .menuController()
+		dependencies: TranscriptDependencies, commands: TranscriptCommandSink
 	) {
-		self.inlineImageLoader = inlineImageLoader
-		self.highlightExpressions = highlightExpressions
-		self.settings = settings
+		let scrollback = dependencies.scrollback
 		self.scrollback = scrollback
+		inlineImageLoader = dependencies.inlineImageLoader
+		highlightExpressions = dependencies.highlightExpressions
+		settings = dependencies.settings
+		theme = dependencies.theme
+		avatars = dependencies.avatars
+		prompts = dependencies.prompts
+		applicationState = dependencies.applicationState
 		commandSink = commands
 		historyPageFetcher = { await scrollback.fetchOutcome($0) }
 		associatedSession = item.associatedSession
@@ -213,7 +221,7 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 		if let backingView {
 			return backingView
 		}
-		let view = TranscriptView(viewController: self, themeStore: AppServices.theme)
+		let view = TranscriptView(viewController: self, themeStore: theme)
 		view.senderProfile = { [weak self] nickname in self?.senderProfile(for: nickname) }
 		backingView = view
 		finishLoading(view)
@@ -315,7 +323,7 @@ final class TranscriptController: ChatItemPresenting, ServerHistoryPresenting {
 	/// Whether this view still has a pipeline to submit to. A retired view, or
 	/// one whose application is on its way out, silently drops every job.
 	var acceptsRenderJobs: Bool {
-		terminating == false && AppServices.delegate.applicationIsTerminating == false
+		terminating == false && applicationState?.applicationIsTerminating != true
 	}
 
 	/** Submits one render job to this view's pipeline.

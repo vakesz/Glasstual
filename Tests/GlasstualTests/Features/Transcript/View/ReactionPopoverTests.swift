@@ -12,7 +12,7 @@ struct ReactionPopoverTests {
 	func lateCloseKeepsTheReplacement() {
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let view = controller.ensureBackingView()
 		let first = ReactionPopover()
 		let second = ReactionPopover()

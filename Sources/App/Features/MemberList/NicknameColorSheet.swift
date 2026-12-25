@@ -59,12 +59,15 @@ final class NicknameColorSheet: SheetSession {
 	let model: NicknameColorModel
 
 	private let nickname: String
+	/// The theme the preview is drawn on.
+	private let theme: ThemeStore
 	/// Run once the override has been stored, so the caller can redraw whatever
 	/// draws a nickname in it.
 	private let onColorChange: () -> Void
 
-	init(nickname: String, onColorChange: @escaping () -> Void) {
+	init(nickname: String, theme: ThemeStore, onColorChange: @escaping () -> Void) {
 		self.nickname = nickname
+		self.theme = theme
 		self.onColorChange = onColorChange
 		model = NicknameColorModel(
 			nickname: nickname,
@@ -78,6 +81,7 @@ final class NicknameColorSheet: SheetSession {
 	private func installSheet() {
 		setContent(NicknameColorView(
 			model: model,
+			theme: theme,
 			changeColor: { [weak self] in self?.submit() },
 			cancel: { [weak self] in self?.cancel() }
 		))
@@ -95,6 +99,7 @@ final class NicknameColorSheet: SheetSession {
 @MainActor
 struct NicknameColorView: View {
 	@Bindable var model: NicknameColorModel
+	let theme: ThemeStore
 	let changeColor: @MainActor () -> Void
 	let cancel: @MainActor () -> Void
 
@@ -128,7 +133,7 @@ struct NicknameColorView: View {
 					.frame(maxWidth: .infinity, alignment: .leading)
 					.padding(.vertical, UISpacing.regular)
 					.padding(.horizontal, UISpacing.wide)
-					.background(Color(nsColor: AppServices.theme.backgroundColor), in: .rect(cornerRadius: UISpacing.snug))
+					.background(Color(nsColor: theme.backgroundColor), in: .rect(cornerRadius: UISpacing.snug))
 					.overlay {
 						RoundedRectangle(cornerRadius: UISpacing.snug)
 							.strokeBorder(.separator)

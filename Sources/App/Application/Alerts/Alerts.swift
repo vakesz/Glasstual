@@ -3,11 +3,10 @@
 
 import Foundation
 
-/// Asking the reader something, and skipping the questions they asked not to
-/// see again. Every question goes through ``PromptRouter``. Where an alert is
+/// Skipping the questions the reader asked not to see again, for
+/// ``PromptRouter``, through which every question is asked. Where an alert is
 /// drawn is `SystemAlertPresenter`'s question; what has been suppressed is
-/// `AlertSuppression`'s. A question that may also appear in the conversation
-/// is asked through ``ask(_:about:)``, which routes it.
+/// `AlertSuppression`'s.
 enum Alerts {
 	/// Whether the alert has to be shown, or the answer a previous run recorded.
 	enum PreparedAlert {
@@ -55,47 +54,5 @@ enum Alerts {
 		}
 		AlertSuppression.record(answer.response, fullKey: suppressionKey)
 		return answer
-	}
-}
-
-extension Alerts {
-	/// Asks `request` as an alert or in the conversation, whichever the reader
-	/// chose and `scope` allows.
-	static func ask(_ request: AlertRequest, about scope: PromptScope) async -> PromptAnswer {
-		await AppServices.prompts.ask(request, about: scope)
-	}
-
-	/// Asks from a synchronous action and delivers the answer on the main actor.
-	static func present(
-		_ request: AlertRequest,
-		about scope: PromptScope,
-		completion: (@MainActor (PromptAnswer) -> Void)? = nil
-	) {
-		Task { @MainActor in
-			let answer = await ask(request, about: scope)
-			completion?(answer)
-		}
-	}
-}
-
-extension Alerts {
-	/// Shows `request` as an alert where `presentation` says and reports what
-	/// the user chose. A request whose suppression key was already recorded is
-	/// not shown at all; it repeats the button that confirmed it.
-	@discardableResult
-	static func run(_ request: AlertRequest, on presentation: AlertPresentation) async -> AlertOutcome {
-		await AppServices.prompts.ask(request, on: presentation).outcome
-	}
-
-	/// Presents a request from a synchronous action and delivers its answer on the main actor.
-	static func present(
-		_ request: AlertRequest,
-		on presentation: AlertPresentation = .mainWindow,
-		completion: AlertCompletion? = nil
-	) {
-		Task { @MainActor in
-			let outcome = await run(request, on: presentation)
-			completion?(outcome)
-		}
 	}
 }

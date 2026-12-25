@@ -59,7 +59,10 @@ final class UserNotificationController: NSObject, UserNotificationPresenting {
 	/// The main-window selection notification this controller answers.
 	private let notifications = NotificationSubscriptions()
 
-	override init() {
+	let dependencies: UserNotificationDependencies
+
+	init(dependencies: UserNotificationDependencies) {
+		self.dependencies = dependencies
 		super.init()
 
 		prepareInitialState()
@@ -121,7 +124,7 @@ final class UserNotificationController: NSObject, UserNotificationPresenting {
 	}
 
 	private func mainWindowSelectionChanged() {
-		guard let mainWindow = AppServices.delegate.mainWindow,
+		guard let mainWindow = dependencies.mainWindow(),
 		      let session = mainWindow.selectedSession
 		else {
 			return

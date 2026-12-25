@@ -15,26 +15,26 @@ extension MainWindow {
 	 question opens as an alert instead. */
 	func promptAnchor(for scope: PromptScope) -> String? {
 		if let conversationID = scope.conversationID, let sessionID = scope.sessionID,
-		   let conversation = chatSession?.findConversation(withId: conversationID, onSessionWithId: sessionID)
+		   let conversation = chatSession.findConversation(withId: conversationID, onSessionWithId: sessionID)
 		{
 			return conversation.uniqueIdentifier
 		}
 		if let sessionID = scope.sessionID {
-			return chatSession?.findSession(withId: sessionID)?.uniqueIdentifier
+			return chatSession.findSession(withId: sessionID)?.uniqueIdentifier
 		}
 		return selectedItem?.uniqueIdentifier
 	}
 
 	/// Brings the conversation a question waits in on screen.
 	func showPromptAnchor(_ itemID: String) {
-		guard let item = chatSession?.findItem(withId: itemID) else { return }
+		guard let item = chatSession.findItem(withId: itemID) else { return }
 		select(item)
 	}
 
 	/** Returns the keyboard to the message field after a card was answered,
 	 and says so when the answer came too late to count. */
 	func promptWasAnswered(_ prompt: PendingPrompt, result: PromptAnswerResult) {
-		let registry = AppServices.promptRegistry
+		let registry = promptRegistry
 		switch result {
 		case .answered:
 			registry.feedback = nil
@@ -59,7 +59,7 @@ extension MainWindow {
 		let text: String
 		let priority: NSAccessibilityPriorityLevel
 		if let anchor = prompt.route.itemID, anchor != selectedItem?.uniqueIdentifier,
-		   let item = chatSession?.findItem(withId: anchor)
+		   let item = chatSession.findItem(withId: anchor)
 		{
 			text = String(localized: .InlinePrompts.announcementElsewhere(
 				prompt.number, item.label.isEmpty ? item.name : item.label, request.title, choices
@@ -80,14 +80,14 @@ extension MainWindow {
 	/// say above the message field rather than in the transcript.
 	@discardableResult
 	func performPromptCommand(_ command: PromptCommand) -> PromptCommandOutcome {
-		let registry = AppServices.promptRegistry
+		let registry = promptRegistry
 		let item = selectedItem
 		let handler = PromptCommandHandler(
 			registry: registry,
 			itemID: item?.uniqueIdentifier,
 			sessionID: item?.associatedSession?.uniqueIdentifier,
 			itemName: { [weak self] itemID in
-				guard let item = self?.chatSession?.findItem(withId: itemID) else { return nil }
+				guard let item = self?.chatSession.findItem(withId: itemID) else { return nil }
 				return item.label.isEmpty ? item.name : item.label
 			},
 			showItem: { [weak self] in self?.showPromptAnchor($0) }
@@ -106,7 +106,7 @@ extension MainWindow {
 	/// waiting in it.
 	func dismissNotices(in item: ChatItem?) {
 		guard let itemID = item?.uniqueIdentifier else { return }
-		let registry = AppServices.promptRegistry
+		let registry = promptRegistry
 		for prompt in registry.inlinePrompts(inItem: itemID) where prompt.request.isNotice {
 			registry.answer(prompt, with: .default)
 		}

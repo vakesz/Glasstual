@@ -19,9 +19,9 @@ struct SettingsTransferCommit {
 	let stores: SettingsStores
 	let chatSession: ChatSession
 	let closeWait: Duration
-	/// Whether this transfer drives the running application, and so has to stop
+	/// The running application, when this transfer drives it and so has to stop
 	/// when it is quitting and republish what it wrote.
-	let usesApplication: Bool
+	let application: SettingsTransferApplication?
 	/// The live configuration, re-read wherever the plan has to still fit it.
 	let liveSnapshot: @MainActor () throws -> SettingsArchive
 
@@ -141,7 +141,7 @@ struct SettingsTransferCommit {
 	}
 
 	private var applicationIsTerminating: Bool {
-		usesApplication && AppServices.delegate.applicationIsTerminating
+		application?.isTerminating() == true
 	}
 
 	/// Everything after the barrier: publish the imported values, then bring
@@ -189,9 +189,9 @@ struct SettingsTransferCommit {
 		}
 		stores.set(.array(chatSession.sessions.map { .dictionary($0.configurationDictionary()) }),
 		           for: SettingsKeys.Sessions.serverSessions)
-		if usesApplication {
+		if let application {
 			ObservableSettings.shared.invalidate()
-			SettingsReloadPerformer.perform(forKeys: plan.changedKeys)
+			application.reload(plan.changedKeys)
 		}
 	}
 }

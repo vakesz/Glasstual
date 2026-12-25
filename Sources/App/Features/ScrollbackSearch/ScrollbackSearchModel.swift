@@ -67,9 +67,9 @@ final class ScrollbackSearchModel {
 	@ObservationIgnored private var generation = 0
 
 	init(
-		search: @escaping Search = { await Scrollback.shared.search($0) },
-		targets: @escaping @MainActor () -> ScrollbackSearchTargets = { ScrollbackSearchTargets.current() },
-		reveal: @escaping Reveal = { await ScrollbackSearchReveal.show($0) },
+		search: @escaping Search,
+		targets: @escaping @MainActor () -> ScrollbackSearchTargets,
+		reveal: @escaping Reveal,
 		pause: Duration = .milliseconds(250)
 	) {
 		self.search = search

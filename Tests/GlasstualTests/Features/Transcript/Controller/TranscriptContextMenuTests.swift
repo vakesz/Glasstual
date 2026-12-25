@@ -97,7 +97,9 @@ struct TranscriptContextMenuTests {
 			prefilled.append((command, conversation))
 			return true
 		}
-		let commands = TranscriptCommands(sink: sink, settings: AppServices.transcriptSettings)
+		let commands = TranscriptCommands(
+			sink: sink, settings: TranscriptSettingsStore(), prompts: PromptRouter(registry: PendingPromptRegistry())
+		)
 		commands.deleteMessage(TranscriptMessageDeletionRequest(
 			messageIdentifier: "abc", conversation: conversation, session: session
 		))

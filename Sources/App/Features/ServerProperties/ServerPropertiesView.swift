@@ -6,6 +6,7 @@ import SwiftUI
 
 struct ServerPropertiesView: View {
 	@Bindable var model: ServerPropertiesModel
+	let approvals: ServerApprovalStore
 
 	/** What the view asks its editor to do.
 
@@ -114,7 +115,7 @@ struct ServerPropertiesView: View {
 		case .zncBouncer: ServerPropertiesZNCBouncerPane(model: model)
 		case .bouncerNetworks: ServerPropertiesBouncerPane(model: model)
 		case .clientCertificate: ServerPropertiesClientCertificatePane(model: model, commands: commands)
-		case .networkSocket: ServerPropertiesNetworkSocketPane(model: model)
+		case .networkSocket: ServerPropertiesNetworkSocketPane(model: model, approvals: approvals)
 		case .proxyServer: ServerPropertiesProxyServerPane(model: model)
 		case .floodControl: ServerPropertiesFloodControlPane(model: model)
 		}

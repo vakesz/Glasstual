@@ -63,7 +63,7 @@ struct AdvancedPane: View {
 				HStack(spacing: UISpacing.regular) {
 					schemeField(for: SettingsKeys.LinkSchemes.permittedDefault)
 					Button(.Settings.interfaceReset) {
-						SettingsEditingSession.shared.finishEditing()
+						model.dependencies.editing.finishEditing()
 						model.settings.reset(SettingsKeys.LinkSchemes.permittedDefault)
 					}
 					.help(Text(.Settings.advancedResetLinkTypes))

@@ -23,8 +23,7 @@ private final class TranscriptMediaFixture {
 		window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		controller = TranscriptController(
 			item: session, in: window,
-			inlineImageLoader: InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self]),
-			settings: AppServices.transcriptSettings
+			inlineImageLoader: InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self])
 		)
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }
@@ -72,8 +71,7 @@ struct TranscriptControllerInlineMediaTests {
 		let budget = InlineImageBudget()
 		let controller = TranscriptController(
 			item: channel, in: window,
-			inlineImageLoader: InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self]),
-			settings: AppServices.transcriptSettings
+			inlineImageLoader: InlineImageLoader(budget: budget, protocolClasses: [InlineImageTestProtocol.self])
 		)
 		defer { controller.tearDown(.permanentRemoval) }
 		controller.historyPageFetcher = { _ in .page([]) }

@@ -80,7 +80,6 @@ struct TranscriptControllerHistoryWindowTests {
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		let controller = TranscriptController(
 			item: session, in: window, inlineImageLoader: InlineImageLoader(),
-			settings: AppServices.transcriptSettings,
 			scrollback: Scrollback(session: history)
 		)
 		controller.loadsHistoryLazily = { false }

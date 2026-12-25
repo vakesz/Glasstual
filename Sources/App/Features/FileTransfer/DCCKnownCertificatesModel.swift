@@ -58,12 +58,13 @@ final class DCCKnownCertificatesModel {
 		self.pins = pins
 	}
 
-	/// The application's networks and stores.
-	static func application() -> DCCKnownCertificatesModel {
-		let networks = (AppServices.chatSession?.sessions ?? []).map {
+	/// The networks of `services`' chat session, and the stores its secure
+	/// connections use.
+	convenience init(services: ChatServices) {
+		let networks = (services.chatSession?.sessions ?? []).map {
 			Network(id: $0.config.uniqueIdentifier, name: $0.config.connectionName)
 		}
-		return DCCKnownCertificatesModel(networks: networks, identities: .shared, pins: .shared)
+		self.init(networks: networks, identities: services.dccIdentities, pins: services.dccPeerCertificates)
 	}
 
 	var visibleTrusted: [TrustedCertificate] {

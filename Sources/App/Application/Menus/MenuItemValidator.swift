@@ -25,6 +25,10 @@ private enum MenuValidationConstants {
 @MainActor
 struct MenuItemValidator {
 	let context: MenuContextResolver
+	/// Whether the application has finished launching or is on its way out. Until
+	/// there is one to ask, nothing may run.
+	let applicationState: (any ApplicationStatePresenting)?
+	let notificationsAreMuted: () -> Bool
 
 	private var mainWindow: MainWindow {
 		context.mainWindow
@@ -40,13 +44,12 @@ struct MenuItemValidator {
 	}
 
 	func validate(_ menuItem: NSMenuItem) -> Bool {
-		let appController: ApplicationDelegate = AppServices.delegate
-		guard appController.applicationIsTerminating == false else { return false }
+		guard let applicationState, applicationState.applicationIsTerminating == false else { return false }
 
 		return Self.isAvailable(
 			command: menuItem.command,
 			commandSpecificResult: validateCommand(menuItem),
-			applicationIsLaunched: appController.applicationIsLaunched,
+			applicationIsLaunched: applicationState.applicationIsLaunched,
 			mainWindowHasAttachedSheet: mainWindow.attachedSheet != nil,
 			mainWindowIsFocused: mainWindowAnswers,
 			hasExplicitMenuContext: context.hasExplicitMenuContext
@@ -125,7 +128,7 @@ struct MenuItemValidator {
 		case .toggleFavorite:
 			item.title = String(localized: conversation?.config.isFavorite == true ? .Sidebar.unpinFavorite : .Sidebar.pinFavorite)
 		case .muteNotifications:
-			item.isTicked = AppServices.notifications.areNotificationsDisabled
+			item.isTicked = notificationsAreMuted()
 		case .muteNotificationSounds:
 			item.isTicked = SettingsKeys.Notifications.soundIsMuted.value
 		case .appearanceSystem, .appearanceLight, .appearanceDark:

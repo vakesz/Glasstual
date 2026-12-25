@@ -84,9 +84,13 @@ final class MemberList: ConversationMembersPresenting {
 	@ObservationIgnored private var members: [Member] = []
 	private var lastInteractedMemberID: User.ID?
 
-	init() {
+	/// The profile pictures the rows draw.
+	@ObservationIgnored private let avatars: RemoteImageStore
+
+	init(avatars: RemoteImageStore) {
+		self.avatars = avatars
 		/* A picture arriving changes only how rows draw, not which rows there are. */
-		notifications.observe(RemoteImageStoreDidChange.self, of: RemoteImageStore.avatars) { [weak self] _ in
+		notifications.observe(RemoteImageStoreDidChange.self, of: avatars) { [weak self] _ in
 			self?.invalidatePresentation()
 		}
 		/* A conversation's own image switch decides whether pictures are fetched. */
@@ -271,7 +275,8 @@ final class MemberList: ConversationMembersPresenting {
 				nicknames: ServerProfilePresentation.comparedNicknames(
 					channelMembers: conversation?.isChannel == true ? members : nil, on: session
 				),
-				inlineMediaDefault: SettingsKeys.Messages.showInlineMedia.value
+				inlineMediaDefault: SettingsKeys.Messages.showInlineMedia.value,
+				images: avatars
 			)
 		} else {
 			profilePresentation = ServerProfilePresentation()

@@ -80,14 +80,10 @@ extension MainWindow {
 	 decides whether the application may start connecting. */
 	@discardableResult
 	func reloadLoadingScreen() -> Bool {
-		guard let chatSession else {
-			loadingScreen.showProgressView(withReason: String(localized: .MainWindow.loadingConfiguration))
-			return false
-		}
 		/* An import is replacing the chat session underneath: whatever the screen is
 		 showing is what it keeps showing until that finishes. */
 		guard chatSession.isImportingConfiguration == false else { return false }
-		guard AppServices.delegate.applicationIsLaunched else {
+		guard applicationState?.applicationIsLaunched == true else {
 			loadingScreen.showProgressView(withReason: String(localized: .MainWindow.loadingConfiguration))
 			return false
 		}

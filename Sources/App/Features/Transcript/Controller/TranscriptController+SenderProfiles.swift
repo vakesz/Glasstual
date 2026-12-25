@@ -38,7 +38,7 @@ extension TranscriptController {
 				restyleSenders(message.nicknames)
 			}
 		}
-		profileSubscriptions.observe(RemoteImageStoreDidChange.self, of: RemoteImageStore.avatars) { [weak self] _ in
+		profileSubscriptions.observe(RemoteImageStoreDidChange.self, of: avatars) { [weak self] _ in
 			self?.restyleSendersWithPictures()
 		}
 	}
@@ -62,7 +62,8 @@ extension TranscriptController {
 			session: session,
 			conversation: associatedConversation,
 			nicknames: ServerProfilePresentation.comparedNicknames(in: associatedConversation, on: session),
-			inlineMediaDefault: settings.current.showsInlineMedia
+			inlineMediaDefault: settings.current.showsInlineMedia,
+			images: avatars
 		)
 		senderPresentation = (key, value)
 

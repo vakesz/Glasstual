@@ -33,7 +33,7 @@ extension ServerSessionHistoryFixture {
 		_ body: (Conversation) throws -> Void
 	) throws {
 		let channel = try #require(session.findConversationOrCreate(name))
-		defer { Scrollback.shared.removeHistory(forView: channel.uniqueIdentifier, forget: true) }
+		defer { TestAppServices.host.scrollback.removeHistory(forView: channel.uniqueIdentifier, forget: true) }
 
 		try body(channel)
 	}
@@ -57,7 +57,7 @@ extension ServerSessionHistoryFixture {
 	}
 
 	func index(_ line: ChatLine, for channel: Conversation) {
-		Scrollback.shared.duplicates.indexChatLine(line, forView: channel.uniqueIdentifier)
+		TestAppServices.host.scrollback.duplicates.indexChatLine(line, forView: channel.uniqueIdentifier)
 	}
 
 	/// The lines go in where the connection hands them over, so the batch

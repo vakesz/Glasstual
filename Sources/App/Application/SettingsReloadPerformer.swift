@@ -8,8 +8,25 @@ import Foundation
  The one place allowed to sequence application-wide reloads;
  `SettingsKeys` only announces obligations. */
 @MainActor
-enum SettingsReloadPerformer {
-	static func perform(forKeys keys: [String]) {
+final class SettingsReloadPerformer {
+	private let transcriptSettings: TranscriptSettingsStore
+	private let appearance: Appearance
+	private let theme: ThemeStore
+	private let chatSession: () -> ChatSession?
+
+	init(
+		transcriptSettings: TranscriptSettingsStore,
+		appearance: Appearance,
+		theme: ThemeStore,
+		chatSession: @escaping () -> ChatSession?
+	) {
+		self.transcriptSettings = transcriptSettings
+		self.appearance = appearance
+		self.theme = theme
+		self.chatSession = chatSession
+	}
+
+	func perform(forKeys keys: [String]) {
 		perform(SettingsReload.action(forKeys: keys))
 	}
 
@@ -20,33 +37,33 @@ enum SettingsReloadPerformer {
 	 against, and the connections hold the counts and the orderings the window
 	 draws, so both have to be current before an owner is told to redraw. What an
 	 owner does with the announcement is that owner's own business. */
-	static func perform(_ reloadAction: SettingsReloadAction) {
+	func perform(_ reloadAction: SettingsReloadAction) {
 		guard reloadAction.isEmpty == false else { return }
 
 		/* First, and not by an observer of the request below: the `.style`
 		 redraw runs in whichever order the observers are called, and it reads
 		 this snapshot to render. */
 		if reloadAction.contains(.transcriptSettings) {
-			AppServices.transcriptSettings.refresh()
+			transcriptSettings.refresh()
 		}
 
 		if reloadAction.contains(.appearance) {
-			AppServices.appearance.updateAppearance()
+			appearance.updateAppearance()
 			/* Ahead of the redraws: they resolve theme colours against the
 			 snapshot the controller publishes, and the notification
 			 `updateAppearance` posts would only reach it a turn later. */
-			AppServices.theme.appearanceDidChange()
+			theme.appearanceDidChange()
 		}
 
 		if reloadAction.contains(.style) {
-			AppServices.theme.reload()
+			theme.reload()
 		}
 
 		if reloadAction.contains(.highlightKeywords) {
 			SettingsKeys.Highlights.cleanUpStoredKeywords()
 		}
 
-		AppServices.chatSession?.settingsChanged(reloadAction)
+		chatSession()?.settingsChanged(reloadAction)
 
 		NotificationCenter.default.post(SettingsReloadRequest(action: reloadAction))
 	}

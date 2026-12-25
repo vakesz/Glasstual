@@ -42,7 +42,7 @@ extension MenuActionController {
 
 	@objc func addChannel(_: Any?) {
 		guard isRunning, let session = context.selectedSession else { return }
-		MenuSheetPresenter.presentChannelProperties(for: nil, on: session)
+		sheets.presentChannelProperties(for: nil, on: session)
 	}
 
 	/// The confirmation before a channel is deleted.
@@ -71,7 +71,7 @@ extension MenuActionController {
 		let scope = channel.associatedSession?.promptScope(
 			in: channel, boundToConnection: false, revealsMainWindow: false
 		) ?? PromptScope(origin: .application, revealsMainWindow: false)
-		Alerts.present(Self.deleteChannelRequest(name: channel.name), about: scope, completion: completion)
+		services.prompts.present(Self.deleteChannelRequest(name: channel.name), about: scope, completion: completion)
 	}
 
 	@objc func copyUniqueIdentifier(_: Any?) {
@@ -129,7 +129,7 @@ extension MenuActionController {
 		guard let session = context.selectedSession, let channel = context.selectedConversation,
 		      session.isLoggedIn, channel.isChannel
 		else { return }
-		AppServices.channelMaskList.open(maskKind: maskKind, in: channel)
+		services.channelMaskList.open(maskKind: maskKind, in: channel)
 	}
 
 	private func sendMode(_ symbol: String, set: Bool) {

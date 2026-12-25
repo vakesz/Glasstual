@@ -146,6 +146,14 @@ custom_rules:
     message: "A lower layer must not name an application or feature type; reach it through a port or move the type down."
     severity: error
 
+  app_services_outside_application:
+    name: "App Services Outside Application"
+    included: 'Sources/App/Features/.*\.swift'
+    regex: '\bAppServices\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "A feature must not name the composition root; take what it uses through its initializer."
+    severity: error
+
   raw_accessibility_identifier:
     name: "Raw Accessibility Identifier"
     included: 'Sources/App/.*\.swift'

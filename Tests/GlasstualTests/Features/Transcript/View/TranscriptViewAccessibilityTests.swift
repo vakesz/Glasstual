@@ -93,7 +93,6 @@ struct TranscriptViewAccessibilityTests {
 		let controller = TranscriptController(
 			item: conversation,
 			in: window,
-			settings: AppServices.transcriptSettings,
 			commands: commands
 		)
 		let transcript = controller.ensureBackingView()
@@ -158,7 +157,6 @@ struct TranscriptViewRotorTests {
 		let controller = TranscriptController(
 			item: conversation,
 			in: window,
-			settings: AppServices.transcriptSettings,
 			commands: TranscriptCommandSink()
 		)
 		let transcript = controller.ensureBackingView()

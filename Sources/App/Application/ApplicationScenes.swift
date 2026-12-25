@@ -32,19 +32,20 @@ enum SingletonSceneValue: String, Codable, Hashable {
  shell installs and opens windows without knowing what any of them is showing. */
 private struct ApplicationSceneGraph: Scene {
 	let settingsRequest: SettingsSceneRequest
+	let services: AppServices
 
 	var body: some Scene {
-		AddressBookScene(windows: AppServices.addressBooks)
-		ChannelMaskListScene(window: AppServices.channelMaskList)
-		ChannelSpotlightScene(window: AppServices.channelSpotlight)
-		FileTransferListScene(center: AppServices.fileTransfers)
-		OnboardingScene()
-		ScrollbackSearchScene(window: AppServices.scrollbackSearch)
-		ServerChannelListScene(windows: AppServices.serverChannelLists)
-		ServerPropertiesScene(windows: AppServices.serverProperties)
-		HighlightLogScene(windows: AppServices.highlightLogs)
-		TranscriptLogViewerScene(window: AppServices.transcriptLogViewer)
-		SettingsScene(request: settingsRequest)
+		AddressBookScene(windows: services.addressBooks)
+		ChannelMaskListScene(window: services.channelMaskList)
+		ChannelSpotlightScene(window: services.channelSpotlight)
+		FileTransferListScene(center: services.fileTransfers)
+		OnboardingScene(makeModel: services.makeOnboardingModel)
+		ScrollbackSearchScene(window: services.scrollbackSearch)
+		ServerChannelListScene(windows: services.serverChannelLists)
+		ServerPropertiesScene(windows: services.serverProperties)
+		HighlightLogScene(windows: services.highlightLogs)
+		TranscriptLogViewerScene(window: services.transcriptLogViewer)
+		SettingsScene(request: settingsRequest, makeModel: services.makeSettingsModel)
 	}
 }
 
@@ -52,48 +53,49 @@ private struct ApplicationSceneGraph: Scene {
  dismisses them by scene id.
 
  What a window is showing belongs to the feature that owns its session, which
- is why nothing here names one. */
+ is why nothing here names one. Until the scenes are installed there is no
+ window to open, and every request does nothing. */
 @MainActor
 final class ApplicationScenes {
 	private let settingsRequest = SettingsSceneRequest()
 
 	/** One represented scene graph keeps registration and presentation in one
 	 environment instead of building the same AppKit bridge for every feature. */
-	private lazy var representation: NSHostingSceneRepresentation<ApplicationSceneGraph> =
-		.init { [settingsRequest] in
-			ApplicationSceneGraph(settingsRequest: settingsRequest)
+	private var representation: NSHostingSceneRepresentation<ApplicationSceneGraph>?
+
+	/// The application keeps the scene graph, and with it `services`, until the
+	/// process exits.
+	func install(in application: NSApplication, services: AppServices) {
+		guard representation == nil else { return }
+		let representation = NSHostingSceneRepresentation { [settingsRequest] in
+			ApplicationSceneGraph(settingsRequest: settingsRequest, services: services)
 		}
-
-	private var isInstalled = false
-
-	func install(in application: NSApplication) {
-		guard isInstalled == false else { return }
-		isInstalled = true
+		self.representation = representation
 		application.addSceneRepresentation(representation)
 	}
 
 	func open(_ sceneID: String) {
-		representation.environment.openWindow(id: sceneID)
+		representation?.environment.openWindow(id: sceneID)
 	}
 
 	/// Opens the window a keyed scene shows for `value`, or brings that window
 	/// forward when it is already up.
 	func open(_ sceneID: String, value: some Codable & Hashable) {
-		representation.environment.openWindow(id: sceneID, value: value)
+		representation?.environment.openWindow(id: sceneID, value: value)
 	}
 
 	func dismiss(_ sceneID: String) {
-		representation.environment.dismissWindow(id: sceneID)
+		representation?.environment.dismissWindow(id: sceneID)
 	}
 
 	func dismiss(_ sceneID: String, value: some Codable & Hashable) {
-		representation.environment.dismissWindow(id: sceneID, value: value)
+		representation?.environment.dismissWindow(id: sceneID, value: value)
 	}
 
 	/// Settings opens on the row the caller names, so the request is in place
 	/// before the window is asked for.
 	func openSettings(_ selection: SettingsSceneSelection = .default) {
 		settingsRequest.open(selection)
-		representation.environment.openSettings()
+		representation?.environment.openSettings()
 	}
 }

@@ -38,8 +38,7 @@ private final class ProxiedChannelFixture {
 				budget: budget,
 				protocolClasses: [InlineImageTestProtocol.self],
 				hostResolver: InlineImageHostResolver { host in await lookups.lookup(host) }
-			),
-			settings: AppServices.transcriptSettings
+			)
 		)
 		controller.historyPageFetcher = { _ in .page([]) }
 		controller.loadsHistoryLazily = { false }

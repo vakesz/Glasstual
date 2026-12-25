@@ -36,22 +36,9 @@ final class ChannelSpotlightModel {
 	 Everything the spotlight reaches outside itself is passed in, so a test can
 	 drive it without a chat session or a window. */
 	init(
-		conversations: @escaping @MainActor () -> [Conversation] = {
-			AppServices.chatSession?.sessions.flatMap(\.conversationList) ?? []
-		},
-		selectedSessionID: @escaping @MainActor () -> String? = {
-			AppServices.delegate?.mainWindow.selectedSession?.uniqueIdentifier
-		},
-		selectConversation: @escaping @MainActor (ChannelSpotlightSearchResult.ID) -> Void = { identifier in
-			/* The row holds the conversation's identity rather than the
-			 conversation: one can close while the spotlight is open, and the
-			 directory is what knows. */
-			guard let conversation = AppServices.chatSession?.findItem(withId: identifier) as? Conversation else {
-				return
-			}
-
-			AppServices.delegate.mainWindow.select(conversation)
-		}
+		conversations: @escaping @MainActor () -> [Conversation],
+		selectedSessionID: @escaping @MainActor () -> String?,
+		selectConversation: @escaping @MainActor (ChannelSpotlightSearchResult.ID) -> Void
 	) {
 		self.conversations = conversations
 		self.selectedSessionID = selectedSessionID
@@ -72,6 +59,28 @@ final class ChannelSpotlightModel {
 			self?.updateSessionRestriction()
 		}
 		reloadResults()
+	}
+
+	/// A spotlight over the conversations of `chatSession`, opening them in
+	/// `mainWindow`.
+	convenience init(
+		chatSession: @escaping @MainActor () -> ChatSession?,
+		mainWindow: @escaping @MainActor () -> MainWindow?
+	) {
+		self.init(
+			conversations: { chatSession()?.sessions.flatMap(\.conversationList) ?? [] },
+			selectedSessionID: { mainWindow()?.selectedSession?.uniqueIdentifier },
+			selectConversation: { identifier in
+				/* The row holds the conversation's identity rather than the
+				 conversation: one can close while the spotlight is open, and the
+				 directory is what knows. */
+				guard let conversation = chatSession()?.findItem(withId: identifier) as? Conversation else {
+					return
+				}
+
+				mainWindow()?.select(conversation)
+			}
+		)
 	}
 
 	private func updateSessionRestriction() {
@@ -148,16 +157,18 @@ final class ChannelSpotlightWindow {
 	private(set) var current: ChannelSpotlightModel?
 
 	@ObservationIgnored private let scenes: ApplicationScenes
+	@ObservationIgnored private let makeModel: @MainActor () -> ChannelSpotlightModel
 
-	init(scenes: ApplicationScenes) {
+	init(scenes: ApplicationScenes, makeModel: @escaping @MainActor () -> ChannelSpotlightModel) {
 		self.scenes = scenes
+		self.makeModel = makeModel
 	}
 
 	func open() {
 		if let current {
 			current.reloadResults()
 		} else {
-			current = ChannelSpotlightModel()
+			current = makeModel()
 		}
 		scenes.open(ApplicationSceneID.channelSpotlight)
 	}

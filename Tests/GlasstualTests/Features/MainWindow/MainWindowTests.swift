@@ -10,12 +10,13 @@ import Testing
 struct MainWindowTests {
 	/// The window without `configure()`, which starts the application. The key
 	/// handlers are registered by hand, the way configuring registers them.
-	private func makeWindow() -> MainWindow {
+	private func makeWindow(services: AppServices? = nil) -> MainWindow {
 		let window = MainWindow(
 			contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
 			styleMask: [.titled],
 			backing: .buffered,
-			defer: false
+			defer: false,
+			services: services
 		)
 		window.isReleasedWhenClosed = false
 		let inputBar = window.inputContentView!
@@ -109,16 +110,13 @@ struct MainWindowTests {
 
 	@Test("Mark All as Read tells the server about the conversations it reads, and only those")
 	func markingAllAsReadSendsReadMarkers() throws {
-		let app = try #require(AppServices.delegate)
-		let originalChatSession = app.chatSession
-		defer { app.chatSession = originalChatSession }
 		let fixture = ChatEnvironmentFixture()
 		let session = TestServerSession(configDictionary: [:], nicknamePassword: nil, fixture: fixture)
 		session.enableCapability(.serverTime)
 		session.enableCapability(.readMarker)
 		session.isLoggedIn = true
 		fixture.chatSession.sessions = [session]
-		app.chatSession = fixture.chatSession
+		let scrollback = TestAppServices.host.scrollback
 
 		let unread = try #require(session.findConversationOrCreate("#unread"))
 		let read = try #require(session.findConversationOrCreate("#read"))
@@ -131,16 +129,16 @@ struct MainWindowTests {
 			line.messageBody = "hello"
 			line.receivedAt = Date(timeIntervalSince1970: 1_700_000_000)
 			line.serverTimestamp = line.receivedAt
-			Scrollback.shared.duplicates.indexChatLine(line, forView: channel.uniqueIdentifier)
+			scrollback.duplicates.indexChatLine(line, forView: channel.uniqueIdentifier)
 		}
 		defer {
 			for channel in [unread, read] {
-				Scrollback.shared.removeHistory(forView: channel.uniqueIdentifier, forget: true)
+				scrollback.removeHistory(forView: channel.uniqueIdentifier, forget: true)
 			}
 		}
 		unread.unreadCount = 2
 
-		makeWindow().markAllAsRead()
+		makeWindow(services: TestAppServices.make(showing: fixture.chatSession)).markAllAsRead()
 
 		#expect(unread.isUnread == false)
 		#expect(Set(session.readMarkers.pendingDates.keys) == [unread.uniqueIdentifier])

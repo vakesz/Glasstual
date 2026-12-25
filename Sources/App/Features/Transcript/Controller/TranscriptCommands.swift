@@ -17,6 +17,7 @@ import CocoaExtensions
 final class TranscriptCommands {
 	private let sink: TranscriptCommandSink
 	private let settings: TranscriptSettingsStore
+	private let prompts: any PromptPresenting
 	private var openingLinkTask: Task<Void, Never>?
 	private var deletingMessageTask: Task<Void, Never>?
 	/* Held here because the items of an open menu hold them only weakly. */
@@ -25,9 +26,10 @@ final class TranscriptCommands {
 		self?.deleteMessage($0)
 	}
 
-	init(sink: TranscriptCommandSink, settings: TranscriptSettingsStore) {
+	init(sink: TranscriptCommandSink, settings: TranscriptSettingsStore, prompts: any PromptPresenting) {
 		self.sink = sink
 		self.settings = settings
+		self.prompts = prompts
 	}
 
 	isolated deinit {
@@ -75,9 +77,9 @@ final class TranscriptCommands {
 			return
 		}
 		deletingMessageTask?.cancel()
-		deletingMessageTask = Task {
+		deletingMessageTask = Task { [prompts] in
 			guard let session = request.session, let conversation = request.conversation,
-			      let reason = await TranscriptMessageDeletion.confirm(in: conversation, on: session),
+			      let reason = await TranscriptMessageDeletion.confirm(in: conversation, on: session, through: prompts),
 			      !Task.isCancelled, request.session === session, request.conversation === conversation
 			else { return }
 			session.redactMessage(
@@ -105,8 +107,8 @@ final class TranscriptCommands {
 		let request = Self.openLinkRequest(for: url)
 		let scope = linkPromptScope
 		openingLinkTask?.cancel()
-		openingLinkTask = Task {
-			let answer = await Alerts.ask(request, about: scope)
+		openingLinkTask = Task { [prompts] in
+			let answer = await prompts.ask(request, about: scope)
 			guard !Task.isCancelled, answer.response == .alternate else { return }
 			OpenLink.open(url: url, inBackground: openInBackground, rules: rules)
 		}

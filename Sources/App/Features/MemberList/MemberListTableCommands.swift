@@ -21,7 +21,7 @@ extension MemberListTableController {
 		profile.image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: nil)
 		menu.autoenablesItems = false
 		menu.addItem(profile)
-		if let commands = AppServices.delegate.menuController {
+		if let commands {
 			let commandsMenu = MenuContentView.nativeMenu(
 				menu: commands.userControlMenu,
 				context: MenuTargetContext(coordinator: commands, members: members)

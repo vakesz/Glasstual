@@ -108,7 +108,7 @@ struct FileTransfersPane: View {
 			Text(.Settings.fileTransfersHeadingSecureConnections)
 		}
 		.sheet(isPresented: $showsKnownCertificates) {
-			DCCKnownCertificatesSheet(model: .application())
+			DCCKnownCertificatesSheet(model: DCCKnownCertificatesModel(services: model.dependencies.chatServices))
 		}
 	}
 

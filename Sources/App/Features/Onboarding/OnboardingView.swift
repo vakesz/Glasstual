@@ -5,13 +5,17 @@ import AppKit
 import SwiftUI
 
 struct OnboardingScene: Scene {
+	/// Asked for as the window opens, because what the flow asks depends on the
+	/// connections there are by then.
+	let makeModel: () -> OnboardingModel
+
 	var body: some Scene {
 		WindowGroup(
 			String(localized: .Onboarding.windowChromeWelcomeToGlasstual),
 			id: ApplicationSceneID.onboarding,
 			for: SingletonSceneValue.self
 		) { _ in
-			OnboardingSceneRoot()
+			OnboardingSceneRoot(model: makeModel())
 		} defaultValue: { .instance }
 			.windowResizability(.contentMinSize)
 			.windowStyle(.hiddenTitleBar)
@@ -20,7 +24,7 @@ struct OnboardingScene: Scene {
 
 private struct OnboardingSceneRoot: View {
 	@Environment(\.dismissWindow) private var dismissWindow
-	@State private var model = OnboardingModel()
+	@State var model: OnboardingModel
 
 	var body: some View {
 		OnboardingView(

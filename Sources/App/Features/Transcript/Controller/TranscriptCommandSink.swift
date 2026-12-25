@@ -13,7 +13,7 @@ import AppKit
  needs from the window is named here and a transcript can be built in a test
  with no application delegate at all.
 
- ``menuController()`` is the composition the application uses; the empty
+ ``raised(in:through:)`` is the composition the window uses; the empty
  defaults are what a transcript with nowhere to send its commands does. */
 @MainActor
 struct TranscriptCommandSink {
@@ -54,51 +54,43 @@ struct TranscriptCommandSink {
 		_ conversation: Conversation
 	) -> Bool = { _, _, _ in false }
 
-	/** The menu controller the application delegate holds, or nothing before it
-	 has one — which is every test that builds a transcript without an
-	 application. The one place this feature names it. */
-	private static var menuActionController: MenuActionController? {
-		AppServices.delegate?.menuController
-	}
-
-	/// The sink the window composes: every command the transcript raises is one
-	/// the menu controller already answers for the selected conversation.
-	static func menuController() -> Self {
+	/// The sink `window` hands its transcripts: every command one raises is one
+	/// `menuController` already answers for the selected conversation.
+	static func raised(in window: MainWindow, through menuController: MenuActionController) -> Self {
 		Self(
-			joinChannel: { menuActionController?.joinChannel(named: $0) },
+			joinChannel: { menuController.joinChannel(named: $0) },
 			openConversation: { nickname in
-				guard let controller = menuActionController else { return }
-				controller.context.pointedNickname = nickname
-				controller.memberInTranscriptDoubleClicked()
+				menuController.context.pointedNickname = nickname
+				menuController.memberInTranscriptDoubleClicked()
 			},
-			modifyTopic: { menuActionController?.showChannelModifyTopicSheet(nil) },
+			modifyTopic: { menuController.showChannelModifyTopicSheet(nil) },
 			react: { context in
 				/* The command reads its context off the sender, which is how
 				 every other caller of it raises it. */
 				let sender = NSMenuItem()
 				sender.representedObject = context
-				menuActionController?.reactToMessage(sender)
+				menuController.reactToMessage(sender)
 			},
-			sendDroppedFiles: { menuActionController?.sendDroppedFilesToSelectedConversation($0) },
-			acceptsDroppedFiles: { menuActionController?.acceptsDroppedFiles ?? false },
-			channelNameMenu: { menuActionController?.transcriptChannelNameMenu },
-			linkMenu: { menuActionController?.transcriptURLMenu },
-			memberMenu: { menuActionController?.userControlMenu },
+			sendDroppedFiles: { menuController.sendDroppedFilesToSelectedConversation($0) },
+			acceptsDroppedFiles: { menuController.acceptsDroppedFiles },
+			channelNameMenu: { menuController.transcriptChannelNameMenu },
+			linkMenu: { menuController.transcriptURLMenu },
+			memberMenu: { menuController.userControlMenu },
 			messageReplyItems: { identifier, nickname, excerpt in
-				menuActionController?.messageReplyItems(
+				menuController.messageReplyItems(
 					messageIdentifier: identifier,
 					nickname: nickname,
 					excerpt: excerpt
-				) ?? []
+				)
 			},
 			privateReplyItem: { nickname, identifier, excerpt in
-				menuActionController?.privateReplyItem(nickname: nickname, messageIdentifier: identifier, excerpt: excerpt)
+				menuController.privateReplyItem(nickname: nickname, messageIdentifier: identifier, excerpt: excerpt)
 			},
 			requestXDCCPack: { session, pack, info in
 				session.xdcc.ask(pack.bot, for: info ? .info(pack.pack) : .pack(pack.pack, filename: pack.filename))
 			},
-			prefillInput: { command, selection, conversation in
-				guard let window = AppServices.delegate?.mainWindow else { return false }
+			prefillInput: { [weak window] command, selection, conversation in
+				guard let window else { return false }
 				return prefillInput(of: window, with: command, selecting: selection, for: conversation)
 			}
 		)

@@ -89,8 +89,7 @@ struct TranscriptControllerReactionTests {
 		)
 		let controller = TranscriptController(
 			item: ServerSession(config: ServerConfig()),
-			in: window,
-			settings: AppServices.transcriptSettings
+			in: window
 		)
 		controller.redactions.record("gone")
 

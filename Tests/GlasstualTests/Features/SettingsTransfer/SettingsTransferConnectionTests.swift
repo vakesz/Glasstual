@@ -117,7 +117,7 @@ struct SettingsTransferConnectionTests {
 			stores: fixture.stores,
 			chatSession: model.chatSession,
 			closeWait: .seconds(1),
-			usesApplication: false,
+			application: nil,
 			liveSnapshot: { throw CancellationError() }
 		)
 

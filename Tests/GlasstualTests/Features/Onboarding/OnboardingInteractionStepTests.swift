@@ -15,9 +15,16 @@ struct OnboardingInteractionStepTests {
 		let settings = OnboardingSettings()
 		settings.identity.nickname = "alice"
 		settings.identity.realName = "Alice Example"
+		let dependencies = OnboardingDependencies(
+			theme: TestAppServices.makeTheme(),
+			settingsReloads: TestAppServices.host.settingsReloads,
+			chatSession: { nil },
+			mainWindow: { nil }
+		)
 		return OnboardingModel(
 			settings: settings,
 			notificationAuthorization: OnboardingNotificationAuthorization(currentStatus: { .notDetermined }, request: { true }),
+			applySettings: { OnboardingModel.applyAcceptedSettings($0, using: dependencies) },
 			markCompleted: {}
 		)
 	}

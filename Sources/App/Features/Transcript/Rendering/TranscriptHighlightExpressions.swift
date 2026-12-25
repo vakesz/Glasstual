@@ -24,7 +24,7 @@ private nonisolated let highlightExpressionLogger = Logger(
  `NSRegularExpression`s, which Foundation documents as immutable and safe to
  match from several threads; nothing here mutates one.
 
- The application keeps one, composed in `AppServices.swift`, and each
+ The application keeps one for every window, and each
  transcript carries it into its render context. Patterns come from the reader's
  own settings, so there is nothing per view to keep apart. */
 final nonisolated class TranscriptHighlightExpressions: Sendable { // nonisolated: immutable

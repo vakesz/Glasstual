@@ -24,7 +24,8 @@ struct ServerProfilePresentation {
 	private let owner: String
 	private let collisions: CollisionForms
 	private let casefold: (String) -> String
-	private let images: RemoteImageStore
+	/// Where pictures come from; none where nothing is shown.
+	private let images: RemoteImageStore?
 
 	/// Nothing shown: no session, or profiles switched off.
 	init() {
@@ -34,7 +35,7 @@ struct ServerProfilePresentation {
 		owner = ""
 		collisions = CollisionForms(nicknames: [], localNickname: "", casefold: { $0 })
 		casefold = { $0 }
-		images = .avatars
+		images = nil
 	}
 
 	/// - Parameters:
@@ -45,7 +46,7 @@ struct ServerProfilePresentation {
 		conversation: Conversation?,
 		nicknames: some Sequence<String>,
 		inlineMediaDefault: Bool,
-		images: RemoteImageStore = .avatars
+		images: RemoteImageStore
 	) {
 		let showsProfiles = session.environment.settings.showsServerProfiles
 		let showsMedia = conversation?.config.showsInlineMedia(settingsDefault: inlineMediaDefault) ?? inlineMediaDefault
@@ -102,7 +103,7 @@ struct ServerProfilePresentation {
 
 	/// The person's picture once it has arrived, asking for it when it may be.
 	func avatar(for profile: UserProfile, pixelSize: Int) -> NSImage? {
-		guard fetchesAvatars, let url = profile.avatar?.url(pixelSize: pixelSize) else { return nil }
+		guard fetchesAvatars, let images, let url = profile.avatar?.url(pixelSize: pixelSize) else { return nil }
 
 		if let image = images.image(for: url) {
 			return image

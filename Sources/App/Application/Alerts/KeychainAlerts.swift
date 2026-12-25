@@ -4,7 +4,7 @@
 import Foundation
 
 /// Shared, stateless presentation for credential failures in editors and at
-/// shutdown. The persistence service receives its presenter from the application.
+/// shutdown, asked through the router the caller hands over.
 enum KeychainAlerts {
 	static func terminationFailureAlert(_ error: any Error) -> AlertRequest {
 		AlertRequest(
@@ -16,8 +16,8 @@ enum KeychainAlerts {
 		)
 	}
 
-	static func confirmTerminationRetry(_ error: any Error) async -> Bool {
-		await Alerts.run(terminationFailureAlert(error), on: .mainWindow).response == .default
+	static func confirmTerminationRetry(_ error: any Error, through prompts: PromptRouter) async -> Bool {
+		await prompts.ask(terminationFailureAlert(error), on: .mainWindow).response == .default
 	}
 
 	static func failureAlert(_ error: any Error, canRetry: Bool) -> AlertRequest {
@@ -34,12 +34,17 @@ enum KeychainAlerts {
 	/// Says a credential could not be saved. `scope` is where the save was
 	/// asked for: an editor answers inside itself, a save the application made
 	/// on its own wherever the reader is.
-	static func showFailure(_ error: any Error, about scope: PromptScope = .guiSurface, retry: (() -> Void)? = nil) {
+	static func showFailure(
+		_ error: any Error,
+		about scope: PromptScope = .guiSurface,
+		through prompts: PromptRouter,
+		retry: (() -> Void)? = nil
+	) {
 		var request = failureAlert(error, canRetry: retry != nil)
 		if retry != nil {
 			request.keywords = [.default: .retry, .alternate: .cancel]
 		}
-		Alerts.present(request, about: scope) { answer in
+		prompts.present(request, about: scope) { answer in
 			if answer.response == .default {
 				retry?()
 			}

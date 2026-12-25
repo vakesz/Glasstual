@@ -72,6 +72,6 @@ struct ApplicationLaunchModeTests {
 	func currentHostIsBackgroundTestHost() {
 		#expect(ApplicationForeground.mode == .unitTestHost)
 		#expect(NSApp.activationPolicy() == .prohibited)
-		#expect(AppServices.delegate.mainWindow?.isVisible == false)
+		#expect(TestAppServices.host.mainWindow?.isVisible == false)
 	}
 }

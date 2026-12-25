@@ -6,39 +6,51 @@ import Foundation
 /// Telling the user that transcript logging stopped, because the disk filled
 /// up or the folder cannot be reached. The file sink reports the condition;
 /// deciding to interrupt anyone about it, and drawing the alert, happens here.
-enum FileLogAlerts {
-	private static var noSpaceAlert = FileLogAlertThrottle()
-	private static var folderAlert = FileLogAlertThrottle()
+@MainActor
+final class FileLogAlerts {
+	private let prompts: PromptRouter
+	private var noSpaceAlert = FileLogAlertThrottle()
+	private var folderAlert = FileLogAlertThrottle()
+	private var isStopped = false
 
-	static func report(_ failure: FileLogFailure, at now: Date = Date()) {
-		guard !FileLogger.isTerminating else { return }
+	init(prompts: PromptRouter) {
+		self.prompts = prompts
+	}
+
+	/// Raises nothing more. Called when the files are flushed for the last time.
+	func stop() {
+		isStopped = true
+	}
+
+	func report(_ failure: FileLogFailure, at now: Date = Date()) {
+		guard isStopped == false else { return }
 		switch failure {
 		case .outOfSpace: reportNoSpace(at: now)
 		case .folderUnavailable: reportUnavailableFolder(at: now)
 		}
 	}
 
-	private static func reportNoSpace(at now: Date) {
+	private func reportNoSpace(at now: Date) {
 		guard noSpaceAlert.begin(at: now) else { return }
-		Alerts.present(AlertRequest(
+		prompts.present(AlertRequest(
 			title: PromptStrings.Logging.disabledForLowStorageTitle,
 			body: PromptStrings.Logging.resumeAfterLowStorageBody,
 			defaultButton: PromptStrings.Action.confirmation
 		), about: PromptScope(origin: .application, revealsMainWindow: false)) { _ in
-			noSpaceAlert.dismiss()
+			self.noSpaceAlert.dismiss()
 		}
 	}
 
 	/// Launch and the first line written both find a missing folder; the
 	/// throttle they share makes that one alert.
-	private static func reportUnavailableFolder(at now: Date) {
+	private func reportUnavailableFolder(at now: Date) {
 		guard SettingsKeys.Logging.logToDisk.value, folderAlert.begin(at: now) else { return }
-		Alerts.present(AlertRequest(
+		prompts.present(AlertRequest(
 			title: PromptStrings.Logging.staleLocationTitle,
 			body: PromptStrings.Logging.staleLocationBody,
 			defaultButton: PromptStrings.Action.confirmation
 		), on: .anyVisibleWindow) { _ in
-			folderAlert.dismiss()
+			self.folderAlert.dismiss()
 		}
 	}
 }

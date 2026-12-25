@@ -33,13 +33,15 @@ struct SessionWindowPresenterTests {
 			let sessions = [removed, kept]
 			/* The installed scenes: only they know the windows' identifiers, and
 			 dismissing a window that is not on screen does nothing. */
-			let scenes = AppServices.scenes
+			let scenes = TestAppServices.host.scenes
 			let restore: @MainActor (String) -> ServerSession? = { identifier in
 				sessions.first { $0.uniqueIdentifier == identifier }
 			}
-			highlightLogs = HighlightLogWindowSessions(scenes: scenes, restore: restore)
+			highlightLogs = HighlightLogWindowSessions(scenes: scenes, restore: restore, reveal: { _ in false })
 			addressBooks = AddressBookWindowSessions(scenes: scenes, restore: restore)
-			serverProperties = ServerPropertiesWindows(scenes: scenes, restore: restore, save: { _, _ in })
+			serverProperties = ServerPropertiesWindows(
+				scenes: scenes, dependencies: { .host }, restore: restore, save: { _, _ in }
+			)
 			self.scenes = scenes
 			for session in sessions {
 				_ = highlightLogs.log(for: session.uniqueIdentifier)

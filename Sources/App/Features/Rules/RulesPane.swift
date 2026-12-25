@@ -57,7 +57,9 @@ private struct RuleEditorFailure: Identifiable {
 struct RulesPane: View {
 	private static let listHeight = 240.0
 
-	@Bindable private var controller = AppServices.messageRules
+	@Bindable var controller: MessageRules
+	/// The connections a rule can be limited to.
+	let sessions: () -> [ServerSession]
 
 	@State private var editor: RuleEditorPresentation?
 	@State private var showsDeleteConfirmation = false
@@ -115,7 +117,7 @@ struct RulesPane: View {
 			commands
 		}
 		.sheet(item: $editor) { presentation in
-			RuleEditorView(rule: presentation.rule, sessions: MessageRuleSessionOption.current()) { rule in
+			RuleEditorView(rule: presentation.rule, sessions: MessageRuleSessionOption.options(for: sessions())) { rule in
 				if controller.save(rule, replacing: presentation.replacingIdentifier) == false {
 					failure = RuleEditorFailure(
 						operation: .saving,

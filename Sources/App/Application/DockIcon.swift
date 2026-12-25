@@ -15,7 +15,8 @@ enum DockIcon {
 
 	@MainActor private static var cachedCount = -1
 
-	@MainActor static func updateDockIcon() {
+	/// Counts what the conversations of `chatSession` hold and draws it.
+	@MainActor static func updateDockIcon(for chatSession: ChatSession?) {
 		/* Turning the setting off has to clear whatever is already drawn:
 		 this is the only thing the setting-change path calls. */
 		guard SettingsKeys.Notifications.displayDockBadge.value else {
@@ -23,7 +24,7 @@ enum DockIcon {
 			return
 		}
 
-		guard let chatSession = AppServices.chatSession else { return }
+		guard let chatSession else { return }
 
 		var total: UInt = 0
 		for session in chatSession.sessions {

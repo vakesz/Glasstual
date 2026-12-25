@@ -149,10 +149,11 @@ final class InputHistory {
 
 	/// `selectedItemIdentifier` is the row focused when the setting changed: it
 	/// becomes the current scope going per-selection, and its buffer seeds the
-	/// global one going back.
-	func noteInputHistoryObjectScopeDidChange(selectedItemIdentifier: String?) {
+	/// global one going back. `sessions` are the servers whose rows each get a
+	/// buffer of their own.
+	func noteInputHistoryObjectScopeDidChange(selectedItemIdentifier: String?, sessions: [ServerSession]) {
 		if SettingsKeys.Input.historyIsPerSelection.value {
-			forkGlobalHistory(into: AppServices.chatSession.sessions.flatMap { session in
+			forkGlobalHistory(into: sessions.flatMap { session in
 				[session.uniqueIdentifier] + session.conversationList.map(\.uniqueIdentifier)
 			}, focusing: selectedItemIdentifier)
 		} else {

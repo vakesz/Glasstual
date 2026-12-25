@@ -46,9 +46,8 @@ class SheetSession: NSObject {
 			))
 			return
 		}
-		guard let mainWindow = window ?? AppServices.delegate.mainWindow else { return }
-		window = mainWindow
-		mainWindow.sheetModel.presentSheet(MainWindowSheet(
+		guard let window else { return }
+		window.sheetModel.presentSheet(MainWindowSheet(
 			owner: self,
 			content: content,
 			onDismiss: { [weak self] in self?.sheetDidEnd() }

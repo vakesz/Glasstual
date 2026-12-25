@@ -53,7 +53,8 @@ final class MainWindowColumnModel {
 	var isConversationObscured = false
 
 	@ObservationIgnored weak var window: MainWindow?
-	@ObservationIgnored private let theme: ThemeStore
+	/// The theme the columns take their grounds from.
+	@ObservationIgnored let theme: ThemeStore
 
 	init(theme: ThemeStore) {
 		self.theme = theme

@@ -85,7 +85,7 @@ struct GeneralPane: View {
 			Text(.Settings.generalHeadingOnLaunch)
 		}
 
-		SettingsRecoverySection()
+		SettingsRecoverySection(session: model.dependencies.transfer)
 	}
 
 	/// The idle threshold and message, drawn disabled while idle-away is off.

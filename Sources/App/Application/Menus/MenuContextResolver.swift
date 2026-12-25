@@ -66,7 +66,11 @@ final class MenuContextResolver {
 	 A closure so a test can hand its own window to one resolver: the
 	 application's window belongs to the whole process, and a test that read it
 	 answered for whatever the launch or another test had left selected. */
-	var mainWindowSource: @MainActor () -> MainWindow = { AppServices.delegate.mainWindow }
+	var mainWindowSource: @MainActor () -> MainWindow
+
+	init(mainWindowSource: @escaping @MainActor () -> MainWindow) {
+		self.mainWindowSource = mainWindowSource
+	}
 
 	var mainWindow: MainWindow {
 		mainWindowSource()

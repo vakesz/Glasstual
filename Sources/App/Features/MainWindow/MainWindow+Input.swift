@@ -38,7 +38,6 @@ extension MainWindow {
 	}
 
 	func markAllAsRead() {
-		guard let chatSession else { return }
 		let setUnreadMarker = SettingsKeys.Messages.autoAddUnreadMarker.value
 		for session in chatSession.sessions {
 			if setUnreadMarker {
@@ -57,7 +56,7 @@ extension MainWindow {
 				}
 			}
 		}
-		DockIcon.updateDockIcon()
+		DockIcon.updateDockIcon(for: chatSession)
 		sidebarNeedsRefresh()
 	}
 
@@ -248,7 +247,7 @@ extension MainWindow {
 			}
 			return
 		}
-		AppServices.promptRegistry.feedback = nil
+		promptRegistry.feedback = nil
 		inputHistory.add(value)
 		let isMessage = Self.isMessage(value.string)
 		if isMessage {

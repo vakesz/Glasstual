@@ -34,30 +34,44 @@ final class MenuActionController: NSObject, NSMenuDelegate, NSMenuItemValidation
 	var sidebarNoSelectionMenu = NSMenu()
 	var userControlMenu = NSMenu()
 
+	/// What the commands open, send and save through.
+	let services: AppServices
+
 	/// What every command here acts on, and the menu session that freezes it.
-	let context = MenuContextResolver()
+	let context: MenuContextResolver
 
 	/// Whether a command may run, asked of the same context the command reads.
 	/// It carries no state of its own, so it is made where it is asked.
 	var validator: MenuItemValidator {
-		MenuItemValidator(context: context)
+		MenuItemValidator(
+			context: context,
+			applicationState: services.applicationState,
+			notificationsAreMuted: { [services] in services.notifications.areNotificationsDisabled }
+		)
+	}
+
+	/// The sheets and windows the commands raise.
+	var sheets: MenuSheetPresenter {
+		MenuSheetPresenter(services: services)
 	}
 
 	var serverDuplicationTasks: [UUID: Task<Void, Never>] = [:]
 
-	override init() {
+	init(services: AppServices) {
+		self.services = services
+		context = MenuContextResolver(mainWindowSource: { services.requiredMainWindow })
 		super.init()
 		MenuGraph.install(on: self)
 	}
 
 	var mainWindow: MainWindow {
-		AppServices.delegate.mainWindow
+		services.requiredMainWindow
 	}
 
 	/// The connections the menu acts on. They are set once the application has finished
 	/// launching, which is before any menu command can run.
 	var chatSession: ChatSession? {
-		AppServices.chatSession
+		services.chatSession
 	}
 
 	/// AppKit asks the item's target, which is this object: the menu controller
@@ -122,7 +136,7 @@ extension MenuActionController {
 		let names = files.map { URL(fileURLWithPath: $0).lastPathComponent }
 		guard names.isEmpty == false else { return }
 
-		Alerts.present(
+		services.prompts.present(
 			Self.dropSendRequest(names: names, nickname: nickname),
 			about: session.promptScope(in: context.selectedConversation, boundToConnection: false)
 		) { [weak self] answer in
@@ -140,7 +154,7 @@ extension MenuActionController {
 			guard FileManager.default.fileExists(atPath: file, isDirectory: &isDirectory),
 			      isDirectory.boolValue == false
 			else { continue }
-			AppServices.fileTransfers.offerSender(
+			services.fileTransfers.offerSender(
 				for: session, nickname: nickname, path: file, autoOpen: true,
 				secure: session.environment.settings.fileTransferOffersAreSecure
 			)
@@ -264,7 +278,7 @@ extension MenuActionController: MenuPresenting {
 	}
 
 	func showServerPropertiesSheet(for session: ServerSession, selection: ServerPropertiesDestination) {
-		MenuSheetPresenter.presentServerProperties(for: session, at: selection)
+		sheets.presentServerProperties(for: session, at: selection)
 	}
 
 	func showNicknameColorSheet(forNickname nickname: String) {

@@ -23,7 +23,7 @@ struct SendMessageIntent: AppIntent {
 
 	@MainActor
 	func perform() async throws -> some IntentResult & ProvidesDialog {
-		let actions = IntentCatalog.actions()
+		let actions = try IntentCatalog.actions()
 		let message = try IntentMessage.validated(text)
 		try await requestConfirmation(
 			actionName: .send,

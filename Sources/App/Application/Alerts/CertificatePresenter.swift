@@ -16,8 +16,14 @@ final class CertificatePresenter: CertificatePresenting {
 		weak var request: CertificateTrustRequest?
 	}
 
+	/// Where a connection's summary is stated in the conversation.
+	private let prompts: any PromptPresenting
 	/// The first is being asked, or waits for its certificate.
 	private var reservations: [Reservation] = []
+
+	init(prompts: any PromptPresenting) {
+		self.prompts = prompts
+	}
 
 	func beginTrustRequest(
 		retention: CertificateTrustRetention,
@@ -121,7 +127,7 @@ final class CertificatePresenter: CertificatePresenting {
 		}
 		let request = Self.summaryRequest(title: title, body: body, closeButton: closeButton)
 		Task {
-			let answer = await Alerts.ask(request, about: PromptScope(origin: .conversation))
+			let answer = await prompts.ask(request, about: PromptScope(origin: .conversation))
 			if answer.response == .alternate {
 				openPanel()
 			}

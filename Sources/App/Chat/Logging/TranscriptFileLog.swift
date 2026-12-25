@@ -16,8 +16,9 @@ protocol TranscriptFileLogOwner: AnyObject {
 	var transcriptLog: TranscriptFileLog { get }
 	/// Whether this item's lines are written to disk at all.
 	var fileLoggingIsEnabled: Bool { get }
-	/// A logger addressed at this item's transcript file.
-	func makeFileLogger() -> FileLogger
+	/// A logger addressed at this item's transcript file, or nothing for a
+	/// conversation whose session is gone, which has no file.
+	func makeFileLogger() -> FileLogger?
 	/// Writes the banner that opens or closes a logging session for this item.
 	func recordFileLogSessionChange(_ startsSession: Bool)
 }
@@ -58,7 +59,7 @@ final class TranscriptFileLog {
 		}
 
 		beginSession(for: owner)
-		openedLogger(for: owner).writeChatLine(chatLine)
+		openedLogger(for: owner)?.writeChatLine(chatLine)
 	}
 
 	/// Opening a session is the first write's own business: nothing outside asks
@@ -83,7 +84,7 @@ final class TranscriptFileLog {
 	 lazy assignment left inside the read of the same property made it produce
 	 SIL its own verifier rejects (Xcode 27 beta 6). Resolving the logger into a
 	 local first keeps the read and the write apart. */
-	private func openedLogger(for owner: some TranscriptFileLogOwner) -> FileLogger {
+	private func openedLogger(for owner: some TranscriptFileLogOwner) -> FileLogger? {
 		if let logger {
 			return logger
 		}
@@ -123,8 +124,8 @@ extension ServerSession: TranscriptFileLogOwner {
 		environment.settings.logToDiskIsEnabled
 	}
 
-	func makeFileLogger() -> FileLogger {
-		FileLogger(session: self)
+	func makeFileLogger() -> FileLogger? {
+		FileLogger(session: self, commands: environment.services.fileLogs)
 	}
 
 	func recordFileLogSessionChange(_ startsSession: Bool) {
@@ -167,8 +168,8 @@ extension Conversation: TranscriptFileLogOwner {
 		isConsole == false && chatSettings.logToDiskIsEnabled
 	}
 
-	func makeFileLogger() -> FileLogger {
-		FileLogger(conversation: self)
+	func makeFileLogger() -> FileLogger? {
+		associatedSession.map { FileLogger(conversation: self, commands: $0.environment.services.fileLogs) }
 	}
 
 	func recordFileLogSessionChange(_ startsSession: Bool) {

@@ -82,6 +82,15 @@ final class ApplicationTermination {
 		self.delegate = delegate
 	}
 
+	private var services: AppServices {
+		delegate.services
+	}
+
+	/// The questions quitting may ask first.
+	private var quitConfirmation: QuitConfirmation {
+		QuitConfirmation(prompts: services.prompts, serverProperties: services.serverProperties)
+	}
+
 	/// Shutdown has begun; accepted Settings saves finish before teardown.
 	var isTerminating: Bool {
 		stage >= .finishingSettings
@@ -115,7 +124,7 @@ final class ApplicationTermination {
 				Self.logger.debug("Termination confirmation is already on screen")
 			}
 		} else if skipsConfirmation == false, hasReviewedUnsavedEdits == false,
-		          case let edited = AppServices.serverProperties.editorsWithUnsavedChanges, edited.isEmpty == false
+		          case let edited = services.serverProperties.editorsWithUnsavedChanges, edited.isEmpty == false
 		{
 			presentUnsavedChangesReview(of: edited)
 		} else if skipsConfirmation
@@ -140,8 +149,8 @@ final class ApplicationTermination {
 		stage = .confirming
 		let window = delegate.mainWindow
 
-		confirmation = Task { [weak self] in
-			let quits = await QuitConfirmation.confirmsQuitting(in: window)
+		confirmation = Task { [weak self, questions = quitConfirmation] in
+			let quits = await questions.confirmsQuitting(in: window)
 			/* A request that could not wait cancelled this task. It took the
 			 sheet down and began termination itself. */
 			guard Task.isCancelled == false, let self else { return }
@@ -164,8 +173,8 @@ final class ApplicationTermination {
 	private func presentUnsavedChangesReview(of edited: [ServerPropertiesEditor]) {
 		stage = .confirming
 
-		confirmation = Task { [weak self] in
-			let resolved = await QuitConfirmation.resolvesUnsavedChanges(in: edited)
+		confirmation = Task { [weak self, questions = quitConfirmation] in
+			let resolved = await questions.resolvesUnsavedChanges(in: edited)
 			guard Task.isCancelled == false, let self else { return }
 			confirmation = nil
 			stage = .running
@@ -209,9 +218,9 @@ final class ApplicationTermination {
 			return
 		}
 		stage = .finishingSettings
-		SettingsEditingSession.shared.finishEditing()
-		ServerConnectionRequests.cancelPendingRequests()
-		var acceptedSaves = ServerConfigSaveQueue.shared.waitForSaves()
+		services.settingsEditing.finishEditing()
+		services.connectionRequests.cancelPendingRequests()
+		var acceptedSaves = services.settingsSaves.waitForSaves()
 		settingsTask = Task { @MainActor [weak self] in
 			while true {
 				let saved = await acceptedSaves.value
@@ -222,8 +231,8 @@ final class ApplicationTermination {
 					NSApp.reply(toApplicationShouldTerminate: false)
 					return
 				}
-				if ServerConfigSaveQueue.shared.hasPendingSaves {
-					acceptedSaves = ServerConfigSaveQueue.shared.waitForSaves()
+				if services.settingsSaves.hasPendingSaves {
+					acceptedSaves = services.settingsSaves.waitForSaves()
 					continue
 				}
 				settingsTask = nil
@@ -239,7 +248,7 @@ final class ApplicationTermination {
 
 		stage = .disconnecting
 
-		AppServices.appearance.prepareForApplicationTermination()
+		services.appearance.prepareForApplicationTermination()
 
 		delegate.mainWindow.prepareForApplicationTermination()
 
@@ -261,7 +270,7 @@ final class ApplicationTermination {
 		Self.logger.debug("Stopping the network path monitor")
 		delegate.stopWatchingNetworkPath()
 
-		delegate.menuController?.prepareForApplicationTermination()
+		services.menuController?.prepareForApplicationTermination()
 
 		performStepTwo()
 	}
@@ -303,7 +312,8 @@ final class ApplicationTermination {
 			finishLogDrains()
 		}
 
-		FileLogger.prepareForApplicationTermination { [weak self] succeeded in
+		services.fileLogAlerts.stop()
+		services.chatServices.fileLogs.finish { [weak self] succeeded in
 			guard let self else { return }
 			if !succeeded {
 				Self.logger.error("Transcript drain completed with file errors; some log data was not saved")
@@ -311,7 +321,7 @@ final class ApplicationTermination {
 			logDrainDidFinish()
 		}
 
-		Scrollback.shared.prepareForApplicationTermination { [weak self] in
+		services.scrollback.prepareForApplicationTermination { [weak self] in
 			self?.logDrainDidFinish()
 		}
 	}
@@ -330,8 +340,12 @@ final class ApplicationTermination {
 		scrollbackSaveDeadline?.stop()
 		scrollbackSaveDeadline = nil
 		stage = .savingCredentials
+		let credentials = services.chatServices.credentialPersistence
+		let prompts = services.prompts
 		credentialTask = Task { @MainActor [weak self] in
-			await KeychainPersistence.shared.finishForTermination(confirmRetry: KeychainAlerts.confirmTerminationRetry)
+			await credentials.finishForTermination {
+				await KeychainAlerts.confirmTerminationRetry($0, through: prompts)
+			}
 			guard let self else { return }
 			credentialTask = nil
 			performStepThree()
@@ -341,7 +355,7 @@ final class ApplicationTermination {
 	private func performStepThree() {
 		Self.logger.debug("Step three entry")
 		// A field may have changed while asynchronous shutdown work was pending.
-		SettingsEditingSession.shared.finishEditing()
+		services.settingsEditing.finishEditing()
 
 		stage = .finished
 

@@ -26,10 +26,11 @@ final class SettingsSceneRequest {
 /// The `Settings` scene, as a named type like every other application scene.
 struct SettingsScene: Scene {
 	let request: SettingsSceneRequest
+	let makeModel: () -> SettingsModel
 
 	var body: some Scene {
 		Settings {
-			SettingsSceneRoot(request: request)
+			SettingsSceneRoot(request: request, makeModel: makeModel)
 		}
 		/* Like System Settings, the window keeps one width and grows only
 		 taller: the root view fixes the width and bounds the height. */
@@ -37,9 +38,20 @@ struct SettingsScene: Scene {
 	}
 }
 
+/// Makes the model as the window opens. The scene, and this view with it, is
+/// declared before the default settings are registered, and the model reads them.
 private struct SettingsSceneRoot: View {
 	let request: SettingsSceneRequest
-	@State private var model = SettingsModel(themeStore: AppServices.theme, fileTransfers: AppServices.fileTransfers)
+	let makeModel: () -> SettingsModel
+
+	var body: some View {
+		SettingsSceneContent(request: request, model: makeModel())
+	}
+}
+
+private struct SettingsSceneContent: View {
+	let request: SettingsSceneRequest
+	@State var model: SettingsModel
 
 	var body: some View {
 		/* No frame here: `SettingsRootView` declares the window's minimum,

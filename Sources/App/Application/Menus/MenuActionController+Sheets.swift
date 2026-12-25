@@ -13,7 +13,7 @@ import AppKit
 extension MenuActionController {
 	@objc func showChannelPropertiesSheet(_: Any?) {
 		guard let channel = context.selectedConversation, channel.isChannel else { return }
-		MenuSheetPresenter.presentChannelProperties(for: channel, on: channel.associatedSession)
+		sheets.presentChannelProperties(for: channel, on: channel.associatedSession)
 	}
 
 	@objc func memberSendInvite(_ sender: NSMenuItem?) {
@@ -26,19 +26,19 @@ extension MenuActionController {
 			channel !== target.conversation && channel.isChannel ? channel.name : nil
 		}
 		guard channels.isEmpty == false else { return }
-		MenuSheetPresenter.presentChannelInvite(for: target.nicknames, on: target.session, to: channels)
+		sheets.presentChannelInvite(for: target.nicknames, on: target.session, to: channels)
 	}
 
 	/// Window ▸ People: the selected server's ignored and tracked people, in a
 	/// window of their own.
 	@objc func showAddressBook(_: Any?) {
 		guard let session = context.selectedSession else { return }
-		AppServices.addressBooks.open(for: session)
+		services.addressBooks.open(for: session)
 	}
 
 	@objc func showOnboardingWindow(_: Any?) {
 		mainWindow.sheetModel.dismissPresentedSheet()
-		AppServices.scenes.open(ApplicationSceneID.onboarding)
+		services.scenes.open(ApplicationSceneID.onboarding)
 	}
 
 	@objc func showAboutWindow(_: Any?) {
@@ -53,11 +53,11 @@ extension MenuActionController {
 	/// A window rather than a sheet: the matches exist to jump into the
 	/// transcript with, and the window stays up for the next one.
 	@objc func showScrollbackSearch(_: Any?) {
-		AppServices.scrollbackSearch.open()
+		services.scrollbackSearch.open()
 	}
 
 	@objc func showTranscriptLogViewer(_: Any?) {
-		AppServices.transcriptLogViewer.open()
+		services.transcriptLogViewer.open()
 	}
 
 	/// A window rather than a sheet: the list exists to jump into the transcript
@@ -65,64 +65,64 @@ extension MenuActionController {
 	/// next highlight.
 	@objc func showHighlightLog(_: Any?) {
 		guard let session = context.selectedSession else { return }
-		AppServices.highlightLogs.open(for: session)
+		services.highlightLogs.open(for: session)
 	}
 
 	@objc func showChannelModifyTopicSheet(_: Any?) {
 		guard let channel = context.selectedConversation,
 		      ChannelActionPermissions(channel: channel, session: context.selectedSession).canModifyTopic
 		else { return }
-		MenuSheetPresenter.presentChannelTopic(for: channel)
+		sheets.presentChannelTopic(for: channel)
 	}
 
 	@objc func showChannelModifyModesSheet(_: Any?) {
 		guard let channel = context.selectedConversation,
 		      ChannelActionPermissions(channel: channel, session: context.selectedSession).canChangeModes
 		else { return }
-		MenuSheetPresenter.presentChannelModes(for: channel)
+		sheets.presentChannelModes(for: channel)
 	}
 
 	@objc func showChannelSpotlightWindow(_: Any?) {
-		AppServices.channelSpotlight.open()
+		services.channelSpotlight.open()
 	}
 
 	@objc func showServerChangeNicknameSheet(_: Any?) {
 		guard let session = context.selectedSession, session.isLoggedIn else { return }
-		MenuSheetPresenter.presentNicknameChange(for: session)
+		sheets.presentNicknameChange(for: session)
 	}
 
 	@objc func showSASLSignInSheet(_: Any?) {
 		guard let session = context.selectedSession, session.sasl.canBeginReauthentication else { return }
-		MenuSheetPresenter.presentSASLSignIn(for: session)
+		sheets.presentSASLSignIn(for: session)
 	}
 
 	@objc func showRegisterAccountSheet(_: Any?) {
 		guard let session = context.selectedSession, session.accountRegistration.availability.isAvailable else { return }
-		MenuSheetPresenter.presentAccountRegistration(for: session)
+		sheets.presentAccountRegistration(for: session)
 	}
 
 	@objc func showSettingsWindow(_: Any?) {
-		AppServices.scenes.openSettings(.default)
+		services.scenes.openSettings(.default)
 	}
 
 	/// Swift-only: the notification the alert answers carries no menu item.
 	func showNotificationSettings() {
-		AppServices.scenes.openSettings(.notifications)
+		services.scenes.openSettings(.notifications)
 	}
 
 	@objc func showFileTransfersWindow(_: Any?) {
-		AppServices.fileTransfers.present()
+		services.fileTransfers.present()
 	}
 
 	/// Named for its argument so that the member-list menu can own the plain
 	/// `memberChangeColor:` selector.
 	func showNicknameColorSheet(for nickname: String) {
 		guard context.selectedSession != nil else { return }
-		MenuSheetPresenter.presentNicknameColor(for: nickname)
+		sheets.presentNicknameColor(for: nickname)
 	}
 
 	private func presentServerPropertiesForSelectedSession(at destination: ServerPropertiesDestination) {
 		guard let session = context.selectedSession else { return }
-		MenuSheetPresenter.presentServerProperties(for: session, at: destination)
+		sheets.presentServerProperties(for: session, at: destination)
 	}
 }

@@ -15,15 +15,35 @@ final class Scrollback {
 	/// What every view has stored, as far as this process knows. Read
 	/// synchronously by the IRC layer when it decides whether a replayed history
 	/// line is one it already has.
-	let duplicates = ScrollbackDuplicateIndex()
+	let duplicates: ScrollbackDuplicateIndex
 	private let session: ScrollbackSession
-	let recovery = ScrollbackStorageRecovery()
+	/// What the recovery banner shows about the database itself.
+	let recovery: ScrollbackStorageRecovery
 
 	private let termination = ScrollbackTermination()
 	private let notifications = NotificationSubscriptions()
 
-	init(session: ScrollbackSession = .shared) {
+	/** Keeps history in the database at `location`, which is opened when the
+	 first change or fetch needs it. The session reports what the store does on
+	 its own, a trim or a failed save, to this history's index and banner. */
+	convenience init(location: ScrollbackLocation?) {
+		let duplicates = ScrollbackDuplicateIndex()
+		let recovery = ScrollbackStorageRecovery()
+		self.init(
+			session: ScrollbackSession(location: location, duplicates: duplicates, recovery: recovery),
+			duplicates: duplicates,
+			recovery: recovery
+		)
+	}
+
+	init(
+		session: ScrollbackSession,
+		duplicates: ScrollbackDuplicateIndex = ScrollbackDuplicateIndex(),
+		recovery: ScrollbackStorageRecovery = ScrollbackStorageRecovery()
+	) {
 		self.session = session
+		self.duplicates = duplicates
+		self.recovery = recovery
 
 		/* The stored-line ceiling is this type's, so it answers the setting
 		 itself. Nothing is missed while no scrollback exists yet: the session
@@ -52,20 +72,6 @@ final class Scrollback {
 			}
 			termination.complete()
 		}
-	}
-
-	/** The store is about to drop these lines, so the duplicate index withdraws
-	 what they contributed. Storage's own bookkeeping and nothing else: the
-	 transcript retires its cursors when the rows leave the document, which is
-	 the only place a line the reader can still address goes. */
-	static func noteWillDeleteLines(_ uniqueIdentifiers: [String], inView viewIdentifier: String) {
-		shared.duplicates.forgetLines(uniqueIdentifiers, inView: viewIdentifier)
-	}
-
-	/// A save the store made on its own did not land. Reported as a failed write
-	/// is: the reason is what the recovery banner shows.
-	static func noteSaveFailure(_ reason: String) {
-		shared.recovery.storageFailure = reason
 	}
 
 	// MARK: - Writing

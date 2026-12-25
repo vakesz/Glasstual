@@ -97,7 +97,7 @@ extension MainWindow {
 	/// Brings the rest of the window to the item now open. The order is part of
 	/// the contract: each step may read what the ones before it settled.
 	func selectionDidChange(from changedFrom: ChatItem?, to changedTo: ChatItem?) {
-		AppServices.promptRegistry.discardTypedSecrets()
+		promptRegistry.discardTypedSecrets()
 		columnModel.transcript = changedTo?.transcriptController?.ensureBackingView()
 		changedTo?.transcriptController?.notifyDidBecomeVisible()
 		/* The old conversation hears that typing stopped before the field is
@@ -128,7 +128,7 @@ extension MainWindow {
 		updateMemberListVisibilityForSelection()
 		selectedSession?.lastSelectedConversation = selectedConversation
 		MainWindowSelectionChanged(subject: self).post()
-		DockIcon.updateDockIcon()
+		DockIcon.updateDockIcon(for: chatSession)
 		updateTitle()
 	}
 }

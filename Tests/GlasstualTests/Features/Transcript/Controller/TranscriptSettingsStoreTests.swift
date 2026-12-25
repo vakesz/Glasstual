@@ -51,8 +51,8 @@ struct TranscriptSettingsStoreTests {
 		let store = TranscriptSettingsStore(read: { source.settings }, center: NotificationCenter())
 		let session = ServerSession(config: ServerConfig())
 		let window = window()
-		let first = TranscriptController(item: session, in: window, inlineImageLoader: .shared, settings: store)
-		let second = TranscriptController(item: session, in: window, inlineImageLoader: .shared, settings: store)
+		let first = TranscriptController(item: session, in: window, settings: store)
+		let second = TranscriptController(item: session, in: window, settings: store)
 		defer {
 			first.tearDown(.permanentRemoval)
 			second.tearDown(.permanentRemoval)
@@ -103,16 +103,17 @@ struct TranscriptSettingsStoreTests {
 
 	@Test("An in-app write reaches the shared store before the reload returns")
 	func reloadRefreshesTheSharedStore() {
+		let services = TestAppServices.host
 		let key = SettingsKeys.Messages.detectHighlightSpam
 		let original = key.value
 		defer {
 			key.value = original
-			SettingsReloadPerformer.perform(.transcriptSettings)
+			services.settingsReloads.perform(.transcriptSettings)
 		}
 
 		key.value = !original
-		SettingsReloadPerformer.perform(SettingsReload.action(forKeys: [key.name]).subtracting(.wholeSessionOnly))
+		services.settingsReloads.perform(SettingsReload.action(forKeys: [key.name]).subtracting(.wholeSessionOnly))
 
-		#expect(AppServices.transcriptSettings.current.textRules.detectsHighlightSpam == !original)
+		#expect(services.transcriptSettings.current.textRules.detectsHighlightSpam == !original)
 	}
 }

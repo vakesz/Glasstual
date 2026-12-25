@@ -334,44 +334,37 @@ struct MenuContentViewTests {
 	func withChannelMenu(
 		_ body: (MenuActionController, MainWindow, TestServerSession, TestServerSession) throws -> Void
 	) async throws {
-		let app = try #require(AppServices.delegate)
-		try #require(app.applicationIsLaunched)
-		let window = MainWindow(
-			contentRect: NSRect(x: 100, y: 100, width: 640, height: 480),
-			styleMask: .titled, backing: .buffered, defer: false
-		)
-		window.isReleasedWhenClosed = false
-		window.tabbingMode = .disallowed
-		defer {
-			window.close()
-		}
-
-		// A clicked context remains valid without owning global window focus.
-		let originalWindow = app.mainWindow
-		let originalChatSession = app.chatSession
-		let originalMenu = app.menuController
-		let originalMainMenu = NSApp.mainMenu
-		let originalServicesMenu = NSApp.servicesMenu
-		let originalWindowsMenu = NSApp.windowsMenu
-		let originalHelpMenu = NSApp.helpMenu
+		try #require(TestAppServices.host.applicationState?.applicationIsLaunched == true)
 		let fixture = ChatEnvironmentFixture()
 		let session = TestServerSession(configDictionary: [:], nicknamePassword: nil, fixture: fixture)
 		let other = TestServerSession(configDictionary: [:], nicknamePassword: nil, fixture: fixture)
 		fixture.chatSession.sessions = [session, other]
-		window.inputContentView.configure()
-		let controller = MenuActionController()
-		app.mainWindow = window
-		app.chatSession = fixture.chatSession
-		app.menuController = controller
+
+		// A clicked context remains valid without owning global window focus.
+		let originalMainMenu = NSApp.mainMenu
+		let originalServicesMenu = NSApp.servicesMenu
+		let originalWindowsMenu = NSApp.windowsMenu
+		let originalHelpMenu = NSApp.helpMenu
 		defer {
-			app.mainWindow = originalWindow
-			app.chatSession = originalChatSession
-			app.menuController = originalMenu
 			NSApp.mainMenu = originalMainMenu
 			NSApp.servicesMenu = originalServicesMenu
 			NSApp.windowsMenu = originalWindowsMenu
 			NSApp.helpMenu = originalHelpMenu
 		}
+		let services = TestAppServices.make(showing: fixture.chatSession)
+		let controller = MenuActionController(services: services)
+		services.menuController = controller
+		let window = MainWindow(
+			contentRect: NSRect(x: 100, y: 100, width: 640, height: 480),
+			styleMask: .titled, backing: .buffered, defer: false, services: services
+		)
+		services.mainWindow = window
+		window.isReleasedWhenClosed = false
+		window.tabbingMode = .disallowed
+		defer {
+			window.close()
+		}
+		window.inputContentView.configure()
 		try #require(controller.mainWindow === window)
 		try #require(window.attachedSheet == nil)
 		try body(controller, window, session, other)

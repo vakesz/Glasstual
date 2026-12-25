@@ -38,11 +38,14 @@ final class ChatServices {
 
 	/// Where credentials the session saves on its own go, such as a password
 	/// an account registration created.
-	var credentialPersistence = KeychainPersistence.shared
+	var credentialPersistence: KeychainPersistence
 
-	/// The lines stored for every conversation. Lazy, so services made without
-	/// one open no history database.
-	lazy var scrollback = Scrollback.shared
+	/// The lines stored for every conversation. Services made without one have
+	/// a history with no database behind it.
+	private(set) lazy var scrollback = Scrollback(location: nil)
+
+	/// The queue every transcript file is written through.
+	let fileLogs: FileLogCommands
 
 	var connectToServer: @MainActor (ServerConnectionRequest) -> Void
 
@@ -61,6 +64,8 @@ final class ChatServices {
 	/// The address this Mac's DCC offers name.
 	let dccAddresses: DCCAddressResolver
 
+	/// Services made without a store keep its values in memory, or nowhere. The
+	/// application hands over the stores that write to disk.
 	init(
 		output: (any ServerSessionPresenting)? = nil,
 		sessionWindows: (any SessionWindowPresenting)? = nil,
@@ -74,10 +79,13 @@ final class ChatServices {
 		chatSession: ChatSession? = nil,
 		certificates: (any CertificatePresenting)? = nil,
 		connectToServer: @escaping @MainActor (ServerConnectionRequest) -> Void = { _ in },
-		stsPolicies: STSPolicyStore = .applicationStore,
-		serverApprovals: ServerApprovalStore = .applicationStore,
-		dccIdentities: DCCLocalIdentityStore = .shared,
-		dccPeerCertificates: DCCPeerCertificateStore = .shared,
+		credentialPersistence: KeychainPersistence = KeychainPersistence(),
+		scrollback: Scrollback? = nil,
+		fileLogs: FileLogCommands = FileLogCommands(),
+		stsPolicies: STSPolicyStore = STSPolicyStore(stores: nil),
+		serverApprovals: ServerApprovalStore = ServerApprovalStore(stores: nil),
+		dccIdentities: DCCLocalIdentityStore = DCCLocalIdentityStore(storage: KeychainDCCIdentityStorage()),
+		dccPeerCertificates: DCCPeerCertificateStore = DCCPeerCertificateStore(fileURL: nil),
 		dccAddresses: DCCAddressResolver? = nil
 	) {
 		self.output = output
@@ -97,5 +105,10 @@ final class ChatServices {
 		self.dccAddresses = dccAddresses ?? DCCAddressResolver()
 		self.certificates = certificates
 		self.connectToServer = connectToServer
+		self.credentialPersistence = credentialPersistence
+		self.fileLogs = fileLogs
+		if let scrollback {
+			self.scrollback = scrollback
+		}
 	}
 }

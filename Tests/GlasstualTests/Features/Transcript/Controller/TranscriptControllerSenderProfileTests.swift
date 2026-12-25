@@ -52,7 +52,7 @@ struct TranscriptControllerSenderProfileTests {
 		)
 		window.isReleasedWhenClosed = false
 		defer { window.close() }
-		let controller = TranscriptController(item: channel, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: channel, in: window)
 		try body(controller)
 	}
 }

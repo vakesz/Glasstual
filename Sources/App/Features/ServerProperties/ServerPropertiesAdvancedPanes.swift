@@ -99,6 +99,7 @@ struct ServerPropertiesClientCertificatePane: View {
 
 struct ServerPropertiesNetworkSocketPane: View {
 	@Bindable var model: ServerPropertiesModel
+	let approvals: ServerApprovalStore
 
 	/* The pickers list their options in a deliberate order rather than the
 	 declaration order of the enums, so each carries its own array. */
@@ -152,7 +153,7 @@ struct ServerPropertiesNetworkSocketPane: View {
 				}
 			}
 
-			ServerApprovalsSection(servers: model.config.serverList, store: .applicationStore)
+			ServerApprovalsSection(servers: model.config.serverList, store: approvals)
 		}
 		.formStyle(.grouped)
 	}

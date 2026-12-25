@@ -14,14 +14,10 @@ struct HighlightLogRow: Identifiable, Equatable {
 	let plainMessage: String
 	let time: Date
 
-	init(entry: HighlightRecord) {
+	/// `conversation` is the one `entry` was logged in, while it is still open.
+	init(entry: HighlightRecord, in conversation: Conversation?) {
 		id = "\(entry.sessionId):\(entry.conversationId):\(entry.lineNumber)"
 		self.entry = entry
-
-		let conversation = AppServices.chatSession?.findConversation(
-			withId: entry.conversationId,
-			onSessionWithId: entry.sessionId
-		)
 		conversationName = conversation?.name ?? ApplicationStrings.unknownValue
 
 		let line = entry.lineLogged
@@ -91,6 +87,13 @@ final class HighlightLogModel {
 		HighlightLogComparator(field: .time, order: .reverse),
 	]
 
+	/// The conversation with an identifier, while it is still open.
+	@ObservationIgnored private let findConversation: (String) -> Conversation?
+
+	init(findConversation: @escaping (String) -> Conversation? = { _ in nil }) {
+		self.findConversation = findConversation
+	}
+
 	var selectedCopyItems: [String] {
 		let selectedRows = rows.filter { selection.contains($0.id) }
 		guard selectedRows.isEmpty == false else { return [] }
@@ -98,14 +101,18 @@ final class HighlightLogModel {
 	}
 
 	func replace(with entries: [HighlightRecord]) {
-		rows = entries.map(HighlightLogRow.init)
+		rows = entries.map(row)
 		selection = []
 		sort(using: sortOrder)
 	}
 
+	private func row(for entry: HighlightRecord) -> HighlightLogRow {
+		HighlightLogRow(entry: entry, in: findConversation(entry.conversationId))
+	}
+
 	func addEntries(_ entries: [HighlightRecord]) {
 		guard entries.isEmpty == false else { return }
-		rows.append(contentsOf: entries.map(HighlightLogRow.init))
+		rows.append(contentsOf: entries.map(row))
 		sort(using: sortOrder)
 	}
 
@@ -131,15 +138,19 @@ final class HighlightLogModel {
 @MainActor
 final class HighlightLogWindowSessions {
 	private let windows: KeyedWindowSessions<HighlightLogWindow>
+	/// Shows a highlight's message in the main window.
+	private let reveal: (HighlightRecord) async -> Bool
 
 	init(
 		scenes: ApplicationScenes,
-		restore: @escaping @MainActor (String) -> ServerSession?
+		restore: @escaping @MainActor (String) -> ServerSession?,
+		reveal: @escaping (HighlightRecord) async -> Bool
 	) {
+		self.reveal = reveal
 		windows = KeyedWindowSessions(
 			scenes: scenes,
 			sceneID: ApplicationSceneID.highlightLog,
-			makeRestored: { HighlightLogWindow(session: $0) },
+			makeRestored: { HighlightLogWindow(session: $0, reveal: reveal) },
 			restore: restore
 		)
 	}
@@ -147,7 +158,7 @@ final class HighlightLogWindowSessions {
 	/// Opens `session`'s log, or brings the window it already has forward.
 	func open(for session: ServerSession) {
 		let sessionIdentifier = session.uniqueIdentifier
-		windows.open(key: sessionIdentifier) { HighlightLogWindow(session: session) }
+		windows.open(key: sessionIdentifier) { [reveal] in HighlightLogWindow(session: session, reveal: reveal) }
 	}
 
 	/// The log of a window that is open, and nothing more: a highlight logged
@@ -186,14 +197,17 @@ final class HighlightLogWindow: SessionScoped {
 	let session: ServerSession
 	let sessionId: String?
 
-	let model = HighlightLogModel()
+	let model: HighlightLogModel
 
 	/// Shows a highlight's message, answering whether it could be found.
 	@ObservationIgnored private let reveal: (HighlightRecord) async -> Bool
 
-	init(session: ServerSession, reveal: @escaping (HighlightRecord) async -> Bool = HighlightLogReveal.show) {
+	init(session: ServerSession, reveal: @escaping (HighlightRecord) async -> Bool) {
 		self.session = session
 		self.reveal = reveal
+		model = HighlightLogModel { [weak session] identifier in
+			session?.conversationList.first { $0.uniqueIdentifier == identifier }
+		}
 		sessionId = session.uniqueIdentifier
 		model.replace(with: session.cachedHighlights)
 	}

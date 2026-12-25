@@ -64,7 +64,7 @@ struct NicknameColorFeatureTests {
 			NicknameColors.setOverride(nil, for: nickname)
 		}
 
-		let sheet = NicknameColorSheet(nickname: nickname) { changeCount += 1 }
+		let sheet = NicknameColorSheet(nickname: nickname, theme: TestAppServices.host.theme) { changeCount += 1 }
 		sheet.model.selectColor(customColor)
 		sheet.submit()
 

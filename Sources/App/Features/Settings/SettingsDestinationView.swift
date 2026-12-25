@@ -25,7 +25,7 @@ struct SettingsDestinationView: View {
 			case .style: StylePane(model: model)
 			case .notifications: NotificationsPane(model: model)
 			case .highlights: HighlightsPane(model: model)
-			case .rules: RulesPane()
+			case .rules: RulesPane(controller: model.dependencies.messageRules, sessions: { model.sessions })
 			case .defaultIdentity, .defaultIRCopMessages: IdentityPane(model: model)
 			case .commandScope, .channelManagement: CommandsPane(model: model)
 			case .floodControl, .incomingData: ConnectionPane(model: model)

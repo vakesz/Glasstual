@@ -81,7 +81,7 @@ final class Sidebar {
 	 The rows depend on what is open, so the sidebar listens for it. A window
 	 that has more to do on a change takes the report over and passes it on to
 	 ``selectionDidMove()`` first. */
-	init(selection: MainWindowSelection = MainWindowSelection(), networkIcons: RemoteImageStore = .networkIcons) {
+	init(selection: MainWindowSelection = MainWindowSelection(), networkIcons: RemoteImageStore) {
 		self.selection = selection
 		self.networkIcons = networkIcons
 		selection.onChange = { [weak self] _, _ in self?.selectionDidMove() }
@@ -90,8 +90,8 @@ final class Sidebar {
 		}
 	}
 
-	/** No rows are built here: the window attaches before the chat session
-	 exists, and its first conversation is what fills them. */
+	/** No rows are built here: the window attaches before the chat session has
+	 loaded its servers, and its first conversation is what fills them. */
 	func attach(to window: MainWindow) {
 		precondition(mainWindow == nil || mainWindow === window)
 		mainWindow = window

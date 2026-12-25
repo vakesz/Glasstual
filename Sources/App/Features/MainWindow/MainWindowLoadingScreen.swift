@@ -47,6 +47,7 @@ final class MainWindowLoadingScreen {
  beside it; there is no splash (HIG Launching). */
 struct MainWindowLoadingContent: View {
 	@Bindable var model: MainWindowLoadingScreen
+	let addServer: () -> Void
 
 	var body: some View {
 		Group {
@@ -72,7 +73,7 @@ struct MainWindowLoadingContent: View {
 			Text(verbatim: String(localized: .MainWindow.getStartedDescription))
 		} actions: {
 			Button(.MainWindow.menuServerAddServer) {
-				AppServices.delegate.menuController?.addServer(nil)
+				addServer()
 			}
 			.keyboardShortcut(.defaultAction)
 			.accessibilityIdentifier(AccessibilityIdentifier.emptyStateAddServer)

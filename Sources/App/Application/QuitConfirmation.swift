@@ -9,7 +9,10 @@ import AppKit
  saved. Each question returns its answer; acting on it is
  ``ApplicationTermination``'s. */
 @MainActor
-enum QuitConfirmation {
+struct QuitConfirmation {
+	let prompts: PromptRouter
+	let serverProperties: ServerPropertiesWindows
+
 	/// The question asked before quitting with connections open.
 	static var quitRequest: AlertRequest {
 		AlertRequest(
@@ -38,11 +41,11 @@ enum QuitConfirmation {
 
 	 The window comes forward first, because nobody can answer a sheet on a
 	 window they cannot see, and an unanswered one holds up a logout. */
-	static func confirmsQuitting(in window: NSWindow?) async -> Bool {
+	func confirmsQuitting(in window: NSWindow?) async -> Bool {
 		if let window {
 			ApplicationForeground.bringForward(window)
 		}
-		return await Alerts.run(quitRequest, on: .mainWindow).response == .default
+		return await prompts.ask(Self.quitRequest, on: .mainWindow).response == .default
 	}
 
 	/** Whether quitting may go on past the edits in `edited`, asked the way
@@ -50,7 +53,7 @@ enum QuitConfirmation {
 	 Don't Save and Cancel question. Several ask first whether to review them,
 	 cancel, or throw them all away; reviewing asks each window in turn. Cancel,
 	 or a save that fails, answers no. */
-	static func resolvesUnsavedChanges(in edited: [ServerPropertiesEditor]) async -> Bool {
+	func resolvesUnsavedChanges(in edited: [ServerPropertiesEditor]) async -> Bool {
 		let reviewsEach = edited.count == 1 ? true : await asksToReviewEach()
 		return switch reviewsEach {
 		case true?: await review(edited)
@@ -61,8 +64,8 @@ enum QuitConfirmation {
 
 	/// The question several edited windows ask first: `true` to review each,
 	/// `false` to throw all the edits away, `nil` to keep running.
-	private static func asksToReviewEach() async -> Bool? {
-		switch await Alerts.run(unsavedChangesReviewRequest, on: .mainWindow).response {
+	private func asksToReviewEach() async -> Bool? {
+		switch await prompts.ask(Self.unsavedChangesReviewRequest, on: .mainWindow).response {
 		case .default: true
 		case .alternate: nil
 		case .other: false
@@ -71,9 +74,9 @@ enum QuitConfirmation {
 
 	/// Brings each edited window forward and asks it, stopping at the first
 	/// one that is cancelled or fails to save.
-	private static func review(_ edited: [ServerPropertiesEditor]) async -> Bool {
+	private func review(_ edited: [ServerPropertiesEditor]) async -> Bool {
 		for editor in edited {
-			AppServices.serverProperties.bringForward(editor)
+			serverProperties.bringForward(editor)
 			guard await editor.reviewUnsavedChanges() else { return false }
 		}
 		return true

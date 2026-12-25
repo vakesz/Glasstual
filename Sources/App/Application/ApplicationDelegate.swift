@@ -53,18 +53,41 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
 	let notifications = NotificationSubscriptions()
 
+	/// The long-lived objects of the application, which this delegate owns.
+	let services: AppServices
+	private let registerSettings: @MainActor () -> Void
+	private let startFolderAccess: @MainActor () -> Bool
+
 	/// IUO preserves the established launch-time contract while allowing nil in tests.
-	var mainWindow: MainWindow!
-	weak var menuController: MenuActionController?
-	var chatSession: ChatSession!
+	private(set) var mainWindow: MainWindow!
+
+	private var menuController: MenuActionController? {
+		services.menuController
+	}
+
+	/// Set together with the main window, which is made with it.
+	var chatSession: ChatSession! {
+		services.chatSession
+	}
+
 	private var idleMonitor: IdleMonitor?
 
 	// MARK: - Initialization
 
-	override init() {
+	/// `registerSettings` and `startFolderAccess` are the first two steps of
+	/// building the window, in that order: everything after them may read a
+	/// setting or write a transcript file.
+	init(
+		services: AppServices = AppServices(),
+		registerSettings: @escaping @MainActor () -> Void = SettingsRegistration.registerDefaults,
+		startFolderAccess: @escaping @MainActor () -> Bool = TranscriptFolderAccess.start
+	) {
+		self.services = services
+		self.registerSettings = registerSettings
+		self.startFolderAccess = startFolderAccess
 		super.init()
 
-		AppServices.setDelegate(self)
+		services.applicationState = self
 		prepareInitialState()
 	}
 
@@ -80,30 +103,37 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		#endif
 	}
 
+	/// Makes the settings readable and the transcript folder writable. Nothing
+	/// that reads either may be made before this returns.
+	func prepareSettings() {
+		registerSettings()
+		if startFolderAccess() == false {
+			services.fileLogAlerts.report(.folderUnavailable)
+		}
+	}
+
 	/** Builds the main window after the programmatic application and menu graph.
 
 	 It has to exist before `applicationDidFinishLaunching`, because AppKit
 	 restores windows before that call. A restoration class with no window to
 	 hand back restores neither the frame, full screen nor the Space. */
 	private func installMainWindow() {
-		guard hasInstalledMainWindow == false else {
+		guard hasInstalledMainWindow == false, let menuController else {
 			return
 		}
 
 		hasInstalledMainWindow = true
 
-		SettingsRegistration.registerDefaults()
-		if TranscriptFolderAccess.start() == false {
-			FileLogAlerts.report(.folderUnavailable)
-		}
+		prepareSettings()
 
-		_ = AppServices.appearance
-
+		let chatSession = ChatSession(environment: services.chatEnvironment)
+		services.chatSession = chatSession
 		let window = MainWindow(
 			contentRect: NSRect(origin: .zero, size: MainWindowConstants.defaultWindowSize),
 			styleMask: [.titled, .closable, .miniaturizable, .resizable],
 			backing: .buffered,
-			defer: false
+			defer: false,
+			dependencies: services.mainWindowDependencies(drawing: chatSession, commands: menuController)
 		)
 		window.title = ApplicationInfo.applicationName()
 		window.identifier = NSUserInterfaceItemIdentifier("GlasstualMainWindow")
@@ -113,8 +143,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		window.isReleasedWhenClosed = false
 		window.setAccessibilityLabel(AccessibilityStrings.mainWindow)
 		mainWindow = window
+		services.mainWindow = window
 		SheetPresentation.install(window)
-		chatSession = ChatSession()
 		window.configure()
 		/* A first launch opens at the default size, centred; afterwards the
 		 saved frame wins. After `configure()`, because installing the content
@@ -130,73 +160,15 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		if savesFrame {
 			window.setFrameAutosaveName(Self.mainWindowFrameName)
 		}
-		AppServices.theme.reload()
-		menuController?.prepareInitialState()
-		// Install both observers before restoring the sessions that publish their rows.
-		installSessionServices()
+		services.theme.reload()
+		menuController.prepareInitialState()
+		// The observers go in before the sessions that publish their rows are restored.
+		services.connect(to: self)
 		chatSession.setupConfiguration()
 		window.restoreSessionSelection()
 		DockIcon.drawWithoutCount()
 		window.observeNotifications()
 		startApplicationServices()
-	}
-
-	/** Hands the IRC layer the window, the menus and this controller, and makes
-	 the first two observers of the chat session. The connection code reaches
-	 the application only through what is handed over here. */
-	private func installSessionServices() {
-		let services = ChatServices.shared
-		services.output = mainWindow
-		services.sessionWindows = AppServices.sessionWindows
-		services.prompts = AppServices.prompts
-		services.configurationCommands = AppServices.configurationCommands
-		installPromptRouting()
-		services.menu = menuController
-		services.channelList = AppServices.serverChannelLists
-		services.applicationState = self
-		services.notifications = AppServices.notifications
-		services.fileTransfers = AppServices.fileTransfers
-		services.messageRules = AppServices.messageRules.engine
-		services.runScript = { command, input, target, session in
-			AppServices.scripts.runScript(forOutgoingCommand: command, input: input, target: target, on: session)
-		}
-		services.chatSession = chatSession
-		services.themeNicknameFormat = { AppServices.theme.theme.nicknameFormat }
-		services.updateDockBadge = { DockIcon.updateDockIcon() }
-
-		if let mainWindow {
-			chatSession?.addObserver(mainWindow)
-		}
-
-		if let menuController {
-			chatSession?.addObserver(menuController)
-		}
-
-		chatSession?.addObserver(AppServices.conversationIndex)
-		AppServices.conversationIndex.schedule()
-	}
-
-	/// Tells the prompt router where a question can appear in the window and
-	/// which connection each session is on.
-	private func installPromptRouting() {
-		let router = AppServices.prompts
-		router.resolveAnchor = { [weak self] scope in
-			self?.mainWindow?.promptAnchor(for: scope)
-		}
-		router.revealWindow = { [weak self] in
-			guard let window = self?.mainWindow, window.isVisible == false else { return }
-			ApplicationForeground.bringForward(window)
-		}
-		router.announce = { [weak self] prompt in
-			self?.mainWindow?.announcePrompt(prompt)
-		}
-		router.registry.isConnectionCurrent = { [weak self] scope in
-			guard let connection = scope.connection else { return true }
-			guard let sessionID = scope.sessionID,
-			      let session = self?.chatSession?.findSession(withId: sessionID)
-			else { return false }
-			return session.promptConnection == connection
-		}
 	}
 
 	private func startApplicationServices() {
@@ -207,7 +179,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		let idleMonitor = IdleMonitor(chatSession: { [weak self] in self?.chatSession })
 		idleMonitor.start()
 		self.idleMonitor = idleMonitor
-		Task { await GlasstualFocusFilter.restoreActiveFilter() }
+		if let chatSession {
+			Task { await GlasstualFocusFilter.restoreActiveFilter(in: chatSession) }
+		}
 
 		let workspaceCenter = NSWorkspace.shared.notificationCenter
 		notifications.observe(NSWorkspace.didWakeNotification, center: workspaceCenter) { [weak self] notification in
@@ -252,7 +226,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
 		// The script scan reads directories, so it runs off the main actor and
 		// lands whenever it lands; nothing at launch waits for it.
-		AppServices.scripts.refreshCommands()
+		services.scripts.refreshCommands()
 		completeApplicationLaunch()
 	}
 
@@ -289,12 +263,11 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		 launch asked for happens at all. */
 		ApplicationForeground.prepareForLaunch(NSApp)
 
-		AppServices.scenes.install(in: NSApp)
+		services.scenes.install(in: NSApp, services: services)
 
 		/* UserNotifications.framework wants delegation set before app has
-		 finished launching. A simple access to the singleton will set this
-		 for us which we can just do here. */
-		_ = AppServices.notifications
+		 finished launching. Making the controller sets it. */
+		_ = services.notifications
 
 		installMainWindow()
 	}
@@ -321,11 +294,11 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 	 been completed or skipped before. The flow is shown on top of the main
 	 window's "add a server" placeholder. */
 	private func presentOnboardingIfNeeded() {
-		guard OnboardingModel.shouldPresentOnLaunch() else {
+		guard OnboardingModel.shouldPresentOnLaunch(sessionCount: chatSession.sessions.count) else {
 			return
 		}
 
-		AppServices.scenes.open(ApplicationSceneID.onboarding)
+		services.scenes.open(ApplicationSceneID.onboarding)
 	}
 
 	/* The delegate stays attached until the process exits. The callbacks below
@@ -334,7 +307,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
 	func applicationDidBecomeActive(_: Notification) {
 		guard applicationIsTerminating == false else { return }
-		AppServices.scripts.refreshCommands()
+		services.scripts.refreshCommands()
 	}
 
 	func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -359,14 +332,14 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		      let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String
 		else { return false }
 
-		ApplicationLinkHandler.openIndexedItem(identifier: identifier)
+		services.linkHandler.openIndexedItem(identifier: identifier)
 		return true
 	}
 
 	/// Scripts the user opened from the Finder arrive here.
 	func application(_: NSApplication, open urls: [URL]) {
 		guard applicationIsTerminating == false else { return }
-		ScriptInstallGuide.open(urls)
+		ScriptInstallGuide(scripts: services.scripts, prompts: services.prompts).open(urls)
 	}
 
 	func applicationDockMenu(_: NSApplication) -> NSMenu? {
@@ -386,7 +359,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 			return
 		}
 
-		ApplicationLinkHandler.open(stringValue)
+		services.linkHandler.open(stringValue)
 	}
 
 	// MARK: - NSWorkspace Notifications

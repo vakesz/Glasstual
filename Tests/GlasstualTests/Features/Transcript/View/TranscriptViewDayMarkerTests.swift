@@ -314,7 +314,7 @@ struct TranscriptViewDayMarkerTests {
 		let controller: TranscriptController
 		let view: TranscriptView
 
-		init(settings: TranscriptSettingsStore = AppServices.transcriptSettings) {
+		init(settings: TranscriptSettingsStore = TranscriptSettingsStore()) {
 			window.isReleasedWhenClosed = false
 			controller = TranscriptController(
 				item: conversation, in: window, settings: settings, commands: TranscriptCommandSink()

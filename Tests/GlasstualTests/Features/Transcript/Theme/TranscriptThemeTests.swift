@@ -256,7 +256,7 @@ struct TranscriptThemeStoreTests {
 		let fixture = try SettingsTransferFixture()
 		defer { fixture.cleanUp() }
 		let controller = makeController(fixture)
-		let appearance = AppServices.appearance
+		let appearance = TestAppServices.host.appearance
 		/* The stored value, not the effective one: restoring the effective value
 		 writes the declared default into a setting the person never set, and
 		 this is the live store the running application reads. */
@@ -264,7 +264,7 @@ struct TranscriptThemeStoreTests {
 		defer {
 			SettingsKeys.Appearance.preferredAppearance.storedValue = previous
 			appearance.updateAppearance()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 
 		for preferred in [PreferredAppearance.dark, .light] {

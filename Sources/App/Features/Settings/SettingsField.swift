@@ -57,6 +57,7 @@ private struct SettingsCommittedInput: View {
 	let rejectionMessage: LocalizedStringResource?
 	var prompt: LocalizedStringResource?
 	@Binding var draft: SettingsFieldDraft
+	@Environment(SettingsEditingSession.self) private var editing
 	@FocusState private var isFocused: Bool
 
 	var body: some View {
@@ -81,12 +82,12 @@ private struct SettingsCommittedInput: View {
 	}
 
 	private func edit(_ text: String) {
-		SettingsEditingSession.shared.track(draft.identifier) { draft.commit(to: value) }
+		editing.track(draft.identifier) { draft.commit(to: value) }
 		draft.edit(text)
 	}
 
 	private func finishEditing() {
-		SettingsEditingSession.shared.finishEditing(for: draft.identifier)
+		editing.finishEditing(for: draft.identifier)
 	}
 }
 
@@ -102,6 +103,7 @@ struct SettingsComboField: View {
 	let title: LocalizedStringResource
 	let presets: [String]
 	private let storage: Storage
+	@Environment(SettingsEditingSession.self) private var editing
 	@State private var draft = SettingsFieldDraft()
 
 	init(title: LocalizedStringResource, presets: [String], text: Binding<String>) {
@@ -159,7 +161,7 @@ struct SettingsComboField: View {
 		case let .live(text): text.wrappedValue = preset
 		case let .committed(value, _):
 			draft.choose(preset, for: value)
-			SettingsEditingSession.shared.finishEditing(for: draft.identifier)
+			editing.finishEditing(for: draft.identifier)
 		}
 	}
 }

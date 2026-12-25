@@ -88,7 +88,6 @@ struct TranscriptNativeCommandTests {
 		let controller = TranscriptController(
 			item: conversation,
 			in: window,
-			settings: AppServices.transcriptSettings,
 			commands: commands
 		)
 		let transcript = controller.ensureBackingView()

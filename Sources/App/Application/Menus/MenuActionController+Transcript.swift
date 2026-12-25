@@ -153,7 +153,7 @@ extension MenuActionController {
 			SystemHandoff.open(url)
 			return
 		}
-		Alerts.present(AlertRequest(
+		services.prompts.present(AlertRequest(
 			title: PromptStrings.Logging.noLogsTitle,
 			body: PromptStrings.Logging.emptyAlertBody,
 			defaultButton: PromptStrings.Action.confirmation

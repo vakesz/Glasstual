@@ -12,8 +12,9 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 
 	let model: ChannelPropertiesModel
 	private let notifications = NotificationSubscriptions()
-	var credentialPersistence = KeychainPersistence.shared
-	var settingsSaves = ServerConfigSaveQueue.shared
+	private let prompts: PromptRouter
+	var credentialPersistence: KeychainPersistence
+	var settingsSaves: ServerConfigSaveQueue
 
 	/// What the sheet reports when the person accepts it.
 	private let onSave: (ConversationConfig) -> Void
@@ -23,7 +24,14 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 	 pending edit, so the parent writes both at once when it is accepted. */
 	private let savesCredentials: Bool
 
-	init(channel: Conversation, onSave: @escaping (ConversationConfig) -> Void) {
+	init(
+		channel: Conversation,
+		dependencies: ChannelPropertiesDependencies,
+		onSave: @escaping (ConversationConfig) -> Void
+	) {
+		prompts = dependencies.prompts
+		credentialPersistence = dependencies.credentials
+		settingsSaves = dependencies.saves
 		session = channel.associatedSession
 		sessionId = channel.associatedSession?.uniqueIdentifier
 		self.channel = channel
@@ -48,8 +56,12 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 		onSession session: ServerSession?,
 		siblingNames: [String] = [],
 		savesCredentials: Bool = true,
+		dependencies: ChannelPropertiesDependencies,
 		onSave: @escaping (ConversationConfig) -> Void
 	) {
+		prompts = dependencies.prompts
+		credentialPersistence = dependencies.credentials
+		settingsSaves = dependencies.saves
 		self.session = session
 		sessionId = session?.uniqueIdentifier
 		model = ChannelPropertiesModel(config: config ?? ConversationConfig(), session: session, siblingNames: siblingNames)
@@ -103,7 +115,7 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 				return true
 			} catch {
 				model.isSaving = false
-				KeychainAlerts.showFailure(error)
+				KeychainAlerts.showFailure(error, through: prompts)
 				return false
 			}
 		}
@@ -112,7 +124,7 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 	/// Nothing was written, because the keychain would not say what the key
 	/// would replace. The edits stay, and Try Again saves them.
 	private func askToSaveAgain(after error: KeychainReadError) {
-		Alerts.present(error.alert(body: error.saveFailureMessage)) { [weak self] outcome in
+		prompts.present(error.alert(body: error.saveFailureMessage)) { [weak self] outcome in
 			guard outcome.response == .default else { return }
 			self?.submit()
 		}
@@ -173,7 +185,7 @@ final class ChannelPropertiesSheet: SheetSession, ChannelScoped {
 			model.replace(with: channel.config)
 		case .ask:
 			isAskingToReload = true
-			Alerts.present(Self.configurationChangedRequest) { [weak self] outcome in
+			prompts.present(Self.configurationChangedRequest) { [weak self] outcome in
 				guard let self else { return }
 				isAskingToReload = false
 				if outcome.response == .alternate {

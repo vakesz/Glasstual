@@ -28,6 +28,11 @@ final class ObservableSettings {
 	@ObservationIgnored
 	private let observations = NotificationSubscriptions()
 
+	/// Makes the running application act on a setting written through this
+	/// store. The application installs it once it has something to reload.
+	@ObservationIgnored
+	var performReload: (SettingsReloadAction) -> Void = { _ in }
+
 	private init() {
 		/* Two notifications, because each covers writes the other misses.
 		 `GlasstualUserDefaults` announces its own writes; the system posts
@@ -92,12 +97,7 @@ final class ObservableSettings {
 	 Derived from the key rather than stated by the control that wrote it, so a
 	 pane cannot name the wrong reload. */
 	private func reload(_ key: some AnySettingsKey) {
-		/* Every branch the connection code takes on a setting reads the
-		 snapshot, so it is refreshed before anything else reacts to the write. */
-		AppServices.chatSession?.refreshEnvironmentSettings()
-		SettingsReloadPerformer.perform(
-			SettingsReload.action(forKeys: [key.name]).subtracting(.wholeSessionOnly)
-		)
+		performReload(SettingsReload.action(forKeys: [key.name]).subtracting(.wholeSessionOnly))
 		/* The store drops a write that matches what is already stored, so it
 		 posts nothing; a view that pushed the value still has to be told
 		 that its read is stale. */

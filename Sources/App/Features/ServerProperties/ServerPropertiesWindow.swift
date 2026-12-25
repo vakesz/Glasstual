@@ -53,7 +53,7 @@ private struct ServerPropertiesWindowContent: View {
 	@SceneStorage("ServerPropertiesPane") private var storedPane = ""
 
 	var body: some View {
-		ServerPropertiesView(model: editor.model, commands: editor)
+		ServerPropertiesView(model: editor.model, approvals: editor.approvals, commands: editor)
 			.frame(minWidth: 680, minHeight: 480)
 			.navigationTitle(editor.windowTitle)
 			.navigationSubtitle(editor.windowSubtitle)
@@ -124,6 +124,9 @@ private struct ServerPropertiesWindowContent: View {
 @MainActor
 final class ServerPropertiesWindows {
 	private let windows: KeyedWindowSessions<ServerPropertiesEditor>
+	/// Asked for as an editor is made: the approvals are read from the
+	/// settings, which this group is made before.
+	private let dependencies: @MainActor () -> ServerPropertiesDependencies
 	private let save: @MainActor (ServerConfig, ServerSession?) -> Void
 	/// The windows in the order they were opened, so a review starts with the
 	/// oldest edits. The order stays here rather than in the keyed group,
@@ -134,14 +137,16 @@ final class ServerPropertiesWindows {
 
 	init(
 		scenes: ApplicationScenes,
+		dependencies: @escaping @MainActor () -> ServerPropertiesDependencies,
 		restore: @escaping @MainActor (String) -> ServerSession?,
 		save: @escaping @MainActor (ServerConfig, ServerSession?) -> Void
 	) {
+		self.dependencies = dependencies
 		self.save = save
 		windows = KeyedWindowSessions(
 			scenes: scenes,
 			sceneID: ApplicationSceneID.serverProperties,
-			makeRestored: { ServerPropertiesEditor(session: $0, onSave: save) },
+			makeRestored: { ServerPropertiesEditor(session: $0, dependencies: dependencies(), onSave: save) },
 			restore: restore,
 			onClose: { $0.windowDidClose() }
 		)
@@ -198,6 +203,6 @@ final class ServerPropertiesWindows {
 	}
 
 	private func makeEditor(for session: ServerSession?) -> ServerPropertiesEditor {
-		ServerPropertiesEditor(session: session, onSave: save)
+		ServerPropertiesEditor(session: session, dependencies: dependencies(), onSave: save)
 	}
 }

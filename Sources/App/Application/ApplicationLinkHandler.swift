@@ -21,27 +21,42 @@ private nonisolated let applicationLinkLogger = Logger(
  have goes on to ``ServerConnectionResolution``, which asks before it opens a
  conversation there. */
 @MainActor
-enum ApplicationLinkHandler {
+final class ApplicationLinkHandler {
 	/// What a link does once it may run.
 	typealias Performer = @MainActor (ApplicationLink.Action, URL) -> Void
 	/// Where a connection request goes once it may be made.
 	typealias Connector = @MainActor (ServerConnectionRequest) -> Void
 
+	private let prompts: any PromptPresenting
+	/// The servers the reader has, which a link may name.
+	private let sessions: () -> [ServerSession]
+	private let isTerminating: () -> Bool
+	private let connect: Connector
+	private let perform: Performer
+
 	/// The confirmation on screen, if any. A newer link that needs one replaces
 	/// it, so a burst of links from another application asks once.
-	private static var pendingConfirmation: Task<Void, Never>?
+	private var pendingConfirmation: Task<Void, Never>?
+
+	init(
+		prompts: any PromptPresenting,
+		sessions: @escaping () -> [ServerSession],
+		isTerminating: @escaping () -> Bool = { false },
+		connect: @escaping Connector,
+		perform: @escaping Performer
+	) {
+		self.prompts = prompts
+		self.sessions = sessions
+		self.isTerminating = isTerminating
+		self.connect = connect
+		self.perform = perform
+	}
 
 	/// Follows `location`. The task it returns, when there is one, is the
 	/// confirmation the link waits on.
 	@discardableResult
-	static func open(
-		_ location: String,
-		prompts: any PromptPresenting = AppServices.prompts,
-		sessions: [ServerSession] = ChatServices.shared.chatSession?.sessions ?? [],
-		connect: @escaping Connector = { ServerConnectionRequests.connect(using: $0) },
-		perform: @escaping Performer = performAction
-	) -> Task<Void, Never>? {
-		guard ChatServices.shared.applicationState?.applicationIsTerminating != true else { return nil }
+	func open(_ location: String) -> Task<Void, Never>? {
+		guard isTerminating() == false else { return nil }
 		switch ApplicationLink.parse(location) {
 		case let .applicationAction(action, source):
 			guard action.requiresConfirmation else {
@@ -49,17 +64,17 @@ enum ApplicationLinkHandler {
 				return nil
 			}
 			return replacePendingConfirmation {
-				await confirm(action, source: source, prompts: prompts, perform: perform)
+				await self.confirm(action, source: source)
 			}
 		case let .connect(link):
 			let request = link.connectionRequest()
-			let isKnown = sessions.contains { ServerConnectionResolution.canReuse($0, for: request) }
+			let isKnown = sessions().contains { ServerConnectionResolution.canReuse($0, for: request) }
 			guard isKnown == false || link.needsChannelKey else {
 				connect(request)
 				return nil
 			}
 			return replacePendingConfirmation {
-				await confirm(link, isKnownServer: isKnown, prompts: prompts, connect: connect)
+				await self.confirm(link, isKnownServer: isKnown)
 			}
 		case nil:
 			/* A link the application was handed and could not read. It is not
@@ -71,7 +86,7 @@ enum ApplicationLinkHandler {
 	}
 
 	/// Cancelling the task for a newer link withdraws its question.
-	private static func replacePendingConfirmation(
+	private func replacePendingConfirmation(
 		with confirmation: @escaping @MainActor () async -> Void
 	) -> Task<Void, Never> {
 		pendingConfirmation?.cancel()
@@ -89,12 +104,7 @@ enum ApplicationLinkHandler {
 
 	 A link from another application is about no conversation: the question
 	 appears wherever the reader is, and Open has to be spelled out there. */
-	private static func confirm(
-		_ action: ApplicationLink.Action,
-		source: URL,
-		prompts: any PromptPresenting,
-		perform: Performer
-	) async {
+	private func confirm(_ action: ApplicationLink.Action, source: URL) async {
 		let answer = await prompts.ask(TranscriptCommands.openLinkRequest(for: source), about: .application)
 		guard !Task.isCancelled, answer.response == .alternate else { return }
 		perform(action, source)
@@ -104,31 +114,23 @@ enum ApplicationLinkHandler {
 	 each secret the link says is needed. Cancelling any of them drops the link.
 
 	 A server the reader has uses the password stored with it. */
-	private static func confirm(
-		_ link: IRCLink,
-		isKnownServer: Bool,
-		prompts: any PromptPresenting,
-		connect: Connector
-	) async {
+	private func confirm(_ link: IRCLink, isKnownServer: Bool) async {
 		let request = link.connectionRequest()
 		if isKnownServer == false {
-			let answer = await prompts.ask(newServerRequest(for: request), about: .application)
+			let answer = await prompts.ask(Self.newServerRequest(for: request), about: .application)
 			guard !Task.isCancelled, answer.response == .alternate else { return }
 		}
 
 		var channelKey: String?
 		if link.needsChannelKey, let channel = request.channels.first {
-			guard let key = await secret(
-				channelKeyRequest(channel: channel, serverAddress: link.host), prompts: prompts
-			) else { return }
+			guard let key = await secret(Self.channelKeyRequest(channel: channel, serverAddress: link.host))
+			else { return }
 			channelKey = key
 		}
 
 		var serverPassword: String?
 		if link.needsServerPassword, isKnownServer == false {
-			guard let password = await secret(
-				serverPasswordRequest(serverAddress: link.host), prompts: prompts
-			) else { return }
+			guard let password = await secret(Self.serverPasswordRequest(serverAddress: link.host)) else { return }
 			serverPassword = password
 		}
 
@@ -136,7 +138,7 @@ enum ApplicationLinkHandler {
 	}
 
 	/// What was typed into `request`'s field, or `nil` when it was cancelled.
-	private static func secret(_ request: AlertRequest, prompts: any PromptPresenting) async -> String? {
+	private func secret(_ request: AlertRequest) async -> String? {
 		let answer = await prompts.ask(request, about: .application)
 		guard !Task.isCancelled, answer.response == .default, let text = answer.text, text.isEmpty == false
 		else { return nil }
@@ -144,34 +146,42 @@ enum ApplicationLinkHandler {
 	}
 
 	/// Opens what a Spotlight result names: the identifier the index was given.
-	static func openIndexedItem(identifier: String) {
+	func openIndexedItem(identifier: String) {
 		guard let link = ApplicationLink.conversationLink(identifier: identifier) else { return }
 		open(link)
 	}
 
-	private static func performAction(_ action: ApplicationLink.Action, source: URL) {
-		let menu = AppServices.delegate?.menuController
+	/// What the running application does for each link, through the menu
+	/// commands for the same things.
+	static func performer(
+		menu: @escaping () -> MenuActionController?,
+		scripts: ScriptCatalogStore,
+		connectionRequests: ServerConnectionRequests
+	) -> Performer {
+		{ action, source in
+			let menu = menu()
 
-		switch action {
-		case .acknowledgements:
-			menu?.openAcknowledgements(nil)
-		case .applicationSupportFolder:
-			reveal(ApplicationPaths.groupContainerApplicationSupportURL, with: menu)
-		case .customScriptsFolder:
-			reveal(AppServices.scripts.customScriptsURL, with: menu)
-		case .diagnosticReportsFolder:
-			reveal(ApplicationPaths.userDiagnosticReportsURL, with: menu)
-			reveal(ApplicationPaths.systemDiagnosticReportsURL, with: menu)
-		case .goto:
-			menu?.navigate(to: source)
-		case .supportChannel:
-			ServerConnectionRequests.connect(to: .help)
-		case .testingChannel:
-			ServerConnectionRequests.connect(to: .testing)
-		case let .unknown(name):
-			/* A link naming something this build does not have. Say which,
-			 rather than dropping it silently. */
-			applicationLinkLogger.info("Ignoring an unknown application link action: \(name, privacy: .public)")
+			switch action {
+			case .acknowledgements:
+				menu?.openAcknowledgements(nil)
+			case .applicationSupportFolder:
+				reveal(ApplicationPaths.groupContainerApplicationSupportURL, with: menu)
+			case .customScriptsFolder:
+				reveal(scripts.customScriptsURL, with: menu)
+			case .diagnosticReportsFolder:
+				reveal(ApplicationPaths.userDiagnosticReportsURL, with: menu)
+				reveal(ApplicationPaths.systemDiagnosticReportsURL, with: menu)
+			case .goto:
+				menu?.navigate(to: source)
+			case .supportChannel:
+				connectionRequests.connect(to: .help)
+			case .testingChannel:
+				connectionRequests.connect(to: .testing)
+			case let .unknown(name):
+				/* A link naming something this build does not have. Say which,
+				 rather than dropping it silently. */
+				applicationLinkLogger.info("Ignoring an unknown application link action: \(name, privacy: .public)")
+			}
 		}
 	}
 

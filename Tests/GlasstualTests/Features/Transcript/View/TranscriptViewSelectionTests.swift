@@ -101,7 +101,7 @@ struct TranscriptViewSelectionTests {
 		SettingsKeys.Messages.copyOnSelect.value = false
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
+		let controller = TranscriptController(item: session, in: window)
 		let view = controller.ensureBackingView()
 		view.setBufferLimit(2)
 		view.appendLines([line("first body"), line("second body")])

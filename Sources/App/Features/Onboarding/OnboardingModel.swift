@@ -130,29 +130,34 @@ final class OnboardingModel {
 	private let applySettings: @MainActor (OnboardingModel) -> Void
 	private let markCompleted: @MainActor () -> Void
 
-	static func shouldPresentOnLaunch() -> Bool {
-		if SettingsKeys.Identity.onboardingCompleted.value {
-			return false
-		}
-
-		return (AppServices.chatSession?.sessionCount ?? 0) == 0
+	/// Whether a launch with `sessionCount` configured connections is a first one.
+	static func shouldPresentOnLaunch(sessionCount: Int) -> Bool {
+		SettingsKeys.Identity.onboardingCompleted.value == false && sessionCount == 0
 	}
 
 	/// Seeded from the settings the flow writes back to, so the first step
 	/// already shows whatever the person has set elsewhere.
-	convenience init() {
+	convenience init(dependencies: OnboardingDependencies) {
 		let settings = OnboardingSettings()
 		settings.identity.nickname = SettingsKeys.Identity.nickname.detachedValue
 		settings.identity.realName = SettingsKeys.Identity.realName.detachedValue
-		settings.appearance.textSize = OnboardingTextSize(fontSize: AppServices.theme.theme.fontSize)
+		settings.appearance.textSize = OnboardingTextSize(fontSize: dependencies.theme.theme.fontSize)
 		settings.appearance.preferredAppearance = SettingsKeys.Appearance.preferredAppearance.value
 		settings.interaction = SettingsKeys.Interaction.style.value
 
-		self.init(purpose: Self.shouldPresentOnLaunch() ? .firstLaunch : .addNetwork, settings: settings)
+		let sessionCount = dependencies.chatSession()?.sessions.count ?? 0
+		self.init(
+			purpose: Self.shouldPresentOnLaunch(sessionCount: sessionCount) ? .firstLaunch : .addNetwork,
+			settings: settings,
+			createConnection: { Self.createSession($0, connectWhenFinished: $1, using: dependencies) },
+			applySettings: { Self.applyAcceptedSettings($0, using: dependencies) }
+		)
 	}
 
 	/// Everything the flow reaches outside itself is passed in, so a test can
-	/// drive the whole thing without a chat session, settings or a window.
+	/// drive the whole thing without a chat session, settings or a window. A
+	/// flow given nowhere to create a connection reports that it could not, and
+	/// one given nowhere to apply settings changes none.
 	init(
 		purpose: OnboardingPurpose = .firstLaunch,
 		settings: OnboardingSettings,
@@ -167,8 +172,8 @@ final class OnboardingModel {
 		self.settings = settings
 		self.networkPicker = networkPicker
 		self.notificationAuthorization = notificationAuthorization
-		self.createConnection = createConnection ?? Self.createSession
-		self.applySettings = applySettings ?? Self.applyAcceptedSettings
+		self.createConnection = createConnection ?? { _, _ in false }
+		self.applySettings = applySettings ?? { _ in }
 		self.markCompleted = markCompleted ?? { SettingsKeys.Identity.onboardingCompleted.value = true }
 		if purpose == .addNetwork {
 			networkPicker.updateDefaultNickname(ServerConfig().nickname)
@@ -447,16 +452,16 @@ final class OnboardingModel {
 		return (config, network.connectWhenFinished)
 	}
 
-	private static func applyAcceptedSettings(_ model: OnboardingModel) {
+	static func applyAcceptedSettings(_ model: OnboardingModel, using dependencies: OnboardingDependencies) {
 		if let identity = model.accepted.identity {
 			SettingsKeys.Identity.nickname.value = identity.nickname
 			SettingsKeys.Identity.realName.value = identity.realName
 		}
 		if let appearance = model.accepted.appearance {
-			AppServices.theme.apply(appearance.theme)
+			dependencies.theme.apply(appearance.theme)
 			if SettingsKeys.Appearance.preferredAppearance.value != appearance.preferredAppearance {
 				SettingsKeys.Appearance.preferredAppearance.value = appearance.preferredAppearance
-				SettingsReloadPerformer.perform(.appearance)
+				dependencies.settingsReloads.perform(.appearance)
 			}
 		}
 		if let interaction = model.accepted.interaction {
@@ -468,11 +473,12 @@ final class OnboardingModel {
 		}
 	}
 
-	private static func createSession(_ config: ServerConfig, connectWhenFinished: Bool) -> Bool {
-		guard
-			let chatSession = AppServices.chatSession,
-			let mainWindow = AppServices.delegate.mainWindow
-		else {
+	private static func createSession(
+		_ config: ServerConfig,
+		connectWhenFinished: Bool,
+		using dependencies: OnboardingDependencies
+	) -> Bool {
+		guard let chatSession = dependencies.chatSession(), let mainWindow = dependencies.mainWindow() else {
 			onboardingLogger.error("Cannot create a connection before the chat session is ready")
 			return false
 		}

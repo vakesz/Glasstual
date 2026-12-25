@@ -6,6 +6,7 @@ import SwiftUI
 
 struct MemberListTable: NSViewRepresentable {
 	let model: MemberList
+	let commands: MenuActionController?
 	let revision: Int
 	let selection: Set<User.ID>
 	/// Whose profile is open, which the adapter anchors to that member's row.
@@ -13,7 +14,7 @@ struct MemberListTable: NSViewRepresentable {
 	let followsProfileOnScroll: Bool
 
 	func makeCoordinator() -> MemberListTableController {
-		MemberListTableController(model: model)
+		MemberListTableController(model: model, commands: commands)
 	}
 
 	func makeNSView(context: Context) -> NSScrollView {
@@ -58,13 +59,16 @@ final class MemberListTableController: NSObject, NSTableViewDataSource, NSTableV
 		visibleRect: { [weak self] in self?.visibleRowRect(for: $0) }
 	)
 	var followsProfileOnScroll = true
-	var performDoubleClick: () -> Void = { AppServices.delegate.menuController?.memberInMemberListDoubleClicked() }
-	var sendFiles: ([String], String) -> Void = { paths, nickname in
-		AppServices.delegate.menuController?.confirmSendDroppedFiles(paths, to: nickname)
-	}
+	/// The native member commands the context menu offers.
+	private(set) weak var commands: MenuActionController?
+	var performDoubleClick: () -> Void
+	var sendFiles: ([String], String) -> Void
 
-	init(model: MemberList) {
+	init(model: MemberList, commands: MenuActionController?) {
 		self.model = model
+		self.commands = commands
+		performDoubleClick = { [weak commands] in commands?.memberInMemberListDoubleClicked() }
+		sendFiles = { [weak commands] paths, nickname in commands?.confirmSendDroppedFiles(paths, to: nickname) }
 		super.init()
 		let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("member"))
 		column.resizingMask = .autoresizingMask

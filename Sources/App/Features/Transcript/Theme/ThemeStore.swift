@@ -146,13 +146,14 @@ final class ThemeStore {
 		resolved(theme.palette.chromeBackground)
 	}
 
-	convenience init() {
-		self.init(stores: .live)
+	/// A theme whose colours follow what `appearance` resolved to.
+	convenience init(stores: SettingsStores, appearance: Appearance) {
+		self.init(stores: stores) { ThemeAppearance.current(in: appearance) }
 	}
 
 	init(
 		stores: SettingsStores,
-		readAppearance: @escaping @MainActor () -> ThemeAppearance = ThemeAppearance.current
+		readAppearance: @escaping @MainActor () -> ThemeAppearance
 	) {
 		self.stores = stores
 		self.readAppearance = readAppearance
@@ -321,8 +322,8 @@ struct ThemeAppearance: Equatable, Sendable {
 
 	/// The application's resolved appearance, the system's contrast setting
 	/// and the system colours they resolve to.
-	static func current() -> ThemeAppearance {
-		let isDark = AppServices.appearance.properties.isDarkAppearance
+	static func current(in appearance: Appearance) -> ThemeAppearance {
+		let isDark = appearance.properties.isDarkAppearance
 		let increasesContrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
 		return ThemeAppearance(
 			isDark: isDark,

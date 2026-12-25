@@ -233,13 +233,13 @@ actor DCCPeerCertificateStore {
 }
 
 extension ServerConfig {
-	/// Removes the secure DCC pins filed under this network once its
+	/// Removes the secure DCC pins `store` files under this network once its
 	/// configuration is deleted. The caller does not wait for the file.
-	func forgetDCCPeerCertificates() {
+	func forgetDCCPeerCertificates(in store: DCCPeerCertificateStore) {
 		let network = uniqueIdentifier
 		Task {
 			do {
-				try await DCCPeerCertificateStore.shared.forgetNetwork(network)
+				try await store.forgetNetwork(network)
 			} catch {
 				DirectConnectionLog.transport.error(
 					"Could not remove a deleted network's DCC peer certificates: \(error.localizedDescription, privacy: .public)"

@@ -49,11 +49,9 @@ final class ChatSession {
 	/// read that began earlier can tell the system has spoken since.
 	var focusFilterGeneration = 0
 
-	/** The application's chat session takes `ChatServices.shared`, so the window
-	 and menus only have to be installed once for both it and the protocol-layer
-	 entry points that have no session to ask. A chat session built with a
-	 services box of its own — a test fixture's — is invisible to them. */
-	init(environment: ChatEnvironment = .application) {
+	/// Installs itself in the services of `environment`, which is how the
+	/// connection code finds the chat session it belongs to.
+	init(environment: ChatEnvironment) {
 		self.environment = environment
 		self.environment.services.chatSession = self
 	}

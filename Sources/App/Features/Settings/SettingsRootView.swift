@@ -53,7 +53,8 @@ struct SettingsRootView: View {
 			else { return }
 			model.select(first.id)
 		}
-		.modifier(SettingsTransferPresentation(session: .shared, host: .settings))
+		.environment(model.dependencies.editing)
+		.modifier(SettingsTransferPresentation(session: model.dependencies.transfer, host: .settings))
 		/* The Settings window takes its size from here and nowhere else: one
 		 width for every pane, so moving between them does not resize the
 		 window, and a height that can grow from a floor the shortest form

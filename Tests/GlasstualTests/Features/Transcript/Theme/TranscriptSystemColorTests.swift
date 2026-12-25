@@ -231,7 +231,7 @@ struct TranscriptSystemColorTests {
 		let store = source.makeStore(fixture)
 		defer {
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 		let ground = TranscriptThemeColor(red: 0.2, green: 0.3, blue: 0.4)
 
@@ -251,7 +251,7 @@ struct TranscriptSystemColorTests {
 		let store = source.makeStore(fixture)
 		defer {
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 		source.appearance.systemColors = TranscriptSystemColors([.accentTint: TranscriptThemeColor(red: 0, green: 0, blue: 1)])
 		store.appearanceDidChange()

@@ -35,7 +35,17 @@ views, models, strings and platform adapters together.
   Use a closure for one operation and a protocol for related operations.
 - `Controls` has no feature dependencies or feature state.
 - `SettingsReload` publishes requests. Each feature handles its own updates.
-- App-wide service composition belongs in `Application/AppServices.swift`.
+- App-wide service composition belongs in `Application/AppServices.swift`. The
+  application delegate owns the one `AppServices`, and only `Application` names
+  the type. Whatever reads settings, the keychain or the disk is lazy there,
+  because the object exists before the default settings are registered.
+- A feature takes the objects it uses through its initializer: one or two as
+  parameters, three or more as a struct named for the consumer, such as
+  `MainWindowDependencies`. Do not pass a struct on to a part that uses one
+  member of it.
+- Only two callers the system creates look the services up through
+  `NSApp.delegate`: `MainWindow.restoreWindow`, and the App Intents and Focus
+  filter through `IntentCatalog.actions()`.
 - `Sources/Shared` contains only XPC contract declarations compiled by both
   the app and the IRC connection host.
 - `Sources/ConnectionCore` is a static library of connection rules and codecs

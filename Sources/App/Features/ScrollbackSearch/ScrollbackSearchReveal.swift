@@ -4,16 +4,16 @@
 import AppKit
 import Foundation
 
-/// Where the live application is asked about its conversations, and where a
-/// match is shown. Kept apart from the model so the model needs neither.
+/// Where a match is shown. Kept apart from the model, which needs neither the
+/// chat session nor the window.
 @MainActor
 enum ScrollbackSearchReveal {
 	/// Selects the conversation a match belongs to and shows its line, loading
 	/// the stored lines around it when they are not on screen.
-	static func show(_ hit: ScrollbackSearchHit) async -> Bool {
-		guard let item = AppServices.chatSession?.findItem(withId: hit.viewIdentifier),
-		      let mainWindow = AppServices.delegate?.mainWindow
-		else { return false }
+	static func show(
+		_ hit: ScrollbackSearchHit, of chatSession: ChatSession?, in mainWindow: MainWindow?
+	) async -> Bool {
+		guard let mainWindow, let item = chatSession?.findItem(withId: hit.viewIdentifier) else { return false }
 		mainWindow.select(item)
 		if mainWindow.isVisible == false {
 			mainWindow.makeKeyAndOrderFront(nil)
@@ -25,11 +25,11 @@ enum ScrollbackSearchReveal {
 
 @MainActor
 extension ScrollbackSearchTargets {
-	/// Every conversation that keeps stored history, and the main window's
-	/// selection. The server console and direct chats are left out: neither
-	/// replays stored lines.
-	static func current() -> Self {
-		guard let chatSession = AppServices.chatSession else { return .empty }
+	/// Every conversation of `chatSession` that keeps stored history, and the
+	/// selection of `mainWindow`. The server console and direct chats are left
+	/// out: neither replays stored lines.
+	static func current(of chatSession: ChatSession?, in mainWindow: MainWindow?) -> Self {
+		guard let chatSession else { return .empty }
 		var targets = Self()
 		for session in chatSession.sessions {
 			for conversation in session.conversationList where conversation.isConsole == false
@@ -43,7 +43,6 @@ extension ScrollbackSearchTargets {
 				))
 			}
 		}
-		let mainWindow = AppServices.delegate?.mainWindow
 		targets.selectedViewIdentifier = mainWindow?.selectedConversation?.uniqueIdentifier
 		targets.selectedServerIdentifier = mainWindow?.selectedSession?.uniqueIdentifier
 		return targets

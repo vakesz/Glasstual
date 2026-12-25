@@ -39,7 +39,6 @@ struct SettingsThemeImportTests {
 		let store = ThemeStore(stores: fixture.stores)
 		let model = SettingsModel(
 			themeStore: store,
-			fileTransfers: AppServices.fileTransfers,
 			readThemeDocument: { try await reads.read($0) }
 		)
 		let firstURL = URL(filePath: "/first.plist")
@@ -72,7 +71,7 @@ struct SettingsThemeImportTests {
 		let fixture = try SettingsTransferFixture()
 		defer { fixture.cleanUp() }
 		let store = ThemeStore(stores: fixture.stores)
-		let model = SettingsModel(themeStore: store, fileTransfers: AppServices.fileTransfers)
+		let model = SettingsModel(themeStore: store)
 		var own = TranscriptTheme.bubbles
 		own.name = "Mine"
 		own.fontSize += 3
@@ -103,7 +102,6 @@ struct SettingsThemeImportTests {
 		let store = ThemeStore(stores: fixture.stores)
 		let model = SettingsModel(
 			themeStore: store,
-			fileTransfers: AppServices.fileTransfers,
 			readThemeDocument: { try await reads.read($0) }
 		)
 		let url = URL(filePath: "/pending.plist")

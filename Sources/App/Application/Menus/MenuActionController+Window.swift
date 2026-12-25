@@ -77,12 +77,12 @@ extension MenuActionController {
 	/// first.
 	@objc func importSettings(_: Any?) {
 		ApplicationForeground.bringForward(mainWindow)
-		mainWindow.sheetModel.settingsTransfer.requestImport()
+		mainWindow.settingsTransfer.requestImport()
 	}
 
 	@objc func exportSettings(_: Any?) {
 		ApplicationForeground.bringForward(mainWindow)
-		mainWindow.sheetModel.settingsTransfer.requestExport()
+		mainWindow.settingsTransfer.requestExport()
 	}
 
 	@objc func toggleMuteOnNotificationSounds(_: Any?) {
@@ -90,13 +90,13 @@ extension MenuActionController {
 	}
 
 	@objc func toggleMuteOnNotifications(_: Any?) {
-		setNotificationsMuted(AppServices.notifications.areNotificationsDisabled == false)
+		setNotificationsMuted(services.notifications.areNotificationsDisabled == false)
 	}
 
 	@objc func changeAppearance(_ sender: NSMenuItem?) {
 		guard let appearance = sender?.command?.preferredAppearance else { return }
 		SettingsKeys.Appearance.preferredAppearance.value = appearance
-		SettingsReloadPerformer.perform(.appearance)
+		services.settingsReloads.perform(.appearance)
 	}
 
 	@objc func toggleSidebarVisibility(_: Any?) {
@@ -108,7 +108,7 @@ extension MenuActionController {
 	}
 
 	func setNotificationsMuted(_ muted: Bool) {
-		AppServices.notifications.areNotificationsDisabled = muted
+		services.notifications.areNotificationsDisabled = muted
 	}
 
 	func setNotificationSoundsMuted(_ muted: Bool) {
@@ -128,11 +128,11 @@ extension MenuActionController {
 	}
 
 	@objc func connectToGlasstualHelpChannel(_: Any?) {
-		ServerConnectionRequests.connect(to: .help)
+		services.connectionRequests.connect(to: .help)
 	}
 
 	@objc func connectToGlasstualTestingChannel(_: Any?) {
-		ServerConnectionRequests.connect(to: .testing)
+		services.connectionRequests.connect(to: .testing)
 	}
 }
 

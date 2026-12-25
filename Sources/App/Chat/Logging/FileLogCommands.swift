@@ -103,6 +103,8 @@ final class FileLogCommands {
 		flushWaiters.removeValue(forKey: identifier)?.resume(returning: succeeded)
 	}
 
+	/// Seals acceptance synchronously, then synchronizes and closes every file.
+	/// The application's termination deadline bounds the callback.
 	func finish(completion: @escaping @MainActor @Sendable (Bool) -> Void) {
 		guard !finished else { completion(false); return }
 		finished = true

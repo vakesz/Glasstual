@@ -34,7 +34,6 @@ struct LabeledEchoTests {
 		let controller = TranscriptController(
 			item: conversation,
 			in: window,
-			settings: AppServices.transcriptSettings,
 			scrollback: history
 		)
 		conversation.presentation = controller

@@ -9,14 +9,17 @@ import UniformTypeIdentifiers
 struct MainWindowRootView: View {
 	@Bindable var columns: MainWindowColumnModel
 	@Bindable var sheets: MainWindowSheetModel
+	let settingsTransfer: MainWindowSettingsTransferModel
 	let chrome: MainWindowChrome
 	@Bindable var loadingScreen: MainWindowLoadingScreen
 
 	@Bindable var sidebar: Sidebar
 	let memberList: MemberList
 	let inputContentView: InputFieldContentView
+	let promptRegistry: PendingPromptRegistry
+	let scrollback: Scrollback
 	/// Routes sidebar and connection actions through the native menu commands.
-	let commands: MenuActionController?
+	let commands: MenuActionController
 
 	@FocusState private var isSearchFieldFocused: Bool
 	/// The restored column widths, read once. An ideal that tracks the live
@@ -30,7 +33,7 @@ struct MainWindowRootView: View {
 
 	var body: some View {
 		NavigationSplitView(columnVisibility: sidebarVisibility) {
-			MainWindowSidebar(sidebar: sidebar, addServer: addServer)
+			MainWindowSidebar(sidebar: sidebar, theme: columns.theme, addServer: addServer)
 				/* The width modifiers have to stay outermost: wrapped in
 				 `onGeometryChange`, the split view no longer sees them and the
 				 columns open at SwiftUI's own default widths. */
@@ -65,7 +68,7 @@ struct MainWindowRootView: View {
 				 transcript rather than over a band of their own. */
 				.background(columns.conversationBackground.ignoresSafeArea(.container, edges: .top))
 				.inspector(isPresented: memberListVisibility) {
-					MemberListView(model: memberList)
+					MemberListView(model: memberList, theme: columns.theme, commands: commands)
 						.onGeometryChange(for: CGFloat.self) { geometry in
 							geometry.size.width.rounded()
 						} action: { width in
@@ -125,7 +128,7 @@ struct MainWindowRootView: View {
 			allowsMultipleSelection: true,
 			onCompletion: sheets.completeTransferFileSelection
 		)
-		.settingsTransfer(sheets.settingsTransfer)
+		.settingsTransfer(settingsTransfer)
 		.sheet(item: presentedSheet) { presentation in
 			MainWindowSheetHost(model: sheets, presentation: presentation)
 		}
@@ -143,7 +146,7 @@ struct MainWindowRootView: View {
 				.opacity(loadingScreen.viewIsVisible ? 0 : 1)
 
 			if loadingScreen.viewIsVisible {
-				MainWindowLoadingContent(model: loadingScreen)
+				MainWindowLoadingContent(model: loadingScreen, addServer: addServer)
 					.transition(.opacity)
 			}
 		}
@@ -158,7 +161,12 @@ struct MainWindowRootView: View {
 					connection.perform(action, in: columns.window, commands: commands)
 				}
 			}
-			MainWindowConversation(columns: columns, inputContentView: inputContentView)
+			MainWindowConversation(
+				columns: columns,
+				inputContentView: inputContentView,
+				promptRegistry: promptRegistry,
+				scrollback: scrollback
+			)
 		}
 		.frame(
 			minWidth: MainWindowConstants.conversationMinimumWidth,
@@ -245,6 +253,6 @@ struct MainWindowRootView: View {
 	}
 
 	private func addServer() {
-		commands?.addServer(nil)
+		commands.addServer(nil)
 	}
 }

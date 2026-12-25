@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 
 /// Recovery is visible every time Settings opens, not only in a transient alert.
 struct SettingsRecoverySection: View {
-	@Bindable var session = SettingsTransferSession.shared
+	@Bindable var session: SettingsTransferSession
 	@State private var importRequest = PendingFileRequest<Void>()
 	@State private var choosingExportOptions = false
 	@State private var exportTask: Task<Void, Never>?

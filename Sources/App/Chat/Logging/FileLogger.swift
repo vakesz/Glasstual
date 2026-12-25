@@ -8,24 +8,16 @@ import Foundation
 /// including a close followed immediately by a new logger for the same file.
 @MainActor
 final class FileLogger {
-	/// Whether the application is shutting down, which is when a logging failure
-	/// is no longer worth interrupting anyone over.
-	private(set) static var isTerminating = false
-
 	private let identifier = UUID()
 	private let commands: FileLogCommands
 	private let fixedDestination: FileLogDestination?
 	private weak var session: ServerSession?
 	private weak var conversation: Conversation?
 
-	convenience init(session: ServerSession) {
-		self.init(session: session, commands: .shared)
-	}
-
-	init(conversation: Conversation) {
+	init(conversation: Conversation, commands: FileLogCommands) {
 		session = conversation.associatedSession
 		self.conversation = conversation
-		commands = .shared
+		self.commands = commands
 		fixedDestination = nil
 	}
 
@@ -74,12 +66,5 @@ final class FileLogger {
 		let bookmark = item.chatSettings.transcriptFolderBookmark
 		guard !bookmark.isEmpty else { return nil }
 		return FileLogDestination(folder: .bookmark(bookmark), relativePath: relativePath)
-	}
-
-	/// Seals acceptance synchronously, then synchronizes and closes every file.
-	/// The application's existing termination deadline bounds this callback.
-	static func prepareForApplicationTermination(completion: @escaping @MainActor @Sendable (Bool) -> Void) {
-		isTerminating = true
-		FileLogCommands.shared.finish(completion: completion)
 	}
 }

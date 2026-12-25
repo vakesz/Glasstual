@@ -14,7 +14,7 @@ extension InputField {
 			selection: selectedRange(),
 			isActive: isActive,
 			includingDeveloperCommands: SettingsKeys.Commands.developerMode.value,
-			scriptCommands: isActive ? AppServices.scripts.commandNames : []
+			scriptCommands: isActive ? scriptCommands() : []
 		)
 		updateSlashCommandAccessibilityHelp()
 	}

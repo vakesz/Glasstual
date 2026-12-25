@@ -51,7 +51,7 @@ extension SettingsModel {
 	}
 
 	func exportTranscriptTheme() {
-		SettingsEditingSession.shared.finishEditing()
+		dependencies.editing.finishEditing()
 		do {
 			exportedThemeData = try themeStore.exportTheme()
 			exportedThemeFilename = "\(themeStore.name).plist"
@@ -61,7 +61,7 @@ extension SettingsModel {
 	}
 
 	func resetTranscriptTheme() {
-		SettingsEditingSession.shared.finishEditing()
+		dependencies.editing.finishEditing()
 		cancelThemeImport()
 		themeStore.reset()
 	}
@@ -70,7 +70,7 @@ extension SettingsModel {
 	/// keeps its own layout, font, spacing and formats. The caller confirms
 	/// first when the colours in use are the reader's own.
 	func applyTranscriptPreset(_ preset: TranscriptThemePreset) {
-		SettingsEditingSession.shared.finishEditing()
+		dependencies.editing.finishEditing()
 		cancelThemeImport()
 		_ = themeStore.apply(preset.applying(to: themeStore.theme))
 	}
@@ -78,7 +78,7 @@ extension SettingsModel {
 	/// Opens the system Fonts panel on the transcript font. Every font the
 	/// reader picks there is applied as it is picked, as in TextEdit.
 	func selectTranscriptFont() {
-		SettingsEditingSession.shared.finishEditing()
+		dependencies.editing.finishEditing()
 		fontPanel.present(selecting: themeStore.font) { [weak self] font in
 			self?.applyTranscriptFont(font)
 		}
@@ -98,7 +98,7 @@ extension SettingsModel {
 	 16 MB cap an imported configuration gets, and takes its own
 	 security-scoped access. */
 	func importTranscriptTheme(from url: URL) {
-		SettingsEditingSession.shared.finishEditing()
+		dependencies.editing.finishEditing()
 		cancelThemeImport()
 		themeImportTask = Task { [weak self, readThemeDocument] in
 			defer {

@@ -331,14 +331,17 @@ struct ChannelPropertiesModelTests {
 	@Test("Save writes no key the keychain could not be read for")
 	func saveWaitsForAReadableKeychain() async {
 		let keychain = KeychainWriteRecorder()
+		let saves = ServerConfigSaveQueue()
 		let sheet = ChannelPropertiesSheet(
-			config: ConversationConfig(name: "#swift"), onSession: nil, siblingNames: [], savesCredentials: true
+			config: ConversationConfig(name: "#swift"), onSession: nil, siblingNames: [], savesCredentials: true,
+			dependencies: ChannelPropertiesDependencies(
+				prompts: PromptRouter(registry: PendingPromptRegistry()),
+				credentials: keychain.persistence,
+				saves: saves
+			)
 		) { _ in
 			Issue.record("An unreadable key must not be replaced")
 		}
-		sheet.credentialPersistence = keychain.persistence
-		let saves = ServerConfigSaveQueue()
-		sheet.settingsSaves = saves
 		sheet.model.readSecrets = KeychainReadStub.refusing
 		sheet.model.secretKey = "typed"
 

@@ -21,7 +21,7 @@ struct MainWindowConversationTests {
 		let theme = source.makeStore(fixture)
 		defer {
 			fixture.cleanUp()
-			AppServices.theme.appearanceDidChange()
+			TestAppServices.host.theme.appearanceDidChange()
 		}
 		let window = MainWindow(
 			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
@@ -31,16 +31,14 @@ struct MainWindowConversationTests {
 		)
 		window.isReleasedWhenClosed = false
 		let columns = MainWindowColumnModel(theme: theme)
-		let controller = TranscriptController(
-			item: ServerSession(config: ServerConfig()),
-			in: window,
-			settings: AppServices.transcriptSettings
-		)
+		let controller = TranscriptController(item: ServerSession(config: ServerConfig()), in: window)
 		let transcriptView = controller.ensureBackingView()
 		columns.transcript = transcriptView
 		let hostingView = NSHostingView(rootView: MainWindowConversation(
 			columns: columns,
-			inputContentView: window.inputContentView
+			inputContentView: window.inputContentView,
+			promptRegistry: PendingPromptRegistry(),
+			scrollback: TestAppServices.host.scrollback
 		))
 		hostingView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = hostingView

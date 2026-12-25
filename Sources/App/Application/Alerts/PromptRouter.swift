@@ -52,6 +52,31 @@ final class PromptRouter: PromptPresenting {
 		await ask(request, scope: .guiSurface) { _ in (presentation.route, presentation) }
 	}
 
+	/// Asks from a synchronous action and delivers the answer on the main actor.
+	func present(
+		_ request: AlertRequest,
+		about scope: PromptScope,
+		completion: (@MainActor (PromptAnswer) -> Void)? = nil
+	) {
+		Task {
+			let answer = await ask(request, about: scope)
+			completion?(answer)
+		}
+	}
+
+	/// Shows an alert from a synchronous action and delivers its answer on the
+	/// main actor.
+	func present(
+		_ request: AlertRequest,
+		on presentation: AlertPresentation = .mainWindow,
+		completion: AlertCompletion? = nil
+	) {
+		Task {
+			let outcome = await ask(request, on: presentation).outcome
+			completion?(outcome)
+		}
+	}
+
 	/// `place` names the route a question takes, and the alert's place when it
 	/// is one.
 	private func ask(

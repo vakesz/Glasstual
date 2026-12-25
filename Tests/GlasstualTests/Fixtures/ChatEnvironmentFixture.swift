@@ -56,6 +56,7 @@ final class RecordingNotificationPresenter: UserNotificationPresenting {
 @MainActor
 final class RecordingApplicationState: ApplicationStatePresenting {
 	var ghostModeIsOn = false
+	var applicationIsLaunched = true
 	var applicationIsTerminating = false
 	private(set) var sessionsFinishedTerminating = 0
 
@@ -96,6 +97,7 @@ final class ChatEnvironmentFixture {
 			menu: menu,
 			applicationState: applicationState,
 			notifications: notifications,
+			scrollback: TestAppServices.host.scrollback,
 			serverApprovals: serverApprovals,
 			dccIdentities: DCCLocalIdentityStore(storage: InMemoryDCCIdentityStorage()),
 			dccPeerCertificates: dccPeerCertificates,

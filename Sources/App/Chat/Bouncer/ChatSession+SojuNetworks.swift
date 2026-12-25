@@ -27,7 +27,7 @@ extension ChatSession {
 	func destroySessionWithBouncerNetworks(_ session: ServerSession) {
 		for network in bouncerChildren(of: session) {
 			network.sessionCredentials.delete(network.config.ownedKeychainItems)
-			network.config.forgetDCCPeerCertificates()
+			network.config.forgetDCCPeerCertificates(in: environment.services.dccPeerCertificates)
 			destroySession(network, preservingLocalData: true)
 		}
 		destroySession(session)

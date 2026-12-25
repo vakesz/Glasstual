@@ -14,12 +14,15 @@ import AppKit
 final class TranscriptControllerRegistry {
 	private unowned let window: MainWindow
 	private var controllers: [String: TranscriptController] = [:]
+	private let dependencies: TranscriptDependencies
 	/// Built once per window and handed to every controller: the transcript
 	/// raises the window's commands without naming where they live.
-	private let commands = TranscriptCommandSink.menuController()
+	private let commands: TranscriptCommandSink
 
-	init(window: MainWindow) {
+	init(window: MainWindow, dependencies: TranscriptDependencies, commands: TranscriptCommandSink) {
 		self.window = window
+		self.dependencies = dependencies
+		self.commands = commands
 	}
 
 	var allControllers: [TranscriptController] {
@@ -37,7 +40,7 @@ final class TranscriptControllerRegistry {
 			return controller
 		}
 		let controller = TranscriptController(
-			item: item, in: window, settings: AppServices.transcriptSettings, commands: commands
+			item: item, in: window, dependencies: dependencies, commands: commands
 		)
 		controllers[item.uniqueIdentifier] = controller
 		item.presentation = controller

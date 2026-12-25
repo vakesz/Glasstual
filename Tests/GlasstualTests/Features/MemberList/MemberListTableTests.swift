@@ -433,7 +433,7 @@ struct MemberListTableTests {
 			self.members = members
 			model = MemberList()
 			model.membersDidChange(members)
-			controller = MemberListTableController(model: model)
+			controller = MemberListTableController(model: model, commands: nil)
 			window = QuietWindow(
 				contentRect: NSRect(x: 0, y: 0, width: 240, height: 320),
 				styleMask: .borderless, backing: .buffered, defer: false

@@ -87,6 +87,12 @@ final class ChatSessionIntentActions: IntentActions {
 		openLink(link)
 	}
 
+	/// A filter delivered before there is a chat session is read again once the
+	/// launch has made one: see ``GlasstualFocusFilter/restoreActiveFilter(in:)``.
+	func setFocusFilter(_ state: FocusFilterState?) {
+		chatSession()?.setFocusFilter(state)
+	}
+
 	private func server(_ id: String) throws(IntentActionError) -> ServerSession {
 		guard let chatSession = chatSession() else { throw .applicationNotReady }
 		guard let session = chatSession.findSession(withId: id) else { throw .serverNotFound }

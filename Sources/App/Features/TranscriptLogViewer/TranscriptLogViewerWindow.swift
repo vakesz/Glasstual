@@ -22,6 +22,11 @@ final class TranscriptLogViewerWindow {
 	func open() {
 		scenes.open(ApplicationSceneID.transcriptLogViewer)
 	}
+
+	/// Opens Settings, where the folder the logs are kept in is chosen.
+	func openSettings() {
+		scenes.openSettings()
+	}
 }
 
 struct TranscriptLogViewerScene: Scene {
@@ -35,7 +40,7 @@ struct TranscriptLogViewerScene: Scene {
 		) { _ in
 			TranscriptLogViewerView(
 				model: window.model,
-				openSettings: { AppServices.scenes.openSettings() }
+				openSettings: window.openSettings
 			)
 		} defaultValue: { .instance }
 			.defaultSize(width: 1040, height: 640)

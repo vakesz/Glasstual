@@ -55,13 +55,19 @@ private final class FollowedLinks {
 struct ApplicationLinkHandlerTests {
 	private let followed = FollowedLinks()
 
+	private func handler(
+		prompts: ScriptedLinkPresenter, sessions: [ServerSession] = []
+	) -> ApplicationLinkHandler {
+		ApplicationLinkHandler(
+			prompts: prompts, sessions: { sessions }, connect: followed.connect, perform: followed.record
+		)
+	}
+
 	/// Follows `link` and waits out whatever it asks.
 	private func follow(
 		_ link: String, prompts: ScriptedLinkPresenter, sessions: [ServerSession] = []
 	) async {
-		await ApplicationLinkHandler.open(
-			link, prompts: prompts, sessions: sessions, connect: followed.connect, perform: followed.record
-		)?.value
+		await handler(prompts: prompts, sessions: sessions).open(link)?.value
 	}
 
 	private func savedSession() -> TestServerSession {
@@ -203,14 +209,9 @@ struct ApplicationLinkHandlerTests {
 	func burstAsksOnce() async {
 		let presenter = ScriptedLinkPresenter(answering: .alternate)
 
-		let first = ApplicationLinkHandler.open(
-			"glasstual://support-channel", prompts: presenter, sessions: [],
-			connect: followed.connect, perform: followed.record
-		)
-		let second = ApplicationLinkHandler.open(
-			"irc://irc.example.test/chat", prompts: presenter, sessions: [],
-			connect: followed.connect, perform: followed.record
-		)
+		let handler = handler(prompts: presenter)
+		let first = handler.open("glasstual://support-channel")
+		let second = handler.open("irc://irc.example.test/chat")
 		await first?.value
 		await second?.value
 

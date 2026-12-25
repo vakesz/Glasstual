@@ -154,10 +154,12 @@ final class TranscriptHistoryRecovery {
  is the more specific answer, so it is the one the banner leads with. */
 struct TranscriptHistoryRecoveryView: View {
 	let controller: TranscriptController?
+	/// The history the window's transcripts keep, asked when none is showing.
+	let scrollback: Scrollback
 
 	var body: some View {
 		let history = controller?.historyRecovery
-		let storage = controller?.storageRecovery ?? Scrollback.shared.recovery
+		let storage = controller?.storageRecovery ?? scrollback.recovery
 		let message = history?.localMessage ?? storage.localMessage
 		let isRetrying = history?.isRetrying ?? storage.isRetrying
 		let serverFailed = history?.serverFailed ?? false
@@ -213,7 +215,7 @@ struct TranscriptHistoryRecoveryView: View {
 				} else {
 					storage.isRetrying = true
 					Task {
-						_ = await Scrollback.shared.retryLoading()
+						_ = await scrollback.retryLoading()
 						storage.isRetrying = false
 					}
 				}
@@ -231,7 +233,7 @@ struct TranscriptHistoryRecoveryView: View {
 				history?.isRetrying = true
 				storage.isRetrying = true
 				Task {
-					let started = await (controller?.scrollback ?? .shared).startNewHistory()
+					let started = await (controller?.scrollback ?? scrollback).startNewHistory()
 					history?.isRetrying = false
 					storage.isRetrying = false
 					if started {

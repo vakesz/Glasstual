@@ -26,8 +26,7 @@ struct TranscriptControllerRemovalTests {
 		let session = ServerSession(config: ServerConfig())
 		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
 		let controller = TranscriptController(
-			item: session, in: window, inlineImageLoader: InlineImageLoader(), settings: AppServices.transcriptSettings,
-			scrollback: history
+			item: session, in: window, inlineImageLoader: InlineImageLoader(), scrollback: history
 		)
 		controller.loadsHistoryLazily = { false }
 		controller.reloadsScrollbackOnLaunch = { reloadScrollback }
