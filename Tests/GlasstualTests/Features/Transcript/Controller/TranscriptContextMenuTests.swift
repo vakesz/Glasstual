@@ -123,6 +123,42 @@ struct TranscriptContextMenuTests {
 		#expect(window.inputTextField.attributedStringValue.string == before)
 	}
 
+	@Test("The text view's editing commands are left out, with the separators they leave")
+	func editingCommandsAreLeftOut() throws {
+		try withTranscript { view in
+			let font = NSMenuItem(title: "Font", action: nil, keyEquivalent: "")
+			font.submenu = NSMenu()
+			font.submenu?.addItem(withTitle: "Show Fonts", action: #selector(NSFontManager.orderFrontFontPanel(_:)), keyEquivalent: "")
+			let speech = NSMenuItem(title: "Speech", action: nil, keyEquivalent: "")
+			speech.submenu = NSMenu()
+			speech.submenu?.addItem(withTitle: "Start", action: #selector(NSTextView.startSpeaking(_:)), keyEquivalent: "")
+
+			let menu = view.contextMenu(defaultItems: [
+				NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: ""), .separator(),
+				NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: ""),
+				NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: ""),
+				.separator(), font, .separator(), speech,
+			])
+
+			#expect(menu.items.prefix(3).map { $0.isSeparatorItem ? "-" : $0.title } == ["Copy", "-", "Speech"])
+		}
+	}
+
+	@Test("The formatting menu is the message field's alone")
+	func formattingMenuIsNotShared() {
+		let window = MainWindow(
+			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+			styleMask: .borderless, backing: .buffered, defer: false
+		)
+		window.isReleasedWhenClosed = false
+		defer { window.close() }
+		window.configure()
+		let title = window.formattingMenu.formatterMenu.title
+
+		#expect(window.inputTextField.menu?.item(withTitle: title) != nil)
+		#expect(NSTextView().menu?.item(withTitle: title) == nil)
+	}
+
 	private func marker(of subject: Subject) -> String {
 		subject == .image ? String(localized: .Transcript.copyImage) : "\(subject.rawValue) item"
 	}

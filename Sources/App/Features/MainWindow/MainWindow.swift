@@ -464,9 +464,12 @@ private extension MainWindow {
 	/** The formatter submenu joins the input field's own context menu here,
 	 once, and not from `windowWillReturnFieldEditor`: answering that hands the
 	 input field to every control in the window as its field editor, and the
-	 sidebar's search field then edits through the chat input. */
+	 sidebar's search field then edits through the chat input.
+
+	 A text view starts with a menu every text view shares, so the submenu goes
+	 into a copy. */
 	func installInputFieldMenu() {
-		let editorMenu = inputTextField.menu ?? NSMenu()
+		let editorMenu = inputTextField.menu?.copy() as? NSMenu ?? NSMenu()
 		let formatterMenu = formattingMenu.formatterMenu
 		if editorMenu.indexOfItem(withTitle: formatterMenu.title) < 0 {
 			editorMenu.addItem(.separator())

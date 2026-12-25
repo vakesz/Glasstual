@@ -72,11 +72,40 @@ final class TranscriptContextMenu: NSObject {
 		case .text:
 			break
 		}
-		return defaultItems.filter { $0.action != #selector(NSTextView.cut(_:)) }
+		return Self.readingItems(among: defaultItems)
 			+ xdccItems(for: target.line?.xdccPack, session: view.viewController?.associatedSession)
 			+ muteItems(for: target.line?.nickname)
 			+ messageItems(for: target.line, in: view)
 	}
+
+	/** The text view's own items without the ones that edit, such as Paste, Font
+	 and Spelling. The transcript is only read, and they push the commands for
+	 the message down. */
+	private static func readingItems(among items: [NSMenuItem]) -> [NSMenuItem] {
+		var kept: [NSMenuItem] = []
+		for item in items where edits(item) == false {
+			if item.isSeparatorItem, kept.last?.isSeparatorItem ?? true {
+				continue
+			}
+			kept.append(item)
+		}
+		return kept
+	}
+
+	private static func edits(_ item: NSMenuItem) -> Bool {
+		if let action = item.action, editingActions.contains(action) {
+			return true
+		}
+		return item.submenu?.items.contains(where: edits) ?? false
+	}
+
+	private static let editingActions: Set<Selector> = [
+		#selector(NSText.cut(_:)), #selector(NSText.paste(_:)), #selector(NSTextView.pasteAsPlainText(_:)),
+		#selector(NSTextView.pasteAsRichText(_:)), #selector(NSText.delete(_:)),
+		#selector(NSFontManager.orderFrontFontPanel(_:)), #selector(NSFontManager.addFontTrait(_:)),
+		#selector(NSText.showGuessPanel(_:)), #selector(NSText.checkSpelling(_:)),
+		#selector(NSTextView.orderFrontSubstitutionsPanel(_:)),
+	]
 
 	/** The system Share menu for the selected text.
 
