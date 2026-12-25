@@ -15,7 +15,7 @@ struct HistoryRelaunchScenario: Scenario {
 		try await context.relaunch()
 		try await context.selectRow("channel", "#e2e")
 		try await context.until("#e2e is not joined after the relaunch") {
-			try context.rowState("channel", "#e2e") == AXID.RowState.notJoined
+			try context.rowState("channel", "#e2e") == SidebarRowState.notJoined.rawValue
 		}
 		for marker in ["E2E_TYPED_MESSAGE", "E2E_SERVER_REPLY", "E2E_REPLY_ACK"] {
 			try await context.transcript(contains: marker)

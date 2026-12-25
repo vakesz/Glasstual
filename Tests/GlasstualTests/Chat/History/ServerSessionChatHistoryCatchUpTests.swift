@@ -54,11 +54,11 @@ struct ServerSessionChatHistoryCatchUpTests {
 	/// minute after them.
 	private func time(of identifier: String) -> String {
 		let second = Int(identifier.dropFirst()) ?? 60
-		return DateFormatting.iso8601String(from: Date(timeIntervalSince1970: 1_793_491_200 + TimeInterval(second)))
+		return ISO8601Timestamp.string(from: Date(timeIntervalSince1970: 1_793_491_200 + TimeInterval(second)))
 	}
 
 	private func position(_ identifier: String) -> ChatHistoryPosition {
-		ChatHistoryPosition(messageIdentifier: identifier, time: DateFormatting.date(fromISO8601: time(of: identifier)))
+		ChatHistoryPosition(messageIdentifier: identifier, time: ISO8601Timestamp.date(from: time(of: identifier)))
 	}
 
 	/// A labelled page of `identifiers`, as the server answers one.

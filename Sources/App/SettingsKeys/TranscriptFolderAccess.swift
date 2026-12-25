@@ -28,8 +28,8 @@ enum TranscriptFolderAccess {
 	}
 
 	/// Stores the bookmark of a newly chosen folder, or forgets the folder for
-	/// `nil`, and takes access to it.
-	static func setBookmark(_ bookmark: Data?) {
+	/// `nil`, and takes access to it. Returns what ``start()`` returns.
+	static func setBookmark(_ bookmark: Data?) -> Bool {
 		stop()
 
 		if let bookmark {
@@ -37,10 +37,13 @@ enum TranscriptFolderAccess {
 		} else {
 			SettingsKeys.Logging.transcriptFolderBookmark.reset()
 		}
-		start()
+		return start()
 	}
 
-	static func start() {
+	/// Takes access to the chosen folder. Returns whether the choice is usable:
+	/// `true` when no folder is chosen or access was taken, `false` when a
+	/// chosen folder cannot be reached.
+	static func start() -> Bool {
 		start(refreshingStaleBookmark: true)
 	}
 
@@ -51,13 +54,13 @@ enum TranscriptFolderAccess {
 		existingURL?.stopAccessingSecurityScopedResource()
 	}
 
-	private static func start(refreshingStaleBookmark: Bool) {
+	private static func start(refreshingStaleBookmark: Bool) -> Bool {
 		/* Security-scoped access is reference counted, so any previous access has to be
 		 released before a new one is taken; launch plus a setting reload both call in. */
 		stop()
 
 		let bookmark = SettingsKeys.Logging.transcriptFolderBookmark.value
-		guard bookmark.isEmpty == false else { return }
+		guard bookmark.isEmpty == false else { return true }
 
 		var resolvedBookmarkIsStale = true
 		let resolvedBookmark: URL
@@ -71,17 +74,14 @@ enum TranscriptFolderAccess {
 			)
 		} catch {
 			logger.error("Error resolving bookmark for URL: \(error.localizedDescription, privacy: .public)")
-			FileLogAlerts.report(.folderUnavailable)
 
-			return
+			return false
 		}
 
 		if resolvedBookmarkIsStale {
 			/* A refreshed bookmark that also resolves stale must not recurse. */
 			guard refreshingStaleBookmark else {
-				FileLogAlerts.report(.folderUnavailable)
-
-				return
+				return false
 			}
 
 			var newBookmark: Data?
@@ -96,25 +96,23 @@ enum TranscriptFolderAccess {
 			}
 
 			guard let newBookmark else {
-				FileLogAlerts.report(.folderUnavailable)
-
-				return
+				return false
 			}
 
 			SettingsKeys.Logging.transcriptFolderBookmark.value = newBookmark
-			start(refreshingStaleBookmark: false)
 
-			return
+			return start(refreshingStaleBookmark: false)
 		}
 
 		/* Record the URL only once access succeeded so that a later stop stays balanced. */
 		guard resolvedBookmark.startAccessingSecurityScopedResource() else {
 			logger.error("Failed to access bookmark")
-			FileLogAlerts.report(.folderUnavailable)
 
-			return
+			return false
 		}
 
 		folderURL = resolvedBookmark
+
+		return true
 	}
 }

@@ -168,8 +168,8 @@ nonisolated enum InlineImageHostPolicy {
 			host.removeLast()
 		}
 
-		if DCCWireFormat.addressBytes(of: host) != nil {
-			return DCCWireFormat.isDialableAddress(host) ? .allowed : .refused
+		if PublicAddressPolicy.addressBytes(of: host) != nil {
+			return PublicAddressPolicy.isDialableAddress(host) ? .allowed : .refused
 		}
 
 		let labels = host.split(separator: ".", omittingEmptySubsequences: false)
@@ -204,7 +204,7 @@ nonisolated enum InlineImageHostPolicy {
 	static func permitsRemoteAddress(_ address: String?) -> Bool {
 		guard let address, address.isEmpty == false else { return true }
 		let numeric = address.split(separator: "%", maxSplits: 1).first.map(String.init) ?? address
-		return DCCWireFormat.isDialableAddress(numeric)
+		return PublicAddressPolicy.isDialableAddress(numeric)
 	}
 
 	/** Whether `url` may be fetched, resolving its host when the spelling is
@@ -235,7 +235,7 @@ nonisolated enum InlineImageHostPolicy {
 			for address in addresses {
 				let numeric = address.split(separator: "%", maxSplits: 1).first.map(String.init) ?? address
 
-				guard DCCWireFormat.isDialableAddress(numeric) else {
+				guard PublicAddressPolicy.isDialableAddress(numeric) else {
 					return false
 				}
 			}

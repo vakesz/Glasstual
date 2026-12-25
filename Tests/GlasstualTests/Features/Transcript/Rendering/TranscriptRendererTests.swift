@@ -61,6 +61,24 @@ struct TranscriptRendererTests {
 		#expect(rendered.attribute(colorKey, at: plainRange.location, effectiveRange: nil) == nil)
 	}
 
+	/// The parser carries channels, not a colour, so each renderer builds it.
+	@Test("A hexadecimal colour is drawn as the colour it names")
+	func hexadecimalColourIsDrawn() throws {
+		let line = "\u{04}FF0000red"
+		let expected = MircColorChannels(red: 1, green: 0, blue: 0).color
+
+		let body = TranscriptRenderer.renderNativeBody(line, withAttributes: TranscriptRenderOptions(), members: [])
+		let component = try #require(TranscriptThemeColor(expected))
+		#expect(body.runs == [TranscriptTextRun(text: "red", foreground: .rgb(component))])
+
+		let rendered = TranscriptFormattedText.render(line, with: TranscriptFormattingAttributes())
+		let formatterKey = NSAttributedString.Key(
+			TextFormatterAttributeName.foregroundColorAttributeName.rawValue
+		)
+		#expect(rendered.attribute(formatterKey, at: 0, effectiveRange: nil) as? NSColor == expected)
+		#expect(rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == expected)
+	}
+
 	@Test("Leading paired formatting toggles cancel before any text", arguments: [
 		"\u{02}", "\u{1D}", "\u{16}", "\u{11}", "\u{1E}", "\u{1F}",
 	])

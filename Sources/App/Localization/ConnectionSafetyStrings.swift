@@ -47,19 +47,6 @@ nonisolated enum ConnectionSafetyStrings {
 		static func identityUnavailable(peer: String) -> String {
 			String(localized: .ConnectionSafety.secureDccIdentityUnavailable(peer))
 		}
-
-		/// The wording for a secure failure, or `nil` for one any connection
-		/// can have.
-		static func message(for error: DCCTransferError, peer: String) -> String? {
-			switch error {
-			case .weakPeerCertificate: weakKey(peer: peer)
-			case .peerCertificateRequired: certificateRequired(peer: peer)
-			case .peerCertificateRejected: certificateRejected(peer: peer)
-			case let .tlsHandshakeFailed(reason): handshakeFailed(peer: peer, reason: reason)
-			case .identityUnavailable: identityUnavailable(peer: peer)
-			default: nil
-			}
-		}
 	}
 
 	enum FileTransfer {

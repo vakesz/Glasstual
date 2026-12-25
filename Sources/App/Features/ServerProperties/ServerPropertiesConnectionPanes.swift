@@ -27,7 +27,7 @@ struct ServerPropertiesGeneralPane: View {
 					Text(.ServerProperties.transportWebSocket).tag(ServerTransport.webSocket)
 				}
 				.pickerStyle(.segmented)
-				.accessibilityIdentifier("server-connection-type")
+				.accessibilityIdentifier(AccessibilityIdentifier.serverConnectionType)
 				TextField(.ServerProperties.serverAddress, text: $model.serverAddress)
 					/* The suggestion rows complete to a network's name, and the
 					 model turns that name into the network's address, port and
@@ -43,7 +43,7 @@ struct ServerPropertiesGeneralPane: View {
 				if model.primaryServerTransport == .webSocket {
 					TextField(.ServerProperties.webSocketPath, text: $model.primaryWebSocketPath, prompt: Text(verbatim: "/"))
 						.help(.ServerProperties.webSocketPathHelp)
-						.accessibilityIdentifier("server-websocket-path")
+						.accessibilityIdentifier(AccessibilityIdentifier.serverWebSocketPath)
 				}
 				Toggle(.ServerProperties.connectSecurely, isOn: $model.primaryServerIsSecured)
 				ServerPropertiesSecretField(

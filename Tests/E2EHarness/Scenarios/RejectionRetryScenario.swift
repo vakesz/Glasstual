@@ -8,7 +8,7 @@ struct RejectionRetryScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let peer = try await context.launchAgainstPeer(.rejectionRetry)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.connectThroughRejections(1)
 		try await context.connect()
 		try await context.awaitRegistered()
@@ -31,7 +31,7 @@ extension ScenarioContext {
 		for rejection in stride(from: 1, through: count, by: 1) {
 			try await connect()
 			try await transcript(contains: "E2E_REGISTRATION_REJECTED", occurrences: rejection)
-			try await server(AXID.RowState.disconnected)
+			try await server(SidebarRowState.disconnected.rawValue)
 		}
 	}
 }

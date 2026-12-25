@@ -243,14 +243,14 @@ struct AccountRegistrationView: View {
 				.foregroundStyle(.red)
 		}
 		.accessibilityElement(children: .combine)
-		.accessibilityIdentifier("account-registration-error")
+		.accessibilityIdentifier(AccessibilityIdentifier.accountRegistrationError)
 	}
 
 	@ViewBuilder
 	private func fieldError(_ field: AccountRegistrationField) -> some View {
 		if let message = model.fieldErrors[field] {
 			ValidationMessageLabel(message)
-				.accessibilityIdentifier("account-registration-error-\(Self.identifier(for: field))")
+				.accessibilityIdentifier(AccessibilityIdentifier.accountRegistrationError(Self.identifier(for: field)))
 		}
 	}
 
@@ -279,7 +279,7 @@ struct AccountRegistrationView: View {
 			confirmIsDisabled: model.confirmIsDisabled,
 			confirmIdentifier: AccessibilityIdentifier.accountRegistrationSubmit,
 			cancelTitle: Text(isWaiting ? String(localized: .AccountRegistrationSheet.stopButton) : PromptStrings.Action.cancel),
-			cancelIdentifier: "account-registration-cancel",
+			cancelIdentifier: AccessibilityIdentifier.accountRegistrationCancel,
 			confirm: model.confirm,
 			cancel: model.phase.isSucceeded ? nil : (isWaiting ? stop : cancel),
 			leading: {
@@ -288,7 +288,7 @@ struct AccountRegistrationView: View {
 						.controlSize(.small)
 					Text(status)
 						.foregroundStyle(.secondary)
-						.accessibilityIdentifier("account-registration-status")
+						.accessibilityIdentifier(AccessibilityIdentifier.accountRegistrationStatus)
 				}
 			}
 		)

@@ -89,68 +89,13 @@ extension ISupport {
 
 	/// Whether the server said it takes extended bans at all, by the `EXTBAN`
 	/// token's prefix or its letters.
-	private var advertisesExtendedBans: Bool {
+	var advertisesExtendedBans: Bool {
 		table.extendedBanPrefix != nil || table.extendedBanTypes.isEmpty == false
-	}
-
-	func descriptionForExtendedBanMask(_ mask: String) -> String? {
-		guard advertisesExtendedBans else {
-			return nil
-		}
-
-		var body = mask
-
-		if let prefix = table.extendedBanPrefix {
-			if mask.hasPrefix(prefix) == false {
-				return nil
-			}
-
-			body = String(mask.dropFirst(prefix.count))
-		}
-
-		var negated = false
-
-		if table.extendedBanPrefix != "~", body.hasPrefix("~"), body.count > 1 {
-			negated = true
-			body = String(body.dropFirst())
-		}
-
-		if body.isEmpty {
-			return nil
-		}
-
-		let description: String
-
-		if let account = accountName(inExtendedBanBody: body) {
-			description = ExtendedBanKind.describing(type: ExtendedBanKind.account.rawValue, argument: account)
-		} else {
-			let type = String(body.prefix(1))
-
-			if table.extendedBanTypes.contains(type) == false {
-				return nil
-			}
-
-			var argument: String?
-
-			if body.count > 2, body[body.index(body.startIndex, offsetBy: 1)] == ":" {
-				argument = String(body.dropFirst(2))
-			} else if body.count > 1 || table.extendedBanPrefix == nil {
-				return nil
-			}
-
-			description = ExtendedBanKind.describing(type: type, argument: argument)
-		}
-
-		if negated {
-			return String(localized: .IRC.everyoneExcept(description))
-		}
-
-		return description
 	}
 
 	/// The account an extended ban body names, when it is written with one of
 	/// the names `ACCOUNTEXTBAN` announced.
-	private func accountName(inExtendedBanBody body: String) -> String? {
+	func accountName(inExtendedBanBody body: String) -> String? {
 		for name in table.accountExtendedBanNames where body.hasPrefix(name + ":") {
 			let account = String(body.dropFirst(name.count + 1))
 

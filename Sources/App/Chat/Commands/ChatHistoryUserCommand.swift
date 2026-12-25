@@ -117,7 +117,7 @@ enum ChatHistoryUserCommand: Equatable {
 
 	/// A full ISO 8601 time, or a calendar date read as UTC midnight.
 	static func date(_ text: String) -> Date? {
-		if let date = DateFormatting.date(fromISO8601: text) {
+		if let date = ISO8601Timestamp.date(from: text) {
 			return date
 		}
 		if let date = try? Date.ISO8601FormatStyle(timeZone: .gmt).parse(text) {

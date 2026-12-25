@@ -88,7 +88,7 @@ final class MemberListTableController: NSObject, NSTableViewDataSource, NSTableV
 		tableView.doubleAction = #selector(doubleClicked)
 		tableView.owner = self
 		tableView.setAccessibilityLabel(String(localized: .MemberList.sectionMembers))
-		tableView.setAccessibilityIdentifier("member-list")
+		tableView.setAccessibilityIdentifier(AccessibilityIdentifier.memberList)
 		tableView.registerForDraggedTypes([.fileURL])
 		scrollView.documentView = tableView
 		scrollView.hasVerticalScroller = true

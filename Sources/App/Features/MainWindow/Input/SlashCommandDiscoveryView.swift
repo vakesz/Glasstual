@@ -66,7 +66,7 @@ struct SlashCommandDiscoveryView: View {
 			.inputAccessorySurface()
 			.accessibilityElement(children: .contain)
 			.accessibilityLabel(String(localized: .SlashCommands.commandSuggestions))
-			.accessibilityIdentifier("slash-command-discovery")
+			.accessibilityIdentifier(AccessibilityIdentifier.slashCommandDiscovery)
 		}
 	}
 
@@ -126,7 +126,7 @@ struct SlashCommandDiscoveryView: View {
 		.focusable(false)
 		.help(String(localized: .SlashCommands.suggestionTooltip(suggestion.syntax, suggestion.argumentHint)))
 		.accessibilityAddTraits(selected ? .isSelected : [])
-		.accessibilityIdentifier("slash-command-" + suggestion.name)
+		.accessibilityIdentifier(AccessibilityIdentifier.slashCommand(suggestion.name))
 	}
 
 	private func detail(_ suggestion: SlashCommandSuggestion) -> some View {

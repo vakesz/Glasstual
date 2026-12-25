@@ -92,9 +92,9 @@ Keep isolation lint findings at zero by fixing ownership.
 - Use `Tests/E2EHarness` for Accessibility tests, not XCTest UI automation.
   Each scenario is one file in `Tests/E2EHarness/Scenarios` plus its line in
   `Registry`. Find controls by accessibility identifier only; declare app
-  identifiers in `Sources/App/Application/AccessibilityIdentifiers.swift` and
-  mirror them in `Tests/E2EHarness/Identifiers.swift`. System controls the app
-  cannot label may be found by role or attribute.
+  identifiers in `Sources/App/Platform/AccessibilityIdentifiers.swift`, which
+  the harness also compiles. System controls the app cannot label may be found
+  by role or attribute.
   Every test must run. Fix or remove failures; no `.disabled` or `withKnownIssue`.
 - Before handoff, run `make generate`, `make build`, `make test`,
   `make e2e-fixtures` and `make lint`. Run `make e2e` when a change touches UI,

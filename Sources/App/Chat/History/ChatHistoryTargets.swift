@@ -15,7 +15,7 @@ struct ChatHistoryTarget: Equatable {
 		guard parameters.count == 3, parameters[0].uppercased() == "TARGETS",
 		      parameters[1].isEmpty == false,
 		      parameters[2].hasPrefix("timestamp="),
-		      let date = DateFormatting.date(fromISO8601: String(parameters[2].dropFirst("timestamp=".count)))
+		      let date = ISO8601Timestamp.date(from: String(parameters[2].dropFirst("timestamp=".count)))
 		else { return nil }
 		name = parameters[1]
 		latest = date

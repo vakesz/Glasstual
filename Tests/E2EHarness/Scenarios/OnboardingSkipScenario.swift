@@ -10,7 +10,7 @@ struct OnboardingSkipScenario: Scenario {
 		try await context.launch(seed: Seed.onboarding(corpora: context.corpora), keepsState: true)
 		try await context.completeIdentityStep()
 		for next in ["interaction", "notifications", "network", "summary"] {
-			try await context.driver.button(AXID.onboardingSkip, inWindow: AXID.onboardingWindow)
+			try await context.driver.button(AccessibilityIdentifier.onboardingSkip, inWindow: AccessibilityIdentifier.onboardingWindow)
 			try await context.onboardingStep(next)
 		}
 		try await context.finishOnboarding()

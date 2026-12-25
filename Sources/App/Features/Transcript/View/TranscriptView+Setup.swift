@@ -47,7 +47,7 @@ extension TranscriptView {
 		textView.textLayoutManager?.delegate = decorationLayoutDelegate
 		textView.isEditable = false
 		textView.isSelectable = true
-		textView.setAccessibilityIdentifier("channel-transcript")
+		textView.setAccessibilityIdentifier(AccessibilityIdentifier.transcript)
 		updateAccessibilityDescription()
 		/* VoiceOver reaches the messages, the mentions, the links and the days
 		 by rotor, the structure a single text view otherwise hides. */

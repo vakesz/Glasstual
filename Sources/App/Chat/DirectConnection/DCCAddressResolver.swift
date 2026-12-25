@@ -60,7 +60,7 @@ final class DCCAddressResolver {
 			if settings.method == .manual {
 				return settings.manualAddress.flatMap { DCCWireFormat.wireAddress($0) == nil ? nil : $0 }
 			}
-			if let routerAddress, DCCWireFormat.isDialableAddress(routerAddress) {
+			if let routerAddress, PublicAddressPolicy.isDialableAddress(routerAddress) {
 				remember(routerAddress)
 				return routerAddress
 			}

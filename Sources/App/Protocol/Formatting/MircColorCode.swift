@@ -1,9 +1,6 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-// AppKit: a hexadecimal colour code names a colour the renderer stores as an
-// `NSColor` attribute.
-import AppKit
 import CocoaExtensions
 import Foundation
 
@@ -25,9 +22,8 @@ private nonisolated func paletteSelection(forIndex index: Int) -> MircColorSelec
 
 /// The channels a hexadecimal colour control code names, each in `0...1`.
 ///
-/// A value rather than an `NSColor`: the enum below is a `Sendable` value that
-/// crosses isolation domains, and an `NSColor` payload made it hold a class.
-/// The colour is built where it is drawn.
+/// A value rather than a drawing colour: it crosses isolation domains and the
+/// protocol layer draws nothing. The colour is built where it is drawn.
 nonisolated struct MircColorChannels: Sendable, Equatable, Hashable {
 	let red: Double
 	let green: Double
@@ -53,15 +49,6 @@ nonisolated struct MircColorChannels: Sendable, Equatable, Hashable {
 			blue: Double(packed & 0xFF) / 0xFF
 		)
 	}
-
-	var color: NSColor {
-		NSColor(
-			deviceRed: CGFloat(red),
-			green: CGFloat(green),
-			blue: CGFloat(blue),
-			alpha: CGFloat(alpha)
-		)
-	}
 }
 
 /// A colour named by an IRC colour control code.
@@ -71,11 +58,12 @@ nonisolated enum MircColor: Sendable, Equatable {
 	/// A literal colour from a hexadecimal control code.
 	case rgb(MircColorChannels)
 
-	/// The value the renderer stores as a text attribute.
-	var attributeValue: AnyObject {
+	/// The value the formatting parser stores as a text attribute: an
+	/// `NSNumber` palette index or ``MircColorChannels``.
+	var attributeValue: Any {
 		switch self {
 		case let .palette(index): NSNumber(value: index)
-		case let .rgb(channels): channels.color
+		case let .rgb(channels): channels
 		}
 	}
 }

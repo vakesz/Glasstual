@@ -209,7 +209,7 @@ final class SidebarCellView: NSTableCellView {
 	/// selection on AppKit's rows, and place secondary actions on this cell.
 	func configureAccessibilityActions(with node: SidebarOutlineNode, canMoveUp: Bool, canMoveDown: Bool) {
 		if case .favorite = node.identity {
-			setAccessibilityIdentifier("sidebar-favorite-" + node.identity.itemIdentifier)
+			setAccessibilityIdentifier(AccessibilityIdentifier.sidebarFavorite(node.identity.itemIdentifier))
 			setAccessibilityValue(nil)
 		} else {
 			let (identifier, state) = Self.accessibilityIdentity(of: node.content)

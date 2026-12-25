@@ -31,7 +31,7 @@ struct SettingsRootView: View {
 			}
 			.listStyle(.sidebar)
 			.scrollEdgeEffectStyle(.soft, for: .all)
-			.accessibilityIdentifier("settings-sidebar")
+			.accessibilityIdentifier(AccessibilityIdentifier.settingsSidebar)
 			.navigationTitle(Text(.Settings.accessibilityLabelSettings))
 			/* The sidebar is pinned open, so the toggle a split view adds by
 			 default is a button that can never do anything. This belongs on the

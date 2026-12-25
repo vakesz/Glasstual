@@ -15,24 +15,27 @@ struct MetadataEditScenario: Scenario {
 		try await context.scriptedEvidence("subscribed=true stored=false")
 
 		try await context.openServerProperties()
-		try await context.driver.select(AXID.serverPropertiesPane("profile")) {
-			try context.driver.window(AXID.serverProperties)
+		try await context.driver.select(AccessibilityIdentifier.serverPropertiesPane("profile")) {
+			try context.driver.window(AccessibilityIdentifier.serverProperties)
 		}
 		try await context.until("nothing is stored for the profile yet") {
-			try context.profileButton(AXID.serverProfileClear) == false && context.profileButton(AXID.serverProfileUpdate) == false
+			try context.profileButton(AccessibilityIdentifier.serverProfileClear) == false && context
+				.profileButton(AccessibilityIdentifier.serverProfileUpdate) == false
 		}
 		try await context.driver.fill(
-			AXID.serverProfileDisplayName, inWindow: AXID.serverProperties, with: MetadataFixture.displayName
+			AccessibilityIdentifier.serverProfileDisplayName, inWindow: AccessibilityIdentifier.serverProperties,
+			with: MetadataFixture.displayName
 		)
-		try await context.driver.button(AXID.serverProfileUpdate, inWindow: AXID.serverProperties)
+		try await context.driver.button(AccessibilityIdentifier.serverProfileUpdate, inWindow: AccessibilityIdentifier.serverProperties)
 		try await context.scriptedEvidence(MetadataFixture.expectedEvidence)
 		try await context.until("the pane shows the name the server stored") {
-			try context.profileButton(AXID.serverProfileClear) == true && context.profileButton(AXID.serverProfileUpdate) == false
+			try context.profileButton(AccessibilityIdentifier.serverProfileClear) == true && context
+				.profileButton(AccessibilityIdentifier.serverProfileUpdate) == false
 		}
-		try await context.close(window: AXID.serverProperties)
+		try await context.close(window: AccessibilityIdentifier.serverProperties)
 		try await context.until("the member list names the user by the display name") {
-			guard let window = try context.mainWindow(), let list = try context.driver.find(AXID.memberList, in: window),
-			      let row = try context.driver.find(AXID.memberRow("e2euser"), in: list)
+			guard let window = try context.mainWindow(), let list = try context.driver.find(AccessibilityIdentifier.memberList, in: window),
+			      let row = try context.driver.find(AccessibilityIdentifier.memberRow("e2euser"), in: list)
 			else { return false }
 			return try context.driver.string(row, kAXDescriptionAttribute)?.contains(MetadataFixture.displayName) == true
 		}
@@ -43,6 +46,6 @@ struct MetadataEditScenario: Scenario {
 private extension ScenarioContext {
 	/// Whether a button of the Profile pane is enabled, or `nil` while it is not there.
 	func profileButton(_ identifier: String) throws -> Bool? {
-		try driver.element(identifier, inWindow: AXID.serverProperties).map { try driver.isEnabled($0) }
+		try driver.element(identifier, inWindow: AccessibilityIdentifier.serverProperties).map { try driver.isEnabled($0) }
 	}
 }

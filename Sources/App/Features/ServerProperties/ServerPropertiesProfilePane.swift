@@ -28,7 +28,7 @@ struct ServerPropertiesProfilePane: View {
 						.accessibilityLabel(.ServerProperties.profileDisplayNameLabel)
 						.accessibilityIdentifier(AccessibilityIdentifier.serverProfileDisplayName)
 				}
-				fieldError(.displayName, identifier: "server-profile-error-display-name")
+				fieldError(.displayName, identifier: AccessibilityIdentifier.serverProfileDisplayNameError)
 
 				LabeledContent(.ServerProperties.profilePictureLabel) {
 					TextField(.ServerProperties.profilePicturePlaceholder, text: $profile.avatarURL)
@@ -36,28 +36,28 @@ struct ServerPropertiesProfilePane: View {
 						.textContentType(.URL)
 						.focused($focusedField, equals: .avatar)
 						.accessibilityLabel(.ServerProperties.profilePictureLabel)
-						.accessibilityIdentifier("server-profile-avatar-url")
+						.accessibilityIdentifier(AccessibilityIdentifier.serverProfileAvatarURL)
 				}
-				fieldError(.avatar, identifier: "server-profile-error-avatar-url")
+				fieldError(.avatar, identifier: AccessibilityIdentifier.serverProfileAvatarURLError)
 
 				Toggle(.ServerProperties.profileColorToggle, isOn: $profile.usesColor)
 					.focused($focusedField, equals: .color)
-					.accessibilityIdentifier("server-profile-color-enabled")
+					.accessibilityIdentifier(AccessibilityIdentifier.serverProfileColorEnabled)
 				LabeledContent(.ServerProperties.profileColorLabel) {
 					HStack(spacing: UISpacing.regular) {
 						Text(profile.color.hexString)
 							.monospaced()
 							.foregroundStyle(.secondary)
 							.textSelection(.enabled)
-							.accessibilityIdentifier("server-profile-color-hex")
+							.accessibilityIdentifier(AccessibilityIdentifier.serverProfileColorHex)
 						ColorPicker(String(localized: .ServerProperties.profileColorLabel), selection: colorBinding, supportsOpacity: false)
 							.labelsHidden()
 							.accessibilityValue(Text(profile.color.hexString))
-							.accessibilityIdentifier("server-profile-color")
+							.accessibilityIdentifier(AccessibilityIdentifier.serverProfileColor)
 					}
 				}
 				.disabled(profile.usesColor == false)
-				fieldError(.color, identifier: "server-profile-error-color")
+				fieldError(.color, identifier: AccessibilityIdentifier.serverProfileColorError)
 
 				actionRow
 			} header: {
@@ -103,7 +103,7 @@ struct ServerPropertiesProfilePane: View {
 		.foregroundStyle(.secondary)
 		.frame(maxWidth: .infinity, alignment: .center)
 		.accessibilityElement(children: .combine)
-		.accessibilityIdentifier("server-profile-status")
+		.accessibilityIdentifier(AccessibilityIdentifier.serverProfileStatus)
 	}
 
 	private var headerRow: some View {
@@ -134,7 +134,7 @@ struct ServerPropertiesProfilePane: View {
 				}
 				Text(status)
 					.foregroundStyle(.secondary)
-					.accessibilityIdentifier("server-profile-progress")
+					.accessibilityIdentifier(AccessibilityIdentifier.serverProfileProgress)
 			}
 			Spacer()
 			Button(.ServerProperties.profileRevert) {
@@ -142,7 +142,7 @@ struct ServerPropertiesProfilePane: View {
 			}
 			.buttonStyle(.bordered)
 			.disabled(profile.hasChanges == false)
-			.accessibilityIdentifier("server-profile-revert")
+			.accessibilityIdentifier(AccessibilityIdentifier.serverProfileRevert)
 			Button(.ServerProperties.profileUpdate) {
 				profile.update()
 			}

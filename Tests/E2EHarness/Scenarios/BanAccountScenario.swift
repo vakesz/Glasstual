@@ -32,8 +32,8 @@ struct BanAccountScenario: Scenario {
 			try context.driver.contextMenuItem("banAccount", of: table)
 		}
 		try await context.driver.press("confirm the account ban") {
-			try context.driver.window(AXID.moderationConfirmation).flatMap {
-				try context.driver.find(AXID.alertDefault(AXID.moderationConfirmation), in: $0)
+			try context.driver.window(AccessibilityIdentifier.moderationConfirmation).flatMap {
+				try context.driver.find(AccessibilityIdentifier.alertDefaultButton(AccessibilityIdentifier.moderationConfirmation), in: $0)
 			}
 		}
 		try await context.scriptedEvidence(BanAccountFixture.expectedEvidence)
@@ -47,10 +47,10 @@ private extension ScenarioContext {
 	func openMemberMenu(_ nickname: String) async throws -> AXUIElement {
 		let list = { () throws -> AXUIElement? in
 			guard let window = try self.mainWindow() else { return nil }
-			return try self.driver.find(AXID.memberList, in: window)
+			return try self.driver.find(AccessibilityIdentifier.memberList, in: window)
 		}
-		try await driver.select(AXID.memberRow(nickname), in: list)
-		guard let table = try list(), let member = try driver.find(AXID.memberRow(nickname), in: table) else {
+		try await driver.select(AccessibilityIdentifier.memberRow(nickname), in: list)
+		guard let table = try list(), let member = try driver.find(AccessibilityIdentifier.memberRow(nickname), in: table) else {
 			throw HarnessFailure.assertion("The member's row went away")
 		}
 		try driver.showMenu(member)

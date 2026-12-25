@@ -8,12 +8,16 @@ struct ThemePresetPersistsScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		try await context.launchAgainstPeer(.registration, keepsState: true)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.openSettings()
 		try await context.selectSettingsPage("style")
-		try await context.choose(AXID.settingsThemePreset("classic"), fromMenu: AXID.settingsThemePreset, inWindow: AXID.settingsWindow)
+		try await context.choose(
+			AccessibilityIdentifier.settingsThemePreset("classic"),
+			fromMenu: AccessibilityIdentifier.settingsThemePreset,
+			inWindow: AccessibilityIdentifier.settingsWindow
+		)
 		try await context.storedSetting(SettingsKey.transcriptTheme, "is the Classic theme", Self.isClassic)
-		try await context.close(window: AXID.settingsWindow)
+		try await context.close(window: AccessibilityIdentifier.settingsWindow)
 		try await context.quit(peerSeesQuit: false)
 
 		try await context.relaunch()

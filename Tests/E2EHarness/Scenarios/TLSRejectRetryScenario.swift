@@ -8,10 +8,10 @@ struct TLSRejectRetryScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let peer = try await context.launchAgainstPeer(.tlsRejectRetry)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.connect()
 		try await context.answerCertificate(continue: false)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.until("peer saw the rejected connection close without IRC") { peer.evidence.tlsRejected }
 		try await context.connect()
 		try await context.answerCertificate(continue: true)

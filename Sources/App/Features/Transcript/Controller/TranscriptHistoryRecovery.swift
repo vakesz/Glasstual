@@ -173,10 +173,10 @@ struct TranscriptHistoryRecoveryView: View {
 						notice's action: a quiet button, as a Close is. */
 					secondaryAction: .init(
 						title: String(localized: .Transcript.dismissNotice),
-						identifier: "original-message-dismiss",
+						identifier: AccessibilityIdentifier.originalMessageDismiss,
 						perform: { history.unavailableMessageNotice = false }
 					),
-					identifier: "original-message-banner"
+					identifier: AccessibilityIdentifier.originalMessageBanner
 				)
 			}
 			if let history, history.missingServerHistory != .none {
@@ -205,7 +205,7 @@ struct TranscriptHistoryRecoveryView: View {
 			let retryServer = serverFailed
 			let localAction = TranscriptNoticeBanner.Action(
 				title: String(localized: .Transcript.retry),
-				identifier: "history-retry",
+				identifier: AccessibilityIdentifier.historyRetry,
 				isEnabled: isRetrying == false
 			) {
 				if let controller {
@@ -220,7 +220,7 @@ struct TranscriptHistoryRecoveryView: View {
 			}
 			let serverAction = TranscriptNoticeBanner.Action(
 				title: String(localized: .Transcript.retryServer),
-				identifier: "server-history-retry",
+				identifier: AccessibilityIdentifier.serverHistoryRetry,
 				isEnabled: history?.serverRetryIsAvailable == true
 			) { controller?.retryServerHistory() }
 			let startNewAction = TranscriptNoticeBanner.Action(
@@ -255,7 +255,7 @@ struct TranscriptHistoryRecoveryView: View {
 				isBusy: isRetrying,
 				primaryAction: retryLocal ? localAction : (retryServer ? serverAction : nil),
 				secondaryAction: storage.canStartNewHistory ? startNewAction : (retryLocal && retryServer ? serverAction : nil),
-				identifier: "history-recovery"
+				identifier: AccessibilityIdentifier.historyRecovery
 			)
 		}
 	}

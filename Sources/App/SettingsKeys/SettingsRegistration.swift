@@ -11,12 +11,6 @@ import AppKit
  cannot come back empty because a plist entry was renamed. */
 @MainActor
 enum SettingsRegistration {
-	/// What the application does with its settings at launch, in order.
-	static func prepareForLaunch() {
-		registerDefaults()
-		TranscriptFolderAccess.start()
-	}
-
 	static func registerDefaults() {
 		UserDefaults.standard.register(
 			defaults: SettingsKeys.registrationDomain(for: .standard).propertyListObject

@@ -135,3 +135,20 @@ custom_rules:
     regex: '(?:UserDefaults|GlasstualUserDefaults)[^\n]*forKey:\s*"'
     message: "Read or write through a typed SettingsKey declaration."
     severity: error
+
+  lower_layer_names_app_type:
+    name: "Lower Layer Names an App Type"
+    included: 'Sources/App/(Chat|Protocol|Controls|SettingsKeys|Platform|Localization)/.*\.swift'
+    # `SettingsKeys.MainWindow` and its declaration are a key namespace, not the
+    # window class.
+    regex: '\b(?:AppServices|ApplicationDelegate|(?<!SettingsKeys\.)(?<!enum )MainWindow|TranscriptController|ThemeStore|FileTransferStore|MenuActionController|ApplicationScenes)\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "A lower layer must not name an application or feature type; reach it through a port or move the type down."
+    severity: error
+
+  raw_accessibility_identifier:
+    name: "Raw Accessibility Identifier"
+    included: 'Sources/App/.*\.swift'
+    regex: '(?:accessibilityIdentifier|setAccessibilityIdentifier)\(\s*"'
+    message: "Declare the identifier in Platform/AccessibilityIdentifiers.swift."
+    severity: error

@@ -89,7 +89,7 @@ final class ReadMarkerSync: ConnectionScoped {
 		state.sentDates[conversation.uniqueIdentifier] = newestDate
 		host.send(.markread, arguments: [
 			conversation.name,
-			"timestamp=\(DateFormatting.iso8601String(from: newestDate))",
+			"timestamp=\(ISO8601Timestamp.string(from: newestDate))",
 		])
 	}
 
@@ -114,7 +114,7 @@ final class ReadMarkerSync: ConnectionScoped {
 	func receive(_ message: Message) {
 		guard let host, message.params.count >= 2, let conversation = host.findConversation(message.params[0]),
 		      message.params[1].hasPrefix("timestamp="),
-		      let date = DateFormatting.date(fromISO8601: String(message.params[1].dropFirst(10)))
+		      let date = ISO8601Timestamp.date(from: String(message.params[1].dropFirst(10)))
 		else { return }
 		if advances(conversation, to: date) {
 			state.sentDates[conversation.uniqueIdentifier] = date

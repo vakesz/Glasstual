@@ -36,7 +36,7 @@ extension ScenarioContext {
 		keepsState: Bool = false
 	) async throws -> LoopbackPeer {
 		let peer = try await launchAgainstPeer(mode, passiveDCC: passiveDCC, keepsState: keepsState)
-		try await server(AXID.RowState.disconnected)
+		try await server(SidebarRowState.disconnected.rawValue)
 		try await connect()
 		try await awaitRegistered()
 		return peer
@@ -53,17 +53,17 @@ extension ScenarioContext {
 	// MARK: - Main window
 
 	func mainWindow() throws -> AXUIElement? {
-		try driver.window(AXID.mainWindow)
+		try driver.window(AccessibilityIdentifier.mainWindow)
 	}
 
 	func sidebar() throws -> AXUIElement? {
 		guard let window = try mainWindow() else { return nil }
-		return try driver.find(AXID.sidebar, in: window)
+		return try driver.find(AccessibilityIdentifier.sidebar, in: window)
 	}
 
 	/// A sidebar row's state: `connected`, `disconnected`, `joined` or `not-joined`.
 	func rowState(_ kind: String, _ name: String) throws -> String? {
-		guard let sidebar = try sidebar(), let row = try driver.find(AXID.sidebarRow(kind, name), in: sidebar) else {
+		guard let sidebar = try sidebar(), let row = try driver.find(AccessibilityIdentifier.sidebarRow(kind, name), in: sidebar) else {
 			return nil
 		}
 		return try driver.value(row)
@@ -78,12 +78,12 @@ extension ScenarioContext {
 
 	/// Selects a sidebar row and waits until it is selected.
 	func selectRow(_ kind: String, _ name: String) async throws {
-		try await driver.select(AXID.sidebarRow(kind, name)) { try self.sidebar() }
+		try await driver.select(AccessibilityIdentifier.sidebarRow(kind, name)) { try self.sidebar() }
 	}
 
 	/// Whether the sidebar row is the selected one.
 	func isSelected(_ kind: String, _ name: String) throws -> Bool {
-		guard let sidebar = try sidebar(), let row = try driver.row(containing: AXID.sidebarRow(kind, name), in: sidebar)
+		guard let sidebar = try sidebar(), let row = try driver.row(containing: AccessibilityIdentifier.sidebarRow(kind, name), in: sidebar)
 		else { return false }
 		return try driver.bool(row, kAXSelectedAttribute) == true
 	}
@@ -93,7 +93,7 @@ extension ScenarioContext {
 	/// what a scenario waits for has just arrived.
 	func transcript(contains marker: String, occurrences: Int = 1, timeout: Duration = .seconds(20)) async throws {
 		try await until("transcript shows \(marker)", timeout: timeout) {
-			guard let window = try mainWindow(), let transcript = try driver.find(AXID.transcript, in: window),
+			guard let window = try mainWindow(), let transcript = try driver.find(AccessibilityIdentifier.transcript, in: window),
 			      let text = try driver.tail(of: transcript, length: 30000)
 			else { return false }
 			return text.components(separatedBy: marker).count - 1 >= occurrences
@@ -102,7 +102,7 @@ extension ScenarioContext {
 
 	/// The message editor of the main window.
 	func messageInput() throws -> AXUIElement? {
-		try mainWindow().flatMap { try driver.find(AXID.messageInput, in: $0) }
+		try mainWindow().flatMap { try driver.find(AccessibilityIdentifier.messageInput, in: $0) }
 	}
 
 	/** Enters `text` in the message editor and sends it with the editor's
@@ -117,7 +117,7 @@ extension ScenarioContext {
 			}
 			return true
 		}
-		try await driver.fill(AXID.messageInput, with: text) { try self.mainWindow() }
+		try await driver.fill(AccessibilityIdentifier.messageInput, with: text) { try self.mainWindow() }
 		try await until("message editor confirms") {
 			guard let input = try messageInput() else { return false }
 			try driver.perform(kAXConfirmAction, on: input)
@@ -138,9 +138,10 @@ extension ScenarioContext {
 
 	/// Answers the certificate trust sheet: Continue or Cancel.
 	func answerCertificate(continue accept: Bool) async throws {
-		let button = accept ? AXID.alertDefault(AXID.certificateTrust) : AXID.alertAlternate(AXID.certificateTrust)
+		let button = accept ? AccessibilityIdentifier.alertDefaultButton(AccessibilityIdentifier.certificateTrust) : AccessibilityIdentifier
+			.alertAlternateButton(AccessibilityIdentifier.certificateTrust)
 		try await driver.press("certificate trust sheet, \(accept ? "Continue" : "Cancel")") {
-			try (driver.window(AXID.certificateTrust) ?? driver.anywhere(AXID.certificateTrust))
+			try (driver.window(AccessibilityIdentifier.certificateTrust) ?? driver.anywhere(AccessibilityIdentifier.certificateTrust))
 				.flatMap { try driver.find(button, in: $0) }
 		}
 	}
@@ -159,7 +160,7 @@ extension ScenarioContext {
 	 Returns the transcript, which holds the open menu. */
 	func openTranscriptMenu(at marker: String) async throws -> AXUIElement {
 		let transcript = try await until("the transcript shows \(marker) to select") { () throws -> AXUIElement? in
-			guard let window = try mainWindow(), let transcript = try driver.find(AXID.transcript, in: window),
+			guard let window = try mainWindow(), let transcript = try driver.find(AccessibilityIdentifier.transcript, in: window),
 			      let text = try driver.value(transcript)
 			else { return nil }
 			let range = (text as NSString).range(of: marker)
@@ -173,7 +174,8 @@ extension ScenarioContext {
 
 	/// Everything the main window's transcript draws, oldest line first.
 	func transcriptText() throws -> String? {
-		guard let window = try mainWindow(), let transcript = try driver.find(AXID.transcript, in: window) else { return nil }
+		guard let window = try mainWindow(),
+		      let transcript = try driver.find(AccessibilityIdentifier.transcript, in: window) else { return nil }
 		return try driver.value(transcript)
 	}
 
@@ -193,7 +195,7 @@ extension ScenarioContext {
 	func awaitRegistered(network: String = ScenarioContext.network) async throws {
 		let peer = try requirePeer
 		try await transcript(contains: "E2E_TRANSCRIPT_READY")
-		try await server(AXID.RowState.connected, network: network)
+		try await server(SidebarRowState.connected.rawValue, network: network)
 		try await until("peer received PONG") { peer.evidence.pongSeen }
 	}
 
@@ -203,7 +205,7 @@ extension ScenarioContext {
 		let peer = try requirePeer
 		try await driver.menu("disconnect")
 		try await until("Disconnect closes the connection", timeout: .seconds(5)) {
-			try rowState("server", ScenarioContext.network) == AXID.RowState.disconnected && peer.evidence.complete
+			try rowState("server", ScenarioContext.network) == SidebarRowState.disconnected.rawValue && peer.evidence.complete
 		}
 	}
 
@@ -243,13 +245,13 @@ extension ScenarioContext {
 	/// Chooses Settings and returns once the Settings window is up.
 	func openSettings() async throws {
 		try await driver.menu("settings")
-		try await until("Settings window") { try driver.window(AXID.settingsWindow) != nil }
+		try await until("Settings window") { try driver.window(AccessibilityIdentifier.settingsWindow) != nil }
 	}
 
 	/// Selects a Settings page, by `SettingsPane` raw value.
 	func selectSettingsPage(_ pane: String) async throws {
-		try await driver.select(AXID.settingsPage(pane)) {
-			try self.driver.element(AXID.settingsSidebar, inWindow: AXID.settingsWindow)
+		try await driver.select(AccessibilityIdentifier.settingsPage(pane)) {
+			try self.driver.element(AccessibilityIdentifier.settingsSidebar, inWindow: AccessibilityIdentifier.settingsWindow)
 		}
 	}
 
@@ -309,14 +311,17 @@ extension ScenarioContext {
 	/// Chooses Server > Server Properties and waits for its window.
 	func openServerProperties() async throws {
 		try await driver.menu("serverProperties")
-		try await until("Server Properties window") { try driver.window(AXID.serverProperties) != nil }
+		try await until("Server Properties window") { try driver.window(AccessibilityIdentifier.serverProperties) != nil }
 	}
 
 	/// Waits until the Server Properties window has, or has not, anything to
 	/// revert: what its subtitle calls Edited.
 	func requireServerPropertiesEdited(_ edited: Bool) async throws {
 		try await until(edited ? "Server Properties has unsaved edits" : "Server Properties has nothing unsaved") {
-			guard let revert = try driver.element(AXID.serverPropertiesRevert, inWindow: AXID.serverProperties) else {
+			guard let revert = try driver.element(
+				AccessibilityIdentifier.serverPropertiesRevert,
+				inWindow: AccessibilityIdentifier.serverProperties
+			) else {
 				return false
 			}
 			return try driver.isEnabled(revert) == edited
@@ -327,9 +332,9 @@ extension ScenarioContext {
 	/// edited Server Properties window asks.
 	func answerCloseReview(_ button: String) async throws {
 		try await driver.press("close review, \(button)") {
-			try driver.window(AXID.serverPropertiesCloseReview).flatMap { try driver.find(button, in: $0) }
+			try driver.window(AccessibilityIdentifier.serverPropertiesCloseReview).flatMap { try driver.find(button, in: $0) }
 		}
-		try await until("close review goes") { try driver.window(AXID.serverPropertiesCloseReview) == nil }
+		try await until("close review goes") { try driver.window(AccessibilityIdentifier.serverPropertiesCloseReview) == nil }
 	}
 
 	/// Closes the window identified `identifier` with its close button.

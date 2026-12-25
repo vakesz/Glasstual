@@ -187,7 +187,7 @@ struct MainWindowRootView: View {
 		 filter is on, as Mail's does. */
 		.menuIndicator(.hidden)
 		.accessibilityValue(Text(sidebar.filter.title))
-		.accessibilityIdentifier("sidebar-filter")
+		.accessibilityIdentifier(AccessibilityIdentifier.sidebarFilter)
 		.help(String(localized: .Sidebar.filterLabel))
 	}
 

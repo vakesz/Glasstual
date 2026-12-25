@@ -58,5 +58,5 @@ nonisolated func serverTimeDate(from value: String) -> Date? { // nonisolated: p
 		return ircWireTimestampDate(from: value)
 	}
 
-	return DateFormatting.date(fromISO8601: value)
+	return ISO8601Timestamp.date(from: value)
 }

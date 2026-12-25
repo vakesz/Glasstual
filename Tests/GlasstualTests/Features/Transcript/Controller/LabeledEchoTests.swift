@@ -82,7 +82,7 @@ struct LabeledEchoTests {
 		#expect(row.deliveryState == (reply == .failure ? .failed : .delivered))
 		#expect(row.deliveryFailureReason == (reply == .failure ? "Rejected" : nil))
 		#expect(row.messageIdentifier == (isEcho ? "confirmed" : nil))
-		#expect(row.serverTimestamp == (isEcho ? DateFormatting.date(fromISO8601: serverTime) : nil))
+		#expect(row.serverTimestamp == (isEcho ? ISO8601Timestamp.date(from: serverTime) : nil))
 		let entries = await history.fetchOutcome(.newestEntries(forView: conversation.uniqueIdentifier, fetchLimit: 10)).entries
 		#expect(entries.count == 1)
 		let entry = try #require(entries.first)

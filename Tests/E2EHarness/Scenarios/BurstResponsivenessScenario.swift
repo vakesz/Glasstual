@@ -18,9 +18,10 @@ struct BurstResponsivenessScenario: Scenario {
 			try await context.openSettings()
 			try await context.selectSettingsPage("general")
 			try await context.until("General page shows during the burst") {
-				try context.driver.element(AXID.settingsConfirmQuit, inWindow: AXID.settingsWindow) != nil
+				try context.driver
+					.element(AccessibilityIdentifier.settingsConfirmQuit, inWindow: AccessibilityIdentifier.settingsWindow) != nil
 			}
-			try await context.close(window: AXID.settingsWindow)
+			try await context.close(window: AccessibilityIdentifier.settingsWindow)
 			try await context.selectRow("channel", "#e2e")
 			try await context.send("/msg fixture E2E_BURST_SWITCH_\(index)")
 			try await context.selectRow("channel", "#e2e")
@@ -30,7 +31,7 @@ struct BurstResponsivenessScenario: Scenario {
 		try await context.transcript(contains: "E2E_BURST_END", timeout: .seconds(30))
 		try await context.until("10,002 members listed", timeout: .seconds(30)) {
 			guard let window = try context.mainWindow(),
-			      let count = try context.driver.find(AXID.memberCount, in: window)
+			      let count = try context.driver.find(AccessibilityIdentifier.memberCount, in: window)
 			else { return false }
 			return try context.driver.value(count) == "10002"
 		}

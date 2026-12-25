@@ -103,7 +103,7 @@ struct FileTransfersPane: View {
 			)
 			Button(.Settings.fileTransfersKnownCertificatesButton) { showsKnownCertificates = true }
 				.frame(maxWidth: .infinity, alignment: .trailing)
-				.accessibilityIdentifier("settings-known-certificates")
+				.accessibilityIdentifier(AccessibilityIdentifier.settingsKnownCertificates)
 		} header: {
 			Text(.Settings.fileTransfersHeadingSecureConnections)
 		}

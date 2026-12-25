@@ -510,6 +510,8 @@ targets:
     productName: glasstual-e2e
     sources:
       - path: Tests/E2EHarness
+      # The identifiers the harness finds the application's controls by.
+      - path: Sources/App/Platform/AccessibilityIdentifiers.swift
     settings:
       base:
         PRODUCT_NAME: glasstual-e2e

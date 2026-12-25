@@ -233,3 +233,10 @@ extension MenuCommand {
 			: String(localized: .MainWindow.showMemberList)
 	}
 }
+
+extension AccessibilityIdentifier {
+	/// The identifier of the menu item that issues `command`.
+	static func menu(_ command: MenuCommand) -> String {
+		menu(command.rawValue)
+	}
+}

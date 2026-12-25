@@ -44,7 +44,7 @@ nonisolated enum ChatHistoryReference: Equatable, Sendable {
 			return "msgid=\(identifier)"
 		case let .timestamp(date):
 			guard support.timestamps else { throw .unsupportedReference }
-			return "timestamp=\(DateFormatting.iso8601String(from: date))"
+			return "timestamp=\(ISO8601Timestamp.string(from: date))"
 		case .unbounded:
 			return "*"
 		}

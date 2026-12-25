@@ -18,7 +18,7 @@ struct ChannelDeniedScenario: Scenario {
 		}
 		try await context.selectRow("channel", "#retry")
 		try await context.until("#retry is listed but not joined") {
-			try context.rowState("channel", "#retry") == AXID.RowState.notJoined
+			try context.rowState("channel", "#retry") == SidebarRowState.notJoined.rawValue
 		}
 		try await context.transcript(contains: "E2E_JOIN_DENIED")
 		try await context.selectRow("channel", "#other")
@@ -28,7 +28,7 @@ struct ChannelDeniedScenario: Scenario {
 		try await context.transcript(contains: "E2E_IDENTIFIED_READY")
 		try await context.joinFromContextMenu("#retry", whileSelected: "#other")
 		try await context.until("#retry joined and selected") {
-			try context.rowState("channel", "#retry") == AXID.RowState.joined && context.isSelected("channel", "#retry")
+			try context.rowState("channel", "#retry") == SidebarRowState.joined.rawValue && context.isSelected("channel", "#retry")
 		}
 		try await context.transcript(contains: "E2E_RETRY_JOINED")
 		try await context.quit(peerSeesQuit: true)
@@ -46,7 +46,7 @@ private extension ScenarioContext {
 	/// chooses Join Channel.
 	func joinFromContextMenu(_ channel: String, whileSelected selection: String) async throws {
 		let row = try await until("\(channel) row in the sidebar") {
-			try sidebar().flatMap { try driver.find(AXID.sidebarRow("channel", channel), in: $0) }
+			try sidebar().flatMap { try driver.find(AccessibilityIdentifier.sidebarRow("channel", channel), in: $0) }
 		}
 		try driver.showMenu(row)
 		do {

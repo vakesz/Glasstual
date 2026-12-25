@@ -37,7 +37,7 @@ struct ServerIdentityPicker: View {
 				}
 			}
 			.pickerStyle(.menu)
-			.accessibilityIdentifier("server-identity-icon")
+			.accessibilityIdentifier(AccessibilityIdentifier.serverIdentityIcon)
 
 			Button(.ServerIdentity.reset) { style = ServerIdentityStyle() }
 				.disabled(style == ServerIdentityStyle())
@@ -73,7 +73,7 @@ struct ServerIdentityPicker: View {
 		.help(color.title)
 		.accessibilityLabel(color.title)
 		.accessibilityAddTraits(selected ? .isSelected : [])
-		.accessibilityIdentifier("server-identity-color-" + color.rawValue)
+		.accessibilityIdentifier(AccessibilityIdentifier.serverIdentityColor(color.rawValue))
 	}
 }
 

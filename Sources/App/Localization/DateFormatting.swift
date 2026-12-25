@@ -3,40 +3,8 @@
 
 import Foundation
 
-/// Shared wire timestamps, user-defined timestamp patterns and localized dates.
+/// User-defined timestamp patterns and localized dates.
 nonisolated enum DateFormatting {
-	// MARK: - ISO 8601
-
-	/** The one ISO 8601 representation the protocol layer reads and writes.
-
-	 It used to be a process-global `DateFormatter` handed to every caller, so any
-	 one of them could set `dateFormat` on it and silently change how every other
-	 timestamp in the application parsed. A format style is a value: there is
-	 nothing shared left to reconfigure. */
-	private static let iso8601 = Date.ISO8601FormatStyle(
-		includingFractionalSeconds: true,
-		timeZone: TimeZone(identifier: "UTC") ?? .gmt
-	)
-
-	/** Half a millisecond, added before formatting so that the fraction rounds.
-
-	 `Date.ISO8601FormatStyle` truncates the fractional seconds where the
-	 `DateFormatter` this replaced rounded them, and a millisecond figure is
-	 rarely exact in binary: the nearest `Double` to `…20.123` sits just below
-	 it, so the stamp came out `…20.122`. A millisecond is a difference a server
-	 acts on -- MARKREAD and CHATHISTORY both compare these stamps, and a CTCP
-	 TIME reply is read by whoever asked -- so the truncation is turned back into
-	 a round by nudging the moment first. */
-	private static let millisecondRoundingBias: TimeInterval = 0.000_5
-
-	static func iso8601String(from date: Date) -> String {
-		iso8601.format(date.addingTimeInterval(millisecondRoundingBias))
-	}
-
-	static func date(fromISO8601 string: String) -> Date? {
-		try? iso8601.parse(string)
-	}
-
 	// MARK: - The transcript's timestamp pattern
 
 	/** The token a timestamp pattern spells the reader's own short time with:
@@ -217,7 +185,7 @@ nonisolated enum DateFormatting {
 		let trimmed = serverText.trimmingCharacters(in: .whitespacesAndNewlines)
 		let date: Date
 
-		if let parsed = self.date(fromISO8601: trimmed) {
+		if let parsed = ISO8601Timestamp.date(from: trimmed) {
 			date = parsed
 		} else if let seconds = TimeInterval(trimmed), seconds.isFinite {
 			/* `TimeInterval("inf")` and `TimeInterval("nan")` both parse, and

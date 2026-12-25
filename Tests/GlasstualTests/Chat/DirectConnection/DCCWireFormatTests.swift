@@ -39,8 +39,8 @@ struct DCCWireFormatTests {
 		"::ffff:8.8.8.8",
 	])
 	func routableAddresses(_ address: String) {
-		#expect(DCCWireFormat.scope(of: address) == .routable)
-		#expect(DCCWireFormat.isDialableAddress(address))
+		#expect(PublicAddressPolicy.scope(of: address) == .routable)
+		#expect(PublicAddressPolicy.isDialableAddress(address))
 		#expect(DCCWireFormat.accepts(address, allowingPrivateNetworks: false))
 	}
 
@@ -51,8 +51,8 @@ struct DCCWireFormatTests {
 		"::ffff:10.0.0.1", "::ffff:192.168.1.1", "64:ff9b::a00:1",
 	])
 	func privateAddresses(_ address: String) {
-		#expect(DCCWireFormat.scope(of: address) == .privateNetwork)
-		#expect(DCCWireFormat.isDialableAddress(address) == false)
+		#expect(PublicAddressPolicy.scope(of: address) == .privateNetwork)
+		#expect(PublicAddressPolicy.isDialableAddress(address) == false)
 		#expect(DCCWireFormat.accepts(address, allowingPrivateNetworks: false) == false)
 		#expect(DCCWireFormat.accepts(address, allowingPrivateNetworks: true))
 	}
@@ -72,7 +72,7 @@ struct DCCWireFormatTests {
 		"0177.0.0.1", "127.1", "2130706433", "fe80::1%en0", "1.2.3.4.5",
 	])
 	func unusableAddresses(_ address: String) {
-		#expect(DCCWireFormat.scope(of: address) == .unusable)
+		#expect(PublicAddressPolicy.scope(of: address) == .unusable)
 		#expect(DCCWireFormat.accepts(address, allowingPrivateNetworks: true) == false)
 	}
 
@@ -91,21 +91,21 @@ struct DCCWireFormatTests {
 	 wrote. The bytes are what a comparison has to be made on. */
 	@Test("Two spellings of one address reduce to the same bytes")
 	func addressSpellingsReduceToTheSameBytes() throws {
-		let padded = try #require(DCCWireFormat.addressBytes(of: "2001:0db8:0000::0001"))
-		let compact = try #require(DCCWireFormat.addressBytes(of: "2001:db8::1"))
+		let padded = try #require(PublicAddressPolicy.addressBytes(of: "2001:0db8:0000::0001"))
+		let compact = try #require(PublicAddressPolicy.addressBytes(of: "2001:db8::1"))
 
 		#expect(padded == compact)
-		#expect(DCCWireFormat.addressBytes(of: "203.0.113.9")?.count == 4)
+		#expect(PublicAddressPolicy.addressBytes(of: "203.0.113.9")?.count == 4)
 		#expect(compact.count == 16)
 		// Neither family's bytes can collide with the other's: the counts differ.
-		#expect(DCCWireFormat.addressBytes(of: "203.0.113.9") != compact)
+		#expect(PublicAddressPolicy.addressBytes(of: "203.0.113.9") != compact)
 	}
 
 	/// A cloak or a resolved name is not an address, so there is nothing to
 	/// canonicalise and the caller is left comparing the text it was given.
 	@Test(arguments: ["user/cloak", "host.example.net", ""])
 	func nonAddressesHaveNoBytes(_ text: String) {
-		#expect(DCCWireFormat.addressBytes(of: text) == nil)
+		#expect(PublicAddressPolicy.addressBytes(of: text) == nil)
 	}
 
 	/// An IPv6 address is written into an offer as it stands: only IPv4 is

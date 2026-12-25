@@ -84,7 +84,7 @@ private struct OnboardingNetworkDetailView: View {
 								picker.chooseTypedNetwork()
 							}
 						}
-						.accessibilityIdentifier("network-address")
+						.accessibilityIdentifier(AccessibilityIdentifier.networkAddress)
 				}
 
 				ValidatedFormRow(
@@ -98,7 +98,7 @@ private struct OnboardingNetworkDetailView: View {
 					.labelsHidden()
 					.frame(width: 70)
 					.monospacedDigit()
-					.accessibilityIdentifier("network-port")
+					.accessibilityIdentifier(AccessibilityIdentifier.networkPort)
 				}
 
 				Toggle(.Onboarding.useSslTls, isOn: Binding(

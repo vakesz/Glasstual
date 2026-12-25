@@ -17,7 +17,7 @@ struct ScrollbackMigrationBanner: View {
 				symbol: nil,
 				title: String(localized: .Transcript.historyUpgradeProgress),
 				progress: fraction,
-				identifier: "history-upgrade-progress"
+				identifier: AccessibilityIdentifier.historyUpgradeProgress
 			)
 		}
 	}

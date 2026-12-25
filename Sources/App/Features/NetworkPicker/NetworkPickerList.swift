@@ -175,7 +175,7 @@ struct NetworkPickerListView: View {
 				confirm()
 				return .handled
 			}
-			.accessibilityIdentifier("network-picker-list")
+			.accessibilityIdentifier(AccessibilityIdentifier.networkPickerList)
 			.accessibilityLabel(.NetworkPicker.networks)
 			.searchable(text: $model.query, prompt: Text(.NetworkPicker.searchNetworks))
 		}

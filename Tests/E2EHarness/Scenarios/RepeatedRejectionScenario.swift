@@ -8,7 +8,7 @@ struct RepeatedRejectionScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let peer = try await context.launchAgainstPeer(.repeatedRejection)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.connectThroughRejections(3)
 		try await context.connect()
 		try await context.awaitRegistered()

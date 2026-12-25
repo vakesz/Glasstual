@@ -8,14 +8,10 @@ import Foundation
 
  Identifiers are not spoken and not shown; they are how `Tests/E2EHarness`
  addresses a control without depending on its title, its position or the
- language the application runs in. The harness keeps a mirror of these strings
- in `Tests/E2EHarness/Identifiers.swift`, and `AccessibilityIdentifiersTests`
- pins them, so renaming one here is a contract change on both sides.
+ language the application runs in. The harness compiles this file too, so it
+ holds Foundation only, and `AccessibilityIdentifiersTests` pins the values.
 
- Identifiers already set elsewhere in the application before this list existed
- (`main-window`, `channel-transcript`, `message-input`, `sidebar`,
- `member-list`, `settings-sidebar` and the onboarding fields) keep their
- spelling where they are set. */
+ Overloads that take an application type are declared beside that type. */
 enum AccessibilityIdentifier {
 	// MARK: - Menus
 
@@ -23,19 +19,23 @@ enum AccessibilityIdentifier {
 	/// AppKit exports a menu item's identifier as its accessibility identifier.
 	static let menuPrefix = "menu."
 
-	static func menu(_ command: MenuCommand) -> String {
-		menuPrefix + command.rawValue
+	static func menu(_ command: String) -> String {
+		menuPrefix + command
 	}
 
 	// MARK: - Alerts
 
-	/// The suffix of an alert button's identifier, by the response it gives.
-	static func alertButton(_ alert: String, _ response: AlertResponse) -> String {
-		switch response {
-		case .default: alert + "-default"
-		case .alternate: alert + "-alternate"
-		case .other: alert + "-other"
-		}
+	/// An alert button, by the response it gives.
+	static func alertDefaultButton(_ alert: String) -> String {
+		alert + "-default"
+	}
+
+	static func alertAlternateButton(_ alert: String) -> String {
+		alert + "-alternate"
+	}
+
+	static func alertOtherButton(_ alert: String) -> String {
+		alert + "-other"
 	}
 
 	/// The certificate trust sheet shown when a server's certificate does not
@@ -76,28 +76,33 @@ enum AccessibilityIdentifier {
 	/// What the last typed answering command had to say.
 	static let promptFeedback = "prompt-feedback"
 
-	/** One question's card, which is the accessibility container of its
-	 title, field, hint and buttons. A question that is identified as an alert keeps
-	 that identifier as a card, and its buttons keep their alert identifiers,
-	 so a client finds the same control in either style. Any other card is
-	 named by its number. */
-	static func promptCard(_ request: AlertRequest, number: Int) -> String {
-		request.accessibilityIdentifier ?? "prompt-card-\(number)"
+	/// A further question waiting in the conversation on screen.
+	static let promptMoreHere = "prompt-more-here"
+
+	/// The card of question `number` above the message field, when the
+	/// question is not also an alert.
+	static func promptCard(_ number: Int) -> String {
+		"prompt-card-\(number)"
 	}
 
-	static func promptButton(_ request: AlertRequest, number: Int, response: AlertResponse) -> String {
-		if let identifier = request.accessibilityIdentifier {
-			return alertButton(identifier, response)
-		}
-		return "prompt-\(number)-\(request.keyword(for: response).rawValue)"
+	/// A button of question `number`'s card, named by the word that answers
+	/// with it, when the question is not also an alert.
+	static func promptButton(_ number: Int, _ keyword: String) -> String {
+		"prompt-\(number)-\(keyword)"
 	}
 
-	static func promptField(_ request: AlertRequest, number: Int) -> String {
-		promptCard(request, number: number) + "-field"
+	/// The field, the "don't ask again" switch and the line naming the answering
+	/// commands of the card `card`.
+	static func promptField(card: String) -> String {
+		card + "-field"
 	}
 
-	static func promptRemember(_ request: AlertRequest, number: Int) -> String {
-		promptCard(request, number: number) + "-remember"
+	static func promptRemember(card: String) -> String {
+		card + "-remember"
+	}
+
+	static func promptHint(card: String) -> String {
+		card + "-hint"
 	}
 
 	// MARK: - Onboarding
@@ -107,6 +112,14 @@ enum AccessibilityIdentifier {
 	static let onboardingFinish = "onboarding-finish"
 	static let onboardingSkip = "onboarding-skip"
 	static let onboardingBack = "onboarding-back"
+
+	static let onboardingNickname = "onboarding-nickname"
+	static let onboardingRealName = "onboarding-real-name"
+	static let onboardingAlternateNickname = "onboarding-alternate-nickname"
+	static let onboardingSummary = "onboarding-summary"
+	static let networkPickerList = "network-picker-list"
+	static let networkAddress = "network-address"
+	static let networkPort = "network-port"
 
 	static let onboardingNetworkTLS = "onboarding-network-tls"
 	static let onboardingNetworkSASL = "onboarding-network-sasl"
@@ -126,6 +139,9 @@ enum AccessibilityIdentifier {
 
 	// MARK: - Settings
 
+	static let settingsSidebar = "settings-sidebar"
+	static let settingsAppLanguage = "settings-app-language"
+	static let settingsKnownCertificates = "settings-known-certificates"
 	static let settingsConfirmQuit = "settings-confirm-quit"
 	static let settingsTranscriptFont = "settings-transcript-font"
 	static let settingsInteractionStyle = "settings-interaction-style"
@@ -177,6 +193,15 @@ enum AccessibilityIdentifier {
 	static let serverPropertiesNicknamePassword = "server-nickserv-password"
 	static let serverPropertiesProxyPassword = "server-proxy-password"
 	static let serverPropertiesBearerToken = "server-sasl-bearer-token"
+	static let serverConnectionType = "server-connection-type"
+	static let serverWebSocketPath = "server-websocket-path"
+	static let serverEndpointTransport = "server-endpoint-transport"
+	static let serverEndpointPath = "server-endpoint-path"
+	static let serverIdentityIcon = "server-identity-icon"
+
+	static func serverIdentityColor(_ color: String) -> String {
+		"server-identity-color-" + color
+	}
 
 	/// One row of the Server Properties sidebar, named after its pane.
 	static func serverPropertiesPane(_ name: String) -> String {
@@ -188,6 +213,7 @@ enum AccessibilityIdentifier {
 	static let serverPropertiesSASLEnabled = "server-sasl-enabled"
 	static let serverPropertiesSASLMechanism = "server-sasl-mechanism"
 	static let serverPropertiesSASLMechanismOnly = "server-sasl-mechanism-only"
+	static let serverPropertiesSASLReauthenticates = "server-sasl-reauthenticates"
 
 	/// One choice of the mechanism menu: `automatic`, or a mechanism's wire name.
 	static func serverPropertiesSASLMechanism(_ choice: String) -> String {
@@ -198,6 +224,31 @@ enum AccessibilityIdentifier {
 	static let serverProfileDisplayName = "server-profile-display-name"
 	static let serverProfileUpdate = "server-profile-update"
 	static let serverProfileClear = "server-profile-clear"
+	static let serverProfileAvatarURL = "server-profile-avatar-url"
+	static let serverProfileColorEnabled = "server-profile-color-enabled"
+	static let serverProfileColorHex = "server-profile-color-hex"
+	static let serverProfileColor = "server-profile-color"
+	static let serverProfileStatus = "server-profile-status"
+	static let serverProfileProgress = "server-profile-progress"
+	static let serverProfileRevert = "server-profile-revert"
+	static let serverProfileDisplayNameError = "server-profile-error-display-name"
+	static let serverProfileAvatarURLError = "server-profile-error-avatar-url"
+	static let serverProfileColorError = "server-profile-error-color"
+
+	// MARK: - Known certificates
+
+	static let knownCertificatesTable = "known-certificates-table"
+	static let knownCertificatesRemove = "known-certificates-remove"
+	static let knownCertificatesRemoveAll = "known-certificates-remove-all"
+	static let knownCertificatesDone = "known-certificates-done"
+
+	static func knownCertificatesCopy(_ id: String) -> String {
+		"known-certificates-copy-" + id
+	}
+
+	static func knownCertificatesCreate(_ id: String) -> String {
+		"known-certificates-create-" + id
+	}
 
 	// MARK: - Sign In Again
 
@@ -217,6 +268,14 @@ enum AccessibilityIdentifier {
 	static let accountRegistrationCode = "account-registration-code"
 	static let accountRegistrationSubmit = "account-registration-submit"
 	static let accountRegistrationSuccess = "account-registration-success"
+	static let accountRegistrationCancel = "account-registration-cancel"
+	static let accountRegistrationStatus = "account-registration-status"
+	static let accountRegistrationError = "account-registration-error"
+
+	/// The message under one field, named after the field.
+	static func accountRegistrationError(_ field: String) -> String {
+		accountRegistrationError + "-" + field
+	}
 
 	// MARK: - File transfers
 
@@ -224,10 +283,47 @@ enum AccessibilityIdentifier {
 	static let fileTransfersStart = "file-transfers-start"
 	static let fileTransfersStop = "file-transfers-stop"
 
+	static let fileTransfersShowCertificate = "file-transfer-show-certificate"
+
+	/// The parts of one transfer's row, each named after the transfer.
+	static let fileTransferFilenamePrefix = "file-transfer-filename-"
+	/// The lock beside a secure transfer's name.
+	static let fileTransferSecurityPrefix = "file-transfer-security-"
+
+	static func fileTransferRow(_ id: String) -> String {
+		"file-transfer-row-" + id
+	}
+
+	static func fileTransferFilename(_ id: String) -> String {
+		fileTransferFilenamePrefix + id
+	}
+
+	static func fileTransferSecurity(_ id: String) -> String {
+		fileTransferSecurityPrefix + id
+	}
+
+	static func fileTransferRequested(_ id: String) -> String {
+		"file-transfer-requested-" + id
+	}
+
+	static func fileTransferBytes(_ id: String) -> String {
+		"file-transfer-bytes-" + id
+	}
+
+	static func fileTransferStatus(_ id: String) -> String {
+		"file-transfer-status-" + id
+	}
+
 	/// A pack asked of an XDCC bot that has not offered it yet, named after
 	/// the request.
+	static let xdccRequestRowPrefix = "xdcc-request-row-"
+
 	static func xdccRequestRow(_ id: String) -> String {
-		"xdcc-request-row-" + id
+		xdccRequestRowPrefix + id
+	}
+
+	static func xdccRequestCancel(_ id: String) -> String {
+		"xdcc-request-cancel-" + id
 	}
 
 	// MARK: - Transcript banners
@@ -241,6 +337,12 @@ enum AccessibilityIdentifier {
 	static let historyReturnToLive = "history-return-to-live"
 	/// The button that sets an unreadable history file aside and starts a new one.
 	static let historyStartNew = "history-start-new"
+	static let historyRetry = "history-retry"
+	static let serverHistoryRetry = "server-history-retry"
+	static let historyRecovery = "history-recovery"
+	static let historyUpgradeProgress = "history-upgrade-progress"
+	static let originalMessageBanner = "original-message-banner"
+	static let originalMessageDismiss = "original-message-dismiss"
 
 	// MARK: - History search
 
@@ -248,6 +350,8 @@ enum AccessibilityIdentifier {
 	static let scrollbackSearchFilters = "scrollback-search-filters"
 	/// The list of messages a search found.
 	static let scrollbackSearchResults = "scrollback-search-results"
+	static let scrollbackSearchSender = "scrollback-search-sender"
+	static let scrollbackSearchDates = "scrollback-search-dates"
 
 	// MARK: - Channel list
 
@@ -272,6 +376,26 @@ enum AccessibilityIdentifier {
 	}
 
 	// MARK: - Main window
+
+	static let mainWindow = "main-window"
+	static let transcript = "channel-transcript"
+	static let messageInput = "message-input"
+	static let sidebar = "sidebar"
+	static let sidebarFilter = "sidebar-filter"
+	static let memberList = "member-list"
+	static let channelSearchField = "channel-search-field"
+	static let slashCommandDiscovery = "slash-command-discovery"
+	static let serverChannelList = "server-channel-list"
+
+	/// One command the slash command list offers.
+	static func slashCommand(_ name: String) -> String {
+		"slash-command-" + name
+	}
+
+	/// A row of the sidebar's Favorites section, named after what it stands for.
+	static func sidebarFavorite(_ identifier: String) -> String {
+		"sidebar-favorite-" + identifier
+	}
 
 	/** A sidebar row: `sidebar-row-<kind>-<name>`.
 

@@ -22,16 +22,16 @@ struct ShowOriginalMessageScenario: Scenario {
 			try context.driver.contextMenuItem("transcriptShowOriginalMessage", of: transcript)
 		}
 		try await context.until("the transcript shows the original message") {
-			try context.transcriptContains(fixture.originalMarker) && context.banner(AXID.historyWindowBanner) != nil
+			try context.transcriptContains(fixture.originalMarker) && context.banner(AccessibilityIdentifier.historyWindowBanner) != nil
 		}
 		guard peer.evidence.scripted?.hasSuffix("around=1") == true else {
 			throw HarnessFailure.assertion("The original message was not asked of the server")
 		}
 		try await context.driver.press("return to the live end") {
-			try context.driver.anywhere(AXID.historyReturnToLive)
+			try context.driver.anywhere(AccessibilityIdentifier.historyReturnToLive)
 		}
 		try await context.until("the live end is back") {
-			try context.banner(AXID.historyWindowBanner) == nil && context.transcriptContains(fixture.replyMarker)
+			try context.banner(AccessibilityIdentifier.historyWindowBanner) == nil && context.transcriptContains(fixture.replyMarker)
 		}
 		try await context.quit(peerSeesQuit: true)
 	}

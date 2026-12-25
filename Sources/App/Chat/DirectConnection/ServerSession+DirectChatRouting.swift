@@ -135,7 +135,7 @@ extension ServerSession {
 		if DirectChatPolicy.isDialable(offer, allowingPrivateNetworks: allowsPrivateNetworks) == false {
 			DirectConnectionLog.chat.error("Refused a DCC CHAT offer for an address that is not dialled")
 			printDebugInformation(
-				toConsole: DCCWireFormat.scope(of: offer.address) == .privateNetwork
+				toConsole: PublicAddressPolicy.scope(of: offer.address) == .privateNetwork
 					? ConnectionSafetyStrings.FileTransfer.refusedPrivateAddress(sender: sender, address: offer.address)
 					: ConnectionSafetyStrings.DirectChat.refusedAddress(sender: sender, address: offer.address)
 			)

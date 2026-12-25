@@ -64,7 +64,7 @@ final class ServerChannelListTableController: NSObject, NSTableViewDataSource, N
 		tableView.doubleAction = #selector(doubleClicked)
 		tableView.owner = self
 		tableView.setAccessibilityLabel(String(localized: .ServerChannelList.publicChannelList))
-		tableView.setAccessibilityIdentifier("server-channel-list")
+		tableView.setAccessibilityIdentifier(AccessibilityIdentifier.serverChannelList)
 		scrollView.documentView = tableView
 		scrollView.hasVerticalScroller = true
 		scrollView.hasHorizontalScroller = true

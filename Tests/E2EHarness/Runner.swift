@@ -264,8 +264,8 @@ struct Runner {
 				context.note("peer evidence: \(peer.evidence)")
 			}
 			if let launch = context.launches.last, launch.isRunning,
-			   let window = try? launch.driver.window(AXID.mainWindow),
-			   let transcript = try? launch.driver.find(AXID.transcript, in: window),
+			   let window = try? launch.driver.window(AccessibilityIdentifier.mainWindow),
+			   let transcript = try? launch.driver.find(AccessibilityIdentifier.transcript, in: window),
 			   let tail = try? launch.driver.tail(of: transcript, length: 1500)
 			{
 				context.note("selected transcript ends:\n\(tail)")

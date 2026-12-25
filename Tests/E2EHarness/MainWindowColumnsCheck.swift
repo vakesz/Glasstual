@@ -87,14 +87,14 @@ enum MainWindowColumnsCheck {
 	}
 
 	private static func measure(_ driver: AXDriver) throws -> Columns? {
-		guard let window = try driver.window(AXID.mainWindow),
+		guard let window = try driver.window(AccessibilityIdentifier.mainWindow),
 		      let windowFrame = try driver.frame(window),
-		      let sidebar = try driver.find(AXID.sidebar, in: window),
+		      let sidebar = try driver.find(AccessibilityIdentifier.sidebar, in: window),
 		      let sidebarFrame = try driver.frame(sidebar),
-		      let transcript = try driver.find(AXID.transcript, in: window),
+		      let transcript = try driver.find(AccessibilityIdentifier.transcript, in: window),
 		      let transcriptFrame = try driver.frame(transcript)
 		else { return nil }
-		let memberList = try driver.find(AXID.memberList, in: window)
+		let memberList = try driver.find(AccessibilityIdentifier.memberList, in: window)
 		let memberListFrame = try memberList.flatMap { try driver.frame($0) }
 		return Columns(
 			window: windowFrame,

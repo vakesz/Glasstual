@@ -8,10 +8,10 @@ struct HelpMenuScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		try await context.launchAgainstPeer(.registration)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		let item = try await context.driver.enabledMenuItem("glasstualHelp")
 		guard let help = try context.driver.menuItem("helpMenu"),
-		      try context.driver.find(AXID.menu("glasstualHelp"), in: help) != nil
+		      try context.driver.find(AccessibilityIdentifier.menu("glasstualHelp"), in: help) != nil
 		else {
 			throw HarnessFailure.assertion("Glasstual Help is not in the Help menu")
 		}

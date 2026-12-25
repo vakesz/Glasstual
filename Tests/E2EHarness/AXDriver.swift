@@ -351,7 +351,7 @@ final class AXDriver {
 	func menuItem(_ command: String) throws -> AXUIElement? {
 		guard let bar = try attribute(application, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID()
 		else { return nil }
-		return try find(AXID.menu(command), in: unsafeDowncast(bar, to: AXUIElement.self))
+		return try find(AccessibilityIdentifier.menu(command), in: unsafeDowncast(bar, to: AXUIElement.self))
 	}
 
 	/// The open context menu of `view`. AppKit lists a context menu as a child
@@ -363,7 +363,7 @@ final class AXDriver {
 	/// The item for `command` in `view`'s open context menu.
 	func contextMenuItem(_ command: String, of view: AXUIElement) throws -> AXUIElement? {
 		guard let menu = try contextMenu(of: view) else { return nil }
-		return try find(AXID.menu(command), in: menu)
+		return try find(AccessibilityIdentifier.menu(command), in: menu)
 	}
 
 	// MARK: - Actions
@@ -469,7 +469,10 @@ final class AXDriver {
 	private func validateMenu(containing command: String) throws {
 		guard let bar = try attribute(application, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID()
 		else { return }
-		for title in try children(unsafeDowncast(bar, to: AXUIElement.self)) where try find(AXID.menu(command), in: title) != nil {
+		for title in try children(unsafeDowncast(bar, to: AXUIElement.self)) where try find(
+			AccessibilityIdentifier.menu(command),
+			in: title
+		) != nil {
 			try showMenu(title, action: kAXPressAction)
 			for menu in try children(title) where try role(menu) == kAXMenuRole {
 				try perform(kAXCancelAction, on: menu)
@@ -638,7 +641,7 @@ final class AXDriver {
 			lines.append(String(repeating: "  ", count: depth)
 				+ "\(role) id=\(identifier) title=\(read(kAXTitleAttribute)) value=\(read(kAXValueAttribute))")
 			// The system's file panels list the person's own files.
-			guard depth < 40, [AXID.savePanel, AXID.openPanel].contains(identifier) == false else { continue }
+			guard depth < 40, [SystemPanelIdentifier.save, SystemPanelIdentifier.open].contains(identifier) == false else { continue }
 			var children: CFTypeRef?
 			guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success,
 			      let list = children as? [AXUIElement]

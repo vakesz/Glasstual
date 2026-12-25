@@ -12,7 +12,7 @@ struct InlineCredentialConsentScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let peer = try await context.launchAgainstPeer(.credentialConsentSend)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.storePasswords()
 		try await context.chooseConversationStyle()
 
@@ -23,7 +23,8 @@ struct InlineCredentialConsentScenario: Scenario {
 
 		try await context.send("/yes")
 		let number = try await context.until("the refusal spells the answer out") { () -> String? in
-			guard let feedback = try context.mainWindow().flatMap({ try context.driver.find(AXID.promptFeedback, in: $0) })
+			guard let feedback = try context.mainWindow()
+				.flatMap({ try context.driver.find(AccessibilityIdentifier.promptFeedback, in: $0) })
 			else { return nil }
 			let text = try [kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute]
 				.compactMap { try context.driver.string(feedback, $0) }.joined(separator: "\n")
@@ -50,21 +51,22 @@ private extension ScenarioContext {
 		try await openSettings()
 		try await selectSettingsPage("general")
 		try await choose(
-			AXID.settingsInteractionStyle("conversation"),
-			fromMenu: AXID.settingsInteractionStyle,
-			inWindow: AXID.settingsWindow
+			AccessibilityIdentifier.settingsInteractionStyle("conversation"),
+			fromMenu: AccessibilityIdentifier.settingsInteractionStyle,
+			inWindow: AccessibilityIdentifier.settingsWindow
 		)
 		try await storedSetting(SettingsKey.interactionStyle, "is the conversation style") {
 			($0 as? NSNumber)?.intValue == 1
 		}
-		try await close(window: AXID.settingsWindow)
+		try await close(window: AccessibilityIdentifier.settingsWindow)
 	}
 
 	/// Whether the conversation shows the consent card: the container that
 	/// keeps the alert's identifier, holding the Send button that keeps its own.
 	func consentCardIsShown() throws -> Bool {
-		guard let card = try mainWindow().flatMap({ try driver.find(AXID.credentialConsent, in: $0) }) else { return false }
-		return try driver.find(AXID.alertAlternate(AXID.credentialConsent), in: card) != nil
+		guard let card = try mainWindow().flatMap({ try driver.find(AccessibilityIdentifier.credentialConsent, in: $0) })
+		else { return false }
+		return try driver.find(AccessibilityIdentifier.alertAlternateButton(AccessibilityIdentifier.credentialConsent), in: card) != nil
 	}
 
 	func requireNothingSent(_ peer: LoopbackPeer) throws {

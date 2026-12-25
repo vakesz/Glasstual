@@ -74,7 +74,7 @@ struct PromptTrayView: View {
 					.font(.caption)
 					.foregroundStyle(.secondary)
 					.padding(.horizontal, UISpacing.wide)
-					.accessibilityIdentifier("prompt-more-here")
+					.accessibilityIdentifier(AccessibilityIdentifier.promptMoreHere)
 			}
 			if let first = elsewhere.first, let anchor = first.route.itemID {
 				HStack(spacing: UISpacing.regular) {

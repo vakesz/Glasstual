@@ -77,7 +77,7 @@ final class DCCPortAdvertisement {
 	 and the address is found another way. */
 	static func offered(for mapping: Mapping, listeningOn port: UInt16) -> (port: UInt16, routerAddress: String?) {
 		guard mapping.error == 0, mapping.isMapped, mapping.publicPort != 0,
-		      let address = mapping.publicAddress, DCCWireFormat.isDialableAddress(address)
+		      let address = mapping.publicAddress, PublicAddressPolicy.isDialableAddress(address)
 		else { return (port, nil) }
 		return (mapping.publicPort, address)
 	}

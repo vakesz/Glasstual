@@ -8,7 +8,7 @@ struct TLSAcceptScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let peer = try await context.launchAgainstPeer(.tlsAccept)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.connect()
 		try await context.answerCertificate(continue: true)
 		try await context.awaitRegistered()

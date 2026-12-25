@@ -11,7 +11,7 @@ struct LaunchIdleScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let peer = try await context.launchAgainstPeer(.registration)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		let end = Deadline(after: idle)
 		var samples = 0
 		while end.hasPassed == false {

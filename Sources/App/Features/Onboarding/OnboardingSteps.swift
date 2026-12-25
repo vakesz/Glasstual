@@ -22,7 +22,7 @@ struct OnboardingIdentityView: View {
 			) {
 				TextField(.Onboarding.nickname, text: $settings.identity.nickname)
 					.focused($focusedField, equals: .nickname)
-					.accessibilityIdentifier("onboarding-nickname")
+					.accessibilityIdentifier(AccessibilityIdentifier.onboardingNickname)
 			}
 
 			ValidatedFormRow(
@@ -32,7 +32,7 @@ struct OnboardingIdentityView: View {
 				TextField(.Onboarding.realName, text: $settings.identity.realName,
 				          prompt: Text(.Onboarding.yourNameOrAnythingYouLike))
 					.focused($focusedField, equals: .realName)
-					.accessibilityIdentifier("onboarding-real-name")
+					.accessibilityIdentifier(AccessibilityIdentifier.onboardingRealName)
 			}
 
 			ValidatedFormRow(
@@ -45,7 +45,7 @@ struct OnboardingIdentityView: View {
 					prompt: Text(.Onboarding.stepWelcomeAndIdentityOptional)
 				)
 				.focused($focusedField, equals: .alternateNickname)
-				.accessibilityIdentifier("onboarding-alternate-nickname")
+				.accessibilityIdentifier(AccessibilityIdentifier.onboardingAlternateNickname)
 
 				Text(.Onboarding.usedWhenYourNicknameIsAlready)
 					.font(.callout)
@@ -142,7 +142,7 @@ struct OnboardingSummaryView: View {
 			"\(String(localized: $0.title)): \($0.value)"
 		}.joined(separator: "\n")))
 		.accessibilityAddTraits(.isStaticText)
-		.accessibilityIdentifier("onboarding-summary")
+		.accessibilityIdentifier(AccessibilityIdentifier.onboardingSummary)
 		.frame(maxWidth: 460)
 		.frame(maxWidth: .infinity, alignment: .center)
 	}

@@ -149,7 +149,10 @@ struct PromptCardView: View {
 				.foregroundStyle(.secondary)
 				.lineLimit(2)
 				.textSelection(.enabled)
-				.accessibilityIdentifier(AccessibilityIdentifier.promptCard(request, number: prompt.number) + "-hint")
+				.accessibilityIdentifier(AccessibilityIdentifier.promptHint(card: AccessibilityIdentifier.promptCard(
+					request,
+					number: prompt.number
+				)))
 			Spacer(minLength: UISpacing.regular)
 			if request.alternateButton != nil {
 				button(for: .alternate)

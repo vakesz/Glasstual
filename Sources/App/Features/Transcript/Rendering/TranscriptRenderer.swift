@@ -336,7 +336,9 @@ nonisolated struct TranscriptRenderer {
 		if let index = value as? NSNumber {
 			return .palette(index.intValue)
 		}
-		guard let color = value as? NSColor, let components = TranscriptThemeColor(color) else { return nil }
+		guard let channels = value as? MircColorChannels, let components = TranscriptThemeColor(channels.color) else {
+			return nil
+		}
 		return .rgb(components)
 	}
 }

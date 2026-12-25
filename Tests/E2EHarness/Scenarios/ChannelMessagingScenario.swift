@@ -18,7 +18,7 @@ extension ScenarioContext {
 	/// Connects, joins `#e2e`, sends a message and a reply, and waits for the
 	/// peer's answers to both.
 	func exchangeChannelMessages(checkingColumns: Bool, acceptingCertificate: Bool = false) async throws {
-		try await server(AXID.RowState.disconnected)
+		try await server(SidebarRowState.disconnected.rawValue)
 		try await connect()
 		if acceptingCertificate {
 			try await answerCertificate(continue: true)
@@ -27,7 +27,7 @@ extension ScenarioContext {
 		try await send("/join #e2e")
 		try await transcript(contains: "E2E_CHANNEL_READY")
 		try await until("#e2e joined and selected") {
-			try rowState("channel", "#e2e") == AXID.RowState.joined && isSelected("channel", "#e2e")
+			try rowState("channel", "#e2e") == SidebarRowState.joined.rawValue && isSelected("channel", "#e2e")
 		}
 		if checkingColumns {
 			try await MainWindowColumnsCheck.run(self)

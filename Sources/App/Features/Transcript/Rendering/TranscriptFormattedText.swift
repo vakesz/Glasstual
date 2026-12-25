@@ -63,13 +63,15 @@ enum TranscriptFormattedText {
 			result[.underlineStyle] = NSUnderlineStyle.single.rawValue
 			result[NSAttributedString.Key(TextFormatterAttributeName.underlineAttributeName.rawValue)] = true
 		}
-		let foreground = runAttributes[IRCFormattingAttribute.foregroundColor]
-		let background = runAttributes[IRCFormattingAttribute.backgroundColor]
+		let foreground = runAttributes[IRCFormattingAttribute.foregroundColor].map(drawable)
+		let background = runAttributes[IRCFormattingAttribute.backgroundColor].map(drawable)
 		if let foreground {
+			result[IRCFormattingAttribute.foregroundColor] = foreground
 			result[NSAttributedString.Key(TextFormatterAttributeName.foregroundColorAttributeName.rawValue)] =
 				foreground
 		}
 		if let background {
+			result[IRCFormattingAttribute.backgroundColor] = background
 			result[NSAttributedString.Key(TextFormatterAttributeName.backgroundColorAttributeName.rawValue)] =
 				background
 		}
@@ -91,6 +93,13 @@ enum TranscriptFormattedText {
 			result[.backgroundColor] = drawnBackground
 		}
 		return result.compactMapValues { $0 }
+	}
+
+	/// A parsed colour as a view's text storage carries it: a palette index
+	/// stays a number, and hexadecimal channels become the `NSColor` the
+	/// formatting menu and the wire encoder read.
+	private static func drawable(_ parsed: Any) -> Any {
+		(parsed as? MircColorChannels)?.color ?? parsed
 	}
 
 	/// The colour a formatting run carries, whether it named a palette index or

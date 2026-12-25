@@ -22,16 +22,19 @@ extension ScenarioContext {
 	/// presents and checks the download.
 	func receiveTrustedSecureTransfer(from dcc: DCCFixturePeer) async throws {
 		try await acceptFirstOffer()
-		try await answerAlert(AXID.dccCertificateFirstUse, with: AXID.alertDefault(AXID.dccCertificateFirstUse))
+		try await answerAlert(
+			AccessibilityIdentifier.dccCertificateFirstUse,
+			with: AccessibilityIdentifier.alertDefaultButton(AccessibilityIdentifier.dccCertificateFirstUse)
+		)
 		try await requireDownload(of: dcc.filenames[0], from: dcc)
 	}
 
 	/// Selects the transfer that is listed beyond `known` and starts it.
 	func startOfferedTransfer(knowing known: Set<String>) async throws {
 		let listed = try await until("the offered transfer is listed") { () throws -> Set<String>? in
-			guard let window = try driver.window(AXID.fileTransfersWindow) else { return nil }
-			let identities = try driver.all(withPrefix: AXID.fileTransferFilenamePrefix, in: window)
-				.map { String($0.0.dropFirst(AXID.fileTransferFilenamePrefix.count)) }
+			guard let window = try driver.window(AccessibilityIdentifier.fileTransfersWindow) else { return nil }
+			let identities = try driver.all(withPrefix: AccessibilityIdentifier.fileTransferFilenamePrefix, in: window)
+				.map { String($0.0.dropFirst(AccessibilityIdentifier.fileTransferFilenamePrefix.count)) }
 			guard identities.count > known.count else { return nil }
 			guard identities.count == known.count + 1, identities.allSatisfy({ UUID(uuidString: $0) != nil }),
 			      known.isSubset(of: identities)
@@ -41,8 +44,11 @@ extension ScenarioContext {
 		guard let transfer = listed.subtracting(known).first else {
 			throw HarnessFailure.assertion("The offered transfer is not listed")
 		}
-		try await driver.select(AXID.fileTransferRow(transfer)) { try self.driver.window(AXID.fileTransfersWindow) }
-		try await driver.button(AXID.fileTransfersStart, inWindow: AXID.fileTransfersWindow)
+		try await driver
+			.select(AccessibilityIdentifier.fileTransferRow(transfer)) {
+				try self.driver.window(AccessibilityIdentifier.fileTransfersWindow)
+			}
+		try await driver.button(AccessibilityIdentifier.fileTransfersStart, inWindow: AccessibilityIdentifier.fileTransfersWindow)
 	}
 
 	/// Waits until `size` bytes of `filename` are in the run's Downloads folder.
@@ -72,7 +78,7 @@ extension ScenarioContext {
 	/// Closes the File Transfers window if it is up, tells the fixture the
 	/// transfers are over and quits, all on the one IRC connection.
 	func finishDCC(_ peer: LoopbackPeer) async throws {
-		try await close(window: AXID.fileTransfersWindow)
+		try await close(window: AccessibilityIdentifier.fileTransfersWindow)
 		try await selectRow("server", ScenarioContext.network)
 		try await send("/msg fixture E2E_DCC_DONE")
 		try await until("the sender finished on the same IRC connection") { peer.evidence.interactionStage == 2 }

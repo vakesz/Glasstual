@@ -299,7 +299,7 @@ extension ServerSession {
 	private func refuseFileTransferOffer(from sender: String, address: String) {
 		DirectConnectionLog.transfer.error("Refused a DCC SEND offer for an address that is not dialled")
 		guard admitsDCCOffer(from: sender) else { return }
-		let notice = DCCWireFormat.scope(of: address) == .privateNetwork
+		let notice = PublicAddressPolicy.scope(of: address) == .privateNetwork
 			? ConnectionSafetyStrings.FileTransfer.refusedPrivateAddress(sender: sender, address: address)
 			: ConnectionSafetyStrings.FileTransfer.refusedAddress(sender: sender, address: address)
 		print(notice, by: nil, in: nil, as: .dccFileTransfer, command: ChatLineFormat.defaultCommand)

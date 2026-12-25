@@ -5,9 +5,9 @@ import AppKit
 @testable import Glasstual
 import Testing
 
-/** The end-to-end harness finds controls by these strings and keeps its own
- copy of them in `Tests/E2EHarness/Identifiers.swift`. A change here is a
- change to that contract, and has to be made on both sides. */
+/** The end-to-end harness finds controls by these strings, which it compiles
+ from the application's declarations. These literals pin them, so a value
+ cannot change unnoticed. */
 @Suite("Accessibility identifiers")
 @MainActor
 struct AccessibilityIdentifiersTests {
@@ -141,6 +141,13 @@ struct AccessibilityIdentifiersTests {
 		#expect(AccessibilityIdentifier.onboardingNetworkSASL == "onboarding-network-sasl")
 		#expect(AccessibilityIdentifier.onboardingConnectWhenFinished == "onboarding-connect-when-finished")
 		#expect(AccessibilityIdentifier.networkPickerCustomServer == "network-picker-custom-server")
+		#expect(AccessibilityIdentifier.networkPickerList == "network-picker-list")
+		#expect(AccessibilityIdentifier.networkAddress == "network-address")
+		#expect(AccessibilityIdentifier.networkPort == "network-port")
+		#expect(AccessibilityIdentifier.onboardingNickname == "onboarding-nickname")
+		#expect(AccessibilityIdentifier.onboardingRealName == "onboarding-real-name")
+		#expect(AccessibilityIdentifier.onboardingAlternateNickname == "onboarding-alternate-nickname")
+		#expect(AccessibilityIdentifier.onboardingSummary == "onboarding-summary")
 		#expect(AccessibilityIdentifier.onboardingStep(String(describing: OnboardingStep.interaction))
 			== "onboarding-step-interaction")
 		#expect(AccessibilityIdentifier.onboardingInteractionDialogs == "onboarding-interaction-dialogs")
@@ -159,6 +166,7 @@ struct AccessibilityIdentifiersTests {
 		#expect(AccessibilityIdentifier.promptElsewhere == "prompt-elsewhere")
 		#expect(AccessibilityIdentifier.promptElsewhereShow == "prompt-elsewhere-show")
 		#expect(AccessibilityIdentifier.promptFeedback == "prompt-feedback")
+		#expect(AccessibilityIdentifier.promptHint(card: "prompt-card-4") == "prompt-card-4-hint")
 		#expect(AccessibilityIdentifier.promptCard(consent, number: 4) == "credential-consent")
 		#expect(AccessibilityIdentifier.promptButton(consent, number: 4, response: .alternate) == "credential-consent-alternate")
 		#expect(AccessibilityIdentifier.promptCard(plain, number: 4) == "prompt-card-4")
@@ -172,6 +180,7 @@ struct AccessibilityIdentifiersTests {
 		#expect(AccessibilityIdentifier.settingsPage(SettingsPane.defaultIdentity.rawValue)
 			== "settings-page-defaultIdentity")
 		#expect(AccessibilityIdentifier.settingsPage(SettingsPane.general.rawValue) == "settings-page-general")
+		#expect(AccessibilityIdentifier.settingsSidebar == "settings-sidebar")
 		#expect(AccessibilityIdentifier.settingsConfirmQuit == "settings-confirm-quit")
 		#expect(AccessibilityIdentifier.settingsField(SettingsKeys.Identity.nickname.name)
 			== "settings-field-Identity -> Nickname")
@@ -198,6 +207,9 @@ struct AccessibilityIdentifiersTests {
 		#expect(AccessibilityIdentifier.fileTransfersWindow == "file-transfers-window")
 		#expect(AccessibilityIdentifier.fileTransfersStart == "file-transfers-start")
 		#expect(AccessibilityIdentifier.fileTransfersStop == "file-transfers-stop")
+		#expect(AccessibilityIdentifier.fileTransferRow("A1") == "file-transfer-row-A1")
+		#expect(AccessibilityIdentifier.fileTransferFilename("A1") == "file-transfer-filename-A1")
+		#expect(AccessibilityIdentifier.fileTransferSecurity("A1") == "file-transfer-security-A1")
 		#expect(AccessibilityIdentifier.scrollbackSearchFilters == "scrollback-search-filters")
 		#expect(AccessibilityIdentifier.scrollbackSearchResults == "scrollback-search-results")
 		#expect(AccessibilityIdentifier.serverChannelListUpdate == "server-channel-list-update")
@@ -208,6 +220,11 @@ struct AccessibilityIdentifiersTests {
 
 	@Test("Main window rows and counts")
 	func mainWindow() {
+		#expect(AccessibilityIdentifier.mainWindow == "main-window")
+		#expect(AccessibilityIdentifier.transcript == "channel-transcript")
+		#expect(AccessibilityIdentifier.messageInput == "message-input")
+		#expect(AccessibilityIdentifier.sidebar == "sidebar")
+		#expect(AccessibilityIdentifier.memberList == "member-list")
 		#expect(AccessibilityIdentifier.sidebarRow("channel", "#e2e") == "sidebar-row-channel-#e2e")
 		#expect(AccessibilityIdentifier.sidebarRow("server", "E2E") == "sidebar-row-server-E2E")
 		#expect(SidebarRowState.connected.rawValue == "connected")

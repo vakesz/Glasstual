@@ -108,7 +108,7 @@ final class InputFieldContentView: NSView {
 		 placeholder is what is drawn in it while it is empty. Announcing the
 		 placeholder as the label read the field out as a command. */
 		textView.setAccessibilityLabel(String(localized: .MainWindow.sendMessage))
-		textView.setAccessibilityIdentifier("message-input")
+		textView.setAccessibilityIdentifier(AccessibilityIdentifier.messageInput)
 
 		inputBarContainerView.addSubview(scrollView)
 

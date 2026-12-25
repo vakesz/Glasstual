@@ -81,7 +81,7 @@ struct ServerEndpointListView: View {
 				.pickerStyle(.menu)
 				.buttonStyle(.borderless)
 				.accessibilityLabel(.ServerProperties.endpointListTransportColumn)
-				.accessibilityIdentifier("server-endpoint-transport")
+				.accessibilityIdentifier(AccessibilityIdentifier.serverEndpointTransport)
 			}
 			.width(min: 90, ideal: 110)
 
@@ -104,7 +104,7 @@ struct ServerEndpointListView: View {
 					.labelsHidden()
 					.disabled(entry.transport == .irc)
 					.accessibilityLabel(.ServerProperties.endpointListPathColumn)
-					.accessibilityIdentifier("server-endpoint-path")
+					.accessibilityIdentifier(AccessibilityIdentifier.serverEndpointPath)
 			}
 			.width(min: 70, ideal: 100)
 

@@ -9,13 +9,13 @@ struct TLSStallScenario: Scenario {
 
 	func run(_ context: ScenarioContext) async throws {
 		let peer = try await context.launchAgainstPeer(.tlsStall)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.connect()
 		try await context.until("peer holds the ClientHello unanswered") { peer.evidence.tlsStalled }
 		// The handshake is stalled; Settings still opens and closes.
 		try await context.openSettings()
-		try await context.close(window: AXID.settingsWindow)
-		try await context.server(AXID.RowState.disconnected)
+		try await context.close(window: AccessibilityIdentifier.settingsWindow)
+		try await context.server(SidebarRowState.disconnected.rawValue)
 		try await context.disconnect()
 		try await context.quit(peerSeesQuit: false)
 		guard peer.evidence.stallClosed, peer.evidence.registrations.isEmpty, peer.evidence.linesReceived == 0 else {

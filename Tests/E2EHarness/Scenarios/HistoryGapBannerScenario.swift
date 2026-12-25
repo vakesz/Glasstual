@@ -14,16 +14,16 @@ struct HistoryGapBannerScenario: Scenario {
 		let peer = try await context.launchRegistered(.historyGapBanner)
 		try await context.send("/join #e2e")
 		try await context.transcript(contains: fixture.firstMarker)
-		guard try context.banner(AXID.missingHistoryBanner) == nil else {
+		guard try context.banner(AccessibilityIdentifier.missingHistoryBanner) == nil else {
 			throw HarnessFailure.assertion("The missing-messages banner was up with nothing missing")
 		}
 
 		try await context.send("/part #e2e")
-		try await context.until("#e2e is left") { try context.rowState("channel", "#e2e") == AXID.RowState.notJoined }
+		try await context.until("#e2e is left") { try context.rowState("channel", "#e2e") == SidebarRowState.notJoined.rawValue }
 		try await context.send("/join #e2e")
 		try await context.transcript(contains: fixture.liveEndMarker)
 		try await context.until("the banner says messages are missing") {
-			try context.banner(AXID.missingHistoryBanner) != nil
+			try context.banner(AccessibilityIdentifier.missingHistoryBanner) != nil
 		}
 		guard peer.evidence.scripted == "served=24 between=0 around=0" else {
 			throw HarnessFailure.assertion("The catch-up did not stop six messages short: \(peer.evidence.scripted ?? "nothing")")
@@ -33,12 +33,14 @@ struct HistoryGapBannerScenario: Scenario {
 		}
 
 		try await context.driver.press("load the missing messages") {
-			try context.banner(AXID.missingHistoryBanner).flatMap {
-				try context.driver.find(AXID.missingHistoryLoad, in: $0) ?? context.driver.anywhere(AXID.missingHistoryLoad)
+			try context.banner(AccessibilityIdentifier.missingHistoryBanner).flatMap {
+				try context.driver.find(AccessibilityIdentifier.missingHistoryLoad, in: $0) ?? context.driver
+					.anywhere(AccessibilityIdentifier.missingHistoryLoad)
 			}
 		}
 		try await context.until("the banner goes once the messages are loaded") {
-			try context.banner(AXID.missingHistoryBanner) == nil && peer.evidence.scripted?.hasPrefix("served=30 ") == true
+			try context.banner(AccessibilityIdentifier.missingHistoryBanner) == nil && peer.evidence.scripted?
+				.hasPrefix("served=30 ") == true
 		}
 		try await context.until("the transcript shows the messages from the gap") {
 			try fixture.gapMarkers.allSatisfy { try context.transcriptContains($0) }
@@ -46,7 +48,7 @@ struct HistoryGapBannerScenario: Scenario {
 		try await context.until("the messages from the gap are drawn between the catch-up and the live end") {
 			try Self.isInOrder(fixture.rejoinMarkers, in: context.transcriptText())
 		}
-		guard try context.banner(AXID.missingHistoryBanner) == nil else {
+		guard try context.banner(AccessibilityIdentifier.missingHistoryBanner) == nil else {
 			throw HarnessFailure.assertion("The missing-messages banner came back after the gap was loaded")
 		}
 		try await context.quit(peerSeesQuit: true)

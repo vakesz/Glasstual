@@ -13,22 +13,22 @@ struct AccountRegistrationScenario: Scenario {
 		try await context.launchRegistered(.accountRegistration)
 
 		try await context.driver.menu("registerAccount")
-		try await context.fillSheetField(AXID.accountRegistrationAccount, with: fixture.account)
-		try await context.fillSheetField(AXID.accountRegistrationEmail, with: fixture.email)
-		try await context.fillSheetField(AXID.accountRegistrationPassword, with: fixture.password, secure: true)
-		try await context.fillSheetField(AXID.accountRegistrationPasswordVerify, with: fixture.password, secure: true)
-		try await context.driver.button(AXID.accountRegistrationSubmit)
+		try await context.fillSheetField(AccessibilityIdentifier.accountRegistrationAccount, with: fixture.account)
+		try await context.fillSheetField(AccessibilityIdentifier.accountRegistrationEmail, with: fixture.email)
+		try await context.fillSheetField(AccessibilityIdentifier.accountRegistrationPassword, with: fixture.password, secure: true)
+		try await context.fillSheetField(AccessibilityIdentifier.accountRegistrationPasswordVerify, with: fixture.password, secure: true)
+		try await context.driver.button(AccessibilityIdentifier.accountRegistrationSubmit)
 		try await context.scriptedEvidence("register=true verified=false")
 
-		try await context.fillSheetField(AXID.accountRegistrationCode, with: fixture.code)
-		try await context.driver.button(AXID.accountRegistrationSubmit)
+		try await context.fillSheetField(AccessibilityIdentifier.accountRegistrationCode, with: fixture.code)
+		try await context.driver.button(AccessibilityIdentifier.accountRegistrationSubmit)
 		try await context.until("the sheet shows the verified account") {
-			try context.driver.anywhere(AXID.accountRegistrationSuccess) != nil
+			try context.driver.anywhere(AccessibilityIdentifier.accountRegistrationSuccess) != nil
 		}
 		try await context.scriptedEvidence(fixture.expectedEvidence)
-		try await context.driver.button(AXID.accountRegistrationSubmit)
+		try await context.driver.button(AccessibilityIdentifier.accountRegistrationSubmit)
 		try await context.until("Done closes the sheet") {
-			try context.driver.anywhere(AXID.accountRegistrationSubmit) == nil
+			try context.driver.anywhere(AccessibilityIdentifier.accountRegistrationSubmit) == nil
 		}
 		try await context.quit(peerSeesQuit: true)
 	}

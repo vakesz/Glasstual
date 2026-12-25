@@ -39,7 +39,7 @@ final class SidebarOutlineView: NSOutlineView, NSOutlineViewDataSource, NSOutlin
 		delegate = self
 		target = self
 		doubleAction = #selector(activateClickedRow(_:))
-		setAccessibilityIdentifier("sidebar")
+		setAccessibilityIdentifier(AccessibilityIdentifier.sidebar)
 		setAccessibilityLabel(String(localized: .Sidebar.outlineAccessibilityLabel))
 		registerForDraggedTypes([Self.dragType])
 		setDraggingSourceOperationMask(.move, forLocal: true)

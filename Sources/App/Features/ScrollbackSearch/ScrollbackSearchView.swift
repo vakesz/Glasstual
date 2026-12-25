@@ -161,9 +161,9 @@ private struct ScrollbackSearchFilters: View {
 				text: $model.sender,
 				prompt: Text(.ScrollbackSearch.senderPlaceholder)
 			)
-			.accessibilityIdentifier("scrollback-search-sender")
+			.accessibilityIdentifier(AccessibilityIdentifier.scrollbackSearchSender)
 			Toggle(.ScrollbackSearch.limitDates, isOn: $model.restrictsDates)
-				.accessibilityIdentifier("scrollback-search-dates")
+				.accessibilityIdentifier(AccessibilityIdentifier.scrollbackSearchDates)
 			if model.restrictsDates {
 				DatePicker(.ScrollbackSearch.fromDate, selection: $model.fromDate, displayedComponents: .date)
 				DatePicker(.ScrollbackSearch.throughDate, selection: $model.throughDate, displayedComponents: .date)

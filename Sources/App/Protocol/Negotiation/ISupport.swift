@@ -53,11 +53,6 @@ final class ISupport {
 		return stringValue(forConfiguration: lastConfiguration)
 	}
 
-	/// The network's name as the sidebar and the window title show it.
-	var networkNameFormatted: String? {
-		table.networkName.map { String(localized: .IRC.ircNetwork($0)) }
-	}
-
 	/** Forgets everything the server advertised, and reports the capability facts
 	 the tokens stood in for. */
 	@discardableResult

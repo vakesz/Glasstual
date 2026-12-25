@@ -11,16 +11,20 @@ struct DCCSecureChangedScenario: Scenario {
 		let (peer, dcc) = try await context.launchDCC(.dccSecureChanged)
 		try await context.receiveTrustedSecureTransfer(from: dcc)
 		let known = try await context.until("the first transfer is listed") { () throws -> Set<String>? in
-			guard let window = try context.driver.window(AXID.fileTransfersWindow) else { return nil }
-			let rows = try context.driver.all(withPrefix: AXID.fileTransferFilenamePrefix, in: window)
-			return rows.count == 1 ? Set(rows.map { String($0.0.dropFirst(AXID.fileTransferFilenamePrefix.count)) }) : nil
+			guard let window = try context.driver.window(AccessibilityIdentifier.fileTransfersWindow) else { return nil }
+			let rows = try context.driver.all(withPrefix: AccessibilityIdentifier.fileTransferFilenamePrefix, in: window)
+			return rows
+				.count == 1 ? Set(rows.map { String($0.0.dropFirst(AccessibilityIdentifier.fileTransferFilenamePrefix.count)) }) : nil
 		}
 
 		try await context.selectRow("server", ScenarioContext.network)
 		try await context.send("/msg fixture E2E_DCC_OFFER_AGAIN")
 		try await context.driver.menu("fileTransfers")
 		try await context.startOfferedTransfer(knowing: known)
-		try await context.answerAlert(AXID.dccCertificateChanged, with: AXID.alertDefault(AXID.dccCertificateChanged))
+		try await context.answerAlert(
+			AccessibilityIdentifier.dccCertificateChanged,
+			with: AccessibilityIdentifier.alertDefaultButton(AccessibilityIdentifier.dccCertificateChanged)
+		)
 		try await context.until("the sender saw the second transfer refused") { dcc.outcomes.count == 2 }
 		guard dcc.outcomes.last == DCCFixturePeer.refused, dcc.acknowledged == nil else {
 			throw HarnessFailure.assertion("Declining the changed certificate did not stop the transfer")

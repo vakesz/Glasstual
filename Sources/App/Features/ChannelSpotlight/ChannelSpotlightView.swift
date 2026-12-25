@@ -144,7 +144,7 @@ struct ChannelSpotlightView: View {
 					.accessibilityHidden(true)
 				TextField(.ChannelSpotlight.searchPlaceholder, text: $model.searchText)
 					.textFieldStyle(.plain)
-					.accessibilityIdentifier("channel-search-field")
+					.accessibilityIdentifier(AccessibilityIdentifier.channelSearchField)
 					.focused($searchIsFocused)
 					.onSubmit {
 						if let result = model.selectedResult {

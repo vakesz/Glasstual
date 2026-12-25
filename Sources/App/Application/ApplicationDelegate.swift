@@ -92,7 +92,10 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
 		hasInstalledMainWindow = true
 
-		SettingsRegistration.prepareForLaunch()
+		SettingsRegistration.registerDefaults()
+		if TranscriptFolderAccess.start() == false {
+			FileLogAlerts.report(.folderUnavailable)
+		}
 
 		_ = AppServices.appearance
 

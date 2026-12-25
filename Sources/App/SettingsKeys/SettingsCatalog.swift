@@ -11,7 +11,7 @@ nonisolated extension SettingsKeys {
 	/// The one list a new setting domain joins.
 	private static let allDomains: [[any AnySettingsKey]] = [
 		Identity.all, Connection.all, Sessions.all, Commands.all, Messages.all, Logging.all,
-		Appearance.all, Theme.all, Badges.all, MainWindow.all, Notifications.all,
+		Appearance.all, Theme.all, Badges.all, SettingsKeys.MainWindow.all, Notifications.all,
 		Input.all, Highlights.all, Reactions.all, FileTransfers.all, Rules.all,
 		Internals.all, LinkSchemes.all, Spotlight.all, Interaction.all,
 	]

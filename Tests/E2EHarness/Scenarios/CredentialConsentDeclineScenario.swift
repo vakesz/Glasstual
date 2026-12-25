@@ -20,17 +20,19 @@ extension ScenarioContext {
 	func registerAfterCredentialConsent(_ answer: SASLConsentFixture.Answer) async throws {
 		let mode: FixtureMode = answer == .send ? .credentialConsentSend : .credentialConsentDecline
 		let peer = try await launchAgainstPeer(mode)
-		try await server(AXID.RowState.disconnected)
+		try await server(SidebarRowState.disconnected.rawValue)
 		try await storePasswords()
 		try await connect()
-		let alert = try await until("credential consent alert") { try driver.window(AXID.credentialConsent) }
+		let alert = try await until("credential consent alert") { try driver.window(AccessibilityIdentifier.credentialConsent) }
 		try await until("TLS connection open") { peer.evidence.connections == 1 }
 		guard peer.evidence.linesReceived == 0 else {
 			throw HarnessFailure.assertion(
 				"\(peer.evidence.linesReceived) lines reached the peer before the user answered the consent question"
 			)
 		}
-		let button = answer == .send ? AXID.alertAlternate(AXID.credentialConsent) : AXID.alertDefault(AXID.credentialConsent)
+		let button = answer == .send ? AccessibilityIdentifier
+			.alertAlternateButton(AccessibilityIdentifier.credentialConsent) : AccessibilityIdentifier
+			.alertDefaultButton(AccessibilityIdentifier.credentialConsent)
 		try await driver.press("answer the consent question") { try driver.find(button, in: alert) }
 		try await awaitRegistered()
 		let expected = SASLConsentFixture(answer: answer).expectedEvidence
@@ -44,23 +46,23 @@ extension ScenarioContext {
 	/// harness cannot write: they go in through Server Properties.
 	func storePasswords() async throws {
 		try await openServerProperties()
-		let window = { () throws -> AXUIElement? in try self.driver.window(AXID.serverProperties) }
-		try await driver.select(AXID.serverPropertiesPane("general"), in: window)
-		try await fillSecure(AXID.serverPassword, with: SASLConsentFixture.serverSecret)
-		try await driver.select(AXID.serverPropertiesPane("identity"), in: window)
-		try await fillSecure(AXID.nicknamePassword, with: SASLConsentFixture.secret)
+		let window = { () throws -> AXUIElement? in try self.driver.window(AccessibilityIdentifier.serverProperties) }
+		try await driver.select(AccessibilityIdentifier.serverPropertiesPane("general"), in: window)
+		try await fillSecure(AccessibilityIdentifier.serverPropertiesServerPassword, with: SASLConsentFixture.serverSecret)
+		try await driver.select(AccessibilityIdentifier.serverPropertiesPane("identity"), in: window)
+		try await fillSecure(AccessibilityIdentifier.serverPropertiesNicknamePassword, with: SASLConsentFixture.secret)
 		try await requireServerPropertiesEdited(true)
-		try await driver.button(AXID.serverPropertiesSave, inWindow: AXID.serverProperties)
+		try await driver.button(AccessibilityIdentifier.serverPropertiesSave, inWindow: AccessibilityIdentifier.serverProperties)
 		/* Save keeps an existing server's window open, as a saved document's
 		 is, with nothing left to revert; closing it then asks nothing. */
 		try await requireServerPropertiesEdited(false)
-		try await close(window: AXID.serverProperties)
+		try await close(window: AccessibilityIdentifier.serverProperties)
 	}
 
 	/// Enters a secret in a secure field of the Server Properties window. A
 	/// secure field's value cannot be read back, so the peer's evidence is what
 	/// checks it.
 	private func fillSecure(_ identifier: String, with secret: String) async throws {
-		try await driver.fill(identifier, with: secret, secure: true) { try self.driver.window(AXID.serverProperties) }
+		try await driver.fill(identifier, with: secret, secure: true) { try self.driver.window(AccessibilityIdentifier.serverProperties) }
 	}
 }

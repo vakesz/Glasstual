@@ -20,11 +20,11 @@ struct ReplyPrivatelyScenario: Scenario {
 			try context.driver.contextMenuItem("transcriptReplyPrivately", of: transcript)
 		}
 		try await context.until("the message field says the next message is a private reply") {
-			try context.banner(AXID.inputPrivateReplyBanner) != nil
+			try context.banner(AccessibilityIdentifier.inputPrivateReplyBanner) != nil
 		}
 		try await context.send(fixture.reply)
 		try await context.until("sending ends the private reply") {
-			try context.banner(AXID.inputPrivateReplyBanner) == nil
+			try context.banner(AccessibilityIdentifier.inputPrivateReplyBanner) == nil
 		}
 		try await context.scriptedEvidence(fixture.expectedEvidence)
 		try await context.transcript(contains: fixture.acknowledgement)

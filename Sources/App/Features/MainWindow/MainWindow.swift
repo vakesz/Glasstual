@@ -98,7 +98,7 @@ final class MainWindow: NSWindow, NSWindowDelegate, NSWindowRestoration, CustomK
 		/* A constant, so it is set once here rather than restated by every
 		 title update -- which used to mean on every selection change and every
 		 connection-state change. */
-		setAccessibilityIdentifier("main-window")
+		setAccessibilityIdentifier(AccessibilityIdentifier.mainWindow)
 		installUIObjects()
 		inputHistory = InputHistory(window: self)
 		nicknameCompletionStatus = NicknameCompletion(window: self)

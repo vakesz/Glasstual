@@ -117,7 +117,7 @@ struct ServerSessionJoinBurstTests {
 	}
 
 	private func stamp(_ date: Date) -> String {
-		DateFormatting.iso8601String(from: date)
+		ISO8601Timestamp.string(from: date)
 	}
 
 	private func message(_ line: String, on session: ServerSession) throws -> Message {

@@ -11,10 +11,16 @@ struct DCCSecureChatScenario: Scenario {
 	func run(_ context: ScenarioContext) async throws {
 		let (peer, dcc) = try await context.launchDCC(.dccSecureChat)
 		try await context.send("/msg fixture E2E_DCC_OFFER")
-		try await context.answerAlert(AXID.dccChatOffer, with: AXID.alertDefault(AXID.dccChatOffer))
-		try await context.answerAlert(AXID.dccCertificateFirstUse, with: AXID.alertDefault(AXID.dccCertificateFirstUse))
+		try await context.answerAlert(
+			AccessibilityIdentifier.dccChatOffer,
+			with: AccessibilityIdentifier.alertDefaultButton(AccessibilityIdentifier.dccChatOffer)
+		)
+		try await context.answerAlert(
+			AccessibilityIdentifier.dccCertificateFirstUse,
+			with: AccessibilityIdentifier.alertDefaultButton(AccessibilityIdentifier.dccCertificateFirstUse)
+		)
 		try await context.until("the secure chat is connected") {
-			try context.rowState("direct-chat", "=fixture") == AXID.RowState.joined
+			try context.rowState("direct-chat", "=fixture") == SidebarRowState.joined.rawValue
 		}
 		try await context.selectRow("direct-chat", "=fixture")
 		try await context.transcript(contains: DCCFixturePeer.chatGreeting)
@@ -26,7 +32,7 @@ struct DCCSecureChatScenario: Scenario {
 		}
 		try await context.transcript(contains: DCCFixturePeer.chatReply)
 		try await context.until("the chat is closed") {
-			try context.rowState("direct-chat", "=fixture") == AXID.RowState.notJoined
+			try context.rowState("direct-chat", "=fixture") == SidebarRowState.notJoined.rawValue
 		}
 		try await context.finishDCC(peer)
 	}

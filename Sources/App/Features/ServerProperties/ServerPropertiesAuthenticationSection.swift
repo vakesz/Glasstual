@@ -55,7 +55,7 @@ struct ServerPropertiesAuthenticationSection: View {
 				isOn: $model.config.saslReauthenticatesAutomatically
 			)
 			.disabled(model.config.usesSASL == false)
-			.accessibilityIdentifier("server-sasl-reauthenticates")
+			.accessibilityIdentifier(AccessibilityIdentifier.serverPropertiesSASLReauthenticates)
 			Toggle(
 				.ServerProperties.disconnectOnSaslFailure,
 				isOn: $model.config.disconnectOnSASLFailure

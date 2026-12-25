@@ -12,7 +12,7 @@ struct DCCCancelScenario: Scenario {
 		try await context.acceptFirstOffer()
 		let staged = dcc.filename + ".part"
 		try await context.awaitDownload(of: staged, holding: DCCFixturePeer.partialSize)
-		try await context.driver.button(AXID.fileTransfersStop, inWindow: AXID.fileTransfersWindow)
+		try await context.driver.button(AccessibilityIdentifier.fileTransfersStop, inWindow: AccessibilityIdentifier.fileTransfersWindow)
 		try await context.requireDownload(of: staged, from: dcc, expecting: DCCFixturePeer.partialSize)
 		try await context.finishDCC(peer)
 	}

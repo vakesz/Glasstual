@@ -175,7 +175,7 @@ struct ScreenshotSession {
 		for network in [DemoScript.example] + DemoScript.bouncerNetworks.map(\.1) {
 			for channel in network.channels {
 				try await context.until("\(channel.name) is joined") {
-					try context.rowState("channel", channel.name) == AXID.RowState.joined
+					try context.rowState("channel", channel.name) == SidebarRowState.joined.rawValue
 				}
 			}
 		}
@@ -191,46 +191,48 @@ struct ScreenshotSession {
 		try await show(DemoScript.macdev)
 		try await show(DemoScript.swift)
 		server.sendReactions(for: DemoScript.swift.name)
-		try await capture("main-window", window: AXID.mainWindow, size: Self.mainWindowSize)
+		try await capture("main-window", window: AccessibilityIdentifier.mainWindow, size: Self.mainWindowSize)
 
 		if let nested = DemoScript.bouncerNetworks.first?.1.channels.first {
 			try await show(nested)
-			try await capture("networks", window: AXID.mainWindow, size: Self.mainWindowSize)
+			try await capture("networks", window: AccessibilityIdentifier.mainWindow, size: Self.mainWindowSize)
 		}
 
 		try await show(DemoScript.swift)
 		try await search(for: DemoScript.searchQuery)
-		try await capture("search", window: AXID.scrollbackSearchWindow, size: CGSize(width: 900, height: 600))
-		try await context.close(window: AXID.scrollbackSearchWindow)
+		try await capture("search", window: AccessibilityIdentifier.scrollbackSearchWindow, size: CGSize(width: 900, height: 600))
+		try await context.close(window: AccessibilityIdentifier.scrollbackSearchWindow)
 
 		try await context.openSettings()
 		try await context.selectSettingsPage("style")
 		try await context.until("the theme preset menu") {
-			try driver.element(AXID.settingsThemePreset, inWindow: AXID.settingsWindow) != nil
+			try driver.element(AccessibilityIdentifier.settingsThemePreset, inWindow: AccessibilityIdentifier.settingsWindow) != nil
 		}
-		try await capture("settings", window: AXID.settingsWindow)
-		try await context.close(window: AXID.settingsWindow)
+		try await capture("settings", window: AccessibilityIdentifier.settingsWindow)
+		try await context.close(window: AccessibilityIdentifier.settingsWindow)
 
 		try await context.selectRow("server", DemoScript.example.name)
 		try await context.openServerProperties()
-		try await driver.select(AXID.serverPropertiesPane("identity")) {
-			try driver.window(AXID.serverProperties)
+		try await driver.select(AccessibilityIdentifier.serverPropertiesPane("identity")) {
+			try driver.window(AccessibilityIdentifier.serverProperties)
 		}
 		try await context.until("the SASL mechanism menu") {
-			try driver.element(AXID.serverSASLMechanism, inWindow: AXID.serverProperties) != nil
+			try driver
+				.element(AccessibilityIdentifier.serverPropertiesSASLMechanism, inWindow: AccessibilityIdentifier.serverProperties) != nil
 		}
-		try await capture("server-properties", window: AXID.serverProperties, size: Self.serverPropertiesSize)
-		try await context.close(window: AXID.serverProperties)
+		try await capture("server-properties", window: AccessibilityIdentifier.serverProperties, size: Self.serverPropertiesSize)
+		try await context.close(window: AccessibilityIdentifier.serverProperties)
 
 		try await driver.menu("addressBook")
 		try await context.until("People lists both entries") {
-			guard let list = try driver.element(AXID.addressBookList, inWindow: AXID.addressBookWindow) else { return false }
+			guard let list = try driver
+				.element(AccessibilityIdentifier.addressBookList, inWindow: AccessibilityIdentifier.addressBookWindow) else { return false }
 			return try [DemoScript.ignoredHostmask, DemoScript.trackedNickname].allSatisfy {
-				try driver.find(AXID.addressBookEntry($0), in: list) != nil
+				try driver.find(AccessibilityIdentifier.addressBookEntry($0), in: list) != nil
 			}
 		}
-		try await capture("people", window: AXID.addressBookWindow)
-		try await context.close(window: AXID.addressBookWindow)
+		try await capture("people", window: AccessibilityIdentifier.addressBookWindow)
+		try await context.close(window: AccessibilityIdentifier.addressBookWindow)
 
 		try await secureTransfer(from: server)
 	}
@@ -257,7 +259,7 @@ struct ScreenshotSession {
 			try promptHint()?.contains("/answer 1") == true
 		}
 		try await context.until("the window is \(Int(Self.mainWindowSize.width)) wide and the connection lines have scrolled away") {
-			guard let window = try context.mainWindow(), let transcript = try driver.find(AXID.transcript, in: window),
+			guard let window = try context.mainWindow(), let transcript = try driver.find(AccessibilityIdentifier.transcript, in: window),
 			      let text = try driver.value(transcript), let visible = try driver.visibleRange(in: transcript)
 			else { return false }
 			try driver.setFrame(window, to: CGRect(origin: Self.windowOrigin, size: Self.mainWindowSize))
@@ -269,11 +271,11 @@ struct ScreenshotSession {
 		/* A card's buttons count only once it has been still for a moment, and
 		 are drawn disabled until then. */
 		try await context.until("the card's buttons count") {
-			guard let card = try context.mainWindow().flatMap({ try driver.find(AXID.promptCard(1), in: $0) }),
-			      let cancel = try driver.find(AXID.promptButton(1, "cancel"), in: card) else { return false }
+			guard let card = try context.mainWindow().flatMap({ try driver.find(AccessibilityIdentifier.promptCard(1), in: $0) }),
+			      let cancel = try driver.find(AccessibilityIdentifier.promptButton(1, "cancel"), in: card) else { return false }
 			return try driver.isEnabled(cancel)
 		}
-		try await capture("inline-prompt", window: AXID.mainWindow, size: Self.mainWindowSize)
+		try await capture("inline-prompt", window: AccessibilityIdentifier.mainWindow, size: Self.mainWindowSize)
 
 		try await context.send("/no")
 		try await context.until("the card goes") { try promptHint() == nil }
@@ -291,15 +293,15 @@ struct ScreenshotSession {
 
 	/// What the first question's card says answers it.
 	private func promptHint() throws -> String? {
-		try context.mainWindow().flatMap { try driver.find(AXID.promptCard(1), in: $0) }
-			.flatMap { try driver.find(AXID.promptCardHint(1), in: $0) }
+		try context.mainWindow().flatMap { try driver.find(AccessibilityIdentifier.promptCard(1), in: $0) }
+			.flatMap { try driver.find(AccessibilityIdentifier.promptHint(card: AccessibilityIdentifier.promptCard(1)), in: $0) }
 			.flatMap { try driver.value($0) }
 	}
 
 	/// The card of the second question asked in this launch, while the
 	/// conversation on screen is the one it is shown in.
 	private func secondCard() throws -> AXUIElement? {
-		try context.mainWindow().flatMap { try driver.find(AXID.promptCard(2), in: $0) }
+		try context.mainWindow().flatMap { try driver.find(AccessibilityIdentifier.promptCard(2), in: $0) }
 	}
 
 	/// `marlow` offers a file over TLS; accepting it asks about the
@@ -308,41 +310,52 @@ struct ScreenshotSession {
 		server.offerSecureTransfer()
 		try await driver.menu("fileTransfers")
 		_ = try await context.startOfferedTransfer(knowing: [])
-		try await context.answerAlert(AXID.dccCertificateFirstUse, with: AXID.alertDefault(AXID.dccCertificateFirstUse))
+		try await context.answerAlert(
+			AccessibilityIdentifier.dccCertificateFirstUse,
+			with: AccessibilityIdentifier.alertDefaultButton(AccessibilityIdentifier.dccCertificateFirstUse)
+		)
 		try await context.requireDownload(of: DemoScript.transferFilename, from: server.transferPeer)
 		try await context.until("the transfer is listed as finished and secure") {
-			guard let window = try driver.window(AXID.fileTransfersWindow),
-			      let stop = try driver.find(AXID.fileTransfersStop, in: window) else { return false }
-			return try driver.all(withPrefix: AXID.fileTransferSecurityPrefix, in: window).count == 1
+			guard let window = try driver.window(AccessibilityIdentifier.fileTransfersWindow),
+			      let stop = try driver.find(AccessibilityIdentifier.fileTransfersStop, in: window) else { return false }
+			return try driver.all(withPrefix: AccessibilityIdentifier.fileTransferSecurityPrefix, in: window).count == 1
 				&& driver.isEnabled(stop) == false
 		}
-		try await capture("secure-dcc", window: AXID.fileTransfersWindow, size: CGSize(width: 820, height: 440))
-		try await context.close(window: AXID.fileTransfersWindow)
+		try await capture("secure-dcc", window: AccessibilityIdentifier.fileTransfersWindow, size: CGSize(width: 820, height: 440))
+		try await context.close(window: AccessibilityIdentifier.fileTransfersWindow)
 	}
 
 	func welcome() async throws {
 		try await context.launch(seed: DemoSeed.onboarding(corpora: context.corpora, appearance: appearance))
 		try await context.onboardingStep("identity")
-		try await driver.fill(AXID.onboardingNickname, inWindow: AXID.onboardingWindow, with: DemoScript.nickname)
-		try await driver.fill(AXID.onboardingRealName, inWindow: AXID.onboardingWindow, with: DemoScript.realName)
-		try await driver.button(AXID.onboardingContinue, inWindow: AXID.onboardingWindow)
+		try await driver.fill(
+			AccessibilityIdentifier.onboardingNickname,
+			inWindow: AccessibilityIdentifier.onboardingWindow,
+			with: DemoScript.nickname
+		)
+		try await driver.fill(
+			AccessibilityIdentifier.onboardingRealName,
+			inWindow: AccessibilityIdentifier.onboardingWindow,
+			with: DemoScript.realName
+		)
+		try await driver.button(AccessibilityIdentifier.onboardingContinue, inWindow: AccessibilityIdentifier.onboardingWindow)
 		try await context.onboardingStep("appearance")
-		try await driver.button(AXID.onboardingContinue, inWindow: AXID.onboardingWindow)
+		try await driver.button(AccessibilityIdentifier.onboardingContinue, inWindow: AccessibilityIdentifier.onboardingWindow)
 		try await context.onboardingStep("interaction")
-		try await capture("welcome", window: AXID.onboardingWindow)
+		try await capture("welcome", window: AccessibilityIdentifier.onboardingWindow)
 
 		/* Finish the flow rather than quit in the middle of it: the welcome
 		 window records that it was dismissed as it closes, which a quit would
 		 leave behind in the run's settings. */
-		try await driver.button(AXID.onboardingContinue, inWindow: AXID.onboardingWindow)
+		try await driver.button(AccessibilityIdentifier.onboardingContinue, inWindow: AccessibilityIdentifier.onboardingWindow)
 		for step in ["notifications", "network", "summary"] {
 			try await context.onboardingStep(step)
 			if step != "summary" {
-				try await driver.button(AXID.onboardingSkip, inWindow: AXID.onboardingWindow)
+				try await driver.button(AccessibilityIdentifier.onboardingSkip, inWindow: AccessibilityIdentifier.onboardingWindow)
 			}
 		}
-		try await driver.button(AXID.onboardingFinish, inWindow: AXID.onboardingWindow)
-		try await context.until("the welcome window closes") { try driver.window(AXID.onboardingWindow) == nil }
+		try await driver.button(AccessibilityIdentifier.onboardingFinish, inWindow: AccessibilityIdentifier.onboardingWindow)
+		try await context.until("the welcome window closes") { try driver.window(AccessibilityIdentifier.onboardingWindow) == nil }
 	}
 
 	// MARK: - Steps
@@ -350,11 +363,11 @@ struct ScreenshotSession {
 	/// Connects the network `name` and waits until its row says so.
 	private func connect(_ name: String) async throws {
 		try await context.until("sidebar lists \(name)") { try context.rowState("server", name) != nil }
-		if try context.rowState("server", name) != AXID.RowState.connected {
+		if try context.rowState("server", name) != SidebarRowState.connected.rawValue {
 			try await context.selectRow("server", name)
 			try await context.connect()
 		}
-		try await context.server(AXID.RowState.connected, network: name)
+		try await context.server(SidebarRowState.connected.rawValue, network: name)
 	}
 
 	/// Selects `channel` and waits for the last of `lines`: the whole of its
@@ -373,7 +386,7 @@ struct ScreenshotSession {
 	private func search(for text: String) async throws {
 		try await driver.menu("findInAllConversations")
 		let field = try await context.until("the history search field") { () throws -> AXUIElement? in
-			guard let window = try driver.window(AXID.scrollbackSearchWindow) else { return nil }
+			guard let window = try driver.window(AccessibilityIdentifier.scrollbackSearchWindow) else { return nil }
 			return try driver.all(role: kAXTextFieldRole, in: window)
 				.first { try driver.string($0, kAXSubroleAttribute) == kAXSearchFieldSubrole }
 		}
@@ -385,7 +398,10 @@ struct ScreenshotSession {
 			return try driver.value(field) == text
 		}
 		try await context.until("the search lists what it found") {
-			guard let results = try driver.element(AXID.scrollbackSearchResults, inWindow: AXID.scrollbackSearchWindow)
+			guard let results = try driver.element(
+				AccessibilityIdentifier.scrollbackSearchResults,
+				inWindow: AccessibilityIdentifier.scrollbackSearchWindow
+			)
 			else { return false }
 			return try driver.all(role: kAXRowRole, in: results).count >= DemoScript.searchMatches
 		}

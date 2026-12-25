@@ -14,8 +14,8 @@ struct XDCCRequestScenario: Scenario {
 		try await context.until("the request waits for its bot") {
 			try peer.evidence.offerHeld && context.pendingXDCCRequests() == 1
 		}
-		guard try context.driver.window(AXID.fileTransfersWindow)
-			.map({ try context.driver.all(withPrefix: AXID.fileTransferFilenamePrefix, in: $0).isEmpty }) == true
+		guard try context.driver.window(AccessibilityIdentifier.fileTransfersWindow)
+			.map({ try context.driver.all(withPrefix: AccessibilityIdentifier.fileTransferFilenamePrefix, in: $0).isEmpty }) == true
 		else { throw HarnessFailure.assertion("A transfer was listed before the bot offered the pack") }
 
 		try peer.releaseHeldOffer()
@@ -30,7 +30,7 @@ private extension ScenarioContext {
 	/// How many requests the File Transfers window lists as waiting, or `nil`
 	/// while the window is not up.
 	func pendingXDCCRequests() throws -> Int? {
-		try driver.window(AXID.fileTransfersWindow)
-			.map { try driver.all(withPrefix: AXID.xdccRequestRowPrefix, in: $0).count }
+		try driver.window(AccessibilityIdentifier.fileTransfersWindow)
+			.map { try driver.all(withPrefix: AccessibilityIdentifier.xdccRequestRowPrefix, in: $0).count }
 	}
 }

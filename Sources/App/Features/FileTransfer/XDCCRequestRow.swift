@@ -62,7 +62,7 @@ struct XDCCRequestRow: View {
 				.buttonStyle(.borderless)
 				.foregroundStyle(.secondary)
 				.help(Text(.FileTransfer.cancelRequest))
-				.accessibilityIdentifier("xdcc-request-cancel-\(pending.id.uuidString)")
+				.accessibilityIdentifier(AccessibilityIdentifier.xdccRequestCancel(pending.id.uuidString))
 		}
 		.padding(.vertical, UISpacing.tight)
 		.contextMenu {

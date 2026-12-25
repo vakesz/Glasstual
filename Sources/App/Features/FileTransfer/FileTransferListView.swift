@@ -171,7 +171,7 @@ struct FileTransferListView: View {
 			}
 			.help(Text(.FileTransfer.showCertificate))
 			.disabled(model.canPerform(.showCertificate) == false)
-			.accessibilityIdentifier("file-transfer-show-certificate")
+			.accessibilityIdentifier(AccessibilityIdentifier.fileTransfersShowCertificate)
 		case .remove, .open, .reveal:
 			EmptyView()
 		}
@@ -272,23 +272,23 @@ private struct FileTransferRowView: View {
 							.foregroundStyle(.secondary)
 							.help(Text(verbatim: security.details))
 							.accessibilityLabel(Text(verbatim: security.accessibilityLabel))
-							.accessibilityIdentifier("file-transfer-security-\(transfer.uniqueIdentifier)")
+							.accessibilityIdentifier(AccessibilityIdentifier.fileTransferSecurity(transfer.uniqueIdentifier))
 					}
 					Text(verbatim: presentation.filename)
 						.lineLimit(1)
-						.accessibilityIdentifier("file-transfer-filename-\(transfer.uniqueIdentifier)")
+						.accessibilityIdentifier(AccessibilityIdentifier.fileTransferFilename(transfer.uniqueIdentifier))
 					if let requested = presentation.requestedBadge {
 						Text(verbatim: requested)
 							.font(.caption)
 							.foregroundStyle(.secondary)
-							.accessibilityIdentifier("file-transfer-requested-\(transfer.uniqueIdentifier)")
+							.accessibilityIdentifier(AccessibilityIdentifier.fileTransferRequested(transfer.uniqueIdentifier))
 					}
 					Spacer()
 					Text(verbatim: presentation.totalSize)
 						.font(.caption)
 						.foregroundStyle(.secondary)
 						.monospacedDigit()
-						.accessibilityIdentifier("file-transfer-bytes-\(transfer.uniqueIdentifier)")
+						.accessibilityIdentifier(AccessibilityIdentifier.fileTransferBytes(transfer.uniqueIdentifier))
 						.accessibilityLabel(Text(.FileTransfer.transferTotalSize(presentation.totalSize)))
 						.accessibilityValue(Text(verbatim: presentation.processedSize))
 				}
@@ -299,12 +299,12 @@ private struct FileTransferRowView: View {
 					.font(.caption)
 					.foregroundStyle(.secondary)
 					.lineLimit(1)
-					.accessibilityIdentifier("file-transfer-status-\(transfer.uniqueIdentifier)")
+					.accessibilityIdentifier(AccessibilityIdentifier.fileTransferStatus(transfer.uniqueIdentifier))
 			}
 		}
 		.padding(.vertical, UISpacing.tight)
 		.accessibilityElement(children: .contain)
-		.accessibilityIdentifier("file-transfer-row-\(transfer.uniqueIdentifier)")
+		.accessibilityIdentifier(AccessibilityIdentifier.fileTransferRow(transfer.uniqueIdentifier))
 	}
 
 	@ViewBuilder

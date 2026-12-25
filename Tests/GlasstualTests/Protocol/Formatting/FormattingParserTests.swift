@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import AppKit
 import Foundation
 @testable import Glasstual
 import Testing
@@ -67,13 +66,13 @@ struct FormattingParserTests {
 
 		#expect(parsed.string == "text")
 		let foreground = try #require(
-			parsed.attribute(IRCFormattingAttribute.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+			parsed.attribute(IRCFormattingAttribute.foregroundColor, at: 0, effectiveRange: nil) as? MircColorChannels
 		)
 		let background = try #require(
-			parsed.attribute(IRCFormattingAttribute.backgroundColor, at: 0, effectiveRange: nil) as? NSColor
+			parsed.attribute(IRCFormattingAttribute.backgroundColor, at: 0, effectiveRange: nil) as? MircColorChannels
 		)
-		#expect(foreground == MircColorChannels(red: 1, green: 0, blue: 0).color)
-		#expect(background == MircColorChannels(red: 0, green: 0, blue: 1).color)
+		#expect(foreground == MircColorChannels(red: 1, green: 0, blue: 0))
+		#expect(background == MircColorChannels(red: 0, green: 0, blue: 1))
 	}
 
 	@Test("A bare colour code clears both halves after removed controls")

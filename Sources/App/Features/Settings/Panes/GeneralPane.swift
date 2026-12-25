@@ -18,7 +18,7 @@ struct GeneralPane: View {
 			} label: {
 				Text(SettingsKeys.Internals.appLanguages.title)
 			}
-			.accessibilityIdentifier("settings-app-language")
+			.accessibilityIdentifier(AccessibilityIdentifier.settingsAppLanguage)
 		} footer: {
 			Text(.Settings.languageRestartHelp)
 		}

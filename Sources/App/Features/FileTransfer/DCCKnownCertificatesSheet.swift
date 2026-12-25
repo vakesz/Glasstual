@@ -31,7 +31,7 @@ struct DCCKnownCertificatesSheet: View {
 
 				SheetActions(
 					confirmTitle: Text(.Settings.knownCertificatesDone),
-					confirmIdentifier: "known-certificates-done",
+					confirmIdentifier: AccessibilityIdentifier.knownCertificatesDone,
 					confirm: { dismiss() },
 					cancel: nil,
 					leading: { trustedActions }
@@ -102,9 +102,9 @@ struct DCCKnownCertificatesSheet: View {
 		HStack {
 			if let fingerprint = certificate.fingerprint {
 				Button(.Settings.knownCertificatesCopyFingerprint) { model.copy(fingerprint) }
-					.accessibilityIdentifier("known-certificates-copy-\(certificate.id)")
+					.accessibilityIdentifier(AccessibilityIdentifier.knownCertificatesCopy(certificate.id))
 				Button(.Settings.knownCertificatesCreateNew) { model.pendingReplacement = certificate }
-					.accessibilityIdentifier("known-certificates-create-\(certificate.id)")
+					.accessibilityIdentifier(AccessibilityIdentifier.knownCertificatesCreate(certificate.id))
 			}
 		}
 	}
@@ -144,7 +144,7 @@ struct DCCKnownCertificatesSheet: View {
 					}
 				}
 			}
-			.accessibilityIdentifier("known-certificates-table")
+			.accessibilityIdentifier(AccessibilityIdentifier.knownCertificatesTable)
 		}
 	}
 
@@ -154,10 +154,10 @@ struct DCCKnownCertificatesSheet: View {
 		HStack(spacing: UISpacing.regular) {
 			Button(.Settings.knownCertificatesRemove) { Task { await model.removeSelected() } }
 				.disabled(model.selection.isEmpty)
-				.accessibilityIdentifier("known-certificates-remove")
+				.accessibilityIdentifier(AccessibilityIdentifier.knownCertificatesRemove)
 			Button(.Settings.knownCertificatesRemoveAll) { model.confirmsRemoveAll = true }
 				.disabled(model.trusted.isEmpty)
-				.accessibilityIdentifier("known-certificates-remove-all")
+				.accessibilityIdentifier(AccessibilityIdentifier.knownCertificatesRemoveAll)
 		}
 		.confirmationDialog(Text(.Settings.knownCertificatesRemoveAllConfirmationTitle), isPresented: $model.confirmsRemoveAll) {
 			Button(.Settings.knownCertificatesRemoveAllAction, role: .destructive) {

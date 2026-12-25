@@ -246,8 +246,8 @@ nonisolated enum DCCTransport {
 			return false
 		}
 
-		guard let expectedBytes = DCCWireFormat.addressBytes(of: expectedPeerAddress),
-		      let peerBytes = DCCWireFormat.addressBytes(of: peerAddress)
+		guard let expectedBytes = PublicAddressPolicy.addressBytes(of: expectedPeerAddress),
+		      let peerBytes = PublicAddressPolicy.addressBytes(of: peerAddress)
 		else {
 			/* A resolved name on either side is not an address to canonicalise,
 			 so the text is all there is to go on. */

@@ -132,7 +132,7 @@ extension ServerSession {
 
 			return arguments
 		case .time:
-			return DateFormatting.iso8601String(from: Date())
+			return ISO8601Timestamp.string(from: Date())
 		case .userInfo:
 			// Any peer may ask, so the real name is not the default answer.
 			return environment.settings.ctcpUserInfoReply

@@ -7,24 +7,30 @@ views, models, strings and platform adapters together.
 
 | Directory | Owns |
 | --- | --- |
-| `Application` | Lifecycle, scenes, menus, alerts, URL handling, Shortcuts intents, Focus filter, resources and service composition. |
-| `Protocol` | IRC wire parsing, command vocabulary, capability definitions, mode grammar, formatting and transport-security policies. |
-| `Chat` | Sessions, conversations, inbound handling, outbound delivery, connection negotiation, history, address book, notifications, local commands, logging, DCC, network catalog and bouncer networks. |
-| `SettingsKeys` | Typed settings and what each declares: storage, validation, the pane and title that show it, reload requests and import risk. Registration and repair. |
+| `Application` | Lifecycle, scenes, menus, alerts, URL handling, Shortcuts intents, Focus filter and service composition. |
+| `Protocol` | IRC wire parsing, command vocabulary, capability definitions, mode grammar, formatting codes, ISO 8601 timestamps and transport-security policies. |
+| `Chat` | Sessions, conversations, inbound handling, outbound delivery, connection negotiation, history, address book, notifications, local commands, logging, DCC, network catalog, bouncer networks and the localized text of protocol values. |
+| `SettingsKeys` | Typed settings and what each declares: storage, validation, the pane and title that show it, reload requests and import risk. Registration and repair, and access to the chosen transcript folder. |
 | `Features` | User-facing features and their presentation state. |
-| `Controls` | Shared controls, keyboard dispatch, text editing, layout metrics, color math and link permissions. |
+| `Controls` | Shared controls, keyboard dispatch, text editing, layout metrics and color math. |
 | `Localization` | Shared catalogs, typed accessors and text formatting. |
-| `Platform` | Log identifiers and property-list values, used by every other directory. |
+| `Platform` | What every other directory may use: log identifiers, property-list values, application paths, info and group, bundle resources, launch mode and system handoff, notification messages and subscriptions, link scheme rules, public addresses, signposts and accessibility identifiers. |
 | `Resources` | App icon, documents and runtime property lists. |
 
 ## Dependencies
 
+- `Platform` depends on no other application directory.
 - `Application` composes features, chat, protocol and shared controls.
 - Features use chat and protocol models, typed settings and shared controls.
 - `Chat` uses `Protocol`. Protocol grammar and values do not depend on chat
   sessions, conversations or settings. Session-owned handling belongs in
   `Chat/Inbound`, `Chat/Outbound` and `Chat/Connection`. Neither layer names
   concrete types from `Features`.
+- `Protocol` has no user-facing text, settings or AppKit. `Chat` adds those in
+  extensions of its types.
+- `SettingsKeys` declares keys that hold the persisted value types of the area
+  that owns them, such as `TranscriptTheme`, `MessageRule`, `IdleAwayDecision`
+  and `ChatSettings`.
 - Domain code requests UI work through `Chat/Ports`, supplied by `ChatServices`.
   Use a closure for one operation and a protocol for related operations.
 - `Controls` has no feature dependencies or feature state.
@@ -46,10 +52,14 @@ views, models, strings and platform adapters together.
   sidebar hierarchy, and ZNC commands, playback and module messages.
 - `Chat/DirectConnection`: DCC file transfers, direct chats, their encryption
   and XDCC requests.
+- `Chat/Formatting`: the colors, fonts and control codes of text a person is
+  composing.
 - `Chat/Session/Config`: persisted server and conversation configuration.
   `Chat/Session/Keychain` stores its secrets.
 - `Application/Intents`: Shortcuts actions and entities.
 - `Application/FocusFilter`: the Focus filter intent.
+- `Features/NetworkPicker`: the bundled network list that onboarding and the
+  connection sheet share.
 - `Features/ScrollbackSearch`: search across stored history and its window.
 - `Features/TranscriptLogViewer`: browsing transcript log files.
 - `Features/InlinePrompts`: questions waiting for an answer, their cards in the
