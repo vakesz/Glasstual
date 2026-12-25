@@ -35,6 +35,7 @@ enum MenuPresentation {
 		messageIdentifier: String,
 		nickname: String?,
 		excerpt: String?,
+		ownReactions: [String] = [],
 		target: AnyObject
 	) -> [NSMenuItem] {
 		let context = MessageMenuContext(
@@ -63,13 +64,23 @@ enum MenuPresentation {
 
 		let reactMenu = NSMenu(title: react.title)
 
-		/* The same row the reaction popover offers, so the two ways in agree. */
-		for emoji in RecentReactions.row(recent: SettingsKeys.Reactions.recent.value) {
+		/* The same row the reaction popover offers, so the two ways in agree,
+		 after any other reaction the reader left. The reader's own are checked,
+		 and choosing one takes it back: a chip answers only to the pointer. */
+		let row = RecentReactions.row(recent: SettingsKeys.Reactions.recent.value)
+		for emoji in ownReactions.filter({ row.contains($0) == false }) + row {
+			let isOwn = ownReactions.contains(emoji)
 			let item = NSMenuItem(
 				title: emoji,
-				action: #selector(MenuActionController.reactToMessage(_:)),
+				action: isOwn
+					? #selector(MenuActionController.withdrawReactionFromMessage(_:))
+					: #selector(MenuActionController.reactToMessage(_:)),
 				keyEquivalent: ""
 			)
+			if isOwn {
+				item.state = .on
+				item.toolTip = String(localized: .Transcript.removeYourReaction)
+			}
 			item.target = target
 			item.command = .transcriptReact
 			item.representedObject = context.reacting(with: emoji)

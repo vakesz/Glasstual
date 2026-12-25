@@ -101,4 +101,101 @@ struct TranscriptControllerReactionTests {
 
 		#expect(controller.reactions.reactions(forMessage: "gone") == nil)
 	}
+
+	/// A transcript showing one stored message that carol and dave reacted to.
+	private func withStoredReactions(
+		_ body: (TranscriptController, TranscriptView) async throws -> Void
+	) async rethrows {
+		let session = ServerSession(config: ServerConfig())
+		let window = MainWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+		var line = ChatLine()
+		line.messageBody = "shipping it"
+		line.lineType = .privateMessage
+		line.nickname = "alice"
+		line.messageIdentifier = "stored-message"
+		line.reactions = ["\u{1f44d}": ["carol", "dave"]]
+		let entry = line.scrollbackEntry(forView: session.uniqueIdentifier)
+		let controller = TranscriptController(
+			item: session, in: window, historySource: .eager { _ in .page([entry]) }
+		)
+		session.presentation = controller
+		defer { controller.tearDown(.permanentRemoval) }
+		let view = controller.ensureBackingView()
+		await controller.drainRenderJobs()
+		try await body(controller, view)
+	}
+
+	@Test("A withdrawal takes a stored person off the row, and a reload does not bring them back")
+	func withdrawalOfAStoredReaction() async {
+		await withStoredReactions { controller, view in
+			controller.noteReactionWithdrawal("\u{1f44d}", fromNickname: "Carol", toMessageIdentifier: "stored-message")
+			await controller.drainRenderJobs()
+			#expect(view.displayedLines.first?.reactions == ["\u{1f44d}": ["dave"]])
+
+			controller.history.reload()
+			await controller.drainRenderJobs()
+			#expect(view.displayedLines.first?.reactions == ["\u{1f44d}": ["dave"]])
+		}
+	}
+
+	@Test("The reader's own reactions are the ones left under their nickname")
+	func ownReactions() async throws {
+		try await withStoredReactions { controller, _ in
+			let session = try #require(controller.associatedSession)
+			#expect(controller.ownReactions(toMessage: "stored-message").isEmpty)
+
+			controller.noteReaction("\u{1f389}", fromNickname: session.userNickname, toMessageIdentifier: "stored-message")
+			#expect(controller.ownReactions(toMessage: "stored-message") == ["\u{1f389}"])
+		}
+	}
+
+	@Test("The chip goes with the last person on it")
+	func emptyChipGoes() async {
+		await withStoredReactions { controller, view in
+			#expect(view.textView.string.contains("\u{1f44d}"))
+			for nickname in ["carol", "dave"] {
+				controller.noteReactionWithdrawal(
+					"\u{1f44d}", fromNickname: nickname, toMessageIdentifier: "stored-message"
+				)
+			}
+			await controller.drainRenderJobs()
+			#expect(view.textView.string.contains("\u{1f44d}") == false)
+		}
+	}
+
+	@Test("A withdrawal that arrives while the history loads is applied to the stored line")
+	func withdrawalDuringTheReplay() async {
+		await withStoredReactions { controller, view in
+			controller.history.reload()
+			controller.noteReactionWithdrawal("\u{1f44d}", fromNickname: "dave", toMessageIdentifier: "stored-message")
+			await controller.drainRenderJobs()
+			#expect(view.displayedLines.first?.reactions == ["\u{1f44d}": ["carol"]])
+		}
+	}
+
+	@Test("A withdrawal for a message the transcript does not hold is not kept")
+	func withdrawalForAnUnknownMessage() async {
+		await withStoredReactions { controller, _ in
+			controller.noteReactionWithdrawal("\u{1f44d}", fromNickname: "carol", toMessageIdentifier: "elsewhere")
+			#expect(controller.reactions.reactions(forMessage: "elsewhere") == nil)
+		}
+	}
+
+	@Test("Clicking a chip withdraws the reader's own reaction and joins anyone else's", arguments: [true, false])
+	func chipClick(includesReader: Bool) {
+		var joined: [String?] = []
+		var withdrawn: [TranscriptReactionTarget] = []
+		var sink = TranscriptCommandSink()
+		sink.react = { joined.append($0.emoji) }
+		sink.withdrawReaction = { withdrawn.append($0) }
+		let target = TranscriptReactionTarget(messageIdentifier: "m", emoji: "\u{1f44d}", includesReader: includesReader)
+		let commands = TranscriptCommands(
+			sink: sink, settings: TestAppServices.host.transcriptSettings, prompts: TestAppServices.host.prompts
+		)
+
+		commands.reactionChipClicked(target)
+
+		#expect(withdrawn == (includesReader ? [target] : []))
+		#expect(joined == (includesReader ? [] : ["\u{1f44d}"]))
+	}
 }

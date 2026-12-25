@@ -55,11 +55,17 @@ final class TranscriptCommands {
 		sink.modifyTopic()
 	}
 
-	/** Reacts with the emoji a chip in the transcript stands for.
+	/** Joins the reaction a chip in the transcript stands for, or takes the
+	 reader's own back.
 
-	 A chip is the reaction someone already left, so clicking it means joining
-	 them; the same command the message's React menu sends is what carries it. */
+	 A chip is a reaction somebody already left. Where the reader is one of
+	 them, clicking it means leaving again, as the chip's label says; otherwise
+	 it means joining them, with the command the message's React menu sends. */
 	func reactionChipClicked(_ reaction: TranscriptReactionTarget) {
+		guard reaction.includesReader == false else {
+			sink.withdrawReaction(reaction)
+			return
+		}
 		sink.react(MessageMenuContext(
 			messageIdentifier: reaction.messageIdentifier,
 			nickname: nil,

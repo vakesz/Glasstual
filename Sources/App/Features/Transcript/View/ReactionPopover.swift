@@ -4,13 +4,31 @@
 import AppKit
 import SwiftUI
 
-nonisolated enum ReactionInput {
-	static func emoji(from input: String) -> String? {
-		let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
-		guard value.isEmpty == false else { return nil }
+/** What counts as a reaction the reader enters: one emoji.
 
-		let first = value.rangeOfComposedCharacterSequence(at: value.startIndex)
-		return String(value[first])
+ The protocol takes any text, and a reaction other people send is shown as it
+ came; this holds only for what the picker's field is given and remembers. */
+nonisolated enum ReactionInput {
+	/// The emoji `input` begins with, or `nil` where it begins with anything else.
+	static func emoji(from input: String) -> String? {
+		guard let first = input.trimmingCharacters(in: .whitespacesAndNewlines).first,
+		      isEmoji(first)
+		else { return nil }
+		return String(first)
+	}
+
+	/** Whether `character` is drawn as an emoji.
+
+	 Digits, `#`, `*` and signs such as `©` have the Unicode emoji property too,
+	 but are text until a variation selector says otherwise, and a digit is a
+	 keycap only with the enclosing key after it. */
+	private static func isEmoji(_ character: Character) -> Bool {
+		let scalars = character.unicodeScalars
+		guard let base = scalars.first, base.properties.isEmoji else { return false }
+		if base.isASCII {
+			return scalars.contains("\u{20E3}")
+		}
+		return scalars.contains { $0.properties.isEmojiPresentation || $0 == "\u{FE0F}" }
 	}
 }
 
@@ -29,10 +47,12 @@ nonisolated enum RecentReactions {
 	static let rowLength = 6
 
 	/// The row to draw: the user's own choices first, the common set filling the
-	/// rest, no repeats.
+	/// rest, no repeats. A remembered choice that is not an emoji is left out.
 	static func row(recent: [String]) -> [String] {
 		var result: [String] = []
-		for emoji in recent + common where result.contains(emoji) == false {
+		for emoji in recent.filter({ ReactionInput.emoji(from: $0) == $0 }) + common
+			where result.contains(emoji) == false
+		{
 			result.append(emoji)
 			if result.count == rowLength {
 				break

@@ -9,6 +9,8 @@ import Foundation
 extension ChatItemPresenting {
 	func noteRedaction(ofMessageIdentifier _: String) {}
 
+	func noteReactionWithdrawal(_: String, fromNickname _: String, toMessageIdentifier _: String) {}
+
 	func archiveRecoveredChatLines(_: [ChatLine]) {}
 
 	func changeScrollbackLimit() {}

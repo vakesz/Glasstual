@@ -66,7 +66,8 @@ final class TranscriptController: ChatItemPresenting {
 		backingView?.hasHighlightedLines == true
 	}
 
-	/** The reactions that arrived this session, by the message they answer.
+	/** The reactions to the messages on screen, by the message they answer: the
+	 ones that arrived this session, and the ones a stored line carried.
 
 	 Only for messages this controller still holds, in the view or in its
 	 projection, or is about to: a reaction for anything else has no row to be
@@ -392,8 +393,10 @@ extension TranscriptController {
 		if let update = transcriptProjection.deliveryUpdates[line.lineNumber] {
 			line = update.applying(to: line)
 		}
-		if let identifier = line.messageIdentifier, let delta = reactions.reactions(forMessage: identifier) {
-			line.mergeReactions(delta)
+		if let identifier = line.messageIdentifier {
+			line.reactions = reactions.adopt(
+				line.reactions, forMessage: identifier, caseMapping: nicknameCaseMapping
+			)
 		}
 		/* Last, because it withdraws what the two above add. A stored line
 		 that was redacted in an earlier session arrives with its type and

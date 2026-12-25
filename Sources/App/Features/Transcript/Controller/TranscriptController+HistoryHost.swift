@@ -42,6 +42,8 @@ protocol TranscriptHistoryHost: ServerHistoryPresenting {
 	/// The row as it should be drawn now, with the updates that arrived since
 	/// it was rendered.
 	func applyingCurrentState(to input: TranscriptRow) -> TranscriptRow
+	/// Drops the reactions kept for those of these messages no row carries.
+	func forgetReactions(for identifiers: [String])
 	func applyReloadedLines(_ results: [TranscriptRenderResult], isReload: Bool)
 
 	/// Starts holding back the lines that are printed, and answers with the

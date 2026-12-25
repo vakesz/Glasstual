@@ -4,7 +4,7 @@
 
 import Foundation
 
-/// `TAGMSG`: typing notices and reactions.
+/// `TAGMSG`: typing notices, and reactions added and withdrawn.
 extension ServerSession {
 	func receiveTagMessage(_ message: Message) {
 		guard let wireTarget = message.params.first else { return }

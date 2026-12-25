@@ -12,17 +12,55 @@ extension TranscriptController {
 	) {
 		guard redactions.contains(messageIdentifier) == false,
 		      holdsMessage(withIdentifier: messageIdentifier),
-		      let merged = reactions.record(wireEmoji, from: nickname, forMessage: messageIdentifier)
+		      reactions.record(
+		      	wireEmoji, from: nickname, forMessage: messageIdentifier, caseMapping: nicknameCaseMapping
+		      ) != nil
 		else {
 			return
 		}
+		redrawReactions(toMessageIdentifier: messageIdentifier)
+	}
+
+	func noteReactionWithdrawal(
+		_ wireEmoji: String,
+		fromNickname nickname: String,
+		toMessageIdentifier messageIdentifier: String
+	) {
+		guard redactions.contains(messageIdentifier) == false,
+		      holdsMessage(withIdentifier: messageIdentifier),
+		      reactions.withdraw(
+		      	wireEmoji, from: nickname, forMessage: messageIdentifier, caseMapping: nicknameCaseMapping
+		      ) != nil
+		else {
+			return
+		}
+		redrawReactions(toMessageIdentifier: messageIdentifier)
+	}
+
+	/// The reactions the reader has left on a message, in the order its chips are drawn.
+	func ownReactions(toMessage messageIdentifier: String) -> [String] {
+		guard let session = associatedSession,
+		      let current = reactions.reactions(forMessage: messageIdentifier)
+		else { return [] }
+		return current.filter { $0.value.contains(where: session.nicknameIsMyself) }.keys.sorted()
+	}
+
+	/// How the server compares the nicknames that react.
+	var nicknameCaseMapping: ISupportCaseMapping {
+		associatedSession?.supportInfo.caseMapping ?? .rfc1459
+	}
+
+	private func redrawReactions(toMessageIdentifier messageIdentifier: String) {
 		/* A view that is still replaying history has not drawn the line yet; the
 		 reactions are handed to it when the replay finishes. */
 		guard transcriptProjection.phase == .active else {
 			return
 		}
+		/* The ledger is read when the row is redrawn: the row can have added
+		 what its stored line carried since this was queued. */
 		enqueueMainActorWork { [weak self] in
-			self?.backingView?.updateReactions(merged, messageIdentifier: messageIdentifier)
+			guard let self, let current = reactions.reactions(forMessage: messageIdentifier) else { return }
+			backingView?.updateReactions(current, messageIdentifier: messageIdentifier)
 		}
 	}
 

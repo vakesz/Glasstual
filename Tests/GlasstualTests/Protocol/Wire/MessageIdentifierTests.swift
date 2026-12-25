@@ -50,13 +50,13 @@ struct MessageIdentifierTests {
 		var document = TranscriptDocument()
 		document.insert(rows, at: 0, starts: [0, 1], totalLength: 2)
 		for (identifier, reactions) in ledger.all {
-			_ = document.mergeReactions(reactions, messageIdentifier: identifier.rawValue)
+			_ = document.setReactions(reactions, messageIdentifier: identifier.rawValue)
 		}
 		#expect(document.range(ofMessage: composed) == NSRange(location: 0, length: 1))
 		#expect(document.range(ofMessage: decomposed) == NSRange(location: 1, length: 1))
 		#expect(document[0].reactions == ["👍": ["alice"]])
 		#expect(document[1].reactions == ["🎉": ["bob"]])
-		#expect(document.mergeReactions(["✅": ["carol"]], messageIdentifier: composed) == [0])
+		#expect(document.setReactions(["✅": ["carol"]], messageIdentifier: composed) == [0])
 		#expect(document[1].reactions["✅"] == nil)
 		ledger.forget([composed], stillHeld: { _ in false })
 		#expect(ledger.reactions(forMessage: composed) == nil)

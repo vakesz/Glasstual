@@ -13,7 +13,7 @@ extension TranscriptController {
 			/* The ledger is what a replay or re-render draws reactions from, so
 			 the ones the row showed under its old identity follow it. */
 			if let identifier = update.messageIdentifier {
-				reactions.carry(from: previousIdentifier, to: identifier)
+				reactions.carry(from: previousIdentifier, to: identifier, caseMapping: nicknameCaseMapping)
 			}
 			forgetReactions(for: [previousIdentifier])
 		}

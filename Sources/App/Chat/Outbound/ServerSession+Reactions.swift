@@ -11,7 +11,27 @@ extension ServerSession {
 		toMessageIdentifier messageIdentifier: String,
 		in conversation: Conversation
 	) -> Bool {
-		guard emoji.isEmpty == false, messageIdentifier.isEmpty == false,
+		send(.added(emoji), toMessageIdentifier: messageIdentifier, in: conversation)
+	}
+
+	/// Takes back a reaction the user added to a message.
+	@discardableResult
+	func withdrawReaction(
+		_ emoji: String,
+		fromMessageIdentifier messageIdentifier: String,
+		in conversation: Conversation
+	) -> Bool {
+		send(.withdrawn(emoji), toMessageIdentifier: messageIdentifier, in: conversation)
+	}
+
+	/** Sends `change` and shows it at once. A server that echoes messages
+	 repeats it, which changes nothing the second time. */
+	private func send(
+		_ change: ReactionChange,
+		toMessageIdentifier messageIdentifier: String,
+		in conversation: Conversation
+	) -> Bool {
+		guard change.emoji.isEmpty == false, messageIdentifier.isEmpty == false,
 		      isLoggedIn, isTerminating == false, isQuitting == false, isDisconnecting == false,
 		      conversation.isConsole == false, conversation.isActive,
 		      conversation.associatedSession === self,
@@ -25,20 +45,26 @@ extension ServerSession {
 		 nothing and is not sent. */
 		var tags = ReplyTag.tags(for: messageIdentifier).filter { isClientTagPermitted($0.key) }
 		guard tags.isEmpty == false else { return false }
-		tags["+draft/react"] = emoji
+		tags[change.tag.name] = change.tag.value
 		guard sendTagMessage(tags, toTarget: conversation.name) else { return false }
 
 		deliverReaction(in: tags, fromSender: userNickname, to: conversation)
 		return true
 	}
 
-	/// Hands a reaction in `tags`, spelled as on the wire, to the view drawing `item`.
+	/// Hands a reaction added or withdrawn in `tags`, spelled as on the wire, to
+	/// the view drawing `item`.
 	func deliverReaction(in tags: [String: String]?, fromSender sender: String, to item: ChatItem) {
-		guard let reaction = tags?["+draft/react"], !reaction.isEmpty,
+		guard let change = ReactionChange(tags: tags),
 		      let reactedTo = ReplyTag.identifier(in: tags),
 		      !sender.isEmpty
 		else { return }
 
-		item.presentation?.noteReaction(reaction, fromNickname: sender, toMessageIdentifier: reactedTo)
+		switch change {
+		case let .added(emoji):
+			item.presentation?.noteReaction(emoji, fromNickname: sender, toMessageIdentifier: reactedTo)
+		case let .withdrawn(emoji):
+			item.presentation?.noteReactionWithdrawal(emoji, fromNickname: sender, toMessageIdentifier: reactedTo)
+		}
 	}
 }

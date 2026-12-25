@@ -334,6 +334,7 @@ final class TranscriptHistoryLoader {
 		guard let host, expectedOldest == nil || host.oldestLineNumber == expectedOldest else { return [] }
 		let rows = results.map { host.applyingCurrentState(to: $0.transcriptLine) }
 		let accepted = Set(host.backingView?.prependLines(rows) ?? [])
+		host.forgetReactions(for: rows.filter { !accepted.contains($0.lineNumber) }.compactMap(\.messageIdentifier))
 		scrollback.duplicates.indexChatLines(
 			zip(chatLines, results).filter { accepted.contains($0.1.lineNumber) }.map(\.0), forView: viewIdentifier
 		)
@@ -384,7 +385,9 @@ final class TranscriptHistoryLoader {
 
 	private func applyRecoveredLines(_ results: [TranscriptRenderResult]) {
 		guard recovery.isDetachedFromLive == false, let host, let backingView = host.backingView else { return }
-		let placed = backingView.insertRecoveredLines(results.map { host.applyingCurrentState(to: $0.transcriptLine) })
+		let rows = results.map { host.applyingCurrentState(to: $0.transcriptLine) }
+		let placed = backingView.insertRecoveredLines(rows)
+		host.forgetReactions(for: rows.filter { !placed.accepted.contains($0.lineNumber) }.compactMap(\.messageIdentifier))
 		/* Lines older than everything drawn are in the store now, so a store
 		 that had nothing older has something again. */
 		if placed.heldBack.isEmpty == false {

@@ -200,6 +200,9 @@ extension TranscriptMarker {
 struct TranscriptReactionTarget: Hashable {
 	let messageIdentifier: String
 	let emoji: String
+	/// Whether the reader is among those who reacted, so that a click takes the
+	/// reaction back rather than adding it.
+	var includesReader = false
 }
 
 /// What a run of transcript text stands for when it is clicked: a member's

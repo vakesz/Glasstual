@@ -52,8 +52,8 @@ struct TranscriptViewStorageTests {
 		#expect(selection.contains("[alice]"))
 	}
 
-	@Test("An edit batch preserves archived reactions and one selection through multiple row refreshes")
-	func batchedRefreshKeepsSelectionAndReactionBase() throws {
+	@Test("An edit batch keeps a row's reactions and one selection through multiple row refreshes")
+	func batchedRefreshKeepsSelectionAndReactions() throws {
 		let copyOnSelect = SettingsKeys.Messages.copyOnSelect.value
 		defer { SettingsKeys.Messages.copyOnSelect.value = copyOnSelect }
 		SettingsKeys.Messages.copyOnSelect.value = false
@@ -65,7 +65,7 @@ struct TranscriptViewStorageTests {
 		text.setSelectedRange((text.string as NSString).range(of: "selected body"))
 		view.performEditingBatch {
 			view.setUnreadMarker(.line(first.lineNumber))
-			view.updateReactions(["+1": ["bob"]], messageIdentifier: "id-selected body")
+			view.updateReactions(["+1": ["alice", "bob"]], messageIdentifier: "id-selected body")
 			view.updateDelivery(TranscriptDeliveryUpdate(
 				lineNumber: first.lineNumber, state: .delivered, messageIdentifier: nil, reason: nil
 			))

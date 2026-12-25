@@ -73,4 +73,9 @@ struct RecentReactionsTests {
 		#expect(RecentReactions.recording("   ", in: ["🐢"]) == ["🐢"])
 		#expect(RecentReactions.recording("👨‍👩‍👧‍👦 and family", in: []) == ["👨‍👩‍👧‍👦"])
 	}
+
+	@Test("A remembered choice that is not an emoji is not offered")
+	func rememberedTextIsNotOffered() {
+		#expect(RecentReactions.row(recent: ["a", "🐢"]) == RecentReactions.row(recent: ["🐢"]))
+	}
 }

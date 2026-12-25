@@ -25,4 +25,18 @@ struct ReactionPopoverTests {
 		second.onClose?()
 		#expect(view.reactionPicker == nil)
 	}
+
+	@Test("A typed emoji is taken whole, and only the first of several", arguments: [
+		("👍", "👍"), (" ❤️ ", "❤️"), ("👍👎", "👍"), ("✌🏽", "✌🏽"), ("🇭🇺", "🇭🇺"), ("👩‍💻 at work", "👩‍💻"), ("1️⃣", "1️⃣"),
+	])
+	func emojiIsAccepted(input: String, expected: String) {
+		#expect(ReactionInput.emoji(from: input) == expected)
+	}
+
+	@Test("Text is not a reaction the reader can type", arguments: [
+		"", "  ", "a", "ok 👍", "1", "#", "©", "é", "+1", "a🏽",
+	])
+	func textIsRefused(input: String) {
+		#expect(ReactionInput.emoji(from: input) == nil)
+	}
 }

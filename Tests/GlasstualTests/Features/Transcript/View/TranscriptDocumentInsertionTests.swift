@@ -33,7 +33,7 @@ struct TranscriptDocumentInsertionTests {
 
 		let first = try #require(document.ordinals(ofMessage: "m")).map { $0 - document.firstLineOrdinal }
 		#expect(first == [0, 1, 2])
-		#expect(document.mergeReactions(["+1": ["bob"]], messageIdentifier: "m") == [0, 1, 2])
+		#expect(document.setReactions(["+1": ["bob"]], messageIdentifier: "m") == [0, 1, 2])
 	}
 
 	@Test("The indexes survive a trim and a prepend after an insertion between lines")

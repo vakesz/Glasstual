@@ -88,8 +88,9 @@ extension TranscriptView {
 
 	/** Draws each reaction as a chip: one run on a capsule, carrying the
 	 message and the emoji it stands for so a click on it reacts with that
-	 emoji. A chip the reader is part of stands on the theme's outgoing ground,
-	 outlined, with its count in a heavier weight.
+	 emoji, or takes the reader's own reaction back. A chip the reader is part
+	 of stands on the theme's outgoing ground, outlined, with its count in a
+	 heavier weight.
 
 	 A chip is a run rather than an attachment on purpose -- attachment cells
 	 are a TextKit 1 feature, and a storage that holds one moves the whole
@@ -121,16 +122,20 @@ extension TranscriptView {
 					stroke: themeColor(palette.link).withAlphaComponent(0.55)
 				)
 				: TranscriptPillStyle(fill: themeColor(palette.secondaryText).withAlphaComponent(0.12), stroke: nil)
-			attributes[.accessibilityCustomText] = [
-				includesReader
-					? String(localized: .Transcript.reactionAccessibilityIncludingYou(emoji, arg2: count))
-					: String(localized: .Transcript.reactionAccessibility(emoji, arg2: count)),
-			]
+			attributes[.accessibilityCustomText] = includesReader
+				? [
+					String(localized: .Transcript.reactionAccessibilityIncludingYou(emoji, arg2: count)),
+					String(localized: .Transcript.removeYourReaction),
+				]
+				: [String(localized: .Transcript.reactionAccessibility(emoji, arg2: count))]
 			if identifier.isEmpty == false {
 				attributes[.transcriptReaction] = TranscriptReactionTarget(
-					messageIdentifier: identifier, emoji: emoji
+					messageIdentifier: identifier, emoji: emoji, includesReader: includesReader
 				)
 				attributes[.cursor] = NSCursor.pointingHand
+				if includesReader {
+					attributes[.toolTip] = String(localized: .Transcript.removeYourReaction)
+				}
 			}
 			result.append(NSAttributedString(string: "  ", attributes: [.paragraphStyle: paragraph, .font: font]))
 			/* Narrow no-break spaces stand in for the padding a run cannot have,

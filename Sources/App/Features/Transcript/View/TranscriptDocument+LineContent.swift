@@ -35,15 +35,17 @@ extension TranscriptDocument {
 		return changed
 	}
 
-	/// Merges reactions into every line that carries `messageIdentifier`, and
+	/// Gives every line that carries `messageIdentifier` these reactions, and
 	/// answers with the indices the caller has to redraw. A redacted line
 	/// carries none: its message is gone.
-	mutating func mergeReactions(_ reactions: ReactionsByEmoji, messageIdentifier: String) -> [Int] {
+	mutating func setReactions(_ reactions: ReactionsByEmoji, messageIdentifier: String) -> [Int] {
 		var changed: [Int] = []
 		for ordinal in messageLineOrdinals[MessageIdentifierKey(messageIdentifier)] ?? [] {
 			let index = ordinal - firstLineOrdinal
-			guard lines.indices.contains(index), lines[index].lineType != .redacted else { continue }
-			editLine(at: index) { $0.mergeReactions(reactions) }
+			guard lines.indices.contains(index), lines[index].lineType != .redacted,
+			      lines[index].reactions != reactions
+			else { continue }
+			editLine(at: index) { $0.reactions = reactions }
 			changed.append(index)
 		}
 		return changed

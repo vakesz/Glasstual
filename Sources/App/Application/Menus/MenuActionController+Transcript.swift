@@ -46,6 +46,14 @@ extension MenuActionController {
 		sendReaction(message.emoji, messageIdentifier: message.messageIdentifier)
 	}
 
+	@objc func withdrawReactionFromMessage(_ sender: NSMenuItem?) {
+		guard let message = messageContext(from: sender), let emoji = message.emoji,
+		      let session = mainWindow.selectedSession,
+		      let conversation = mainWindow.selectedConversation
+		else { return }
+		session.withdrawReaction(emoji, fromMessageIdentifier: message.messageIdentifier, in: conversation)
+	}
+
 	@objc func reactToMessageWithOtherEmoji(_ sender: NSMenuItem?) {
 		guard let identifier = messageContext(from: sender)?.messageIdentifier,
 		      identifier.isEmpty == false,
@@ -138,6 +146,7 @@ extension MenuActionController {
 			messageIdentifier: messageIdentifier,
 			nickname: nickname,
 			excerpt: excerpt,
+			ownReactions: context.selectedViewController?.ownReactions(toMessage: messageIdentifier) ?? [],
 			target: self
 		)
 	}

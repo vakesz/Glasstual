@@ -49,6 +49,9 @@ protocol ChatItemPresenting: AnyObject {
 	func mark(before lineIdentifier: String)
 	func mark(at date: Date)
 	func noteReaction(_ emoji: String, fromNickname nickname: String, toMessageIdentifier identifier: String)
+	/// `nickname` took back the reaction `emoji`. One the view does not know of
+	/// changes nothing.
+	func noteReactionWithdrawal(_ emoji: String, fromNickname nickname: String, toMessageIdentifier identifier: String)
 	/** A message was deleted. The view replaces it with a placeholder, and the
 	 history behind it overwrites the stored text.
 

@@ -22,6 +22,8 @@ struct TranscriptCommandSink {
 	var openConversation: (String) -> Void = { _ in }
 	var modifyTopic: () -> Void = {}
 	var react: (MessageMenuContext) -> Void = { _ in }
+	/// Takes back the reader's own reaction to a message.
+	var withdrawReaction: (TranscriptReactionTarget) -> Void = { _ in }
 	var sendDroppedFiles: ([String]) -> Void = { _ in }
 	/// Whether a file dropped now would have a recipient. A drop is highlighted
 	/// and accepted only while this holds.
@@ -70,6 +72,14 @@ struct TranscriptCommandSink {
 				let sender = NSMenuItem()
 				sender.representedObject = context
 				menuController.reactToMessage(sender)
+			},
+			withdrawReaction: { [weak window] reaction in
+				guard let window, let session = window.selectedSession,
+				      let conversation = window.selectedConversation
+				else { return }
+				session.withdrawReaction(
+					reaction.emoji, fromMessageIdentifier: reaction.messageIdentifier, in: conversation
+				)
 			},
 			sendDroppedFiles: { menuController.sendDroppedFilesToSelectedConversation($0) },
 			acceptsDroppedFiles: { menuController.acceptsDroppedFiles },

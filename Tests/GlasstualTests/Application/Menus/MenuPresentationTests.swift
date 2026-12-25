@@ -59,6 +59,24 @@ struct MenuPresentationTests {
 		#expect(reactionItems.last?.action == #selector(MenuTarget.reactToMessageWithOtherEmoji(_:)))
 	}
 
+	@Test("The React menu checks the reader's own reactions and offers to take them back")
+	func reactMenuWithdrawsOwnReactions() throws {
+		let row = RecentReactions.row(recent: SettingsKeys.Reactions.recent.value)
+		let common = try #require(row.first)
+		let items = try #require(MenuPresentation.messageReplyItems(
+			messageIdentifier: "message-42",
+			nickname: "alice",
+			excerpt: "Hello",
+			ownReactions: ["\u{1F9CA}", common],
+			target: MenuTarget()
+		).last?.submenu).items
+
+		let own = items.filter { $0.state == .on }
+		#expect(own.map(\.title) == ["\u{1F9CA}", common])
+		#expect(own.allSatisfy { $0.action == #selector(MenuActionController.withdrawReactionFromMessage(_:)) })
+		#expect(items.count == row.count + 3)
+	}
+
 	@Test("A share menu with nothing to share is present but disabled")
 	func emptyShareMenuItemKeepsMenuShape() {
 		let item = MenuPresentation.shareMenuItem(for: [])

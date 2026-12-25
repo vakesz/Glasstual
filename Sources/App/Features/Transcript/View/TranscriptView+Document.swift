@@ -127,9 +127,10 @@ extension TranscriptView {
 		}
 	}
 
-	func updateReactions(_ reactions: [String: [String]], messageIdentifier: String) {
+	/// Draws `reactions` on the message, in place of the ones it showed.
+	func updateReactions(_ reactions: ReactionsByEmoji, messageIdentifier: String) {
 		performEditingBatch {
-			for index in document.mergeReactions(reactions, messageIdentifier: messageIdentifier) {
+			for index in document.setReactions(reactions, messageIdentifier: messageIdentifier) {
 				refresh(at: index)
 			}
 		}

@@ -2579,6 +2579,55 @@
         }
       }
     },
+    "remove-your-reaction" : {
+      "comment" : "Tooltip and spoken hint for a reaction chip beneath a message when the reader is among those who reacted: clicking the chip takes the reader's own reaction back.",
+      "extractionState" : "manual",
+      "generatesSymbol" : true,
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove your reaction"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A reakciód visszavonása"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Reaktion entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quitar tu reacción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Retirer votre réaction"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "自分のリアクションを取り消す"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remover sua reação"
+          }
+        }
+      }
+    },
     "retry" : {
       "extractionState" : "manual",
       "generatesSymbol" : true,

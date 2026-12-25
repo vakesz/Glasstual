@@ -83,7 +83,17 @@ struct TranscriptDecorationLayoutFragmentTests {
 		#expect(storage.attribute(.backgroundColor, at: others, effectiveRange: nil) == nil)
 
 		let spokenMine = storage.attribute(.accessibilityCustomText, at: mine, effectiveRange: nil) as? [String]
-		#expect(spokenMine == [String(localized: .Transcript.reactionAccessibilityIncludingYou("👍", arg2: 2))])
+		#expect(spokenMine == [
+			String(localized: .Transcript.reactionAccessibilityIncludingYou("👍", arg2: 2)),
+			String(localized: .Transcript.removeYourReaction),
+		])
+		#expect(storage.attribute(.toolTip, at: mine, effectiveRange: nil) as? String
+			== String(localized: .Transcript.removeYourReaction))
+		#expect(storage.attribute(.toolTip, at: others, effectiveRange: nil) == nil)
+		let mineTarget = storage.attribute(.transcriptReaction, at: mine, effectiveRange: nil) as? TranscriptReactionTarget
+		let othersTarget = storage.attribute(.transcriptReaction, at: others, effectiveRange: nil) as? TranscriptReactionTarget
+		#expect(mineTarget?.includesReader == true)
+		#expect(othersTarget?.includesReader == false)
 		let spokenOthers = storage.attribute(.accessibilityCustomText, at: others, effectiveRange: nil) as? [String]
 		#expect(spokenOthers == [String(localized: .Transcript.reactionAccessibility("❤️", arg2: 1))])
 

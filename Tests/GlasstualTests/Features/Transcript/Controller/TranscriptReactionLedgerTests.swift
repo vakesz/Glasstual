@@ -125,4 +125,85 @@ struct TranscriptReactionLedgerTests {
 			#expect(merged["new\(index)"] == ["bob"])
 		}
 	}
+
+	@Test("Withdrawing takes one person off a reaction, whatever the casing, and leaves the others")
+	func withdrawRemovesOnePerson() {
+		var ledger = ledger([.init("👍", "Alice[1]", "m"), .init("👍", "bob", "m"), .init("🎉", "Alice[1]", "m")])
+		#expect(ledger.withdraw("👍", from: "alice{1}", forMessage: "m") == ["👍": ["bob"], "🎉": ["Alice[1]"]])
+	}
+
+	@Test("A reaction nobody is left on goes, and the message is still known to have none")
+	func withdrawingTheLastPersonRemovesTheReaction() {
+		var ledger = ledger([.init("👍", "alice", "m")])
+		#expect(ledger.withdraw("👍", from: "alice", forMessage: "m")?.isEmpty == true)
+		#expect(ledger.reactions(forMessage: "m")?.isEmpty == true)
+	}
+
+	@Test("Withdrawing what is not recorded changes nothing, and repeating a withdrawal neither")
+	func withdrawIsIdempotent() {
+		var ledger = ledger([.init("👍", "alice", "m"), .init("👍", "bob", "m")])
+		#expect(ledger.withdraw("🎉", from: "alice", forMessage: "m") == nil)
+		#expect(ledger.withdraw("👍", from: "carol", forMessage: "m") == nil)
+		#expect(ledger.withdraw("👍", from: "alice", forMessage: "other") == nil)
+		#expect(ledger.reactions(forMessage: "m") == ["👍": ["alice", "bob"]])
+
+		#expect(ledger.withdraw("👍", from: "alice", forMessage: "m") != nil)
+		#expect(ledger.withdraw("👍", from: "alice", forMessage: "m") == nil)
+		#expect(ledger.reactions(forMessage: "m") == ["👍": ["bob"]])
+	}
+
+	@Test("One person in two casings counts once")
+	func recordFoldsNicknames() {
+		var ledger = ledger([.init("👍", "bob", "m")])
+		#expect(ledger.record("👍", from: "BOB", forMessage: "m") == ["👍": ["bob"]])
+	}
+
+	@Test("Stored people come before the ones who reacted since, each once")
+	func adoptPutsStoredPeopleFirst() {
+		var ledger = ledger([.init("👍", "bob", "m")])
+		#expect(ledger.adopt(["👍": ["alice", "bob"]], forMessage: "m") == ["👍": ["alice", "bob"]])
+		#expect(ledger.withdraw("👍", from: "alice", forMessage: "m") == ["👍": ["bob"]])
+	}
+
+	@Test("A stored line does not bring back a reaction taken back before or after it was read")
+	func adoptKeepsWithdrawals() {
+		var ledger = TranscriptReactionLedger()
+		_ = ledger.withdraw("👍", from: "Alice", forMessage: "m")
+		let stored: ReactionsByEmoji = ["👍": ["alice"], "🎉": ["alice", "bob"]]
+		#expect(ledger.adopt(stored, forMessage: "m") == ["🎉": ["alice", "bob"]])
+
+		_ = ledger.withdraw("🎉", from: "bob", forMessage: "m")
+		#expect(ledger.adopt(stored, forMessage: "m") == ["🎉": ["alice"]])
+	}
+
+	@Test("Reacting again after taking it back counts again")
+	func recordEndsAWithdrawal() {
+		var ledger = ledger([.init("👍", "alice", "m")])
+		_ = ledger.withdraw("👍", from: "alice", forMessage: "m")
+		#expect(ledger.record("👍", from: "alice", forMessage: "m") == ["👍": ["alice"]])
+		#expect(ledger.adopt(["👍": ["alice"]], forMessage: "m") == ["👍": ["alice"]])
+	}
+
+	@Test("Adopting a stored line keeps both caps")
+	func adoptRespectsCaps() {
+		var ledger = TranscriptReactionLedger()
+		let people = (0 ... TranscriptReactionLedger.maximumReactorsPerReaction).map { "n\($0)" }
+		let stored = Dictionary(uniqueKeysWithValues: (0 ... TranscriptReactionLedger.maximumReactionsPerMessage).map {
+			("r\($0)", people)
+		})
+		let adopted = ledger.adopt(stored, forMessage: "m")
+		#expect(adopted.count == TranscriptReactionLedger.maximumReactionsPerMessage)
+		#expect(adopted.values.allSatisfy { $0.count == TranscriptReactionLedger.maximumReactorsPerReaction })
+	}
+
+	@Test("Carrying follows what was taken back, and the new identifier wins")
+	func carryFollowsWithdrawals() {
+		var ledger = ledger([.init("👍", "alice", "old"), .init("👍", "bob", "old"), .init("🎉", "carol", "new")])
+		_ = ledger.withdraw("🎉", from: "carol", forMessage: "old")
+		_ = ledger.withdraw("❤️", from: "dave", forMessage: "old")
+		_ = ledger.withdraw("👍", from: "alice", forMessage: "new")
+		ledger.carry(from: "old", to: "new")
+		#expect(ledger.reactions(forMessage: "new") == ["👍": ["bob"], "🎉": ["carol"]])
+		#expect(ledger.adopt(["❤️": ["dave"]], forMessage: "new") == ["👍": ["bob"], "🎉": ["carol"]])
+	}
 }
