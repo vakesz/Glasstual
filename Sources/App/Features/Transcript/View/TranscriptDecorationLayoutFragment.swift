@@ -216,7 +216,23 @@ final nonisolated class TranscriptDecorationLayoutFragment: NSTextLayoutFragment
 	 run's leading to its trailing edge on each line it lies on, as tall as
 	 its font around the baseline. */
 	func pillRects() -> [(CGRect, TranscriptShapeStyle)] {
-		var rects: [(CGRect, TranscriptShapeStyle)] = []
+		pills().map { ($0.rect, $0.style) }
+	}
+
+	/// The reaction whose chip is drawn under `point`. The whole capsule counts,
+	/// with the padding and the marks inside it that name no reaction.
+	func reaction(at point: CGPoint) -> TranscriptReactionTarget? {
+		pills().first { $0.rect.contains(point) }?.reaction
+	}
+
+	private struct Pill {
+		let rect: CGRect
+		let style: TranscriptShapeStyle
+		let reaction: TranscriptReactionTarget?
+	}
+
+	private func pills() -> [Pill] {
+		var pills: [Pill] = []
 		for line in textLineFragments {
 			let string = line.attributedString
 			let lineRange = NSIntersectionRange(line.characterRange, NSRange(location: 0, length: string.length))
@@ -236,10 +252,15 @@ final nonisolated class TranscriptDecorationLayoutFragment: NSTextLayoutFragment
 					height: font.ascender - font.descender + Self.pillVerticalPadding * 2
 				)
 				guard rect.width > 0 else { return }
-				rects.append((rect, style))
+				var reaction: TranscriptReactionTarget?
+				string.enumerateAttribute(.transcriptReaction, in: range) { value, _, stop in
+					reaction = value as? TranscriptReactionTarget
+					stop.pointee = ObjCBool(reaction != nil)
+				}
+				pills.append(Pill(rect: rect, style: style, reaction: reaction))
 			}
 		}
-		return rects
+		return pills
 	}
 
 	/** The hairlines either side of the first line's caption, relative to the

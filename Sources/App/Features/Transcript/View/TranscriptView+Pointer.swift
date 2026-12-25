@@ -133,8 +133,14 @@ extension TranscriptView {
 
 	/// The reaction chip under a point, or nil where there is none.
 	private func clickedReaction(at point: NSPoint) -> TranscriptReactionTarget? {
-		guard let storage = textView.textStorage, let index = characterIndex(at: point) else { return nil }
-		return storage.attribute(.transcriptReaction, at: index, effectiveRange: nil) as? TranscriptReactionTarget
+		let layoutPoint = layoutPoint(for: point)
+		guard let fragment = textView.textLayoutManager?.textLayoutFragment(for: layoutPoint)
+			as? TranscriptDecorationLayoutFragment
+		else { return nil }
+		return fragment.reaction(at: NSPoint(
+			x: layoutPoint.x - fragment.layoutFragmentFrame.minX,
+			y: layoutPoint.y - fragment.layoutFragmentFrame.minY
+		))
 	}
 
 	/** The character a point in the text view names, or nil where the point is

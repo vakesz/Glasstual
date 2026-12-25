@@ -12,7 +12,9 @@ import Testing
 struct TranscriptDecorationLayoutFragmentTests {
 	/// The view, and what it answers to: the view holds its controller and the
 	/// controller its session weakly, so the caller keeps them alive.
-	private func makeTranscriptView(reader: String = "ada") -> (TranscriptView, (TranscriptController, ServerSession)) {
+	private func makeTranscriptView(
+		reader: String = "ada", commands: TranscriptCommandSink = TranscriptCommandSink()
+	) -> (TranscriptView, (TranscriptController, ServerSession)) {
 		let session = ServerSession(config: ServerConfig())
 		session.userNickname = reader
 		let window = MainWindow(
@@ -21,7 +23,7 @@ struct TranscriptDecorationLayoutFragmentTests {
 			backing: .buffered,
 			defer: false
 		)
-		let controller = TranscriptController(item: session, in: window)
+		let controller = TranscriptController(item: session, in: window, commands: commands)
 		let view = controller.ensureBackingView()
 		view.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
 		window.contentView = view
@@ -181,6 +183,46 @@ struct TranscriptDecorationLayoutFragmentTests {
 		let joined = text.range(of: "bob joined").location
 		#expect(try (fragment(at: joined, in: view) is TranscriptDecorationLayoutFragment) == false)
 		#expect(text.substring(with: text.paragraphRange(for: NSRange(location: joined, length: 0))).contains(":"))
+	}
+
+	@Test("A click anywhere on a chip is a click on its reaction", arguments: [TranscriptTheme.bubbles, .lines])
+	func chipIsClickedWhereItIsDrawn(theme: TranscriptTheme) throws {
+		let store = TestAppServices.host.theme
+		let previousTheme = store.theme
+		let previousData = SettingsKeys.Theme.transcriptTheme.value
+		defer {
+			store.apply(previousTheme)
+			SettingsKeys.Theme.transcriptTheme.value = previousData
+		}
+		#expect(store.apply(theme))
+		var clicked: [String] = []
+		var commands = TranscriptCommandSink()
+		commands.react = { _ in clicked.append("others") }
+		commands.withdrawReaction = { clicked.append($0.emoji) }
+		let (view, owners) = makeTranscriptView(commands: commands)
+		defer { withExtendedLifetime(owners) {} }
+		view.appendLines([row("thanks", reactions: ["❤️": ["bob"], "👍": ["ada", "bob"]])])
+		let text = try #require(view.textView.textStorage).string as NSString
+		let decorated = try #require(fragment(at: text.range(of: "❤️").location, in: view)
+			as? TranscriptDecorationLayoutFragment)
+		let chips = decorated.pillRects().map(\.0)
+		try #require(chips.count == 2)
+
+		for (chip, expected) in zip(chips, ["others", "👍"]) {
+			for fraction in [0.05, 0.3, 0.5, 0.7, 0.95] {
+				clicked = []
+				let origin = view.textView.textContainerOrigin
+				let frame = decorated.layoutFragmentFrame
+				view.textViewClicked(TranscriptClick(
+					point: NSPoint(
+						x: origin.x + frame.minX + chip.minX + chip.width * fraction,
+						y: origin.y + frame.minY + chip.midY
+					),
+					clickCount: 1, modifiers: [], dragged: false
+				))
+				#expect(clicked == [expected], "\(fraction) of the way along")
+			}
+		}
 	}
 
 	@Test("The delivery mark is in the bubble's bottom right corner, clear of the words", arguments: [
