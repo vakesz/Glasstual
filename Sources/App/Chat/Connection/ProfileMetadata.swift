@@ -98,11 +98,6 @@ final class ProfileMetadata: ConnectionScoped {
 		}
 	}
 
-	func cancelScheduledWork() {
-		state.stopTimers()
-		queries.cancelScheduledWork()
-	}
-
 	private func resetState() {
 		state.stopTimers()
 		state = MetadataSession()

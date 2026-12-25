@@ -435,9 +435,4 @@ final class ChatHistoryRequests {
 			open[key]?.presentation?.noteMissingServerHistory(.none)
 		}
 	}
-
-	/// Stops waiting for answers without ending the requests.
-	func stopTimeouts() {
-		state.requests.stopTimeouts()
-	}
 }

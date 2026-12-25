@@ -6,11 +6,6 @@ import Foundation
 /// The sender of a line as the conversation writes nicknames.
 nonisolated extension ChatLine {
 	@MainActor
-	func formattedNickname(in conversation: Conversation?) -> String? {
-		formattedNickname(in: conversation, with: nil)
-	}
-
-	@MainActor
 	func formattedNickname(in conversation: Conversation?, with format: String?) -> String? {
 		guard let nickname else {
 			return nil

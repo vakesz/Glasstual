@@ -25,7 +25,6 @@ nonisolated struct TranscriptLogConversation: Identifiable, Hashable, Sendable {
 nonisolated struct TranscriptLogServer: Identifiable, Hashable, Sendable {
 	let id: String
 	let folder: TranscriptServerFolder
-	let directory: URL
 	let conversations: [TranscriptLogConversation]
 }
 
@@ -128,7 +127,6 @@ nonisolated struct TranscriptLogLibrary: Sendable {
 			servers.append(TranscriptLogServer(
 				id: serverURL.lastPathComponent,
 				folder: folder,
-				directory: serverURL,
 				conversations: conversations
 			))
 		}

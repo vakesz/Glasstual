@@ -48,7 +48,7 @@ final class MetadataQueries: ConnectionScoped {
 		syncRetries.removeAll()
 	}
 
-	func cancelScheduledWork() {
+	private func cancelScheduledWork() {
 		for retry in syncRetries.values {
 			retry.timer?.stop()
 		}

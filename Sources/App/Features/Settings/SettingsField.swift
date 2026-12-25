@@ -91,48 +91,18 @@ private struct SettingsCommittedInput: View {
 	}
 }
 
-/// An editable field with a preset menu.
+/// An editable field with a preset menu. The value is stored when editing ends.
 struct SettingsComboField: View {
-	private enum Storage {
-		/// Every keystroke is stored.
-		case live(Binding<String>)
-		/// Store the value when editing ends.
-		case committed(SettingsFieldValue, rejectionMessage: LocalizedStringResource?)
-	}
-
 	let title: LocalizedStringResource
 	let presets: [String]
-	private let storage: Storage
+	let value: SettingsFieldValue
+	var rejectionMessage: LocalizedStringResource?
 	@Environment(SettingsEditingSession.self) private var editing
 	@State private var draft = SettingsFieldDraft()
 
-	init(title: LocalizedStringResource, presets: [String], text: Binding<String>) {
-		self.title = title
-		self.presets = presets
-		storage = .live(text)
-	}
-
-	init(
-		title: LocalizedStringResource,
-		presets: [String],
-		value: SettingsFieldValue,
-		rejectionMessage: LocalizedStringResource? = nil
-	) {
-		self.title = title
-		self.presets = presets
-		storage = .committed(value, rejectionMessage: rejectionMessage)
-	}
-
 	var body: some View {
 		HStack(spacing: UISpacing.regular) {
-			switch storage {
-			case let .live(text):
-				TextField("", text: text)
-					.labelsHidden()
-					.accessibilityLabel(Text(title))
-			case let .committed(value, rejectionMessage):
-				SettingsCommittedInput(title: title, value: value, rejectionMessage: rejectionMessage, draft: $draft)
-			}
+			SettingsCommittedInput(title: title, value: value, rejectionMessage: rejectionMessage, draft: $draft)
 
 			Menu {
 				ForEach(presets, id: \.self) { preset in
@@ -157,11 +127,7 @@ struct SettingsComboField: View {
 	}
 
 	private func choose(_ preset: String) {
-		switch storage {
-		case let .live(text): text.wrappedValue = preset
-		case let .committed(value, _):
-			draft.choose(preset, for: value)
-			editing.finishEditing(for: draft.identifier)
-		}
+		draft.choose(preset, for: value)
+		editing.finishEditing(for: draft.identifier)
 	}
 }

@@ -101,11 +101,6 @@ extension MenuActionController {
 		services.scenes.openSettings()
 	}
 
-	/// Swift-only: the notification the alert answers carries no menu item.
-	func showNotificationSettings() {
-		services.scenes.openSettings(.notifications)
-	}
-
 	@objc func showFileTransfersWindow(_: Any?) {
 		services.fileTransfers.present()
 	}

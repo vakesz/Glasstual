@@ -180,10 +180,6 @@ final class AccountRegistrar: ConnectionScoped {
 		}
 	}
 
-	func cancelScheduledWork() {
-		state.stopTimers()
-	}
-
 	// MARK: - Inbound
 
 	/// `REGISTER SUCCESS`, `REGISTER VERIFICATION_REQUIRED` and `VERIFY SUCCESS`.

@@ -69,8 +69,6 @@ final class AccountRequirement: ConnectionScoped {
 		}
 	}
 
-	func cancelScheduledWork() {}
-
 	private func noteRefusal() {
 		guard let host, refusal == nil, host.isLoggedIn == false else { return }
 		refusal = Refusal(

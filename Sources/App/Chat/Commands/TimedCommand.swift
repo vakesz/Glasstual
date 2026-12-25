@@ -8,7 +8,6 @@ final class TimedCommand {
 	private static var lastIdentifier = 0
 
 	let identifier: String
-	let sessionId: String
 	let conversationId: String?
 	let command: String
 
@@ -19,7 +18,6 @@ final class TimedCommand {
 	init(command: String, onSession session: ServerSession, in conversation: Conversation? = nil) {
 		let identifier = Self.nextIdentifier()
 		self.identifier = identifier
-		sessionId = session.uniqueIdentifier
 		conversationId = conversation?.uniqueIdentifier
 		self.command = command
 

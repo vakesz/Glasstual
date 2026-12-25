@@ -141,11 +141,6 @@ extension LocalCommand {
 		self.init(rawValue: typedName.lowercased())
 	}
 
-	/// The name as the transcript spells it back to the user.
-	var displayName: String {
-		rawValue.uppercased()
-	}
-
 	/** The wire command this `/command` relays to unchanged, or `nil` when it has
 	 no wire name of its own.
 

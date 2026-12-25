@@ -1729,54 +1729,6 @@
         }
       }
     },
-    "user-is-not-away" : {
-      "comment" : "Spoken away status of a member. Legacy key: gi6-wf.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "User is not away"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A felhasználó nincs távol"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benutzer ist nicht abwesend"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El usuario no está ausente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’utilisateur n’est pas absent"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ユーザは不在ではありません"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O usuário não está ausente"
-          }
-        }
-      }
-    },
     "window-title" : {
       "comment" : "Title of the nickname color sheet, which was untitled and never said whose color it was changing. The argument is the nickname.",
       "extractionState" : "manual",

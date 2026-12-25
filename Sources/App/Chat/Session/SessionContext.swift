@@ -41,6 +41,4 @@ extension SessionContext {
 protocol ConnectionScoped: AnyObject {
 	/// Forgets the connection's state. Called once per teardown.
 	func connectionDidReset()
-	/// Stops timers and tasks, and leaves the rest of the state alone.
-	func cancelScheduledWork()
 }

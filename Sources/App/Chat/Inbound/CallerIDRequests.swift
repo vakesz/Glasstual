@@ -83,8 +83,6 @@ final class CallerIDRequests: ConnectionScoped {
 		answered.removeAll()
 	}
 
-	func cancelScheduledWork() {}
-
 	private func ask(about nickname: String, on host: any CallerIDHost) {
 		let key = host.casefoldNickname(nickname)
 		guard open.count < Self.maximumOpenCards, answered.contains(key) == false,

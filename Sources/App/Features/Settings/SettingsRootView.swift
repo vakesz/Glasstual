@@ -37,8 +37,10 @@ struct SettingsRootView: View {
 			 default is a button that can never do anything. This belongs on the
 			 column's content: on the split view itself it does nothing. */
 			.toolbar(removing: .sidebarToggle)
-			.navigationSplitViewColumnWidth(SettingsWindowMetrics.sidebarWidth)
 			.searchable(text: $model.searchText, placement: .sidebar, prompt: .Settings.searchPlaceholder)
+			/* Outermost, or the search field hides the width from the split view
+			 and the column shrinks to its default. */
+			.navigationSplitViewColumnWidth(SettingsWindowMetrics.sidebarWidth)
 		} detail: {
 			if model.matchingDestinations.isEmpty {
 				ContentUnavailableView.search(text: model.searchText)

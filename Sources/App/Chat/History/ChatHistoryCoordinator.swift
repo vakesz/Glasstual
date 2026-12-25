@@ -49,11 +49,6 @@ final class ChatHistoryCoordinator: ConnectionScoped {
 		requests.forgetRefusals()
 	}
 
-	func cancelScheduledWork() {
-		targetsSweepTimer?.stop()
-		requests.stopTimeouts()
-	}
-
 	// MARK: - Catching up
 
 	/// Asks for what `conversation` missed, and offers the gap an earlier
