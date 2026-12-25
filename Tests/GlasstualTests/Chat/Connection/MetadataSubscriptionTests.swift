@@ -21,10 +21,14 @@ struct MetadataSubscriptionTests {
 	@Test("With before-connect, SUB goes out before CAP END")
 	func subscribedBeforeConnect() throws {
 		let session = makeRegistrationSession()
+		/* Puts the CAP lines on the wire beside the SUB, so their order shows. */
+		session.forwardsSentLines = true
 
 		try session.negotiate("batch draft/metadata-2=before-connect")
 
-		#expect(session.wireLines.contains(subscribe))
+		let subscribed = try #require(session.wireLines.firstIndex(of: subscribe))
+		let ended = try #require(session.wireLines.firstIndex(of: "CAP END"))
+		#expect(subscribed < ended)
 		#expect(session.isLoggedIn == false)
 	}
 

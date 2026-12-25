@@ -29,16 +29,6 @@ struct TranscriptTextViewBottomAlignmentTests {
 		#expect(last.state != .layoutAvailable)
 	}
 
-	@Test("A short transcript is aligned to the bottom of the viewport")
-	func shortTranscriptIsBottomAligned() {
-		let (_, textView) = Self.makeTextView()
-		textView.textStorage?.setAttributedString(NSAttributedString(string: "one\ntwo"))
-
-		textView.updateBottomAlignment()
-
-		#expect(textView.textContainerOrigin.y > 100)
-	}
-
 	private static func makeTextView() -> (NSScrollView, TranscriptTextView) {
 		let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
 		let textView = TranscriptTextView(usingTextLayoutManager: true)

@@ -263,17 +263,6 @@ struct XDCCRequestLedgerTests {
 		#expect(result26 == false)
 	}
 
-	@Test("Removing by pack leaves the bot's other requests")
-	func removeOnePack() {
-		var ledger = XDCCRequestLedger()
-		_ = ledger.record(request(kind: .pack(5)))
-		_ = ledger.record(request(kind: .pack(6)))
-
-		let result27 = ledger.remove(bot: "bot", pack: 5, casefold: casefold)
-		#expect(result27.map(\.pack) == [5])
-		#expect(ledger.requests.map(\.pack) == [6])
-	}
-
 	@Test("The user and host are read from a full hostmask")
 	func userHost() {
 		#expect(XDCCRequestLedger.userHost(of: "Bot!bot@host") == "bot@host")

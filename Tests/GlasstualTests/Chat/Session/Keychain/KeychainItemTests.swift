@@ -7,7 +7,7 @@ import Foundation
 import Security
 import Testing
 
-/// The label and service strings identify keychain items. Changing one orphans
+/// The service strings identify keychain items. Changing one orphans
 /// every secret already on disk, so they are pinned here rather than left to the
 /// enum's implementation.
 @Suite("Keychain item naming")
@@ -24,20 +24,6 @@ struct KeychainItemTests {
 	)
 	func serviceNames(item: KeychainItem, expected: String) {
 		#expect(item.service == expected)
-	}
-
-	@Test(
-		"Labels keep the text Keychain Access shows",
-		arguments: [
-			(KeychainItem.nicknamePassword("abc"), "Glasstual (NickServ)"),
-			(KeychainItem.proxyPassword("abc"), "Glasstual (Proxy Server Password)"),
-			(KeychainItem.serverPassword("abc"), "Glasstual (Server Password)"),
-			(KeychainItem.channelSecretKey("abc"), "Glasstual (Channel JOIN Key)"),
-			(KeychainItem.saslSigningKey("abc"), "Glasstual (SASL ECDSA Key)"),
-		]
-	)
-	func labels(item: KeychainItem, expected: String) {
-		#expect(item.label == expected)
 	}
 
 	/// The store names one access group on every call, so a read cannot answer

@@ -92,27 +92,6 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 		#expect(session.chatHistoryRequestLimit() == 100)
 	}
 
-	@Test("A LATEST request asks from the newest local line once there is one")
-	func latestRequestUsesStarWithoutLocalScrollbackAndTimestampWithIt() throws {
-		let session = makeHistorySession()
-
-		try withChannel(named: "#chat", on: session) { channel in
-			session.requestChatHistory(for: channel)
-			#expect(sentLines(of: session) == ["CHATHISTORY LATEST #chat * 100"])
-
-			let date = Date(timeIntervalSince1970: 1_700_000_000.5)
-			index(chatLine(messageIdentifier: "m1", nickname: "a", text: "hi", date: date), for: channel)
-
-			session.requestChatHistory(for: channel)
-
-			/* With a line known, the catch-up asks for what came after it, five
-			 seconds early so lines within clock skew are not missed. */
-			#expect(
-				sentLines(of: session).last == "CHATHISTORY AFTER #chat timestamp=2023-11-14T22:13:15.500Z 100"
-			)
-		}
-	}
-
 	@Test("Nothing is requested without the chat history capability")
 	func latestRequestNeedsTheCapability() throws {
 		let session = TestServerSession()
@@ -145,7 +124,7 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 				":irc.example.net BATCH -h1",
 			], to: session)
 
-			#expect(session.processedMessages.count == 1)
+			#expect(delivered(to: session).count == 1)
 
 			requestPage(before: Date(timeIntervalSince1970: 1_699_999_200), in: channel, of: session)
 			#expect(session.sentLines.count == 2)
@@ -288,35 +267,11 @@ struct ServerSessionHistoryTests: ServerSessionHistoryFixture {
 				":irc.example.net BATCH -h1",
 			], to: session)
 
-			let messages = session.processedMessages
+			let messages = delivered(to: session)
 			let everyMessageIsReplayed = messages.allSatisfy(\.isReplayed)
 
 			#expect(messages.map(\.sequence) == ["two again", "three"])
 			#expect(everyMessageIsReplayed)
-		}
-	}
-
-	@Test("Without a message identifier a duplicate is found by time, sender and text")
-	func duplicateCheckFallsBackToTimestampSenderAndText() throws {
-		let session = makeHistorySession()
-
-		try withChannel(named: "#chat", on: session) { channel in
-			let date = Date(timeIntervalSince1970: 1_700_000_000)
-
-			index(chatLine(messageIdentifier: nil, nickname: "b", text: "two", date: date), for: channel)
-
-			var sameLine = try message("@time=2023-11-14T22:13:20.000Z :b!u@h PRIVMSG #chat :two", on: session)
-			var otherSender = try message("@time=2023-11-14T22:13:20.000Z :c!u@h PRIVMSG #chat :two", on: session)
-			var otherTime = try message("@time=2023-11-14T22:13:21.000Z :b!u@h PRIVMSG #chat :two", on: session)
-			let noTime = try message(":b!u@h PRIVMSG #chat :two", on: session)
-
-			sameLine.isReplayed = true
-			otherSender.isReplayed = true
-			otherTime.isReplayed = true
-			#expect(session.chatHistoryMessageIsDuplicate(sameLine))
-			#expect(session.chatHistoryMessageIsDuplicate(otherSender) == false)
-			#expect(session.chatHistoryMessageIsDuplicate(otherTime) == false)
-			#expect(session.chatHistoryMessageIsDuplicate(noTime) == false)
 		}
 	}
 }

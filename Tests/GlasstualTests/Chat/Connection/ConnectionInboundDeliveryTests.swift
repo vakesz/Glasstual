@@ -11,19 +11,6 @@ import Testing
 @Suite("Inbound connection delivery", .timeLimit(.minutes(1)))
 @MainActor
 struct ConnectionInboundDeliveryTests {
-	@Test("A missing XPC service ends startup explicitly")
-	func unavailableConnectionService() async throws {
-		let session = TestServerSession()
-		session.setConnectionTransportForTesting(.connecting)
-		let connection = Connection(config: ConnectionConfig(), onSession: session, closeClock: .continuous,
-		                            makeService: { NSXPCConnection(serviceName: "test.glasstual.unavailable-service") })
-		session.socket = connection
-		connection.open()
-		try await Eventually.until("the failed connection to be released") { session.socket == nil }
-		#expect(session.socket == nil)
-		#expect(!session.isConnecting)
-	}
-
 	@Test("TLS publishes sidebar and title before 001, even for unknown cipher descriptions")
 	func securityCallbackRefreshesBeforeRegistration() async throws {
 		let (session, connection) = connectedSession()
@@ -68,18 +55,6 @@ struct ConnectionInboundDeliveryTests {
 
 		#expect(session.sentLines as? [String] == (0 ..< 10000).map { "PONG \($0)" })
 		#expect(session.socket === connection)
-	}
-
-	@Test("A read is acknowledged only after every one of its lines was handled")
-	func acknowledgementFollowsTheLastLine() async throws {
-		let (session, connection) = connectedSession()
-		let receiver = connection.callbackReceiver
-
-		try await deliver((0 ..< 200).map { Data("PING :first-\($0)".utf8) }, to: receiver)
-		#expect(session.sentLines.count == 200)
-
-		try await deliver([Data("PING :second".utf8)], to: receiver)
-		#expect(session.sentLines.lastObject as? String == "PONG second")
 	}
 
 	@Test("Member replies in one read publish once before acknowledgement")
@@ -524,42 +499,6 @@ struct ConnectionInboundDeliveryTests {
 		try #require(observed, "Connection lifecycle event did not arrive before the deadline: \(Message.name.rawValue)")
 	}
 
-	/// The connection drains the host's callbacks through one ordered stream, so
-	/// the session answers the lines in the order the server sent them.
-	@Test("Lines are answered in the order the connection delivered them")
-	func answersInWireOrder() {
-		let (session, _) = connectedSession()
-
-		for token in ["one", "two", "three"] {
-			session.connectionDidReceive("PING :\(token)")
-		}
-
-		#expect(session.sentLines as? [String] == ["PONG one", "PONG two", "PONG three"])
-	}
-
-	/// A reconnect replaces the socket. Lines that were already in flight on the
-	/// retired connection must not act on the new session, which is why the
-	/// connection checks that the session still owns it before delivering.
-	@Test("A line from a connection the session no longer owns is dropped")
-	func ignoresRetiredConnection() async {
-		let (session, _) = connectedSession()
-		let retired = Connection(config: ConnectionConfig(), onSession: session)
-
-		retired.callbackReceiver.didReceive([Data("PING :stale".utf8)]) {}
-		await settle()
-
-		#expect(session.sentLines.count == 0)
-	}
-
-	@Test("Empty data is not treated as a line")
-	func ignoresEmptyData() {
-		let (session, _) = connectedSession()
-
-		session.connectionDidReceive("")
-
-		#expect(session.sentLines.count == 0)
-	}
-
 	@Test("Terminating sessions cannot schedule another connection or reconnect timer")
 	func terminationRejectsScheduledConnections() {
 		let session = TestServerSession()
@@ -581,7 +520,7 @@ struct ConnectionInboundDeliveryTests {
 	}
 
 	@Test("A silent service is invalidated at five seconds and completes disconnect exactly once")
-	func closeDeadlineCompletesExactlyOnce() async {
+	func closeDeadlineCompletesExactlyOnce() async throws {
 		let session = TestServerSession()
 		let listener = NSXPCListener.anonymous()
 		var terminations: [ConnectionTermination] = []
@@ -604,15 +543,11 @@ struct ConnectionInboundDeliveryTests {
 		connection.beginCloseDeadline()
 		connection.close()
 		connection.close()
-		for _ in 0 ..< 100 where waits.isEmpty {
-			await Task.yield()
-		}
+		try await Eventually.until("the close deadline to start waiting") { !waits.isEmpty }
 		#expect(waits == [5])
 		#expect(completions == 0)
 		tick.yield()
-		for _ in 0 ..< 100 where completions == 0 {
-			await Task.yield()
-		}
+		try await Eventually.until("the close deadline to complete the disconnect") { completions > 0 }
 		#expect(completions == 1)
 		#expect(session.socket == nil)
 		#expect(terminations.count == 1)
@@ -630,7 +565,7 @@ struct ConnectionInboundDeliveryTests {
 	}
 
 	@Test("Late lifecycle callbacks cannot disconnect a replacement session")
-	func retiredLifecycleCallbacksAreIgnored() async {
+	func retiredLifecycleCallbacksAreIgnored() async throws {
 		let (session, replacement) = connectedSession()
 		let retired = Connection(config: ConnectionConfig(), onSession: session)
 		var completions = 0
@@ -638,17 +573,12 @@ struct ConnectionInboundDeliveryTests {
 		retired.callbackReceiver.didConnect(toHost: nil)
 		retired.callbackReceiver.didCloseReadStream()
 		retired.callbackReceiver.didDisconnect(withError: nil)
-		await settle()
+		/* Callbacks are handled in order, so the answer to this read says the
+		 three before it have been. */
+		try await deliver([], to: retired.callbackReceiver)
 		#expect(session.socket === replacement)
 		#expect(session.isConnected)
 		#expect(completions == 0)
 		#expect(session.sentLines.count == 0)
-	}
-
-	/// Lets the connection's event loop drain what was just pushed into it.
-	private func settle() async {
-		for _ in 0 ..< 100 {
-			await Task.yield()
-		}
 	}
 }

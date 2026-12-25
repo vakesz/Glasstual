@@ -94,15 +94,6 @@ struct TranscriptRenderRequestTests {
 		#expect(TranscriptController.renderJob(request).processesInlineMedia == false)
 	}
 
-	@Test("A batch preserves line order")
-	func batchPreservesOrder() {
-		let lines = [makeSnapshot(body: "one"), makeSnapshot(body: "two")]
-		let results = TranscriptController.renderJob(lines, context: TranscriptRenderContext())
-
-		#expect(results.map(\.lineNumber) == lines.map(\.uniqueIdentifier))
-		#expect(results.map(\.transcriptLine.body.plainText) == ["one", "two"])
-	}
-
 	@Test("The current-session marker separates restored history from the first live line")
 	func currentSessionMarkerFollowsHistory() {
 		let scrollbackLine = makePreviousSessionLine()

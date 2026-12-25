@@ -80,9 +80,9 @@ struct ServerSessionDCCTrustPromptsTests {
 		).perform(command)
 	}
 
-	private func waitForPinCount(_ count: Int, on session: TestServerSession) async {
-		while await pins(on: session).count != count {
-			await Task.yield()
+	private func waitForPinCount(_ count: Int, on session: TestServerSession) async throws {
+		try await Eventually.untilResolved("\(count) pinned certificates") {
+			await pins(on: session).count == count
 		}
 	}
 
@@ -110,7 +110,7 @@ struct ServerSessionDCCTrustPromptsTests {
 
 		#expect(await decision.value)
 		if remember {
-			await waitForPinCount(1, on: session)
+			try await waitForPinCount(1, on: session)
 			#expect(await pins(on: session).map(\.fingerprint) == [presented.fingerprint])
 		} else {
 			#expect(await pins(on: session).isEmpty)
@@ -173,8 +173,8 @@ struct ServerSessionDCCTrustPromptsTests {
 		#expect(session.answerDCCTrustQuestion("d1", with: .replace) == .answered)
 
 		#expect(await decision.value)
-		while await pins(on: session).map(\.fingerprint) != [presented.fingerprint] {
-			await Task.yield()
+		try await Eventually.untilResolved("the replacement to be the only pin") {
+			await pins(on: session).map(\.fingerprint) == [presented.fingerprint]
 		}
 	}
 
@@ -407,18 +407,6 @@ struct ServerSessionDCCTrustPromptsTests {
 		#expect(await changed.value == false)
 	}
 
-	@Test("A peer that presented no certificate is refused unasked when one is required, saved or not")
-	func noCertificateRequiredDespitePin() async throws {
-		let session = makeSession(requirePeerCertificate: true)
-		try await session.environment.services.dccPeerCertificates.remember(
-			certificate(), network: session.config.uniqueIdentifier, nickname: "alice",
-			caseMapping: .rfc1459, account: nil, at: .now
-		)
-
-		#expect(await session.decideDCCPeer(nil, context: context()) == false)
-		#expect(session.recordedOutput.presentedAlerts.isEmpty)
-	}
-
 	@Test("A weak key is refused without a question")
 	func weakKey() async throws {
 		let session = makeSession()
@@ -473,7 +461,7 @@ struct ServerSessionDCCTrustPromptsTests {
 
 		session.handleDCCCommand(CommandArguments("forget Alice"), command: "DCC", targetConversation: nil)
 
-		await waitForPinCount(0, on: session)
+		try await waitForPinCount(0, on: session)
 	}
 
 	@Test("/dcc fingerprint prints this network's own certificate fingerprint")
@@ -484,8 +472,8 @@ struct ServerSessionDCCTrustPromptsTests {
 		session.handleDCCCommand(CommandArguments("fingerprint"), command: "DCC", targetConversation: nil)
 
 		let expected = String(localized: .IRC.dccOwnFingerprint(identity.fingerprint.formatted))
-		while session.printedLines.compactMap({ ($0 as? [String: Any])?["messageBody"] as? String }).contains(expected) == false {
-			await Task.yield()
+		try await Eventually.until("the printed fingerprint") {
+			session.printedLines.compactMap { ($0 as? [String: Any])?["messageBody"] as? String }.contains(expected)
 		}
 	}
 }

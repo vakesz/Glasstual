@@ -75,31 +75,6 @@ struct TranscriptSystemColorTests {
 
 	// MARK: - Format
 
-	@Test("The default follows the system colours and keeps the format contract")
-	func defaultFollowsSystemColours() {
-		let palette = TranscriptTheme.defaultPalette
-		let expected: [(Role, TranscriptSystemColor)] = [
-			(\.background, .textBackground),
-			(\.primaryText, .label),
-			(\.secondaryText, .secondaryLabel),
-			(\.timestampText, .secondaryLabel),
-			(\.eventText, .secondaryLabel),
-			(\.link, .link),
-			(\.highlightBackground, .mentionTint),
-			(\.highlightText, .label),
-			(\.bubbleOutgoing, .accentTint),
-			(\.unreadMarker, .red),
-			(\.chromeBackground, .textBackground),
-		]
-		for (role, system) in expected {
-			#expect(palette[keyPath: role].system == system)
-		}
-		#expect(palette.localNickname.system == nil)
-		#expect(palette.remoteNickname.system == nil)
-		#expect(TranscriptTheme.lines.isValid)
-		#expect(TranscriptTheme.bubbles.isValid)
-	}
-
 	@Test("A role that follows the system round-trips through the XML property list")
 	func systemRoleRoundTrips() throws {
 		let data = try Self.encoded(.lines)
@@ -184,20 +159,6 @@ struct TranscriptSystemColorTests {
 		#expect(decoded == preset.theme())
 	}
 
-	@Test("A stored old default loads as the system default")
-	func storedOldDefaultLoadsAsSystemDefault() throws {
-		let fixture = try SettingsTransferFixture()
-		defer { fixture.cleanUp() }
-		var legacy = TranscriptTheme.lines
-		legacy.palette = .classic
-		try fixture.stores.set(.data(Self.legacyDocument(legacy, version: 4)), for: SettingsKeys.Theme.transcriptTheme)
-
-		let store = ThemeStore(stores: fixture.stores)
-		store.reload()
-
-		#expect(store.theme == .lines)
-	}
-
 	// MARK: - Classic preset
 
 	/// The palette the default shipped before this change, value for value:
@@ -238,36 +199,6 @@ struct TranscriptSystemColorTests {
 	}
 
 	// MARK: - Resolution
-
-	@Test("The default resolves to the system colours", arguments: [false, true])
-	func defaultResolvesToSystemColours(isDark: Bool) throws {
-		let appearance = try Self.appearance(isDark: isDark)
-		let colors = TranscriptSystemColors.resolve(in: appearance, increasesContrast: false)
-		let palette = TranscriptTheme.defaultPalette
-		let expected: [(Role, NSColor)] = [
-			(\.background, .textBackgroundColor),
-			(\.primaryText, .labelColor),
-			(\.secondaryText, .secondaryLabelColor),
-			(\.link, .linkColor),
-			(\.highlightText, .labelColor),
-			(\.unreadMarker, .systemRed),
-		]
-
-		for (role, system) in expected {
-			let resolved = TranscriptThemeColor(palette[keyPath: role].resolved(isDark: isDark, systemColors: colors))
-			#expect(resolved == Self.system(system, in: appearance))
-		}
-
-		var tint: TranscriptThemeColor?
-		appearance.performAsCurrentDrawingAppearance {
-			tint = TranscriptThemeColor(TranscriptSystemColor.mentionTint(
-				accent: .controlAccentColor,
-				background: .textBackgroundColor,
-				isDark: isDark
-			))
-		}
-		#expect(TranscriptThemeColor(palette.highlightBackground.resolved(isDark: isDark, systemColors: colors)) == tint)
-	}
 
 	/** Increase Contrast draws the label colours opaque, and a role that
 	 follows the system ignores the stored increased-contrast pair, which

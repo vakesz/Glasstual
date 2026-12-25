@@ -18,12 +18,6 @@ struct PendingKeychainSecretTests {
 		#expect(PendingKeychainSecret.edited("hunter2") == .set("hunter2"))
 	}
 
-	@Test("A nil assignment clears rather than leaving the stored secret behind")
-	func nilClears() {
-		#expect(PendingKeychainSecret(nil) == .cleared)
-		#expect(PendingKeychainSecret("hunter2") == .set("hunter2"))
-	}
-
 	@Test("Only an untouched secret reads back what the keychain holds")
 	func resolutionPrefersTheEdit() {
 		#expect(PendingKeychainSecret.unchanged.value(orStored: "stored") == "stored")

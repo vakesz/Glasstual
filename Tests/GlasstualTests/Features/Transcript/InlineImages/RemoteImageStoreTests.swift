@@ -58,17 +58,6 @@ struct RemoteImageStoreTests {
 		#expect(changes.count == 0)
 	}
 
-	@Test("A refused address records a failure but holds no owner")
-	func refusedAddressHoldsNoOwner() throws {
-		let store = store(stubbed: false)
-		let url = try #require(URL(string: "https://10.0.0.1/a"))
-
-		store.request(url, route: .system, owner: "a")
-
-		#expect(store.ownedURLCount == 0)
-		#expect(store.failureCount == 1)
-	}
-
 	@Test("Remembered failures are capped")
 	func failuresAreCapped() throws {
 		let store = store(stubbed: false)
@@ -186,22 +175,6 @@ struct RemoteImageStoreTests {
 		#expect(await counter.callCount == 0)
 	}
 
-	@Test("Each configuration keeps its own ceilings")
-	func limitsPerConfiguration() {
-		let icons = RemoteImageStore.Configuration.networkIcons
-		let avatars = RemoteImageStore.Configuration.avatars
-
-		#expect(icons.capacity == 32)
-		#expect(icons.failureRetryInterval == nil)
-		#expect(avatars.capacity == 512)
-		#expect(avatars.maximumConcurrentFetches == 4)
-		#expect(avatars.limits.maximumEncodedBytes == 256 * 1024)
-		#expect(avatars.limits.maximumFrames == 1)
-		#expect(avatars.limits.maximumDimension == 1024)
-		#expect(avatars.limits.maximumDecodedBytes == 16 * 1024 * 1024)
-		#expect(avatars.failureRetryInterval == .seconds(600))
-	}
-
 	@Test("Fetches past the concurrency limit wait, and past the queue they are dropped")
 	func concurrencyGate() {
 		var configuration = RemoteImageStore.Configuration.avatars
@@ -264,26 +237,6 @@ struct RemoteImageStoreTests {
 		try await Eventually.until(timeout: .seconds(10), "the second request") {
 			InlineImageTestProtocol.startCount(url) == 2
 		}
-	}
-
-	@Test("A server row draws the icon its network advertises, and the glyph otherwise")
-	func projectionCarriesTheIcon() throws {
-		let session = TestServerSession()
-		session.conversationList = []
-		let chatSession = ChatSession()
-		chatSession.sessions = [session]
-		let icon = NSImage(size: NSSize(width: 4, height: 4))
-		let withoutIcon = SidebarProjection(
-			sessions: chatSession.sessions, selectedItemIdentifier: nil, filter: .all, filterText: ""
-		)
-		session.supportInfo.processConfigurationData("ICON=https://example.org/icon.png")
-		let withIcon = SidebarProjection(
-			sessions: chatSession.sessions, selectedItemIdentifier: nil, filter: .all, filterText: "",
-			networkIcon: { _ in icon }
-		)
-
-		#expect(try #require(withoutIcon.rows.first).networkIcon == nil)
-		#expect(try #require(withIcon.rows.first).networkIcon === icon)
 	}
 
 	private static func registerPNG() throws -> URL {

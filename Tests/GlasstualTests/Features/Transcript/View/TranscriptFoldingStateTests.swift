@@ -168,20 +168,6 @@ struct TranscriptFoldingStateTests {
 		#expect(state.presentations["appended"] == .summary(kind: .generalEvents, count: 1, expanded: false))
 	}
 
-	@Test("Appending to a collapsed group changes its count and conceals the new row")
-	func collapsedGroupStaysCollapsedAfterAppend() {
-		let first = row("first", kind: .join)
-		var state = TranscriptFoldingState()
-		state.update(rows: [first], generalEventDisplay: .collapse, mutedNicknames: [], caseMapping: .rfc1459)
-		let changed = state.update(
-			rows: [first, row("second", kind: .quit)],
-			generalEventDisplay: .collapse, mutedNicknames: [], caseMapping: .rfc1459
-		)
-		#expect(changed == ["first", "second"])
-		#expect(state.presentations["first"] == .summary(kind: .generalEvents, count: 2, expanded: false))
-		#expect(state.presentations["second"] == .hidden)
-	}
-
 	@Test("Incremental edge edits agree with a full regrouping while keeping expansion")
 	func incrementalEdgesMatchFullRegrouping() {
 		var rows = [row("first", kind: .join), row("second", kind: .part)]

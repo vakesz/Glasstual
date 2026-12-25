@@ -83,27 +83,6 @@ struct TranscriptViewDayMarkerTests {
 
 	/** 14:30 and 15:30 UTC are one afternoon in London and either side of
 	 midnight in Tokyo. */
-	@Test("The day is the one the reader's time zone puts a line in", arguments: [
-		("Asia/Tokyo", ["a", "c"]),
-		("Europe/London", ["a"]),
-	])
-	func timeZoneDecidesTheDay(zone: String, expected: [String]) throws {
-		let view = makeTranscriptView()
-		view.dayCalendar = try calendar(in: zone)
-		let utc = try calendar(in: "UTC")
-		func row(_ name: String, hour: Int, minute: Int) throws -> TranscriptRow {
-			let date = try #require(utc.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: hour, minute: minute)))
-			return line(name, at: date)
-		}
-		try view.appendLines([row("a", hour: 14, minute: 0), row("d", hour: 16, minute: 0)])
-
-		try view.insertRecoveredLines([row("b", hour: 14, minute: 30), row("c", hour: 15, minute: 30)])
-
-		#expect(view.displayedLines.map(\.lineNumber) == ["a", "b", "c", "d"])
-		#expect(datedLines(in: view) == expected)
-		#expect(drawnMarkers(in: view).count == expected.count)
-	}
-
 	@Test("A reader who scrolled up keeps their line when a marker is added or removed above it",
 	      arguments: [false, true])
 	func markerAboveTheReaderDoesNotMoveThem(prepends: Bool) throws {

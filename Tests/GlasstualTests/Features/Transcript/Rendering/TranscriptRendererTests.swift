@@ -61,13 +61,6 @@ struct TranscriptRendererTests {
 		#expect(rendered.attribute(colorKey, at: plainRange.location, effectiveRange: nil) == nil)
 	}
 
-	@Test("IRC palette codes map to native colours")
-	func colorHelpersMapToNativeColors() {
-		#expect(MircColorPalette.mapColorCode(4) == NSColor.formatterColors[4])
-		#expect(TranscriptFormattedText.mapColor(NSNumber(value: 4)) == NSColor.formatterColors[4])
-		#expect(TranscriptFormattedText.mapColor("4") == nil)
-	}
-
 	@Test("Leading paired formatting toggles cancel before any text", arguments: [
 		"\u{02}", "\u{1D}", "\u{16}", "\u{11}", "\u{1E}", "\u{1F}",
 	])

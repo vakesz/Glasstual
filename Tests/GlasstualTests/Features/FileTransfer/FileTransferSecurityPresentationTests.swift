@@ -47,7 +47,6 @@ struct FileTransferSecurityPresentationTests {
 		secure.secureSession = self.session(peer: nil)
 		let unverified = try #require(FileTransferRowPresentation(transfer: secure).security)
 		#expect(unverified.indicator == .unverified)
-		#expect(unverified.indicator.symbolName == "lock.trianglebadge.exclamationmark")
 		#expect(unverified.accessibilityLabel == String(localized: .FileTransfer.secureIndicatorUnverified))
 		plain.prepareForPermanentDestruction()
 		secure.prepareForPermanentDestruction()
@@ -101,20 +100,5 @@ struct FileTransferSecurityPresentationTests {
 		let chat = DirectChatSession.connection(toPeer: "alice", address: "203.0.113.5", port: 5000, onSession: session)
 
 		#expect(chat.securityIndicator == nil)
-	}
-
-	@Test("The secure connection settings default to taking secure offers, offering plain and not requiring a certificate")
-	func settingDefaults() {
-		#expect(SettingsKeys.FileTransfers.acceptsSecureOffers.defaultValue)
-		#expect(SettingsKeys.FileTransfers.offersAreSecure.defaultValue == false)
-		#expect(SettingsKeys.FileTransfers.requirePeerCertificate.defaultValue == false)
-		for key in [
-			SettingsKeys.FileTransfers.acceptsSecureOffers,
-			SettingsKeys.FileTransfers.offersAreSecure,
-			SettingsKeys.FileTransfers.requirePeerCertificate,
-		] {
-			#expect(SettingsKeys.FileTransfers.all.contains { $0.name == key.name })
-			#expect(key.traits.contains(.excludedFromExport) == false)
-		}
 	}
 }

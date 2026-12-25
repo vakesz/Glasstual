@@ -245,10 +245,4 @@ struct FileTransferQuotaTests {
 		#expect(FileTransferStore.destination(nil, hasRoomFor: 1024))
 		#expect(FileTransferStore.destination("", hasRoomFor: 1024))
 	}
-
-	@Test("An offer of nothing needs no room")
-	func anEmptyOfferNeedsNoRoom() {
-		#expect(FileTransferStore.destination(nil, hasRoomFor: 0))
-		#expect(FileTransferStore.destination(NSTemporaryDirectory(), hasRoomFor: 0))
-	}
 }

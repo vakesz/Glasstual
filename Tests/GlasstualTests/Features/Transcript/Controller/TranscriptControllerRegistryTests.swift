@@ -39,15 +39,6 @@ private struct RegistryFixture {
 @MainActor
 @Suite("Log controller registry")
 struct TranscriptControllerRegistryTests {
-	@Test("Nothing exists until the registry is asked for it")
-	func lookupsStartEmpty() {
-		let context = RegistryFixture()
-
-		#expect(context.registry.controller(withIdentifier: context.session.uniqueIdentifier) == nil)
-		#expect(context.session.presentation == nil)
-		#expect(context.registry.count == 0)
-	}
-
 	@Test("Asking for a controller makes one and installs it on the item")
 	func lookupMakesAndInstalls() {
 		let context = RegistryFixture()
@@ -83,17 +74,6 @@ struct TranscriptControllerRegistryTests {
 
 		#expect(first === second)
 		#expect(context.registry.count == 1)
-	}
-
-	@Test("A controller is found by the identifier of the item it draws")
-	func lookupByIdentifier() {
-		let context = RegistryFixture()
-		let controller = context.registry.controller(for: context.session)
-
-		#expect(
-			context.registry.controller(withIdentifier: context.session.uniqueIdentifier) === controller
-		)
-		#expect(context.registry.controller(withIdentifier: "not-an-item") == nil)
 	}
 
 	@Test("A channel gets its own controller, tied to the channel")

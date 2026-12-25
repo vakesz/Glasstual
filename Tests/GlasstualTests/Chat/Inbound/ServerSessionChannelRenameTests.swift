@@ -52,18 +52,6 @@ struct ServerSessionChannelRenameTests {
 		#expect(session.conversationList.count(where: { $0 === channel }) == 1)
 	}
 
-	@Test("History is keyed by the conversation identifier, which a rename does not change")
-	func renameLeavesTheHistoryKeyAlone() throws {
-		let session = session()
-		let channel = try joinedChannel("#old", on: session)
-		let key = channel.uniqueIdentifier
-
-		try rename(":server RENAME #old #new", on: session)
-
-		#expect(channel.uniqueIdentifier == key)
-		#expect(channel.uniqueIdentifier == session.findConversation("#new")?.uniqueIdentifier)
-	}
-
 	@Test("The saved configuration follows the new name and keeps autojoin")
 	func renameUpdatesTheStoredConfiguration() throws {
 		let session = session()
@@ -149,6 +137,7 @@ struct ServerSessionChannelRenameTests {
 		#expect(first.name == "#old")
 		#expect(second.name == "#new")
 		#expect(session.conversationList.count(where: { $0.isChannel }) == 2)
+		#expect(session.printedBodies.contains(String(localized: .IRC.channelRenameConflict("#old", "#new"))))
 	}
 
 	@Test("Without the capability a RENAME is not evidence of anything")

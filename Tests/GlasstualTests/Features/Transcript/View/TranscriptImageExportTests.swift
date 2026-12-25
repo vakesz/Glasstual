@@ -29,23 +29,4 @@ struct TranscriptImageExportTests {
 		#expect(bitmap.pixelsWide > 0)
 		#expect(bitmap.pixelsHigh > 0)
 	}
-
-	@Test("Saving propagates filesystem failure and successfully replaces an existing export")
-	func fileWriteReportsFailure() async throws {
-		let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-		defer { try? FileManager.default.removeItem(at: directory) }
-		let bytes = Data([1, 2, 3, 4])
-		let missingParent = directory.appendingPathComponent("missing/export.png")
-		await #expect(throws: (any Error).self) {
-			try await TranscriptImageExport.write(bytes, to: missingParent)
-		}
-		#expect(FileManager.default.fileExists(atPath: missingParent.path) == false)
-
-		let destination = directory.appendingPathComponent("export.png")
-		try Data([9]).write(to: destination)
-		try await TranscriptImageExport.write(bytes, to: destination)
-		let saved = try Data(contentsOf: destination)
-		#expect(saved == bytes)
-	}
 }

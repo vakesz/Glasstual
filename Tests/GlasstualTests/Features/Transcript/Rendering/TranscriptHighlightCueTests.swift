@@ -13,12 +13,6 @@ struct TranscriptHighlightCueTests {
 		#expect(!TranscriptHighlightCue.underlinesRun(isHighlighted: false, differentiatesWithoutColor: true))
 	}
 
-	@Test("An action colours its run only outside a highlight")
-	func highlightKeepsItsOwnTextColour() {
-		#expect(TranscriptHighlightCue.actionColorsRun(isHighlighted: false))
-		#expect(!TranscriptHighlightCue.actionColorsRun(isHighlighted: true))
-	}
-
 	@Test("The spoken prefix leads and does not duplicate")
 	func spokenPrefixComposes() {
 		#expect(TranscriptHighlightCue.spokenText(prefix: "Highlighted", existing: []) == ["Highlighted"])

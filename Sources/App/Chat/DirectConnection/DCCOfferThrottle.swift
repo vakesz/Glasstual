@@ -14,9 +14,9 @@ import os
  channel's worth of people doing it together, is a flood rather than a request,
  so past these ceilings an offer is dropped where it arrived.
 
- The counts are timestamps rather than a running total so the window slides,
- and the senders remembered are bounded because the network chooses their
- names. */
+ The counts are timestamps rather than a running total so the window slides.
+ The senders remembered are bounded, although the network chooses their names:
+ only an admitted offer is recorded, and `overallLimit` caps those. */
 nonisolated struct DCCOfferThrottle: Sendable {
 	/// How long an offer is remembered for.
 	static let window: TimeInterval = 60
@@ -24,9 +24,6 @@ nonisolated struct DCCOfferThrottle: Sendable {
 	static let perSenderLimit = 3
 	/// Offers everyone together gets through inside the window.
 	static let overallLimit = 10
-	/// Senders remembered at once. Past it the least recently heard from is
-	/// forgotten, which at worst forgives one sender one offer.
-	static let maximumTrackedSenders = 64
 
 	private var offerTimesBySender: [String: [Date]] = [:]
 
@@ -47,11 +44,6 @@ nonisolated struct DCCOfferThrottle: Sendable {
 		}
 
 		offerTimesBySender[sender, default: []].append(now)
-		if offerTimesBySender.count > Self.maximumTrackedSenders,
-		   let oldest = offerTimesBySender.min(by: { ($0.value.last ?? .distantPast) < ($1.value.last ?? .distantPast) })
-		{
-			offerTimesBySender.removeValue(forKey: oldest.key)
-		}
 		return true
 	}
 }

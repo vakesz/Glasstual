@@ -170,16 +170,19 @@ struct ConnectionAutojoinWaitTests {
 	 deadline where it is, rather than restarting the clock on every automatic
 	 join and pushing the answer further away each time. */
 	@Test("A pending identification write keeps its own deadline")
-	func aPendingIdentificationKeepsItsDeadline() {
+	func aPendingIdentificationKeepsItsDeadline() throws {
 		let session = waitingSession()
 		defer { session.stopAllTimers() }
 
 		session.noteNickServIdentificationWritten()
 
 		#expect(session.startup.authentication == .waiting(identificationSent: true))
+		let deadline = try #require(session.startup.authenticationTimer)
 
 		session.performAutoJoin()
 
+		#expect(session.startup.authenticationTimer === deadline)
+		#expect(deadline.isActive)
 		#expect(session.startup.authentication == .waiting(identificationSent: true))
 		#expect(session.autojoin.delayedWarningTimer.isActive)
 	}

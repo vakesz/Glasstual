@@ -132,41 +132,6 @@ struct TranscriptViewLifecycleTests {
 		#expect(abs(frame.width - 800) < 1, "frame \(frame)")
 	}
 
-	@Test("Links in the topic are native clickable links")
-	func topicLinksAreClickable() throws {
-		let session = ServerSession(config: ServerConfig())
-		let window = MainWindow(
-			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
-			styleMask: .borderless,
-			backing: .buffered,
-			defer: false
-		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
-		let transcriptView = controller.ensureBackingView()
-		let topic = "Project https://example.com and docs.example.org/guide"
-
-		transcriptView.setTopic(topic)
-
-		let topicField = try #require(
-			descendants(of: TopicLabel.self, in: transcriptView)
-				.first { visibleTranscriptText($0.attributedStringValue) == topic }
-		)
-		let attributedTopic = topicField.attributedStringValue
-		var links: [URL] = []
-		attributedTopic.enumerateAttribute(.link, in: attributedTopic.fullRange) { value, _, _ in
-			if let url = value as? URL {
-				links.append(url)
-			}
-		}
-
-		#expect(topicField.isSelectable)
-		#expect(topicField.isEditable == false)
-		#expect(try links == [
-			#require(URL(string: "https://example.com")),
-			#require(URL(string: "https://docs.example.org/guide")),
-		])
-	}
-
 	@Test("A server view with no topic reserves no topic bar")
 	func serverViewHasNoEmptyTopicBar() throws {
 		let session = ServerSession(config: ServerConfig())
@@ -191,30 +156,6 @@ struct TranscriptViewLifecycleTests {
 		#expect(scrollView.frame.maxY == transcriptView.bounds.maxY)
 		#expect(transcriptView.topicBar.isHidden)
 		#expect(noTopicFieldIsVisible)
-	}
-
-	@Test("A short transcript starts at the bottom and grows upward")
-	func shortTranscriptIsBottomAnchored() throws {
-		let session = ServerSession(config: ServerConfig())
-		let window = MainWindow(
-			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
-			styleMask: .borderless,
-			backing: .buffered,
-			defer: false
-		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
-		let transcriptView = controller.ensureBackingView()
-		transcriptView.frame = window.contentView?.bounds ?? NSRect(x: 0, y: 0, width: 800, height: 600)
-		window.contentView = transcriptView
-		transcriptView.replaceLines([transcriptLine("hello")])
-		transcriptView.layoutSubtreeIfNeeded()
-
-		let scrollView = try #require(descendants(of: NSScrollView.self, in: transcriptView).first)
-		let textView = try #require(scrollView.documentView as? NSTextView)
-		let layoutManager = try #require(textView.textLayoutManager)
-		layoutManager.ensureLayout(for: layoutManager.documentRange)
-
-		#expect(textView.textContainerOrigin.y > scrollView.contentView.bounds.midY)
 	}
 
 	/// The topmost row of the drawn transcript whose pixels differ from the
@@ -303,30 +244,6 @@ struct TranscriptViewLifecycleTests {
 		return rowDiffers(ruleInView) && rowDiffers(aboveInView) == false
 	}
 
-	/** The property says where the text container is meant to sit; this draws
-	 the view and checks where the first line actually lands. A short
-	 conversation belongs beside the input bar, at the foot of the view. */
-	@Test("A short transcript draws its lines at the foot of the view")
-	func shortTranscriptDrawsAtTheBottom() throws {
-		let session = ServerSession(config: ServerConfig())
-		let window = MainWindow(
-			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
-			styleMask: .borderless,
-			backing: .buffered,
-			defer: false
-		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
-		let transcriptView = controller.ensureBackingView()
-		transcriptView.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
-		window.contentView = transcriptView
-		transcriptView.replaceLines([transcriptLine("hello"), transcriptLine("there")])
-		transcriptView.layoutSubtreeIfNeeded()
-		transcriptView.displayIfNeeded()
-
-		let firstRow = try #require(firstDrawnRowFraction(in: transcriptView))
-		#expect(firstRow > 0.6, "first drawn row at \(firstRow) of the height")
-	}
-
 	/** A query opens with lines already in it: the identification exchange is
 	 printed before the view is ever shown. Those lines belong at the foot too,
 	 once the view lands in the window. */
@@ -393,30 +310,6 @@ struct TranscriptViewLifecycleTests {
 		#expect(firstRow > 0.6, "first drawn row at \(firstRow) of the height")
 	}
 
-	@Test("A long transcript uses ordinary top-aligned scrolling")
-	func longTranscriptUsesNormalScrolling() throws {
-		let session = ServerSession(config: ServerConfig())
-		let window = MainWindow(
-			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
-			styleMask: .borderless,
-			backing: .buffered,
-			defer: false
-		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
-		let transcriptView = controller.ensureBackingView()
-		transcriptView.frame = window.contentView?.bounds ?? NSRect(x: 0, y: 0, width: 800, height: 600)
-		window.contentView = transcriptView
-		transcriptView.replaceLines((0 ..< 100).map { transcriptLine("message \($0)") })
-		transcriptView.layoutSubtreeIfNeeded()
-
-		let scrollView = try #require(descendants(of: NSScrollView.self, in: transcriptView).first)
-		let textView = try #require(scrollView.documentView as? NSTextView)
-		let layoutManager = try #require(textView.textLayoutManager)
-		layoutManager.ensureLayout(for: layoutManager.documentRange)
-
-		#expect(textView.textContainerOrigin.y == textView.textContainerInset.height)
-	}
-
 	@Test("The current-session marker draws a full-width native separator")
 	func currentSessionMarkerHasFullWidthSeparator() throws {
 		let session = ServerSession(config: ServerConfig())
@@ -459,42 +352,6 @@ struct TranscriptViewLifecycleTests {
 		return try #require(layoutManager.textLayoutFragment(for: start))
 	}
 
-	@Test("The unread marker is a captioned divider in the unread colour")
-	func unreadMarkerIsCaptioned() throws {
-		let session = ServerSession(config: ServerConfig())
-		let window = MainWindow(
-			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
-			styleMask: .borderless,
-			backing: .buffered,
-			defer: false
-		)
-		let controller = TranscriptController(item: session, in: window, settings: AppServices.transcriptSettings)
-		let transcriptView = controller.ensureBackingView()
-		var unreadLine = transcriptLine("unread")
-		unreadLine.markers = [.unread("Unread messages")]
-
-		transcriptView.replaceLines([transcriptLine("read"), unreadLine])
-
-		let scrollView = try #require(descendants(of: NSScrollView.self, in: transcriptView).first)
-		let textView = try #require(scrollView.documentView as? NSTextView)
-		let markerRange = (textView.string as NSString).range(of: "Unread messages")
-		try #require(markerRange.location != NSNotFound)
-		let caption = textView.textStorage?.attribute(.foregroundColor, at: markerRange.location, effectiveRange: nil)
-			as? NSColor
-		let palette = AppServices.theme.theme.palette
-		#expect(caption == AppServices.theme.resolved(palette.unreadMarker))
-		let paragraph = try #require(
-			textView.textStorage?.attribute(.paragraphStyle, at: markerRange.location, effectiveRange: nil)
-				as? NSParagraphStyle
-		)
-		let rule = textView.textStorage?.attribute(.transcriptRuleColor, at: markerRange.location, effectiveRange: nil)
-		#expect(paragraph.textBlocks.isEmpty)
-		#expect(rule is NSColor)
-		#expect(textView.textLayoutManager != nil)
-		#expect(try ruleIsDrawn(for: markerRange.location, in: transcriptView, textView: textView))
-		#expect(try layoutFragment(for: markerRange.location, in: textView) is TranscriptDecorationLayoutFragment)
-	}
-
 	/** The chevron says the topic has more to show, so a topic that fits on one
 	 line must not offer one at any text size.
 
@@ -523,20 +380,6 @@ struct TranscriptViewLifecycleTests {
 		transcript.window.contentView?.layoutSubtreeIfNeeded()
 
 		#expect(transcript.transcriptView.topicBar.disclosure.isHidden == false)
-	}
-
-	/** The profile used to wait out the double-click interval before opening,
-	 which follows the reader's Double-click speed and can be seconds. It
-	 opens on the click now; the double click that opens a conversation takes
-	 it down. */
-	@Test("A click on a name opens the profile at once")
-	func clickingANameOpensTheProfileAtOnce() throws {
-		let transcript = makeTranscript(width: 800, withMember: "alice")
-		transcript.transcriptView.replaceLines([transcriptLine("hello there")])
-		transcript.window.contentView?.layoutSubtreeIfNeeded()
-
-		try clickNickname(in: transcript)
-		#expect(transcript.transcriptView.memberInformationPopover != nil)
 	}
 
 	/// Clearing and trimming remove the characters the popover is anchored

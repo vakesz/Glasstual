@@ -42,42 +42,6 @@ struct ServerSessionAutojoinConnectCommandsTests {
 			.filter { $0.hasPrefix("JOIN") }
 	}
 
-	/// There is nothing to wait out when no command was sent, and nothing to
-	/// wait out when the option is off.
-	@Test("Only a connection with commands to send serves the delay")
-	func delayAppliesOnlyWhereThereAreCommandsToWaitFor() {
-		#expect(AutojoinPolicy.delayAfterConnectCommands(
-			waitsForConnectCommands: true,
-			hasConnectCommands: true,
-			configuredDelay: 3
-		) == 3)
-		#expect(AutojoinPolicy.delayAfterConnectCommands(
-			waitsForConnectCommands: true,
-			hasConnectCommands: false,
-			configuredDelay: 3
-		) == 0)
-		#expect(AutojoinPolicy.delayAfterConnectCommands(
-			waitsForConnectCommands: false,
-			hasConnectCommands: true,
-			configuredDelay: 3
-		) == 0)
-	}
-
-	/// A delay the stepper cannot produce still cannot strand a connection.
-	@Test("The delay is held inside its bounds")
-	func delayIsClampedToItsBounds() {
-		#expect(AutojoinPolicy.delayAfterConnectCommands(
-			waitsForConnectCommands: true,
-			hasConnectCommands: true,
-			configuredDelay: -5
-		) == 0)
-		#expect(AutojoinPolicy.delayAfterConnectCommands(
-			waitsForConnectCommands: true,
-			hasConnectCommands: true,
-			configuredDelay: 5000
-		) == ServerConfigDefaults.maximumAutojoinConnectCommandDelay)
-	}
-
 	@Test("A registration whose commands have not settled joins nothing yet")
 	func autojoinHoldsUntilTheDelayHasRun() async throws {
 		let session = makeSession(

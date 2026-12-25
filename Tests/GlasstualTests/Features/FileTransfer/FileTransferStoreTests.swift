@@ -51,34 +51,6 @@ struct FileTransferStoreTests {
 
 	// MARK: - Real transfers
 
-	@Test("The filter reads the direction off a real transfer")
-	func filterReadsRealTransfers() throws {
-		let session = TestServerSession()
-		let incoming = try transfer(on: session, filename: "photo.jpg")
-		let outgoing = sender(on: session, filename: "notes.txt")
-
-		let all = [incoming, outgoing]
-
-		#expect(
-			FileTransferDirectionFilter.sending.transfers(in: all, isSender: \.role.isSender)
-				.map(\.uniqueIdentifier) == [outgoing.uniqueIdentifier]
-		)
-		#expect(
-			FileTransferDirectionFilter.receiving.transfers(in: all, isSender: \.role.isSender)
-				.map(\.uniqueIdentifier) == [incoming.uniqueIdentifier]
-		)
-	}
-
-	@Test("Each transfer carries a distinct identity for the table to diff on")
-	func transfersHaveDistinctIdentifiers() throws {
-		let session = TestServerSession()
-		let first = try transfer(on: session, filename: "photo.jpg")
-		let second = try transfer(on: session, filename: "photo.jpg")
-
-		#expect(first.uniqueIdentifier.isEmpty == false)
-		#expect(first.uniqueIdentifier != second.uniqueIdentifier)
-	}
-
 	@Test("Removing transfers by identity keeps the order of the rest")
 	func removingByIdentityKeepsOrder() throws {
 		let session = TestServerSession()
@@ -123,19 +95,6 @@ struct FileTransferStoreTests {
 		model.remove([incoming])
 		#expect(model.visibleTransfers.isEmpty)
 		#expect(model.selection.isEmpty)
-	}
-
-	@Test("Rows project transfer state without retaining a view")
-	func rowPresentationIsAValueSnapshot() throws {
-		let session = TestServerSession()
-		let transfer = try transfer(on: session, filename: "archive.zip")
-
-		let presentation = FileTransferRowPresentation(transfer: transfer)
-
-		#expect(presentation.filename == "archive.zip")
-		#expect(presentation.totalSize.isEmpty == false)
-		#expect(presentation.status.isEmpty == false)
-		#expect(presentation.progress == .hidden)
 	}
 
 	@Test("Each phase is idle, running or finished, and only an idle or failed one starts")

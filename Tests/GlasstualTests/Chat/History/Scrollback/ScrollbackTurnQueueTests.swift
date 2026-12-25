@@ -5,7 +5,7 @@
 import Testing
 
 @MainActor
-@Suite("Scrollback turn queue")
+@Suite("Scrollback turn queue", .timeLimit(.minutes(1)))
 struct ScrollbackTurnQueueTests {
 	private final class Harness {
 		var queue = ScrollbackTurnQueue()

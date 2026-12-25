@@ -3,19 +3,10 @@ import Foundation
 @testable import Glasstual
 import Testing
 
-private actor DeletionRecorder {
-	private(set) var identifiers: [String] = []
-
-	func record(_ newIdentifiers: [String]) {
-		identifiers.append(contentsOf: newIdentifiers)
-	}
-}
-
 /// Drives the real in-process store while keeping temporary-file cleanup and
 /// observation behind one actor.
 actor ScrollbackStoreHarness {
 	private let store: ScrollbackStore
-	private let recorder: DeletionRecorder
 	private let filenameSetting: ScrollbackFilenameFixture
 
 	let directory: URL
@@ -25,22 +16,14 @@ actor ScrollbackStoreHarness {
 			.appendingPathComponent("scrollback-log-\(UUID().uuidString)", isDirectory: true)
 		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
-		let recorder = DeletionRecorder()
-		self.recorder = recorder
 		let filenameSetting = ScrollbackFilenameFixture.unique()
 		self.filenameSetting = filenameSetting
-		store = ScrollbackStore(filenameSetting: filenameSetting.store, deletionHandler: { identifiers, _ in
-			await recorder.record(identifiers)
-		})
+		store = ScrollbackStore(filenameSetting: filenameSetting.store)
 	}
 
 	func shutdown() async {
 		await store.close()
 		try? FileManager.default.removeItem(at: directory)
-	}
-
-	var deletedIdentifiers: [String] {
-		get async { await recorder.identifiers }
 	}
 
 	func openDatabase() async -> Bool {
@@ -108,26 +91,8 @@ actor ScrollbackStoreHarness {
 		await store.fetchOutcome(request)
 	}
 
-	func write(_ index: Int, inView view: String) async {
-		await store.writeChatLine(ScrollbackEntry(
-			lineData: Data("line \(index)".utf8),
-			uniqueIdentifier: "line-\(index)",
-			viewIdentifier: view,
-			sessionIdentifier: 1,
-			creationDate: Date().timeIntervalSince1970
-		))
-	}
-
-	func save() async {
-		await store.saveData()
-	}
-
 	func forgetView(_ view: String) async {
 		await store.forgetView(view)
-	}
-
-	func lineCount(inView view: String, limit: UInt = 100) async -> Int {
-		await store.fetchOutcome(.newestEntries(forView: view, fetchLimit: limit)).entries.count
 	}
 
 	/// A stored message saying `label`.

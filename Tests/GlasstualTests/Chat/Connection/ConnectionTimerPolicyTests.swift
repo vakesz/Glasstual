@@ -8,29 +8,6 @@ import Testing
 /// The intervals and decisions behind the ping, retry and reachability timers.
 @MainActor
 struct ConnectionTimerPolicyTests {
-	@Test("A stalled registration is retried after four minutes")
-	func retryInterval() {
-		#expect(ConnectionTimerPolicy.retryInterval == 240)
-	}
-
-	@Test("The delay never shrinks as attempts accumulate, and survives any count")
-	func delayIsMonotonicAndTotal() {
-		let delays = (UInt(0) ... 12).map { ConnectionTimerPolicy.reconnectDelay(attempt: $0, jitter: 0) }
-
-		#expect(delays == delays.sorted())
-		#expect(delays.first == ConnectionTimerPolicy.reconnectInterval)
-		#expect(delays.last == ConnectionTimerPolicy.maximumReconnectInterval)
-		#expect(ConnectionTimerPolicy.reconnectDelay(attempt: .max, jitter: 0) == ConnectionTimerPolicy.maximumReconnectInterval)
-	}
-
-	@Test("A jitter outside 0 to 1 is clamped", arguments: [-5.0, 2.0, .infinity])
-	func jitterIsClamped(_ jitter: Double) {
-		let delay = ConnectionTimerPolicy.reconnectDelay(attempt: 0, jitter: jitter)
-
-		#expect(delay >= ConnectionTimerPolicy.reconnectInterval * 0.75)
-		#expect(delay <= ConnectionTimerPolicy.reconnectInterval)
-	}
-
 	struct PongCase: Sendable {
 		let elapsed: TimeInterval
 		let eof: Bool
@@ -48,6 +25,7 @@ struct ConnectionTimerPolicyTests {
 		PongCase(elapsed: 359, eof: false, disconnect: false, ping: true, warned: false, action: "ping"),
 		PongCase(elapsed: 360, eof: false, disconnect: false, ping: true, warned: false, action: "warnTimeout"),
 		PongCase(elapsed: 360, eof: false, disconnect: false, ping: true, warned: true, action: "none"),
+		PongCase(elapsed: 360, eof: false, disconnect: true, ping: true, warned: false, action: "disconnect"),
 		PongCase(elapsed: 360, eof: false, disconnect: true, ping: true, warned: true, action: "disconnect"),
 		PongCase(elapsed: 360, eof: true, disconnect: false, ping: true, warned: true, action: "disconnect"),
 		// With pinging off the server was never asked to speak, so silence means nothing.

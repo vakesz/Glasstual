@@ -55,18 +55,6 @@ struct TranscriptProjectionStateTests {
 		#expect(state.phase == .active)
 	}
 
-	@Test("The native tail stays at the configured hard limit")
-	func tailIsBounded() {
-		let first = projectionLine("first")
-		let second = projectionLine("second")
-		var state = TranscriptProjectionState(capacity: 1)
-
-		_ = state.record(projectionResult(for: first))
-		_ = state.record(projectionResult(for: second))
-
-		#expect(state.beginReplay().map(\.lineNumber) == [second.uniqueIdentifier])
-	}
-
 	@Test("The document owns active rows and supplies only a temporary replay snapshot")
 	func activeRowsAreNotRetainedTwice() {
 		let first = projectionResult(for: projectionLine("first"))

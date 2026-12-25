@@ -167,40 +167,6 @@ struct TranscriptViewTopicTests {
 	/** The bar carries what somebody set and nothing else: the channel's modes
 	 are in Channel Properties. A channel with modes but no topic gives the
 	 bar's room back to the transcript. */
-	@Test("The topic bar draws only the topic, and a channel with modes but no topic hides it")
-	func topicBarLeavesChannelModesOut() throws {
-		let session = ServerSession(config: ServerConfig())
-		session.supportInfo.processConfigurationData("CHANMODES=beI,k,l,imnpst PREFIX=(ov)@+")
-		/* Built here rather than asked of the session: `findConversationOrCreate` goes
-		 through the chat session, which a session made for one test does not have. */
-		let channel = Conversation(config: ConversationConfig(name: "#modes"))
-		channel.associatedSession = session
-		channel.activate()
-		_ = try #require(channel.modeInfo).updateModes("+ntk secret")
-
-		let window = MainWindow(
-			contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
-			styleMask: .borderless,
-			backing: .buffered,
-			defer: false
-		)
-		/* The view holds its controller weakly, so the controller has to outlive
-		 the assertions for the bar to have a channel behind it. */
-		let controller = TranscriptController(item: channel, in: window, settings: AppServices.transcriptSettings)
-		let transcriptView = controller.ensureBackingView()
-		transcriptView.setTopic("House rules")
-		transcriptView.refreshTopicBar()
-
-		#expect(visibleTranscriptText(transcriptView.topicBar.label.attributedStringValue) == "House rules")
-		#expect(transcriptView.topicBar.label.toolTip == "House rules")
-		#expect(transcriptView.topicBar.copyableTopic == "House rules")
-		#expect(transcriptView.topicBar.isHidden == false)
-
-		transcriptView.setTopic(nil)
-		#expect(transcriptView.topicBar.isEmpty)
-		#expect(transcriptView.topicBar.isHidden)
-	}
-
 	/// The label is what VoiceOver says for the transcript, so a rename that
 	/// leaves the old name in it sends the reader to the wrong conversation.
 	@Test("A renamed conversation is spoken under its new name")

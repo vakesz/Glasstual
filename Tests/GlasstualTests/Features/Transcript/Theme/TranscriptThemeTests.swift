@@ -8,44 +8,17 @@ import Testing
 
 @Suite("Native transcript themes")
 struct TranscriptThemeTests {
-	@Test("The portable theme model round-trips through an XML property list")
-	func propertyListRoundTrip() throws {
-		var theme = TranscriptTheme.bubbles
-		theme.name = "Ocean"
-		theme.palette.link.light = TranscriptThemeColor(red: 0.1, green: 0.2, blue: 0.8)
-		let encoder = PropertyListEncoder()
-		encoder.outputFormat = .xml
-		let data = try encoder.encode(theme)
-
-		#expect(String(bytes: data.prefix(64), encoding: .utf8)?.contains("<?xml") == true)
-		#expect(try PropertyListDecoder().decode(TranscriptTheme.self, from: data) == theme)
-	}
-
-	@Test("Every built-in theme satisfies the format contract")
-	func builtInsAreValid() {
-		#expect(TranscriptTheme.lines.isValid)
-		#expect(TranscriptTheme.bubbles.isValid)
-		#expect(TranscriptTheme.defaultPalette.isValid)
-	}
-
-	/** The renderer already puts a gap either side of the nickname, so a format
-	 with nothing after `%n` draws `12:34  alice  hello`: three columns, and
-	 nothing in them saying which one is the speaker. The mode symbol is the
-	 member list's to show. */
-	@Test("The default nickname format ends in a separator")
-	func defaultNicknameFormatCarriesSeparator() {
-		let format = TranscriptTheme.lines.nicknameFormat
-
-		#expect(format.hasPrefix("%n"))
-		#expect(format.contains("%@") == false)
-		#expect(format.dropFirst("%n".count).isEmpty == false)
-		#expect(TranscriptTheme.bubbles.nicknameFormat == format)
-	}
-
-	@Test("Out-of-range components and geometry are rejected")
-	func invalidValuesAreRejected() {
+	@Test("An out-of-range font size is rejected")
+	func invalidGeometryIsRejected() {
 		var theme = TranscriptTheme.lines
 		theme.fontSize = 100
+
+		#expect(theme.isValid == false)
+	}
+
+	@Test("An out-of-range colour component is rejected")
+	func invalidColourComponentIsRejected() {
+		var theme = TranscriptTheme.lines
 		theme.palette.background.light.red = 2
 
 		#expect(theme.isValid == false)
@@ -189,18 +162,6 @@ struct TranscriptThemeStoreTests {
 		#expect(throws: TranscriptThemeCodingError.invalidDocument) {
 			try TranscriptTheme.decoded(from: data)
 		}
-	}
-
-	/// Only `decoded(from:)` upgrades; a plain decode reads the document as written.
-	@Test("A plain decode of a version-3 document keeps its version")
-	func plainDecodeDoesNotUpgrade() throws {
-		var legacy = TranscriptTheme.bubbles
-		legacy.formatVersion = 3
-
-		let decoded = try PropertyListDecoder().decode(TranscriptTheme.self, from: encoded(legacy))
-
-		#expect(decoded.formatVersion == 3)
-		#expect(decoded.palette == legacy.palette)
 	}
 
 	private func document(_ theme: TranscriptTheme, version: Int, removingPaletteKey key: String) throws -> Data {

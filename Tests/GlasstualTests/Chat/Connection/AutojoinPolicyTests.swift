@@ -7,20 +7,6 @@ import Testing
 
 /// How long autojoin waits, and when it gives up waiting.
 struct AutojoinPolicyTests {
-	@Test("The ceiling is a minute")
-	func ceiling() {
-		#expect(ServerConfigDefaults.maximumAutojoinConnectCommandDelay == 60)
-	}
-
-	@Test("An unattended wait outlasts every warning the user is owed")
-	func deadlineCoversTheWarnings() {
-		#expect(
-			AutojoinPolicy.unattendedAuthenticationDeadline
-				== AutojoinPolicy.delayedWarningInterval * TimeInterval(AutojoinPolicy.maximumDelayedWarningCount)
-		)
-		#expect(AutojoinPolicy.unattendedAuthenticationDeadline == 270)
-	}
-
 	struct DelayCase: Sendable {
 		let waits: Bool
 		let hasCommands: Bool

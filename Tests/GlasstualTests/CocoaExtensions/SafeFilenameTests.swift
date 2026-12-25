@@ -71,9 +71,4 @@ struct SafeFilenameTests {
 	func whitespaceIsTrimmed() {
 		#expect(sanitized("  report.pdf  ") == "report.pdf")
 	}
-
-	@Test("A bar is kept now that the hidden preference is gone")
-	func barIsPreserved() {
-		#expect(sanitized("a|b") == "a|b")
-	}
 }

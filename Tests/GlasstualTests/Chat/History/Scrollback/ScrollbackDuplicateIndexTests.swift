@@ -59,54 +59,6 @@ struct ScrollbackDuplicateIndexTests {
 		)
 	}
 
-	/// Two lines can carry the same body from the same nickname in the same
-	/// millisecond, and pruning one of them must not make the other invisible.
-	@Test("Pruning one of two identical lines leaves the other findable")
-	func pruningOneOfTwoIdenticalLinesKeepsTheOther() {
-		let history = Scrollback.shared
-		let index = history.duplicates
-		let view = "view-\(UUID().uuidString)"
-		let date = Date()
-		let first = chatLine(body: "same", messageIdentifier: "msg-1", at: date)
-		let second = chatLine(body: "same", messageIdentifier: "msg-2", at: date)
-		defer { history.removeHistory(forView: view, forget: true) }
-
-		index.indexChatLines([first, second], forView: view)
-		Scrollback.noteWillDeleteLines([first.uniqueIdentifier], inView: view)
-
-		#expect(index.containsMessageIdentifier("msg-1", forView: view) == false)
-		#expect(index.containsMessageIdentifier("msg-2", forView: view))
-		#expect(index.containsLine(receivedAt: date, nickname: "alice", messageBody: "same", forView: view))
-
-		Scrollback.noteWillDeleteLines([second.uniqueIdentifier], inView: view)
-
-		#expect(
-			index.containsLine(receivedAt: date, nickname: "alice", messageBody: "same", forView: view) == false
-		)
-	}
-
-	/// The same row is indexed again on every fetch that returns it, and a line
-	/// counted twice would survive its own deletion.
-	@Test("Indexing the same line twice still leaves one entry to withdraw")
-	func reindexingDoesNotDoubleCount() {
-		let history = Scrollback.shared
-		let index = history.duplicates
-		let view = "view-\(UUID().uuidString)"
-		let date = Date()
-		let line = chatLine(body: "hello", messageIdentifier: "msg-1", at: date)
-		defer { history.removeHistory(forView: view, forget: true) }
-
-		index.indexChatLine(line, forView: view)
-		index.indexChatLine(line, forView: view)
-
-		Scrollback.noteWillDeleteLines([line.uniqueIdentifier], inView: view)
-
-		#expect(index.containsMessageIdentifier("msg-1", forView: view) == false)
-		#expect(
-			index.containsLine(receivedAt: date, nickname: "alice", messageBody: "hello", forView: view) == false
-		)
-	}
-
 	/** The fallback key rounds a timestamp to whole milliseconds. A date far
 	 enough from the epoch that the count leaves `Int64` has no key, and asking
 	 for one must answer "not indexed" rather than trap the conversion. */

@@ -36,14 +36,6 @@ struct TranscriptRowTests {
 		#expect(restricted == ChatLineFormat.statusMessageSender(plain, target: "@#staff"))
 	}
 
-	@Test("A message to the whole channel shows the sender alone")
-	func publicHeaderIsUnchanged() {
-		let header = row(statusMessageTarget: nil).header(using: .lines)
-
-		#expect(header.nickname.contains("alice"))
-		#expect(header.nickname.contains("@#") == false)
-	}
-
 	@Test("The default header leaves the sender's mode symbol out")
 	func defaultHeaderOmitsModeSymbol() {
 		var operatorRow = row(statusMessageTarget: nil)

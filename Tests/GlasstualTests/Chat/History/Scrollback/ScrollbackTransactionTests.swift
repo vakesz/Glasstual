@@ -55,7 +55,7 @@ private actor SaveSignal {
 }
 
 @MainActor
-@Suite("Scrollback store transactions")
+@Suite("Scrollback store transactions", .timeLimit(.minutes(1)))
 struct ScrollbackTransactionTests {
 	@Test("A history clear preserves messages indexed while its deletion is pending", arguments: [false, true])
 	func clearPreservesNewerIndexEntries(forget: Bool) async throws {

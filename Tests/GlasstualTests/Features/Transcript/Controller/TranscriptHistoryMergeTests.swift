@@ -25,11 +25,4 @@ struct TranscriptHistoryMergeTests {
 		#expect(result.slots == [.replayed(lineNumber: "a"), .fresh, .fresh, .replayed(lineNumber: "c")])
 		#expect(result.consumed == ["a", "c"])
 	}
-
-	@Test("Nothing is claimed when no replay overlaps the stored page")
-	func noOverlapRendersFresh() {
-		let result = TranscriptHistoryMerge.assign(identifiers: ["a", "b"], replayedLineNumbers: [])
-		#expect(result.slots == [.fresh, .fresh])
-		#expect(result.consumed.isEmpty)
-	}
 }

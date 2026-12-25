@@ -39,13 +39,11 @@ struct RegularExpressionSafetyTests {
 		#expect(RegularExpression.firstMatch(of: "h", in: "hello", inputLimit: 0) == .unmatched)
 	}
 
-	@Test("A bounded match never looks past the limit")
-	func boundedMatchStopsAtTheLimit() {
-		let subject = String(repeating: "x", count: 64) + "needle"
-
-		#expect(RegularExpression.firstMatch(of: "needle", in: subject, inputLimit: 4096) == .matched)
-		#expect(
-			RegularExpression.firstMatch(of: "needle", in: subject, inputLimit: 64) == .unmatched
-		)
+	@Test("Case sensitivity is part of the cache identity")
+	func caseSensitivityIsNotShared() {
+		#expect(RegularExpression.firstMatch(of: "hello", in: "HELLO", withoutCase: false) == .unmatched)
+		#expect(RegularExpression.firstMatch(of: "hello", in: "HELLO", withoutCase: true) == .matched)
+		/* Again, now that both variants are cached. */
+		#expect(RegularExpression.firstMatch(of: "hello", in: "HELLO", withoutCase: false) == .unmatched)
 	}
 }

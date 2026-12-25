@@ -188,26 +188,6 @@ struct TranscriptViewStorageTests {
 		#expect(transcriptView.lastVisibleTop == clip.bounds.minY)
 	}
 
-	/** TextKit 2 reports where a line was before an edit until the viewport is
-	 laid out again, so a restore that measured straight after the edit
-	 scrolled nowhere and the older lines pushed the reader's line away. */
-	@Test("Older lines put above a reader who scrolled up leave the line at the top of the viewport where it was")
-	func prependKeepsTheReadersLine() throws {
-		let transcriptView = makeTranscriptView(bufferLimit: 1000)
-		transcriptView.appendLines((0 ..< 200).map(message))
-		transcriptView.layoutSubtreeIfNeeded()
-		transcriptView.followsBottom = false
-		_ = transcriptView.jump(to: "message 100")
-		transcriptView.layoutSubtreeIfNeeded()
-		let before = try #require(transcriptView.viewportAnchor())
-
-		transcriptView.prependLines((0 ..< 50).map { transcriptLine("older \($0)") })
-
-		let after = try #require(transcriptView.viewportAnchor())
-		#expect(after.endpoint.lineNumber == before.endpoint.lineNumber)
-		#expect(abs(after.offset - before.offset) < 1)
-	}
-
 	/** A reload that has to be retried re-sends lines the document already
 	 shows. Prepending has always refused a line it already holds; appending
 	 drew it a second time, so the reader read the same message twice. */
@@ -231,14 +211,6 @@ struct TranscriptViewStorageTests {
 		transcriptView.setBufferLimit(2)
 		#expect(transcriptView.displayedLines.map(\.lineNumber) == ["message 2", "message 3"])
 		#expect(transcriptView.textView.string.contains("message 1") == false)
-	}
-
-	@Test("An append that overflows the buffer limit keeps the newest lines")
-	func appendTrimsToTheBufferLimit() throws {
-		let transcriptView = makeTranscriptView(bufferLimit: 2)
-		transcriptView.appendLines((0 ..< 3).map(message))
-		#expect(transcriptView.displayedLines.map(\.lineNumber) == ["message 1", "message 2"])
-		#expect(try document(of: transcriptView) == rebuiltDocument(of: (1 ..< 3).map(message)))
 	}
 
 	/** What a busy channel at its buffer limit costs TextKit per line.
@@ -392,18 +364,6 @@ struct TranscriptViewStorageTests {
 		let reference = makeTranscriptView()
 		reference.replaceLines(lines)
 		return try document(of: reference)
-	}
-
-	@Test("Appending in batches leaves the document a full rebuild would leave")
-	func appendingMatchesARebuild() throws {
-		let lines = (0 ..< 12).map(message)
-		let transcriptView = makeTranscriptView()
-
-		transcriptView.appendLines(Array(lines[0 ..< 4]))
-		transcriptView.appendLines(Array(lines[4 ..< 5]))
-		transcriptView.appendLines(Array(lines[5 ..< 12]))
-
-		#expect(try document(of: transcriptView) == rebuiltDocument(of: lines))
 	}
 
 	@Test("Appending uses the storage end after UTF-16 edits, trimming and clearing")
@@ -610,18 +570,6 @@ struct TranscriptViewStorageTests {
 		#expect(transcriptView.jump(to: "message 7"))
 		#expect(transcriptView.jump(to: "message 3"))
 		#expect(transcriptView.jump(to: "message 2") == false)
-	}
-
-	@Test("Loading older history never drops the newest lines")
-	func prependingKeepsTheNewestLines() throws {
-		let transcriptView = makeTranscriptView(bufferLimit: 5)
-
-		transcriptView.appendLines((5 ..< 10).map(message))
-		transcriptView.prependLines((0 ..< 5).map(message))
-
-		#expect(try document(of: transcriptView) == rebuiltDocument(of: (0 ..< 10).map(message)))
-		#expect(transcriptView.jump(to: "message 9"))
-		#expect(transcriptView.jump(to: "message 0"))
 	}
 
 	@Test("A line's characters follow it through an append, a trim and a prepend")

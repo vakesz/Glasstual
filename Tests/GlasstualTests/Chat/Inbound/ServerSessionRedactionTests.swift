@@ -211,18 +211,6 @@ struct ServerSessionRedactionTests {
 		#expect(redactLines(of: session) == ["REDACT #chan msg-7 :spam"])
 	}
 
-	@Test("The /redact command takes the identifier first and the rest as the reason")
-	func redactCommandSplitsItsArguments() throws {
-		#expect(LocalCommand(typedName: "REDACT") == .redact)
-		#expect(LocalCommand.redact.descriptor.minimumArguments == 0)
-		#expect(LocalCommand.redact.group == .request)
-		#expect(RemoteCommand.redact.wireName == "REDACT")
-		#expect(
-			try SendingMessage.string(command: .redact, arguments: ["#chan", "msg-1", "bad words here"])
-				== "REDACT #chan msg-1 :bad words here"
-		)
-	}
-
 	@Test("The draft capability is negotiated under its prefixed name")
 	func capabilityIsRegistered() throws {
 		let capability = try #require(CapabilityRegistry.defaultRegistry.capability(named: "draft/message-redaction"))

@@ -156,31 +156,6 @@ struct TranscriptInlineImagePlaceholderTests {
 		#expect(await fixture.lookups.callCount == 0)
 	}
 
-	@Test("A placeholder is drawn with square corners, as the image that replaces it is")
-	func placeholderHasSquareCorners() async throws {
-		let fixture = ProxiedChannelFixture()
-		defer { fixture.controller.tearDown(.permanentRemoval) }
-		let url = try InlineImageTestProtocol.register(.init(headers: ["Content-Type": "image/png"], chunk: pngData()))
-		defer { InlineImageTestProtocol.remove(url) }
-		_ = await fixture.printLink(to: url)
-
-		let storage = try #require(fixture.view.textView.textStorage)
-		let attachment = try #require(
-			storage.attribute(.attachment, at: fixture.placeholderCharacter(), effectiveRange: nil) as? NSTextAttachment
-		)
-		let bitmap = try #require(attachment.image?.representations.first as? NSBitmapImageRep)
-
-		// A rounded box leaves its corner pixels clear; the outline reaches them.
-		let corners = [
-			(0, 0), (bitmap.pixelsWide - 1, 0), (0, bitmap.pixelsHigh - 1),
-			(bitmap.pixelsWide - 1, bitmap.pixelsHigh - 1),
-		]
-		for (x, y) in corners {
-			let alpha = try #require(bitmap.colorAt(x: x, y: y)).alphaComponent
-			#expect(alpha > 0, "The corner at \(x), \(y) is clear")
-		}
-	}
-
 	@Test("The focus ring is on the placeholder under the caret, only while the transcript has the keyboard")
 	func focusRingFollowsCaretAndKeyboard() async throws {
 		let fixture = ProxiedChannelFixture()

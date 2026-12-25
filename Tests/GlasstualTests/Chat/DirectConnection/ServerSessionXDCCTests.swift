@@ -319,12 +319,13 @@ struct ServerSessionXDCCTests {
 		#expect(session.xdccRequests.isEmpty)
 	}
 
-	@Test("A disconnect forgets every request")
+	@Test("Losing the connection forgets what was asked for")
 	func disconnectForgets() {
 		let session = makeSession()
 		xdcc("send Bot #5", on: session)
+		#expect(session.xdccRequests.isEmpty == false)
 
-		session.resetXDCCRequests()
+		session.resetAllPropertyValues()
 
 		#expect(session.xdccRequests.isEmpty)
 	}

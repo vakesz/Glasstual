@@ -92,11 +92,6 @@ struct ScrollbackSearchModelTests {
 		#expect(try #require(recorder.asked.last).viewIdentifiers == expected)
 	}
 
-	@Test("All conversations is the scope a window opens with")
-	func defaultScopeIsAll() {
-		#expect(model(recorder: SearchRecorder()).scope == .all)
-	}
-
 	@Test("A scope with no selection to be relative to falls back to all")
 	func unavailableScopeFallsBack() {
 		let none = ScrollbackSearchTargets(entries: Self.targets.entries)

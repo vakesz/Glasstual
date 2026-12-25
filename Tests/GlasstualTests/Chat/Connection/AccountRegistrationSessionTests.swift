@@ -158,7 +158,7 @@ struct AccountRegistrationSessionTests {
 	}
 
 	@Test("Cancelling lifts the hold, and a late success saves nothing")
-	func cancelThenLateSuccess() async throws {
+	func cancelThenLateSuccess() throws {
 		let session = makeRegistrationSession()
 		let log = AccountRegistrationEventLog()
 		session.registerAccount(request, observer: log.observer)
@@ -169,7 +169,6 @@ struct AccountRegistrationSessionTests {
 		#expect(session.capabilityLines.last == "END")
 
 		try session.receive(":irc.example.net REGISTER SUCCESS ada :Account created")
-		await Task.yield()
 		#expect(log.events.count == 2)
 		#expect(session.sessionCredentials.password(for: session.config.nicknamePasswordKeychainItem) == nil)
 		#expect(session.printedBodies.contains(String(localized: .AccountRegistration.lateSuccessNotSaved("ada"))))

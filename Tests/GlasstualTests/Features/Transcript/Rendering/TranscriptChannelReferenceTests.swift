@@ -78,15 +78,4 @@ struct TranscriptChannelReferenceTests {
 		}
 		#expect(channels == ["#swift"])
 	}
-
-	@Test("The renderer uses the prefixes it is given")
-	func rendererHonoursPrefixes() {
-		let body = TranscriptRenderer.renderNativeBody(
-			"&local #x",
-			withAttributes: TranscriptRenderOptions(lineType: .privateMessage, channelPrefixes: ["&"]),
-			members: []
-		)
-		#expect(body.runs.contains { $0.action == .channel("&local") })
-		#expect(body.runs.contains { $0.action == .channel("#x") } == false)
-	}
 }

@@ -42,8 +42,12 @@ func makeRegistrationSession(
 
 @MainActor
 extension TestServerSession {
+	/// Hands the session a line where the connection does, so the batch filter
+	/// and the dispatcher both run.
 	func receive(_ line: String) throws {
-		try dispatchIncomingMessage(#require(Message(line: line, on: self)))
+		try #require(isConnected, "A session that is not connected drops every line")
+		forwardsProcessedMessages = true
+		connectionDidReceive(line)
 	}
 
 	var capabilityLines: [String] {

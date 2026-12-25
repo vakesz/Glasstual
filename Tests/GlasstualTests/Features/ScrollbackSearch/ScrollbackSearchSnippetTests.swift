@@ -87,22 +87,4 @@ struct ScrollbackSearchScopeTests {
 	func emptyTargets() {
 		#expect(ScrollbackSearchTargets.empty.isAvailable(.all) == false)
 	}
-
-	@Test("Rows group by conversation in the order the conversations first appear")
-	func grouping() {
-		func row(_ view: String, _ id: Int) -> ScrollbackSearchRow {
-			ScrollbackSearchRow(
-				hit: ScrollbackSearchHit(
-					viewIdentifier: view, lineIdentifier: "l\(id)", sender: "x", text: "t", timestamp: Double(id),
-					cursor: ScrollbackRowCursor(timestamp: Double(id), insertionIdentifier: 1, lineIdentifier: "l\(id)", rowURI: "r\(id)")
-				),
-				conversationName: view, serverName: ""
-			)
-		}
-
-		let groups = ScrollbackSearchGroup.grouping([row("b", 4), row("a", 3), row("b", 2)])
-
-		#expect(groups.map(\.viewIdentifier) == ["b", "a"])
-		#expect(groups.first?.rows.count == 2)
-	}
 }

@@ -18,6 +18,8 @@ extension ServerSessionHistoryFixture {
 		session.enableCapability(.messageTags)
 		session.enableCapability(.chatHistory)
 		session.isLoggedIn = true
+		session.setConnectionTransportForTesting(.connected)
+		session.forwardsProcessedMessages = true
 
 		return session
 	}
@@ -58,20 +60,19 @@ extension ServerSessionHistoryFixture {
 		Scrollback.shared.duplicates.indexChatLine(line, forView: channel.uniqueIdentifier)
 	}
 
+	/// The lines go in where the connection hands them over, so the batch
+	/// filter and the dispatcher both run.
 	func feed(_ lines: [String], to session: TestServerSession) throws {
+		try #require(session.isConnected, "A session that is not connected drops every line")
+
 		for line in lines {
-			let parsedMessage = try message(line, on: session)
-
-			if session.filterBatchCommandIncomingData(parsedMessage) {
-				continue
-			}
-
-			if parsedMessage.command == "BATCH" {
-				session.receiveBatch(parsedMessage)
-			} else {
-				session.processIncomingMessage(parsedMessage)
-			}
+			session.connectionDidReceive(line)
 		}
+	}
+
+	/// What the session was handed, without the `BATCH` lines themselves.
+	func delivered(to session: TestServerSession) -> [Message] {
+		session.processedMessages.filter { $0.command != "BATCH" }
 	}
 
 	func message(_ line: String, on session: ServerSession) throws -> Message {

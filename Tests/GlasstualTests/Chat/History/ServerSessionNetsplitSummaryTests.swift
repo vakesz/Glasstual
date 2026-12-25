@@ -31,6 +31,7 @@ struct ServerSessionNetsplitSummaryTests: ServerSessionHistoryFixture {
 
 		let session = TestServerSession()
 		session.enableCapability(.batch)
+		session.setConnectionTransportForTesting(.connected)
 		session.forwardsProcessedMessages = true
 
 		try body(session)

@@ -7,16 +7,6 @@ import Testing
 
 @Suite("Reaction popover")
 struct ReactionPopoverTests {
-	@Test("The picker sends one complete grapheme")
-	func pickerUsesOneCompleteGrapheme() {
-		#expect(ReactionInput.emoji(from: "  👨‍👩‍👧‍👦 trailing") == "👨‍👩‍👧‍👦")
-	}
-
-	@Test("Whitespace does not enable the send action")
-	func whitespaceIsNotAReaction() {
-		#expect(ReactionInput.emoji(from: " \n\t ") == nil)
-	}
-
 	@Test("A picker that finishes closing late does not clear the one that replaced it")
 	@MainActor
 	func lateCloseKeepsTheReplacement() {

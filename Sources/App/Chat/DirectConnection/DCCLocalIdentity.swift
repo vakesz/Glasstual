@@ -203,10 +203,6 @@ actor DCCLocalIdentityStore {
 		try create(forNetwork: network)
 	}
 
-	func remove(forNetwork network: String) {
-		storage.remove(network: network)
-	}
-
 	private func create(forNetwork network: String) throws -> DCCLocalIdentity {
 		let identity = try DCCLocalIdentity.generate(now: now())
 		do {

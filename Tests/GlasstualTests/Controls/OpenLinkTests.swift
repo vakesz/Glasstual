@@ -62,6 +62,8 @@ struct OpenLinkTests {
 			"x-apple.systempreferences:com.apple.preference.security",
 			"javascript:alert(1)",
 			"data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
+			"example.com/path",
+			"/etc/passwd",
 		]
 	)
 	func refusedSchemesNeverOpen(string: String) throws {

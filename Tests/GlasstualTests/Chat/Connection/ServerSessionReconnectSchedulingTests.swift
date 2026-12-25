@@ -34,16 +34,6 @@ struct ServerSessionReconnectSchedulingTests {
 		#expect(session.reconnect.timer.isActive == false)
 	}
 
-	@Test("Automatic reconnection on schedules a repeating run")
-	func reconnectionOnSchedulesARepeatingRun() {
-		let session = session(autoReconnect: true)
-		defer { session.stopReconnectTimer() }
-
-		session.startReconnectTimer()
-
-		#expect(session.reconnect.timer.isActive)
-	}
-
 	/// A second drop while a reconnect is already pending must not restart the
 	/// countdown, or the interval collapses towards zero.
 	/** A fixed twenty seconds forever is a session that knocks at the same rate
@@ -63,10 +53,11 @@ struct ServerSessionReconnectSchedulingTests {
 		#expect(delay(3) == 160)
 		#expect(delay(4) == ConnectionTimerPolicy.maximumReconnectInterval)
 		#expect(delay(50) == ConnectionTimerPolicy.maximumReconnectInterval)
+		#expect(delay(.max) == ConnectionTimerPolicy.maximumReconnectInterval)
 	}
 
 	nonisolated static let jitterCases: [(attempt: UInt, jitter: Double)] = (UInt(0) ... 8).flatMap { attempt in
-		[0.0, 0.25, 0.5, 1.0, -3.0, 7.0].map { (attempt: attempt, jitter: $0) }
+		[0.0, 0.25, 0.5, 1.0, -3.0, 7.0, .infinity].map { (attempt: attempt, jitter: $0) }
 	}
 
 	@Test("Jitter shortens the delay by at most a quarter, and never past zero", arguments: Self.jitterCases)

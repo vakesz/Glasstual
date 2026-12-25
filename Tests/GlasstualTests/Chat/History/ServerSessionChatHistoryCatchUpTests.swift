@@ -23,6 +23,7 @@ struct ServerSessionChatHistoryCatchUpTests {
 		session.enableCapability(.labeledResponse)
 		session.supportInfo.processConfigurationData("CHATHISTORY=\(limit)")
 		session.isLoggedIn = true
+		session.setConnectionTransportForTesting(.connected)
 		session.forwardsProcessedMessages = true
 		let channel = try #require(session.findConversationOrCreate("#chat"))
 		// Joined before history is on, so joining asks for nothing yet.
@@ -43,16 +44,9 @@ struct ServerSessionChatHistoryCatchUpTests {
 	}
 
 	private func feed(_ lines: [String], to session: TestServerSession) throws {
+		try #require(session.isConnected, "A session that is not connected drops every line")
 		for line in lines {
-			let message = try #require(Message(line: line, on: session))
-			if session.filterBatchCommandIncomingData(message) {
-				continue
-			}
-			if message.command == "BATCH" {
-				session.receiveBatch(message)
-			} else {
-				session.processIncomingMessage(message)
-			}
+			session.connectionDidReceive(line)
 		}
 	}
 

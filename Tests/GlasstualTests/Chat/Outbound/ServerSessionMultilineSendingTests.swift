@@ -35,10 +35,9 @@ struct ServerSessionMultilineSendingTests {
 		session.sentLines.compactMap { $0 as? String }
 	}
 
-	private func drain(_ session: ServerSession) async {
-		let deadline = ContinuousClock.now + .seconds(5)
-		while session.outboundTextProducer?.pendingProducerCount ?? 0 != 0, ContinuousClock.now < deadline {
-			await Task.yield()
+	private func drain(_ session: ServerSession) async throws {
+		try await Eventually.until("the queued text to be sent") {
+			(session.outboundTextProducer?.pendingProducerCount ?? 0) == 0
 		}
 	}
 
@@ -195,7 +194,7 @@ struct ServerSessionMultilineSendingTests {
 		let channel = try channel(on: session)
 
 		session.inputText("one\ntwo", destination: channel)
-		await drain(session)
+		try await drain(session)
 
 		#expect(session.recordedOutput.presentedAlerts.isEmpty)
 		#expect(sentLines(of: session) == ["PRIVMSG #chan :one", "PRIVMSG #chan :two"])
@@ -215,7 +214,7 @@ struct ServerSessionMultilineSendingTests {
 			in: channel,
 			replyIdentifier: nil
 		)
-		await drain(session)
+		try await drain(session)
 
 		let lines = sentLines(of: session)
 		let reference = try batchReference(in: lines)
@@ -235,7 +234,7 @@ struct ServerSessionMultilineSendingTests {
 		let proposal = try #require(session.multilineProposal(for: text, as: .privmsg, in: channel))
 
 		session.carryOutMultilineChoice(.sendAsOneMessage, proposal: proposal, text: text, as: .privmsg, in: channel, replyIdentifier: nil)
-		await drain(session)
+		try await drain(session)
 
 		let lines = sentLines(of: session)
 		let reference = try batchReference(in: lines)
@@ -253,7 +252,7 @@ struct ServerSessionMultilineSendingTests {
 		let printedBefore = session.printedLines.count
 
 		session.carryOutMultilineChoice(.sendAsOneMessage, proposal: proposal, text: text, as: .privmsg, in: channel, replyIdentifier: nil)
-		await drain(session)
+		try await drain(session)
 
 		let printed = session.printedLines.compactMap { $0 as? [String: Any] }.dropFirst(printedBefore)
 		#expect(printed.count == 1)
@@ -270,7 +269,7 @@ struct ServerSessionMultilineSendingTests {
 		let printedBefore = session.printedLines.count
 
 		session.carryOutMultilineChoice(.sendAsOneMessage, proposal: proposal, text: text, as: .privmsg, in: channel, replyIdentifier: nil)
-		await drain(session)
+		try await drain(session)
 
 		#expect(session.printedLines.count == printedBefore)
 		#expect(sentLines(of: session).count == 4)
@@ -292,7 +291,7 @@ struct ServerSessionMultilineSendingTests {
 			in: channel,
 			replyIdentifier: "abc123"
 		)
-		await drain(session)
+		try await drain(session)
 
 		let opening = try #require(sentLines(of: session).first)
 		#expect(opening.hasPrefix("@+draft/reply=abc123;+reply=abc123;label=g1 BATCH +ml"))
@@ -307,7 +306,7 @@ struct ServerSessionMultilineSendingTests {
 		let proposal = try #require(session.multilineProposal(for: text, as: .privmsg, in: channel))
 
 		session.carryOutMultilineChoice(.sendLineByLine, proposal: proposal, text: text, as: .privmsg, in: channel, replyIdentifier: nil)
-		await drain(session)
+		try await drain(session)
 
 		#expect(sentLines(of: session) == ["PRIVMSG #chan :one", "PRIVMSG #chan :two"])
 	}
@@ -320,7 +319,7 @@ struct ServerSessionMultilineSendingTests {
 		let proposal = try #require(session.multilineProposal(for: text, as: .privmsg, in: channel))
 
 		session.carryOutMultilineChoice(.sendFirstPart, proposal: proposal, text: text, as: .privmsg, in: channel, replyIdentifier: nil)
-		await drain(session)
+		try await drain(session)
 
 		let lines = sentLines(of: session)
 		#expect(lines.count == 4)
@@ -337,7 +336,7 @@ struct ServerSessionMultilineSendingTests {
 		let proposal = try #require(session.multilineProposal(for: text, as: .privmsg, in: channel))
 
 		session.carryOutMultilineChoice(.cancel, proposal: proposal, text: text, as: .privmsg, in: channel, replyIdentifier: nil)
-		await drain(session)
+		try await drain(session)
 
 		#expect(sentLines(of: session).isEmpty)
 	}

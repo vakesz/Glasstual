@@ -58,10 +58,4 @@ struct DCCOfferThrottleTests {
 		let admittedAfterWindow = throttle.recordOffer(from: "mara", at: start.addingTimeInterval(DCCOfferThrottle.window))
 		#expect(admittedAfterWindow)
 	}
-
-	@Test("Tracked senders are bounded")
-	func trackedSenderCeiling() {
-		#expect(DCCOfferThrottle.maximumTrackedSenders == 64)
-		#expect(DCCOfferThrottle.maximumTrackedSenders > DCCOfferThrottle.overallLimit)
-	}
 }

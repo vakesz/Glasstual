@@ -47,4 +47,19 @@ struct FileTransferPeerTrustTests {
 		#expect(trusted(entry: "mara!m@*.example.org", account: "mara"))
 		#expect(trusted(entry: "mara!*@*", account: "*") == false)
 	}
+
+	@Test("A nickname alone is not trusted", arguments: [nil, "", "*", "someone-else"])
+	func nicknameAloneIsNotTrusted(account: String?) {
+		#expect(trusted(entry: "mara!*@*", sender: "mara!m@anywhere.example", account: account) == false)
+	}
+
+	@Test("A pinned user@host is trusted only for the host it names")
+	func pinnedHostmaskMustMatch() {
+		let entry = "mara!m@home.example.org"
+
+		#expect(trusted(entry: entry))
+		#expect(trusted(entry: entry, sender: "mara!m@evil.example.net") == false)
+		#expect(trusted(entry: entry, sender: "mara!other@home.example.org") == false)
+		#expect(trusted(entry: entry, sender: nil) == false)
+	}
 }

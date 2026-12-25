@@ -115,20 +115,4 @@ struct ScrollbackStorePagingTests {
 		#expect(try await harness.persistedRows(inView: "history").map(\.identifier) == [7, 7, 7, 7, 8])
 		await harness.shutdown()
 	}
-
-	@Test("An ambiguous persisted line cursor leaves both rows intact")
-	func duplicateLineIdentifiersDoNotChooseAnArbitraryAnchor() async throws {
-		let harness = try ScrollbackStoreHarness()
-		let line = ScrollbackStoreHarness.entry("same line", date: 200)
-		try await harness.seed([(1, line), (2, line)])
-		#expect(await harness.openDatabase())
-		#expect(await harness.fetch(inView: "history").count == 2)
-		#expect(await harness.fetch(inView: "history", before: line.uniqueIdentifier).isEmpty)
-		await harness.close()
-		let rows = try await harness.persistedRows(inView: "history")
-		#expect(rows.map(\.identifier) == [1, 2])
-		#expect(rows.map(\.entry.data) == [line.data, line.data])
-		#expect(rows.map(\.entry.uniqueIdentifier) == [line.uniqueIdentifier, line.uniqueIdentifier])
-		await harness.shutdown()
-	}
 }

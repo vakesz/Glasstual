@@ -50,15 +50,4 @@ struct TranscriptRedactionLedgerTests {
 		#expect(ledger.contains("msg-0") == false)
 		#expect(ledger.contains("msg-\(TranscriptRedactionLedger.capacity)"))
 	}
-
-	@Test("Clearing forgets everything")
-	func removeAllForgets() {
-		var ledger = TranscriptRedactionLedger()
-		ledger.record("msg-1")
-
-		ledger.removeAll()
-
-		#expect(ledger.contains("msg-1") == false)
-		#expect(ledger.all.isEmpty)
-	}
 }

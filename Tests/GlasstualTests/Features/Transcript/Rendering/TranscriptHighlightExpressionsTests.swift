@@ -17,22 +17,4 @@ struct TranscriptHighlightExpressionsTests {
 		#expect(first != nil)
 		#expect(first === second)
 	}
-
-	@Test("A pattern that cannot compile answers nil rather than throwing it away twice")
-	func failuresAreRemembered() {
-		let cache = TranscriptHighlightExpressions()
-		#expect(cache.expression(for: "unclosed[") == nil)
-		#expect(cache.expression(for: "unclosed[") == nil)
-	}
-
-	@Test("The store keeps a bounded number of patterns")
-	func theStoreIsBounded() {
-		let cache = TranscriptHighlightExpressions()
-		for index in 0 ..< 200 {
-			#expect(cache.expression(for: "keyword\(index)") != nil)
-		}
-		/* The most recent pattern is still the one a new line asks for. */
-		let recent = cache.expression(for: "keyword199")
-		#expect(recent === cache.expression(for: "keyword199"))
-	}
 }

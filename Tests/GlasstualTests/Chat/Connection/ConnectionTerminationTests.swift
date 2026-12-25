@@ -107,6 +107,7 @@ struct ConnectionTerminationTests {
 		#expect(report.errorDomain != nil)
 		#expect(!report.localCloseRequested)
 		#expect(session.socket == nil)
+		#expect(!session.isConnecting)
 	}
 
 	@Test("Shutdown closes a late connection callback before registration or credentials", arguments: [false, true])

@@ -113,10 +113,4 @@ struct FileTransferXDCCRequestsTests {
 		#expect(badge(.xdcc(requestID: UUID(), pack: 5)) == String(localized: .FileTransfer.requestedPackBadge("5")))
 		#expect(badge(.xdcc(requestID: UUID(), pack: nil)) == String(localized: .FileTransfer.requestedListBadge))
 	}
-
-	@Test("Requested packs do not count as known peers unless the user says so")
-	func knownPeerSettingDefault() {
-		#expect(SettingsKeys.FileTransfers.xdccRequestsAreKnownPeers.defaultValue == false)
-		#expect(SettingsKeys.FileTransfers.all.contains { $0.name == SettingsKeys.FileTransfers.xdccRequestsAreKnownPeers.name })
-	}
 }

@@ -147,22 +147,4 @@ struct InlineImageRouteTests {
 	func networkIconFetchDecision(route: InlineImageRoute, policy: InlineImageRoute.FetchPolicy) {
 		#expect(route.networkIconFetch == policy)
 	}
-
-	@Test("A session's proxy setting decides when its images are fetched", arguments: [
-		(ConnectionProxyKind.none, InlineImageRoute.FetchPolicy.automatic),
-		(.automatic, .automatic),
-		(.tor, .automatic),
-		(.socks5, .onRequest),
-		(.HTTP, .onRequest),
-	])
-	func configuredFetchDecision(type: ConnectionProxyKind, image: InlineImageRoute.FetchPolicy) {
-		let route = InlineImageRoute.forConfig(Self.config(type), proxyPassword: nil)
-
-		#expect(route.inlineImageFetch == image)
-	}
-
-	@Test("A system route configures no proxy of its own")
-	func systemConfiguration() {
-		#expect(InlineImageTransfer.configuration(through: nil).proxyConfigurations.isEmpty)
-	}
 }

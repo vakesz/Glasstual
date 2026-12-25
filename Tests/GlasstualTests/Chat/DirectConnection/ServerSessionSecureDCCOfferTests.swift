@@ -158,17 +158,6 @@ struct ServerSessionSecureDCCOfferTests {
 		#expect(session.directChatConversation(forNickname: "alice") == nil)
 	}
 
-	@Test("An accepted chat offer opens nothing once the connection it came over is gone")
-	func chatOfferAnsweredAfterReconnect() throws {
-		let session = makeSession()
-		try offer("CHAT chat 0 0 T9", on: session)
-
-		session.startup = StartupState()
-		#expect(session.answerDCCChatOffer("d1", accept: true) == .answered)
-
-		#expect(session.directChatConversation(forNickname: "alice") == nil)
-	}
-
 	@Test("With secure offers turned off, a secure chat offer is declined by name")
 	func secureChatOfferDeclinedBySetting() throws {
 		let session = makeSession(acceptsSecureOffers: false)

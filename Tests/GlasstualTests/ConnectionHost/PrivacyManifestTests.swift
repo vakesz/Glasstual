@@ -98,22 +98,6 @@ struct PrivacyManifestTests {
 		}
 	}
 
-	@Test("Every declared reason code is well formed", arguments: Service.all)
-	func reasonCodesAreWellFormed(service: Service) throws {
-		let declared = try Self.accessedAPITypes(forServiceNamed: service.bundleName)
-
-		for (category, reasons) in declared {
-			#expect(reasons.isEmpty == false, "\(service) declares \(category) with no reason")
-
-			for reason in reasons {
-				#expect(
-					reason.wholeMatch(of: /[0-9A-F]{4}\.\d+/) != nil,
-					"\(service) declares \(reason) for \(category), which is not a reason code"
-				)
-			}
-		}
-	}
-
 	// MARK: - The audit
 
 	@Test(

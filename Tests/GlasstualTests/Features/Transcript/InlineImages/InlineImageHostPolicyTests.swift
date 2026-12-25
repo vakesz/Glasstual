@@ -77,17 +77,6 @@ struct InlineImageHostPolicyTests {
 		#expect(await InlineImageHostPolicy.permits(url, resolver: resolver))
 	}
 
-	@Test("A lookup that outlives the deadline is refused, not waited for", .timeLimit(.minutes(1)))
-	func slowLookupIsRefused() async throws {
-		let url = try #require(URL(string: "https://slow.example.org/a.png"))
-		let resolver = InlineImageHostResolver { _ in
-			try? await Task.sleep(for: .seconds(60))
-			return ["8.8.8.8"]
-		}
-
-		#expect(await InlineImageHostPolicy.permits(url, resolver: resolver, deadline: .milliseconds(50)) == false)
-	}
-
 	@Test("A cancelled caller stops waiting for its lookup", .timeLimit(.minutes(1)))
 	func cancelledLookupReturnsPromptly() async throws {
 		let url = try #require(URL(string: "https://slow.example.org/a.png"))

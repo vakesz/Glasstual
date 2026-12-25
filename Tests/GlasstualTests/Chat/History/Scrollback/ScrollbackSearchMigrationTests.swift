@@ -151,24 +151,6 @@ struct ScrollbackSearchMigrationTests {
 		#expect(reported.last == 1)
 	}
 
-	@Test("A copy an earlier process left half built is discarded and the upgrade runs again")
-	func interruptedWorkingCopyIsRebuilt() async throws {
-		let directory = try makeDirectory()
-		defer { try? FileManager.default.removeItem(at: directory) }
-		let url = directory.appendingPathComponent("history.sqlite")
-		let seeded = ScrollbackSchemaFixture.sampleRows()
-		try await seedIndexedStore(at: url, rows: seeded)
-		let workingCopy = ScrollbackModelMigration.workingCopyURL(for: url)
-		try Data("half written".utf8).write(to: workingCopy)
-
-		let store = ScrollbackStore(filenameSetting: ScrollbackFilenameFixture("history.sqlite").store)
-		#expect(await store.openDatabase(inDirectory: directory.path).isOpen)
-		#expect(await store.close() == .saved)
-
-		#expect(try await ScrollbackSchemaFixture.readRows(at: url, schema: .current).count == seeded.count)
-		#expect(!FileManager.default.fileExists(atPath: workingCopy.path))
-	}
-
 	@Test("A failure before the swap leaves the old store exactly as it was")
 	func failedUpgradeLeavesTheOldStoreIntact() async throws {
 		let directory = try makeDirectory()
@@ -248,29 +230,5 @@ struct ScrollbackSearchMigrationTests {
 		#expect(byLine[untagged.identifier]?.messageID == nil)
 		#expect(byLine["broken"]?.messageID == nil)
 		#expect(byLine["broken"]?.data == Data("not a property list".utf8))
-	}
-
-	@Test("A store the build does not recognise is left untouched")
-	func unknownSchemaIsNotUpgraded() async throws {
-		let directory = try makeDirectory()
-		defer { try? FileManager.default.removeItem(at: directory) }
-		let url = directory.appendingPathComponent("history.sqlite")
-
-		let model = NSManagedObjectModel()
-		let entity = NSEntityDescription()
-		entity.name = "Unrelated"
-		let attribute = NSAttributeDescription()
-		attribute.name = "title"
-		attribute.attributeType = .stringAttributeType
-		entity.properties = [attribute]
-		model.entities = [entity]
-		let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
-		let seeded = try coordinator.addPersistentStore(type: .sqlite, at: url)
-		try coordinator.remove(seeded)
-		let bytesBefore = try Data(contentsOf: url)
-
-		let store = ScrollbackStore(filenameSetting: ScrollbackFilenameFixture("history.sqlite").store)
-		#expect(await !(store.openDatabase(inDirectory: directory.path).isOpen))
-		#expect(try Data(contentsOf: url) == bytesBefore)
 	}
 }

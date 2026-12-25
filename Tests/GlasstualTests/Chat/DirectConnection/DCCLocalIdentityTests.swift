@@ -120,8 +120,8 @@ struct DCCLocalIdentityTests {
 		#expect(fingerprints.count == 1)
 	}
 
-	@Test("Regenerating changes the fingerprint and removing deletes both halves")
-	func regenerateAndRemove() async throws {
+	@Test("Regenerating changes the fingerprint and keeps the replacement")
+	func regenerate() async throws {
 		let storage = InMemoryDCCIdentityStorage()
 		let store = DCCLocalIdentityStore(storage: storage)
 
@@ -129,9 +129,6 @@ struct DCCLocalIdentityTests {
 		let replacement = try await store.regenerate(forNetwork: "network")
 		#expect(original.fingerprint != replacement.fingerprint)
 		#expect(try await store.identity(forNetwork: "network") == replacement)
-
-		await store.remove(forNetwork: "network")
-		#expect(storage.load(network: "network") == nil)
 	}
 
 	@Test("A corrupt stored pair is an error and is not silently replaced")

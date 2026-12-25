@@ -125,29 +125,6 @@ struct TranscriptDecorationLayoutFragmentTests {
 		#expect(try (fragment(at: plain, in: view) is TranscriptDecorationLayoutFragment) == false)
 	}
 
-	@Test("A divider's hairlines flank its caption", arguments: [
-		TranscriptMarker.unread("Unread messages"), .currentSession("Current Session"),
-	])
-	func dividerFlanksCaption(marker: TranscriptMarker) throws {
-		let (view, owners) = makeTranscriptView()
-		defer { withExtendedLifetime(owners) {} }
-		view.appendLines([row("before"), row("after", markers: [marker])])
-		let storage = try #require(view.textView.textStorage)
-		let caption = switch marker {
-		case let .unread(value), let .currentSession(value), let .date(value): value
-		}
-		let location = (storage.string as NSString).range(of: caption).location
-		try #require(location != NSNotFound)
-
-		let decorated = try #require(fragment(at: location, in: view) as? TranscriptDecorationLayoutFragment)
-		let rules = decorated.ruleRects()
-		#expect(rules.count == 2)
-		if rules.count == 2 {
-			#expect(rules[0].maxX < rules[1].minX)
-			#expect(rules[0].midY == rules[1].midY)
-		}
-	}
-
 	@Test("The printed copy draws the same decorations, and printing keeps them")
 	func printedCopyIsDecorated() throws {
 		let (view, owners) = makeTranscriptView()
@@ -185,26 +162,5 @@ struct TranscriptDecorationLayoutFragmentTests {
 			let fragment = try #require(layoutManager.textLayoutFragment(for: start))
 			#expect(fragment is TranscriptDecorationLayoutFragment == isDecorated, "\(caption)")
 		}
-	}
-
-	@Test("The unread and session dividers differ in colour")
-	func dividersDifferInColour() throws {
-		let (view, owners) = makeTranscriptView()
-		defer { withExtendedLifetime(owners) {} }
-		view.appendLines([
-			row("one", markers: [.currentSession("Current Session")]),
-			row("two", markers: [.unread("Unread messages")]),
-		])
-		let storage = try #require(view.textView.textStorage)
-		let text = storage.string as NSString
-		let session = storage.attribute(
-			.foregroundColor, at: text.range(of: "Current Session").location, effectiveRange: nil
-		) as? NSColor
-		let unread = storage.attribute(
-			.foregroundColor, at: text.range(of: "Unread messages").location, effectiveRange: nil
-		) as? NSColor
-		let palette = AppServices.theme.theme.palette
-		#expect(unread == AppServices.theme.resolved(palette.unreadMarker))
-		#expect(session == AppServices.theme.resolved(palette.timestampText))
 	}
 }

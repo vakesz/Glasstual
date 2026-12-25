@@ -16,14 +16,6 @@ struct ServerHistoryHandshakeTests {
 		ServerHistoryRequest(id: UUID(), before: date, oldestLineNumber: nil)
 	}
 
-	@Test("A fresh handshake allows asking and reports nothing exhausted")
-	func fresh() {
-		let handshake = ServerHistoryHandshake()
-		#expect(handshake.canAsk(before: date))
-		#expect(handshake.exhaustedBefore == nil)
-		#expect(handshake.failed == false)
-	}
-
 	@Test("A request in flight blocks asking, and retiring it allows it again")
 	func requestLifecycle() {
 		var handshake = ServerHistoryHandshake()

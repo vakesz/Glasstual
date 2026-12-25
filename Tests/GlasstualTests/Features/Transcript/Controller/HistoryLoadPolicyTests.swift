@@ -32,13 +32,23 @@ struct HistoryLoadPolicyTests {
 		return all
 	}()
 
-	@Test("The policy reads stored history exactly when the original four-term rule did", arguments: policies)
-	func matchesTheOriginalRule(_ policy: HistoryLoadPolicy) {
-		let original = !(policy.firstLoad && !policy.reloadsScrollbackOnLaunch ||
-			policy.isConsole ||
-			policy.isDirectChat ||
-			(policy.firstLoad && policy.isDirect && !policy.remembersDirectConversations))
-		#expect(policy.includesStoredHistory == original)
+	@Test("The first load follows the reload setting and remembers direct conversations only when asked", arguments: [
+		(reload: false, direct: false, remembers: true, expected: false),
+		(reload: true, direct: false, remembers: false, expected: true),
+		(reload: true, direct: true, remembers: false, expected: false),
+		(reload: true, direct: true, remembers: true, expected: true),
+	])
+	func firstLoad(reload: Bool, direct: Bool, remembers: Bool, expected: Bool) {
+		let policy = HistoryLoadPolicy(
+			firstLoad: true,
+			reloadsScrollbackOnLaunch: reload,
+			isConsole: false,
+			isDirectChat: false,
+			isDirect: direct,
+			remembersDirectConversations: remembers
+		)
+
+		#expect(policy.includesStoredHistory == expected)
 	}
 
 	@Test("A console and a direct chat never replay stored history")

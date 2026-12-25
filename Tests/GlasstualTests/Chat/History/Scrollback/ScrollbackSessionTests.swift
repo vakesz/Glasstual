@@ -54,7 +54,7 @@ private actor ScrollbackDirectory {
 }
 
 @MainActor
-@Suite("Scrollback session")
+@Suite("Scrollback session", .timeLimit(.minutes(1)))
 struct ScrollbackSessionTests {
 	/// Each row's date is its identifier's length, which gives the rows an order.
 	private func entry(_ identifier: String) -> ScrollbackEntry {
@@ -81,25 +81,6 @@ struct ScrollbackSessionTests {
 		reportFailure: @escaping @MainActor @Sendable (String) -> Void = { Issue.record(Comment(rawValue: $0)) }
 	) -> ScrollbackSession {
 		ScrollbackSession(store: store, databaseDirectory: directory, reportFailure: reportFailure)
-	}
-
-	@Test("An empty page and an unavailable database remain different outcomes")
-	func emptyPageIsNotFailure() async throws {
-		let directory = try ScrollbackFixture.makeDirectory()
-		defer { try? FileManager.default.removeItem(at: directory) }
-		let (store, context) = try storage(in: directory)
-		let session = session(store: store, directory: { directory.path })
-		switch await session.fetchOutcome(newest()) {
-		case let .page(entries): #expect(entries.isEmpty)
-		default: Issue.record("An empty store did not return a successful page")
-		}
-		#expect(await session.isLoaded)
-		#expect(await session.prepareForTermination() == .saved)
-		switch await store.fetchOutcome(newest()) {
-		case .failed(.unavailable): break
-		default: Issue.record("A closed store did not report unavailability")
-		}
-		try await ScrollbackFixture.close(context)
 	}
 
 	@Test("A row that cannot be read is left out of its page and can still be cleared")

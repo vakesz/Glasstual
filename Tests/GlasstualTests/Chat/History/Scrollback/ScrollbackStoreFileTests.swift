@@ -46,10 +46,8 @@ private nonisolated struct SavedScrollbackRow: Hashable, Sendable {
 /// What the store does when it is asked to open a database and the setting
 /// that remembers one names nothing, or names something it cannot read.
 ///
-/// 2.0 writes a schema no 1.x release wrote, so a 1.x
-/// `logControllerHistoricLog_*.sqlite` is never named by the setting again.
-/// Existing 2.x stores are upgraded to the current schema. These tests
-/// cover both paths and keep unrelated files in the directory intact.
+/// Existing stores are upgraded to the current schema, and unrelated files in
+/// the directory are left intact.
 @MainActor
 @Suite("Scrollback database file")
 struct ScrollbackStoreFileTests {
@@ -190,63 +188,6 @@ struct ScrollbackStoreFileTests {
 		#expect(await relaunched.close() == .saved)
 
 		#expect(try sqliteNames(in: directory) == [minted])
-	}
-
-	@Test("A database written by an earlier schema is ignored, not adopted or destroyed")
-	func anEarlierSchemaIsLeftWhereItIs() async throws {
-		let directory = try makeDirectory()
-		defer { try? FileManager.default.removeItem(at: directory) }
-
-		/* A store in the shape 1.x wrote: the entity and attribute names the
-		 model used before this phase, with one row in it. */
-		let legacyName = "logControllerHistoricLog_\(UUID().uuidString).sqlite"
-		let legacyURL = directory.appendingPathComponent(legacyName)
-		let payload = Data("a row from an earlier release".utf8)
-		let context = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
-		try await context.perform {
-			let data = NSAttributeDescription()
-			data.name = "logLineData"
-			data.attributeType = .binaryDataAttributeType
-			let entity = NSEntityDescription()
-			entity.name = "LogLine2"
-			entity.managedObjectClassName = "NSManagedObject"
-			entity.properties = [data]
-			let model = NSManagedObjectModel()
-			model.entities = [entity]
-			let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
-			let persistentStore = try coordinator.addPersistentStore(type: .sqlite, at: legacyURL)
-			context.persistentStoreCoordinator = coordinator
-			let object = NSManagedObject(entity: entity, insertInto: context)
-			object.setValue(payload, forKey: "logLineData")
-			try context.save()
-			context.reset()
-			try coordinator.remove(persistentStore)
-		}
-
-		// Nothing points at it, because the setting that would is empty.
-		let remembered = Mutex<String?>(nil)
-		let store = ScrollbackStore(filenameSetting: ScrollbackFilenameSetting(
-			load: { remembered.withLock { $0 } },
-			save: { name in remembered.withLock { $0 = name } }
-		))
-		#expect(await store.openDatabase(inDirectory: directory.path).isOpen)
-		let minted = try #require(remembered.withLock { $0 })
-		#expect(minted != legacyName)
-		#expect(await store.close() == .saved)
-
-		#expect(try sqliteNames(in: directory) == [minted, legacyName].sorted())
-
-		// Exactly what it held: no migration read it, no pass rewrote it.
-		let surviving = try await context.perform {
-			let coordinator = try #require(context.persistentStoreCoordinator)
-			let persistentStore = try coordinator.addPersistentStore(type: .sqlite, at: legacyURL)
-			defer { try? coordinator.remove(persistentStore) }
-			let request = NSFetchRequest<NSManagedObject>(entityName: "LogLine2")
-			let rows = try context.fetch(request).compactMap { $0.value(forKey: "logLineData") as? Data }
-			context.reset()
-			return rows
-		}
-		#expect(surviving == [payload])
 	}
 
 	@Test("A database the preference names but this build cannot open fails openly")

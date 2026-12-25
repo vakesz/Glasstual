@@ -60,21 +60,6 @@ struct DCCSelfSignedCertificateTests {
 		#expect(verified)
 	}
 
-	@Test("Security pairs the certificate with its private key")
-	func identityPairs() throws {
-		let key = P256.Signing.PrivateKey()
-		let der = try Self.make(key: key)
-		let certificate = try #require(SecCertificateCreateWithData(nil, der as CFData))
-		let attributes: [CFString: Any] = [
-			kSecAttrKeyType: kSecAttrKeyTypeECSECPrimeRandom,
-			kSecAttrKeyClass: kSecAttrKeyClassPrivate,
-		]
-		let privateKey = try #require(SecKeyCreateWithData(
-			key.x963Representation as CFData, attributes as CFDictionary, nil
-		))
-		#expect(SecIdentityCreate(nil, certificate, privateKey) != nil)
-	}
-
 	@Test("Serial numbers are encoded as positive minimal integers", arguments: [
 		([0x00, 0x00, 0x05], [0x02, 0x01, 0x05]),
 		([0x7F], [0x02, 0x01, 0x7F]),

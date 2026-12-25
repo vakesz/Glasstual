@@ -18,17 +18,6 @@ struct ServerSessionDCCPolicyTests {
 		)
 	}
 
-	@Test("A transfer outside the legal port or size range is refused")
-	func rejectsInvalidFileTransferRanges() {
-		#expect(DCCFileTransferRequestParser.parse("SEND file 3232235777 0 42") == nil)
-		#expect(DCCFileTransferRequestParser.parse("SEND file 3232235777 65536 42") == nil)
-		#expect(
-			DCCFileTransferRequestParser.parse("SEND file 3232235777 5000 0")
-				== .send(filename: "file", address: "192.168.1.1", port: 5000, filesize: 0, token: nil)
-		)
-		#expect(DCCFileTransferRequestParser.parse("RESUME file 5000 12 token") == nil)
-	}
-
 	@Test("Outgoing RESUME and SEND arguments quote only the filenames that need it")
 	func formatsResumeAndSendArguments() {
 		#expect(
@@ -127,51 +116,5 @@ struct ServerSessionDCCPolicyTests {
 	func directChatWireNames() {
 		#expect(DirectChatPolicy.conversationName(for: "alice") == "=alice")
 		#expect(DirectChatPolicy.listeningArguments(address: "42", port: 5000, token: "9") == "chat 42 5000 9")
-	}
-
-	// MARK: - Automatic download trust
-
-	@Test("A matching services account vouches for a tracked nickname")
-	func accountVouchesForTrackedNickname() {
-		#expect(
-			FileTransferPeerTrust.isTrusted(
-				senderHostmask: "mara!m@anywhere.example",
-				senderAccount: "Mara",
-				trackedNickname: "mara",
-				entryHostmask: "mara!*@*",
-				caseMapping: .rfc1459
-			)
-		)
-	}
-
-	@Test("A nickname alone is not trusted", arguments: [nil, "", "*", "someone-else"])
-	func nicknameAloneIsNotTrusted(account: String?) {
-		#expect(
-			FileTransferPeerTrust.isTrusted(
-				senderHostmask: "mara!m@anywhere.example",
-				senderAccount: account,
-				trackedNickname: "mara",
-				entryHostmask: "mara!*@*",
-				caseMapping: .rfc1459
-			) == false
-		)
-	}
-
-	@Test("A pinned user@host is trusted only for the host it names")
-	func pinnedHostmaskMustMatch() {
-		func trusted(_ hostmask: String?) -> Bool {
-			FileTransferPeerTrust.isTrusted(
-				senderHostmask: hostmask,
-				senderAccount: nil,
-				trackedNickname: "mara",
-				entryHostmask: "mara!m@home.example.org",
-				caseMapping: .rfc1459
-			)
-		}
-
-		#expect(trusted("mara!m@home.example.org"))
-		#expect(trusted("mara!m@evil.example.net") == false)
-		#expect(trusted("mara!other@home.example.org") == false)
-		#expect(trusted(nil) == false)
 	}
 }

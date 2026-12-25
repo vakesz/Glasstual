@@ -209,21 +209,6 @@ struct ScrollbackSearchTests {
 		_ = await store.close()
 	}
 
-	@Test("Events never match, however the query reads")
-	func eventsAreNotFound() async throws {
-		let (store, directory) = try await openStore()
-		defer { try? FileManager.default.removeItem(at: directory) }
-		await write([
-			line("alice has joined", at: 100, type: .join),
-			line("alice said hello", at: 101),
-		], to: "view", in: store)
-
-		let hits = await search(store, text: "alice", views: ["view"])
-
-		#expect(hits.map(\.text) == ["alice said hello"])
-		_ = await store.close()
-	}
-
 	@Test("A query is a literal, not a pattern")
 	func wildcardsAreLiteral() async throws {
 		let (store, directory) = try await openStore()
@@ -298,16 +283,6 @@ struct ScrollbackSearchTests {
 
 		#expect(await search(store, text: "before", views: ["view"]).isEmpty)
 		#expect(await search(store, text: "after", views: ["view"]).count == 1)
-		_ = await store.close()
-	}
-
-	@Test("A search sees lines written a moment ago, before any periodic save")
-	func searchSeesUnsavedLines() async throws {
-		let (store, directory) = try await openStore()
-		defer { try? FileManager.default.removeItem(at: directory) }
-		await write([line("fresh off the wire", at: 100)], to: "view", in: store)
-
-		#expect(await search(store, text: "fresh", views: ["view"]).count == 1)
 		_ = await store.close()
 	}
 

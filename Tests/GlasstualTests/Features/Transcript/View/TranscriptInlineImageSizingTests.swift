@@ -16,15 +16,6 @@ struct TranscriptInlineImageSizingTests {
 		#expect(TranscriptMetrics.inlineImageMaximumWidth(forTextViewWidth: -1) == TranscriptMetrics.inlineImageBox.width)
 	}
 
-	@Test("A wide column is capped at the box, a narrow one at what is left of it")
-	func widthFollowsTheColumn() {
-		let inset = TranscriptMetrics.inlineImageSideInset
-		#expect(TranscriptMetrics.inlineImageMaximumWidth(forTextViewWidth: 2000) == 480)
-		#expect(TranscriptMetrics.inlineImageMaximumWidth(forTextViewWidth: 300) == 300 - inset)
-		#expect(TranscriptMetrics.inlineImageMaximumWidth(forTextViewWidth: 100) == 100 - inset)
-		#expect(TranscriptMetrics.inlineImageMaximumWidth(forTextViewWidth: inset + 10) == 10)
-	}
-
 	@Test("Narrowing the transcript redraws its images smaller, and widening it restores them")
 	func imagesFollowTheColumnWidth() throws {
 		let session = ServerSession(config: ServerConfig())

@@ -39,7 +39,7 @@ struct ChatHistoryReferenceTests {
 		defer { Scrollback.shared.duplicates.forgetViewIfEmpty(channel.uniqueIdentifier) }
 		var known = ChatLine()
 		known.lineType = .privateMessage
-		known.receivedAt = Date(timeIntervalSince1970: 100)
+		known.receivedAt = Date(timeIntervalSince1970: 100.5)
 		known.serverTimestamp = hasServerMessage ? known.receivedAt : nil
 		var local = ChatLine()
 		local.lineType = .debug
@@ -52,7 +52,7 @@ struct ChatHistoryReferenceTests {
 		/* The catch-up counts from the last server timestamp, five seconds
 		 early; with none, it asks for the latest page. */
 		let expected = hasServerMessage
-			? "CHATHISTORY AFTER #history timestamp=1970-01-01T00:01:35.000Z 100"
+			? "CHATHISTORY AFTER #history timestamp=1970-01-01T00:01:35.500Z 100"
 			: "CHATHISTORY LATEST #history * 100"
 		#expect(session.sentLines.compactMap { $0 as? String } == [expected])
 		session.stopAllTimers()

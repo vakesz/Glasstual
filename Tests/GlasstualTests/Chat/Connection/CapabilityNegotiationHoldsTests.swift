@@ -26,18 +26,6 @@ struct CapabilityNegotiationHoldsTests {
 		#expect(capabilityCommands(of: session) == ["END"])
 	}
 
-	@Test("Lifting one reason leaves the other in force")
-	func liftingOneLeavesTheOther() {
-		var state = CapabilityNegotiationState()
-
-		state.holds.insert(.sasl)
-		state.holds.insert(.accountRegistration)
-		state.holds.remove(.accountRegistration)
-
-		#expect(state.isPaused)
-		#expect(state.holds == .sasl)
-	}
-
 	@Test("A reset clears every hold")
 	func resetClearsHolds() {
 		var state = CapabilityNegotiationState()

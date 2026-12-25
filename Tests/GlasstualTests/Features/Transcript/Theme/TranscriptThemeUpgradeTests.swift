@@ -32,14 +32,6 @@ struct TranscriptThemeUpgradeTests {
 		return former
 	}
 
-	@Test("The new defaults are the reader's short time, no mode symbol and the mention tint")
-	func newDefaults() {
-		#expect(TranscriptTheme.lines.timestampFormat == DateFormatting.localizedTimeToken)
-		#expect(TranscriptTheme.lines.nicknameFormat == "%n:")
-		#expect(TranscriptTheme.defaultPalette.highlightBackground.system == .mentionTint)
-		#expect(TranscriptThemeUpgrade.formerDefaultPalette.highlightBackground.system == .findHighlight)
-	}
-
 	@Test("An untouched shipped theme takes every new default", arguments: [
 		TranscriptTheme.lines, .bubbles, TranscriptThemePreset.nord.theme(), TranscriptThemePreset.classic.theme(),
 	])

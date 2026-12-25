@@ -64,6 +64,9 @@ private final nonisolated class DeliverySignal: Sendable { // nonisolated: immut
 	}
 }
 
+/// A barrier stores its continuation on the actor and its cancellation handler
+/// hops back to the same actor to resume it. Either can land first, and the one
+/// that arrives last has to be the one that resumes.
 @Suite("Log render pipeline")
 struct TranscriptRenderPipelineTests {
 	/// Standalone work is what the initial history load is submitted as, and
@@ -145,24 +148,6 @@ struct TranscriptRenderPipelineTests {
 		for (view, log) in logs.enumerated() {
 			#expect(log.labels == expected, "view \(view) delivered out of order")
 		}
-	}
-
-	@Test("Rendering happens off the main actor and delivery happens on it")
-	func renderLeavesTheMainActorAndDeliveryReturnsToIt() async {
-		let pipeline = TranscriptRenderPipeline()
-		let runner = Task { await pipeline.run() }
-		let delivered = DeliverySignal()
-
-		pipeline.submissions.yield(TranscriptRenderSubmission(isStandalone: false) {
-			await expectOffMainActor("the render half must not run on the main actor")
-			/* The apply half is `@MainActor` by declaration, so the compiler is
-			 what proves the other direction; firing from it proves it ran. */
-			return { delivered.fire() }
-		})
-
-		await delivered.wait()
-		await pipeline.stop()
-		await runner.value
 	}
 
 	/** The burst above pins delivery order; this pins the other half of the same

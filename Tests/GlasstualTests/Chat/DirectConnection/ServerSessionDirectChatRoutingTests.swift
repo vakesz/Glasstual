@@ -89,31 +89,6 @@ struct ServerSessionDirectChatRoutingTests {
 		#expect(session.printedLines.count == printedBefore)
 	}
 
-	@Test("Everyone together gets the overall budget of unsolicited offers")
-	func overallThrottle() {
-		let session = TestServerSession()
-		session.recordedOutput.answersManually = true
-		let overall = DCCOfferThrottle.overallLimit
-		let perSender = DCCOfferThrottle.perSenderLimit
-		var admitted = 0
-		var sender = 0
-
-		while admitted < overall {
-			let count = min(perSender, overall - admitted)
-			for _ in 0 ..< count {
-				session.receivedDCCChatQuery("peer\(sender)", text: Self.activeOffer)
-			}
-			admitted += count
-			sender += 1
-		}
-
-		#expect(session.dccDecisions.decisions.count == overall)
-
-		session.receivedDCCChatQuery("newcomer", text: Self.activeOffer)
-
-		#expect(session.dccDecisions.decisions.count == overall)
-	}
-
 	/// A passive offer: accepting it would listen and answer whoever holds the
 	/// sender's nickname, which is what a stale answer must not do.
 	private static let passiveOffer = "CHAT chat 0 0 T12"

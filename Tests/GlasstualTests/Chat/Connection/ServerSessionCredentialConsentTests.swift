@@ -139,9 +139,10 @@ struct ServerSessionCredentialConsentTests {
 		let session = try await securedSession(validatingChain: false)
 
 		session.reportWithheldCredentials()
-		try await Eventually.until("the question") { session.recordedOutput.responseRequests.count == 1 }
-		await Task.yield()
+		let question = try #require(session.scheduled.confirmations.values.first)
+		await question.value
 
+		#expect(session.recordedOutput.responseRequests.count == 1)
 		#expect(session.credentialConsent == nil)
 		#expect(session.permitsCredentialsInClear == false)
 		#expect(printedBodies(of: session).contains(ConnectionSafetyStrings.Credentials.withheldUnverifiedCertificate))

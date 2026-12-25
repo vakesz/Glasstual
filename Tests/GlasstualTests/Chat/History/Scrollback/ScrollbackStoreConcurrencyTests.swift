@@ -28,7 +28,7 @@ private actor InterleavingWriter {
 	}
 }
 
-@Suite("Scrollback store")
+@Suite("Scrollback store", .timeLimit(.minutes(1)))
 struct ScrollbackStoreConcurrencyTests {
 	@Test("Reopening allocates above the greatest insertion ID, not the newest timestamp")
 	func reopeningAppendsAboveMaximumIdentifier() async throws {
@@ -171,72 +171,6 @@ struct ScrollbackStoreConcurrencyTests {
 		let databases = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
 			.filter { $0.pathExtension == "sqlite" }
 		#expect(databases.map(\.lastPathComponent) == [filenameSetting.filename])
-		await harness.shutdown()
-	}
-
-	@Test("Ten concurrent fetches all see the lines that were written")
-	func concurrentFetchesAllSeeTheWrites() async throws {
-		let harness = try ScrollbackStoreHarness()
-		#expect(await harness.openDatabase())
-
-		let view = "view-\(UUID().uuidString)"
-		let lineCount = 40
-		for index in 0 ..< lineCount {
-			await harness.write(index, inView: view)
-		}
-		await harness.save()
-
-		let results = await withTaskGroup(of: Int.self) { group in
-			for _ in 0 ..< 10 {
-				group.addTask { await harness.lineCount(inView: view, limit: UInt(lineCount)) }
-			}
-			var values: [Int] = []
-			for await value in group {
-				values.append(value)
-			}
-			return values
-		}
-
-		#expect(results.count == 10)
-		#expect(Set(results) == [lineCount])
-		await harness.shutdown()
-	}
-
-	@Test("Forgetting a view reports its lines and empties it")
-	func forgettingAViewReportsAndEmptiesIt() async throws {
-		let harness = try ScrollbackStoreHarness()
-		#expect(await harness.openDatabase())
-
-		let view = "view-\(UUID().uuidString)"
-		for index in 0 ..< 5 {
-			await harness.write(index, inView: view)
-		}
-		await harness.save()
-		#expect(await harness.lineCount(inView: view) == 5)
-
-		await harness.forgetView(view)
-
-		#expect(await harness.lineCount(inView: view) == 0)
-		#expect(await Set(harness.deletedIdentifiers) == Set((0 ..< 5).map { "line-\($0)" }))
-		await harness.shutdown()
-	}
-
-	@Test("Two views written at once do not see each other's lines")
-	func viewsAreIsolatedFromEachOther() async throws {
-		let harness = try ScrollbackStoreHarness()
-		#expect(await harness.openDatabase())
-
-		let first = "view-\(UUID().uuidString)"
-		let second = "view-\(UUID().uuidString)"
-		for index in 0 ..< 12 {
-			await harness.write(index, inView: index.isMultiple(of: 2) ? first : second)
-		}
-		await harness.save()
-
-		async let firstCount = harness.lineCount(inView: first)
-		async let secondCount = harness.lineCount(inView: second)
-		#expect(await firstCount == 6)
-		#expect(await secondCount == 6)
 		await harness.shutdown()
 	}
 

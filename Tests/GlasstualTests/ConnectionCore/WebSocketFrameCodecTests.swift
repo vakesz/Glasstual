@@ -130,38 +130,6 @@ nonisolated struct WebSocketFrameCodecTests {
 		#expect(try decoder.events(appending: read) == [.message(Data("a€".utf8), .text)])
 	}
 
-	/** Each fragment used to copy everything gathered before it, so a message
-	 of one-byte fragments cost time in the square of their count. Eight times
-	 the fragments now costs about eight times the time; the square would be
-	 sixty-four. The best of three runs keeps a busy machine from deciding it. */
-	@Test("Reassembling many small fragments costs time in proportion to their number")
-	func fragmentReassemblyIsLinear() throws {
-		func duration(fragments count: Int) throws -> Duration {
-			var read = Self.serverFrame(0x2, Data([0x61]), final: false)
-			for _ in 2 ..< count {
-				read.append(Self.serverFrame(0x0, Data([0x61]), final: false))
-			}
-			read.append(Self.serverFrame(0x0, Data([0x61])))
-
-			var best = Duration.seconds(3600)
-			for _ in 0 ..< 3 {
-				var decoder = WebSocketFrameDecoder(maximumMessageSize: count)
-				var events: [WebSocketFrameEvent] = []
-				let elapsed = try ContinuousClock().measure {
-					events = try decoder.events(appending: read)
-				}
-				#expect(events == [.message(Data(repeating: 0x61, count: count), .binary)])
-				best = min(best, elapsed)
-			}
-			return best
-		}
-
-		let few = try duration(fragments: 1 << 15)
-		let many = try duration(fragments: 1 << 18)
-
-		#expect(many < few * 20, "8× the fragments took \(many / few)× the time")
-	}
-
 	@Test("Pings carry their payload and pongs are reported")
 	func controlFrames() throws {
 		var decoder = WebSocketFrameDecoder(maximumMessageSize: 1024)

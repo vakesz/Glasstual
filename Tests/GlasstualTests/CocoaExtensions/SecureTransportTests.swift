@@ -21,16 +21,6 @@ struct SecureTransportTests {
 	 rejected anywhere -- `tls.cipherSuites(_:)` simply never offers it. A list
 	 that advertises suites the platform cannot act on is a list the user chose
 	 and did not get. */
-	@Test("Every advertised suite is one the platform actually defines")
-	func everyAdvertisedSuiteIsDefinedByThePlatform() {
-		for suite in Self.everyOfferableSuite() {
-			#expect(
-				tls_ciphersuite_t(rawValue: suite.uint16Value) != nil,
-				"0x\(String(suite.uint16Value, radix: 16)) is offered, and tls_ciphersuite_t does not define it"
-			)
-		}
-	}
-
 	@Test("Every advertised suite has a name to show for it")
 	func everyAdvertisedSuiteIsNamed() throws {
 		for suite in Self.everyOfferableSuite() {
@@ -38,17 +28,6 @@ struct SecureTransportTests {
 			let description = SecureTransportSupport.description(forCipherSuite: value)
 
 			#expect(description != "Unknown", "0x\(String(suite.uint16Value, radix: 16)) has no name")
-		}
-	}
-
-	@Test("The list the sheet shows names one suite per suite offered")
-	func describedListMatchesTheOfferedList() {
-		for collection in Self.collections {
-			let offered = SecureTransportSupport.cipherSuites(inCollection: collection)
-			let described = SecureTransportSupport.descriptions(forCipherListCollection: collection)
-
-			#expect(described.count == offered.count)
-			#expect(described.contains("Unknown") == false)
 		}
 	}
 

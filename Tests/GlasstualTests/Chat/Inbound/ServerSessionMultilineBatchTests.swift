@@ -17,23 +17,22 @@ struct ServerSessionMultilineBatchTests {
 		session.enableCapability(.messageTags)
 		session.enableCapability(.multiline)
 		session.isLoggedIn = true
+		session.setConnectionTransportForTesting(.connected)
+		session.forwardsProcessedMessages = true
 		return session
 	}
 
 	private func feed(_ lines: [String], to session: TestServerSession) throws {
+		try #require(session.isConnected, "A session that is not connected drops every line")
+
 		for line in lines {
-			let message = try #require(Message(line: line, on: session))
-
-			if session.filterBatchCommandIncomingData(message) {
-				continue
-			}
-
-			if message.command == "BATCH" {
-				session.receiveBatch(message)
-			} else {
-				session.processIncomingMessage(message)
-			}
+			session.connectionDidReceive(line)
 		}
+	}
+
+	/// What the session was handed, without the `BATCH` lines themselves.
+	private func delivered(to session: TestServerSession) -> [Message] {
+		session.processedMessages.filter { $0.command != "BATCH" }
 	}
 
 	@Test("The lines of a batch arrive as one message")
@@ -47,21 +46,8 @@ struct ServerSessionMultilineBatchTests {
 			":alice!u@h BATCH -m",
 		], to: session)
 
-		#expect(session.processedMessages.count == 1)
-		#expect(session.processedMessages.first?.params == ["#chan", "one\ntwo"])
-	}
-
-	@Test("Nothing is delivered before the batch closes")
-	func nothingBeforeTheBatchCloses() throws {
-		let session = session()
-
-		try feed([
-			":alice!u@h BATCH +m draft/multiline #chan",
-			"@batch=m :alice!u@h PRIVMSG #chan :one",
-			"@batch=m :alice!u@h PRIVMSG #chan :two",
-		], to: session)
-
-		#expect(session.processedMessages.isEmpty)
+		#expect(delivered(to: session).count == 1)
+		#expect(delivered(to: session).first?.params == ["#chan", "one\ntwo"])
 	}
 
 	@Test("A concat line joins the one before it with nothing between")
@@ -76,7 +62,7 @@ struct ServerSessionMultilineBatchTests {
 			":alice!u@h BATCH -m",
 		], to: session)
 
-		#expect(session.processedMessages.map { $0.params[1] } == ["a long line\nnext"])
+		#expect(delivered(to: session).map { $0.params[1] } == ["a long line\nnext"])
 	}
 
 	@Test("The message carries the identifier its batch was opened with")
@@ -90,7 +76,7 @@ struct ServerSessionMultilineBatchTests {
 			":alice!u@h BATCH -m",
 		], to: session)
 
-		#expect(session.processedMessages.first?.messageIdentifier == "abc123")
+		#expect(delivered(to: session).first?.messageIdentifier == "abc123")
 	}
 
 	@Test("A batch of one line still carries the identifier it was opened with")
@@ -104,14 +90,14 @@ struct ServerSessionMultilineBatchTests {
 			":alice!u@h BATCH -m",
 		], to: session)
 
-		let delivered = try #require(session.processedMessages.first)
+		let message = try #require(delivered(to: session).first)
 
-		#expect(session.processedMessages.count == 1)
-		#expect(delivered.params == ["#chan", "only"])
-		#expect(delivered.messageIdentifier == "abc123")
-		#expect(delivered.senderAccount == "alice")
-		#expect(delivered.hasServerTime)
-		#expect(delivered.receivedAt == Date(timeIntervalSince1970: 1_767_323_045))
+		#expect(delivered(to: session).count == 1)
+		#expect(message.params == ["#chan", "only"])
+		#expect(message.messageIdentifier == "abc123")
+		#expect(message.senderAccount == "alice")
+		#expect(message.hasServerTime)
+		#expect(message.receivedAt == Date(timeIntervalSince1970: 1_767_323_045))
 	}
 
 	@Test("A batch inside another batch is still one message")
@@ -127,8 +113,8 @@ struct ServerSessionMultilineBatchTests {
 			":srv BATCH -o",
 		], to: session)
 
-		#expect(session.processedMessages.count == 1)
-		#expect(session.processedMessages.first?.params == ["#chan", "one\ntwo"])
+		#expect(delivered(to: session).count == 1)
+		#expect(delivered(to: session).first?.params == ["#chan", "one\ntwo"])
 	}
 
 	@Test("A batch inside a chat history page is one replayed message")
@@ -147,8 +133,8 @@ struct ServerSessionMultilineBatchTests {
 			":srv BATCH -h",
 		], to: session)
 
-		#expect(session.processedMessages.map { $0.params[1] } == ["one\ntwo", "after"])
-		let allReplayed = session.processedMessages.allSatisfy(\.isReplayed)
+		#expect(delivered(to: session).map { $0.params[1] } == ["one\ntwo", "after"])
+		let allReplayed = delivered(to: session).allSatisfy(\.isReplayed)
 		#expect(allReplayed)
 	}
 
@@ -157,7 +143,6 @@ struct ServerSessionMultilineBatchTests {
 		let session = session()
 		session.enableCapability(.labeledResponse)
 		session.enableCapability(.echoMessage)
-		session.forwardsProcessedMessages = true
 		let channel = try #require(session.findConversationOrCreate("#chan"))
 		channel.activate()
 		let label = try #require(session.registerPendingDelivery(for: channel))
@@ -171,7 +156,7 @@ struct ServerSessionMultilineBatchTests {
 		], to: session)
 
 		#expect(session.deliveryState(forLabel: label) != .pending)
-		#expect(session.processedMessages.count == 1)
+		#expect(delivered(to: session).count == 1)
 	}
 
 	@Test("A labelled echo of a one-line batch settles its delivery once")
@@ -179,7 +164,6 @@ struct ServerSessionMultilineBatchTests {
 		let session = session()
 		session.enableCapability(.labeledResponse)
 		session.enableCapability(.echoMessage)
-		session.forwardsProcessedMessages = true
 		let channel = try #require(session.findConversationOrCreate("#chan"))
 		channel.activate()
 		let label = try #require(session.registerPendingDelivery(for: channel))
@@ -191,7 +175,7 @@ struct ServerSessionMultilineBatchTests {
 		], to: session)
 
 		#expect(session.deliveryState(forLabel: label) != .pending)
-		#expect(session.processedMessages.count == 1)
-		#expect(session.processedMessages.first?.messageIdentifier == "m1")
+		#expect(delivered(to: session).count == 1)
+		#expect(delivered(to: session).first?.messageIdentifier == "m1")
 	}
 }

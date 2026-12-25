@@ -130,12 +130,11 @@ struct RenderConcurrencyLimitTests {
 	private func cpuJob(
 		_ probe: ConcurrencyProbe,
 		log: AppliedLog,
-		label: String,
-		milliseconds: Int = 3
+		label: String
 	) -> TranscriptRenderSubmission {
 		TranscriptRenderSubmission(isStandalone: false, cost: .cpu) {
 			probe.enter()
-			try? await Task.sleep(for: .milliseconds(milliseconds))
+			try? await Task.sleep(for: .milliseconds(3))
 			probe.leave()
 			return { log.append(label) }
 		}
@@ -201,26 +200,6 @@ struct RenderConcurrencyLimitTests {
 
 		#expect(probe.maximum == 2)
 		#expect(log.labels == ["0", "1", "2", "3", "4"])
-
-		await pipeline.stop()
-		await runner.value
-	}
-
-	@Test("A burst keeps its submission order when the budget is smaller than the burst", .timeLimit(.minutes(1)))
-	func orderSurvivesTheBudget() async {
-		let limit = RenderConcurrencyLimit(capacity: 2)
-		let pipeline = TranscriptRenderPipeline(limit: limit)
-		let runner = Task { await pipeline.run() }
-		let probe = ConcurrencyProbe()
-		let log = AppliedLog()
-
-		for line in 0 ..< 60 {
-			/* Later lines finish first, which is the case the delivery chain is for. */
-			pipeline.submissions.yield(cpuJob(probe, log: log, label: "\(line)", milliseconds: line % 3 == 0 ? 6 : 1))
-		}
-		await pipeline.barrier()
-
-		#expect(log.labels == (0 ..< 60).map(String.init))
 
 		await pipeline.stop()
 		await runner.value

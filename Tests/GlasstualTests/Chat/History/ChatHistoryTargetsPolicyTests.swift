@@ -77,16 +77,9 @@ struct ServerSessionChatHistoryTargetsTests {
 	}
 
 	private func feed(_ lines: [String], to session: TestServerSession) throws {
+		try #require(session.isConnected, "A session that is not connected drops every line")
 		for line in lines {
-			let message = try #require(Message(line: line, on: session))
-			if session.filterBatchCommandIncomingData(message) {
-				continue
-			}
-			if message.command == "BATCH" {
-				session.receiveBatch(message)
-			} else {
-				session.processIncomingMessage(message)
-			}
+			session.connectionDidReceive(line)
 		}
 	}
 

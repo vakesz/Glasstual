@@ -27,14 +27,4 @@ struct ServerSessionInviteNotifyGatingTests {
 
 		#expect(session.printedLines.count == 0)
 	}
-
-	@Test("An INVITE addressed to us is reported whether or not the capability is on")
-	func inviteToUsIsNotGated() throws {
-		let session = session()
-		let message = try #require(Message(line: ":op!o@example.org INVITE me #elsewhere", on: session))
-
-		session.receiveInvite(message)
-
-		#expect(session.printedLines.count == 1)
-	}
 }

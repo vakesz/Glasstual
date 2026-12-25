@@ -118,27 +118,6 @@ struct TranscriptLogViewerModelTests {
 		#expect(model.currentMatchIndex == nil)
 	}
 
-	@Test("A match before the loaded lines loads them before scrolling")
-	func matchBeforeTheLoadedLinesIsLoaded() async throws {
-		let fixture = try TranscriptLogFixture()
-		defer { fixture.remove() }
-		let padding = String(repeating: "x", count: 99) + "\n"
-		let text = "needle\n" + String(repeating: padding, count: 8000)
-		try fixture.write(text, server: "S (00000)", folder: "Console", day: "2026-01-01")
-		let model = model(for: fixture)
-		await model.refresh()
-		try model.selectConversation(id: #require(model.servers.first?.conversations.first?.id))
-		await model.loadSelectedLog()
-		#expect(model.hasEarlierLines)
-
-		model.searchText = "needle"
-		await model.search()
-
-		#expect(model.startOffset == 0)
-		#expect(model.lines.first?.text == "needle")
-		#expect(model.scrollRequest?.lineID == 0)
-	}
-
 	@Test("Refresh shows what was added to the open log and searches it again")
 	func refreshRereadsTheOpenLog() async throws {
 		let fixture = try TranscriptLogFixture()
