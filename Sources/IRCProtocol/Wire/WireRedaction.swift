@@ -55,7 +55,10 @@ public nonisolated enum WireRedaction {
 			// RPL_CHANNELMODEIS names the reader before the channel.
 			maskChannelKeys(inModeParameters: &parameters, startingAt: 3)
 		case "PRIVMSG", "NOTICE", "SQUERY":
-			maskMessage(&parameters)
+			maskMessage(&parameters, textAt: 2)
+		case "CPRIVMSG", "CNOTICE":
+			// These name a shared channel between the receiver and the text.
+			maskMessage(&parameters, textAt: 3)
 		default:
 			maskServiceCommand(&parameters)
 		}
@@ -143,13 +146,13 @@ public nonisolated enum WireRedaction {
 		return isRedacted
 	}
 
-	private static func maskMessage(_ parameters: inout [String]) -> Bool {
-		guard parameters.count >= 3 else { return false }
+	private static func maskMessage(_ parameters: inout [String], textAt index: Int) -> Bool {
+		guard parameters.count > index else { return false }
 
-		let redacted = redactedServiceMessage(parameters[2], sentTo: parameters[1])
-		guard redacted != parameters[2] else { return false }
+		let redacted = redactedServiceMessage(parameters[index], sentTo: parameters[1])
+		guard redacted != parameters[index] else { return false }
 
-		parameters[2] = redacted
+		parameters[index] = redacted
 
 		return true
 	}

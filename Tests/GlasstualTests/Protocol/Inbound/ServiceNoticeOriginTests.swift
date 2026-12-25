@@ -66,6 +66,20 @@ struct ServiceNoticeOriginTests {
 		#expect(isFromServices(senderAddress: "notservices.example.org", serverAddress: "irc.example.net") == false)
 	}
 
+	@Test("A domain anybody can have a name in is not the network's own", arguments: [
+		("services.co.uk", "irc.example.co.uk"), ("services.duckdns.org", "example.duckdns.org"), ("services.org", "irc.example.org"),
+	])
+	func sharedDomainsAreRefused(host: String, server: String) {
+		#expect(isFromServices(senderAddress: host, serverAddress: server) == false)
+	}
+
+	@Test("A network's own name under a shared domain is accepted", arguments: [
+		("services.example.co.uk", "irc.example.co.uk"), ("services.example.duckdns.org", "example.duckdns.org"),
+	])
+	func networkUnderASharedDomainIsAccepted(host: String, server: String) {
+		#expect(isFromServices(senderAddress: host, serverAddress: server))
+	}
+
 	@Test("A sender with no host at all is refused")
 	func missingHostIsRefused() {
 		#expect(isFromServices(senderAddress: nil) == false)

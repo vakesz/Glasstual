@@ -136,28 +136,17 @@ final nonisolated class TranscriptDecorationLayoutFragment: NSTextLayoutFragment
 	}
 
 	/** The bubble, relative to the fragment's origin: around the widest line of
-	 the message, its delivery mark and its reactions. */
+	 the message, its delivery mark and its reactions. A paragraph is in a
+	 bubble whole, so each line counts as wide as it is set, whichever way its
+	 characters run. */
 	func bubbleRect() -> CGRect? {
 		var bounds = CGRect.null
 		for line in textLineFragments {
 			let string = line.attributedString
-			var range = NSIntersectionRange(line.characterRange, NSRange(location: 0, length: string.length))
-			/* A line's own break has no width to draw behind. */
-			while range.length > 0, [0x0A, 0x2028].contains((string.string as NSString).character(at: NSMaxRange(range) - 1)) {
-				range.length -= 1
-			}
-			string.enumerateAttribute(.transcriptBubble, in: range) { value, run, _ in
-				guard value != nil else { return }
-				let start = line.locationForCharacter(at: run.location).x
-				let end = line.locationForCharacter(at: NSMaxRange(run)).x
-				let lineBounds = line.typographicBounds
-				bounds = bounds.union(CGRect(
-					x: lineBounds.minX + min(start, end),
-					y: lineBounds.minY,
-					width: abs(end - start),
-					height: lineBounds.height
-				))
-			}
+			/* The document's last paragraph ends in an empty line of its own. */
+			let range = NSIntersectionRange(line.characterRange, NSRange(location: 0, length: string.length))
+			guard range.length > 0, string.attribute(.transcriptBubble, at: range.location, effectiveRange: nil) != nil else { continue }
+			bounds = bounds.union(line.typographicBounds)
 		}
 		guard bounds.isNull == false, bounds.width > 0 else { return nil }
 		return bounds.insetBy(dx: -TranscriptMetrics.bubblePadding.width, dy: -TranscriptMetrics.bubblePadding.height)

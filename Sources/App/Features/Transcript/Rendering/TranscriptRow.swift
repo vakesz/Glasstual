@@ -104,7 +104,7 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 	/// same people, soon after.
 	func continues(_ previous: Self) -> Bool {
 		guard let nickname, nickname.isEmpty == false, nickname == previous.nickname,
-		      lineType == .privateMessage, previous.lineType == .privateMessage || previous.lineType == .redacted
+		      [lineType, previous.lineType].allSatisfy({ $0 == .privateMessage || $0 == .redacted })
 		else { return false }
 		return memberType == previous.memberType && modeSymbol == previous.modeSymbol
 			&& statusMessageTarget == previous.statusMessageTarget && privateContext == previous.privateContext

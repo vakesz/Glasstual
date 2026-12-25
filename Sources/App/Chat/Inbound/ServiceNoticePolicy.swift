@@ -84,12 +84,28 @@ enum ServiceNoticePolicy {
 		return domain(labels.joined(separator: "."), contains: serverAddress)
 	}
 
-	/// Whether `host` is `domain` or sits under it. A single label is a
-	/// top-level domain, never a network's own, so it contains nothing.
+	/// The second-level names country registries sell names under, as in `co.uk`.
+	private static let registrySecondLevels: Set<String> = [
+		"ac", "co", "com", "edu", "go", "gob", "gov", "gouv", "gv", "id", "ltd", "me", "mil", "ne", "net", "nom", "or", "org", "plc", "sch",
+	]
+
+	/// The dynamic DNS services home servers are commonly reached through: any
+	/// of their customers can have a name beside the server's.
+	private static let sharedDomains: Set<String> = [
+		"ddns.net", "duckdns.org", "dyndns.org", "dynu.net", "freeddns.org", "hopto.org", "myddns.me", "no-ip.org", "sytes.net",
+		"zapto.org",
+	]
+
+	/// Whether `host` is `domain` or sits under it. A domain anybody can have a
+	/// name in is never a network's own, so it contains nothing: a single
+	/// label, a registry's own such as `co.uk`, and a dynamic DNS service's.
 	private static func domain(_ domain: String, contains host: String) -> Bool {
 		let labels = domain.split(separator: ".", omittingEmptySubsequences: false)
 
-		guard labels.count >= 2, labels.allSatisfy({ $0.isEmpty == false }) else {
+		guard labels.count >= 2, labels.allSatisfy({ $0.isEmpty == false }), sharedDomains.contains(domain) == false else {
+			return false
+		}
+		if labels.count == 2, labels[1].count == 2, registrySecondLevels.contains(String(labels[0])) {
 			return false
 		}
 

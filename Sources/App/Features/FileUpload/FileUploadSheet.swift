@@ -21,7 +21,8 @@ final class FileUploadSheet: SheetSession {
 		self.uploads = uploads
 		super.init(window: window)
 		setContent(FileUploadSheetView(
-			files: upload.files,
+			// Asked again part-way, it names what is left to send.
+			files: Array(upload.files.dropFirst(upload.sentCount)),
 			destination: destination,
 			conversationName: upload.conversationName,
 			confirm: { [weak self] in self?.submit() },

@@ -180,6 +180,8 @@ struct WireRedactionTests {
 		("CHANSERV REGISTER #c hunter2", "CHANSERV REGISTER •••••• ••••••"),
 		("CS IDENTIFY #c hunter2", "CS IDENTIFY •••••• ••••••"),
 		("NOTICE NickServ :IDENTIFY hunter2", "NOTICE NickServ :IDENTIFY ••••••"),
+		("CPRIVMSG NickServ #swift :IDENTIFY hunter2", "CPRIVMSG NickServ #swift :IDENTIFY ••••••"),
+		("CNOTICE NickServ #swift :IDENTIFY hunter2", "CNOTICE NickServ #swift :IDENTIFY ••••••"),
 		("PRIVMSG N :AUTH mara hunter2", "PRIVMSG N :AUTH •••••• ••••••"),
 		("PRIVMSG N@services.example.net :LOGIN mara hunter2", "PRIVMSG N@services.example.net :LOGIN •••••• ••••••"),
 		("PRIVMSG Themis :REGISTER hunter2 a@example.org", "PRIVMSG Themis :REGISTER •••••• ••••••"),

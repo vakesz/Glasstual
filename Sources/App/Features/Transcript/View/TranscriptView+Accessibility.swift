@@ -105,8 +105,8 @@ extension TranscriptView {
 	/// The items one rotor moves between, in document order.
 	func accessibilityRotorItems(_ kind: TranscriptRotorKind) -> [TranscriptRotorItem] {
 		guard let storage = textView.textStorage else { return [] }
-		let text = storage.string as NSString
 		if kind == .links {
+			let text = storage.string as NSString
 			var items: [TranscriptRotorItem] = []
 			storage.enumerateAttribute(.link, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
 				guard value != nil else { return }
@@ -124,7 +124,8 @@ extension TranscriptView {
 			switch kind {
 			case .messages where row.lineType.isRedactableMessage,
 			     .mentions where row.lineType.isRedactableMessage && row.body.isHighlight:
-				let label = text.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines)
+				/* A bubble under another of the same person draws no name. */
+				let label = [row.nickname ?? "", row.body.plainText].filter { $0.isEmpty == false }.joined(separator: ": ")
 				items.append(TranscriptRotorItem(range: range, label: label))
 			case .days:
 				for case let .date(title) in row.markers {

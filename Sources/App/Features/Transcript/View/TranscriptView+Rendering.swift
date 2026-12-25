@@ -160,9 +160,12 @@ extension TranscriptView {
 	/// highlight's colour or a deleted message's italics.
 	private func renderBody(of line: TranscriptRow, paragraph: NSParagraphStyle) -> NSAttributedString {
 		let body = NSMutableAttributedString()
+		/* A bubble is one paragraph, so the lines of a message are broken
+		 inside it. */
+		let lineBreak = bubbleStyle(for: line) == nil ? "\n" : TranscriptMetrics.lineSeparator
 		for run in line.body.runs {
 			body.append(NSAttributedString(
-				string: run.text,
+				string: run.text.replacing("\n", with: lineBreak),
 				attributes: runAttributes(run, line: line, paragraph: paragraph)
 			))
 		}

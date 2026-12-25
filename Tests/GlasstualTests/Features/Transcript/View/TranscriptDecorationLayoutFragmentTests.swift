@@ -213,6 +213,43 @@ struct TranscriptDecorationLayoutFragmentTests {
 		#expect(mark.intersects(chip) == false)
 	}
 
+	@Test("One bubble holds every line of a message, whichever way it reads", arguments: [
+		"first line\n\nthird, rather longer line", "שלום לכולם וברוכים הבאים לערוץ", "hello שלום לכולם וברוכים הבאים",
+	])
+	func bubbleHoldsEveryLine(message: String) throws {
+		let store = TestAppServices.host.theme
+		let previousTheme = store.theme
+		let previousData = SettingsKeys.Theme.transcriptTheme.value
+		defer {
+			store.apply(previousTheme)
+			SettingsKeys.Theme.transcriptTheme.value = previousData
+		}
+		#expect(store.apply(.bubbles))
+		let (view, owners) = makeTranscriptView()
+		defer { withExtendedLifetime(owners) {} }
+		var failed = row(message, reactions: ["👍": ["bob"]])
+		failed.deliveryState = .failed
+		failed.deliveryFailureReason = "No"
+		view.appendLines([failed])
+		let storage = try #require(view.textView.textStorage)
+		let text = storage.string as NSString
+		let words = text.range(of: String(message.prefix(5)))
+		let decorated = try #require(fragment(at: words.location, in: view) as? TranscriptDecorationLayoutFragment)
+		let bubble = try #require(decorated.bubbleRect())
+		let font = try #require(storage.attribute(.font, at: words.location, effectiveRange: nil) as? NSFont)
+		let widest = try #require(message.split(separator: "\n").map {
+			NSAttributedString(string: String($0), attributes: [.font: font]).size().width
+		}.max())
+
+		#expect(bubble.width >= widest)
+		#expect(bubble.width < 400)
+		#expect(decorated.pillRects().allSatisfy { bubble.contains($0.0) })
+		let copied = view.textView.copyableText(in: NSRange(location: 0, length: text.length))
+		#expect(copied.contains(TranscriptMetrics.lineSeparator) == false)
+		#expect(copied.contains("\u{2060}") == false)
+		#expect(copied.contains(message))
+	}
+
 	@Test("Messages one person sends in a row share one name and time, until something comes between them")
 	func bubblesAreGrouped() throws {
 		let store = TestAppServices.host.theme
@@ -242,6 +279,11 @@ struct TranscriptDecorationLayoutFragmentTests {
 		let text = try #require(view.textView.textStorage).string
 		#expect(text.components(separatedBy: "marlow").count - 1 == 3)
 		#expect(text.contains("marlow:") == false)
+
+		/* A deleted message keeps its place in the group when all is redrawn. */
+		view.redactMessage(withIdentifier: "message-two", placeholder: "Deleted")
+		view.performEditingBatch { view.rebuild() }
+		#expect(headers() == [true, false, false, true, true, true])
 
 		/* Recovered history that lands in the middle splits the group. */
 		view.insertRecoveredLines([said("between", by: "bob", after: 15)])

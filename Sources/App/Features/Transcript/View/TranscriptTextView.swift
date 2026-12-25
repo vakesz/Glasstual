@@ -243,6 +243,7 @@ final class TranscriptTextView: NSTextView {
 			let spoken = (attributes[.accessibilityCustomText] as? [String])?.joined(separator: " ") ?? ""
 			text.append(spoken)
 		}
-		return text as String
+		/* A bubble breaks its lines with a character of its own. */
+		return (text as String).replacing(TranscriptMetrics.lineSeparator, with: "\n")
 	}
 }
