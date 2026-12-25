@@ -1642,12 +1642,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Set IRC Away Status" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "IRC-távollét beállítása" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "IRC-Abwesenheit festlegen" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Definir estado de ausencia en IRC" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Définir le statut d’absence IRC" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "IRCの離席状態を設定" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Definir status de ausência no IRC" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "IRC-távollét beállítása" } },
+        "de": { "stringUnit": { "state": "translated", "value": "IRC-Abwesenheit festlegen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Definir estado de ausencia en IRC" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Définir le statut d’absence IRC" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "IRCの不在状態を設定" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Definir status de ausência no IRC" } }
       }
     },
     "set-away-description": {
@@ -1655,12 +1655,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Marks you away, or back, on one server or all of them. People on the server can see the message." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Távollévőnek vagy visszatértnek jelöl egy vagy az összes kiszolgálón. A kiszolgáló felhasználói látják az üzenetet." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Setzt dich auf einem oder allen Servern auf abwesend oder wieder anwesend. Andere auf dem Server können die Nachricht sehen." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Te marca como ausente o de vuelta en un servidor o en todos. Las personas del servidor pueden ver el mensaje." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Vous marque absent ou de retour sur un serveur ou sur tous. Les personnes présentes sur le serveur peuvent voir le message." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "1つまたはすべてのサーバで、離席中または復帰を設定します。メッセージはサーバのほかのユーザに表示されます。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Marca você como ausente ou de volta em um ou em todos os servidores. As pessoas no servidor podem ver a mensagem." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Távollévőnek vagy visszatértnek jelöl egy vagy az összes kiszolgálón. A kiszolgáló felhasználói látják az üzenetet." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Setzt dich auf einem oder allen Servern auf abwesend oder wieder anwesend. Andere auf dem Server können die Nachricht sehen." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Te marca como ausente o de vuelta en un servidor o en todos. Las personas del servidor pueden ver el mensaje." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Vous marque absent ou de retour sur un serveur ou sur tous. Les personnes présentes sur le serveur peuvent voir le message." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "1つまたはすべてのサーバで、不在または復帰を設定します。メッセージはサーバのほかのユーザに表示されます。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Marca você como ausente ou de volta em um ou em todos os servidores. As pessoas no servidor podem ver a mensagem." } }
       }
     },
     "away-parameter": {
@@ -1668,12 +1668,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Away" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Távol" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Abwesend" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Ausente" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Absent" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "離席中" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Ausente" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Távol" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Abwesend" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ausente" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Absent" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "不在" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Ausente" } }
       }
     },
     "set-away-done": {
@@ -1681,12 +1681,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "You are marked away." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Távollévőnek vagy jelölve." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Du bist als abwesend markiert." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Estás marcado como ausente." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Vous êtes marqué absent." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "離席中に設定しました。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Você está marcado como ausente." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Távollévőnek vagy jelölve." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Du bist als abwesend markiert." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Estás marcado como ausente." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Vous êtes marqué absent." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "不在に設定しました。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Você está marcado como ausente." } }
       }
     },
     "set-present-done": {
@@ -1694,12 +1694,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "You are no longer marked away." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Már nem vagy távollévőnek jelölve." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Du bist nicht mehr als abwesend markiert." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Ya no estás marcado como ausente." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Vous n’êtes plus marqué absent." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "離席状態を解除しました。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Você não está mais marcado como ausente." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Már nem vagy távollévőnek jelölve." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Du bist nicht mehr als abwesend markiert." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ya no estás marcado como ausente." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Vous n’êtes plus marqué absent." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "不在状態を解除しました。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Você não está mais marcado como ausente." } }
       }
     },
     "mark-read-title": {
@@ -1707,12 +1707,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Mark IRC Conversation as Read" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "IRC-beszélgetés megjelölése olvasottként" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "IRC-Unterhaltung als gelesen markieren" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Marcar conversación de IRC como leída" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Marquer une conversation IRC comme lue" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "IRCの会話を既読にする" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Marcar conversa do IRC como lida" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "IRC-beszélgetés megjelölése olvasottként" } },
+        "de": { "stringUnit": { "state": "translated", "value": "IRC-Unterhaltung als gelesen markieren" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Marcar conversación de IRC como leída" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Marquer une conversation IRC comme lue" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "IRCの会話を既読にする" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Marcar conversa do IRC como lida" } }
       }
     },
     "mark-read-description": {
@@ -1720,12 +1720,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Clears the unread count of one conversation, or of all of them." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Törli egy vagy az összes beszélgetés olvasatlanszámlálóját." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Setzt die Anzahl ungelesener Nachrichten einer oder aller Unterhaltungen zurück." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Borra el contador de no leídos de una conversación o de todas." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Efface le compteur de messages non lus d’une conversation ou de toutes." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "1つまたはすべての会話の未読数を消去します。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Zera o contador de não lidas de uma conversa ou de todas." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Törli egy vagy az összes beszélgetés olvasatlanszámlálóját." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Setzt die Anzahl ungelesener Nachrichten einer oder aller Unterhaltungen zurück." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Borra el contador de no leídos de una conversación o de todas." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Efface le compteur de messages non lus d’une conversation ou de toutes." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "1つまたはすべての会話の未読数を消去します。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Zera o contador de não lidas de uma conversa ou de todas." } }
       }
     },
     "mark-read-done": {
@@ -1733,12 +1733,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Marked %@ as read." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Olvasottként megjelölve: %@." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "%@ als gelesen markiert." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "%@ se marcó como leída." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "%@ marquée comme lue." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "%@を既読にしました。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "%@ marcada como lida." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Olvasottként megjelölve: %@." } },
+        "de": { "stringUnit": { "state": "translated", "value": "%@ als gelesen markiert." } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@ se marcó como leída." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%@ marquée comme lue." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%@を既読にしました。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "%@ marcada como lida." } }
       }
     },
     "mark-read-all-done": {
@@ -1746,12 +1746,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Marked every conversation as read." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Minden beszélgetés olvasottként megjelölve." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Alle Unterhaltungen als gelesen markiert." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Todas las conversaciones se marcaron como leídas." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Toutes les conversations ont été marquées comme lues." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "すべての会話を既読にしました。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Todas as conversas foram marcadas como lidas." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Minden beszélgetés olvasottként megjelölve." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Alle Unterhaltungen als gelesen markiert." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Todas las conversaciones se marcaron como leídas." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Toutes les conversations ont été marquées comme lues." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "すべての会話を既読にしました。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Todas as conversas foram marcadas como lidas." } }
       }
     },
     "unread-count-title": {
@@ -1759,12 +1759,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Get IRC Unread Count" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "IRC-olvasatlanok számának lekérése" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Anzahl ungelesener IRC-Nachrichten abrufen" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Obtener el número de no leídos de IRC" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Obtenir le nombre de messages IRC non lus" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "IRCの未読数を取得" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Obter número de não lidas do IRC" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "IRC-olvasatlanok számának lekérése" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Anzahl ungelesener IRC-Nachrichten abrufen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Obtener el número de no leídos de IRC" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Obtenir le nombre de messages IRC non lus" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "IRCの未読数を取得" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Obter número de não lidas do IRC" } }
       }
     },
     "unread-count-description": {
@@ -1772,12 +1772,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Returns the number of unread messages or mentions." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Visszaadja az olvasatlan üzenetek vagy az említések számát." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Gibt die Anzahl ungelesener Nachrichten oder Erwähnungen zurück." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Devuelve el número de mensajes sin leer o de menciones." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Renvoie le nombre de messages non lus ou de mentions." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "未読メッセージまたはメンションの数を返します。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Retorna o número de mensagens não lidas ou de menções." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Visszaadja az olvasatlan üzenetek vagy az említések számát." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Gibt die Anzahl ungelesener Nachrichten oder Erwähnungen zurück." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Devuelve el número de mensajes sin leer o de menciones." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Renvoie le nombre de messages non lus ou de mentions." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "未読メッセージまたはメンションの数を返します。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Retorna o número de mensagens não lidas ou de menções." } }
       }
     },
     "count-parameter": {
@@ -1785,12 +1785,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Count" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Számlálás" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Anzahl" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Recuento" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Nombre" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "カウント対象" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Contagem" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Számlálás" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Anzahl" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Recuento" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Nombre" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "カウント対象" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Contagem" } }
       }
     },
     "unread-kind-type": {
@@ -1798,12 +1798,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Unread Count Type" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Számlálás típusa" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Art der Zählung" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Tipo de recuento" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Type de comptage" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "カウントの種類" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Tipo de contagem" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Számlálás típusa" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Art der Zählung" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Tipo de recuento" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Type de comptage" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "カウントの種類" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Tipo de contagem" } }
       }
     },
     "unread-kind-messages": {
@@ -1811,12 +1811,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Unread Messages" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Olvasatlan üzenetek" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Ungelesene Nachrichten" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Mensajes sin leer" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Messages non lus" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "未読メッセージ" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Mensagens não lidas" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Olvasatlan üzenetek" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Ungelesene Nachrichten" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mensajes sin leer" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Messages non lus" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "未読メッセージ" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Mensagens não lidas" } }
       }
     },
     "unread-kind-mentions": {
@@ -1824,12 +1824,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Mentions" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Említések" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Erwähnungen" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Menciones" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Mentions" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "メンション" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Menções" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Említések" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Erwähnungen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Menciones" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Mentions" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "メンション" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Menções" } }
       }
     },
     "unread-messages-done": {
@@ -1841,27 +1841,27 @@
           "other": { "stringUnit": { "state": "translated", "value": "%lld unread messages." } }
         } } },
         "hu": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld olvasatlan üzenet." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld olvasatlan üzenet." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld olvasatlan üzenet." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld olvasatlan üzenet." } }
         } } },
         "de": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld ungelesene Nachricht." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld ungelesene Nachrichten." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld ungelesene Nachricht." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld ungelesene Nachrichten." } }
         } } },
         "es": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld mensaje sin leer." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld mensajes sin leer." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld mensaje sin leer." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld mensajes sin leer." } }
         } } },
         "fr": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld message non lu." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld messages non lus." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld message non lu." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld messages non lus." } }
         } } },
         "ja": { "variations": { "plural": {
-          "other": { "stringUnit": { "state": "needs_review", "value": "未読メッセージは%lld件です。" } }
+          "other": { "stringUnit": { "state": "translated", "value": "未読メッセージは%lld件です。" } }
         } } },
         "pt-BR": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld mensagem não lida." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld mensagens não lidas." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld mensagem não lida." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld mensagens não lidas." } }
         } } }
       }
     },
@@ -1874,27 +1874,27 @@
           "other": { "stringUnit": { "state": "translated", "value": "%lld mentions." } }
         } } },
         "hu": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld említés." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld említés." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld említés." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld említés." } }
         } } },
         "de": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld Erwähnung." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld Erwähnungen." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld Erwähnung." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld Erwähnungen." } }
         } } },
         "es": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld mención." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld menciones." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld mención." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld menciones." } }
         } } },
         "fr": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld mention." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld mentions." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld mention." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld mentions." } }
         } } },
         "ja": { "variations": { "plural": {
-          "other": { "stringUnit": { "state": "needs_review", "value": "メンションは%lld件です。" } }
+          "other": { "stringUnit": { "state": "translated", "value": "メンションは%lld件です。" } }
         } } },
         "pt-BR": { "variations": { "plural": {
-          "one": { "stringUnit": { "state": "needs_review", "value": "%lld menção." } },
-          "other": { "stringUnit": { "state": "needs_review", "value": "%lld menções." } }
+          "one": { "stringUnit": { "state": "translated", "value": "%lld menção." } },
+          "other": { "stringUnit": { "state": "translated", "value": "%lld menções." } }
         } } }
       }
     },
@@ -1903,12 +1903,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "An away message has to fit on one line." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "A távolléti üzenetnek el kell férnie egy sorban." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Eine Abwesenheitsnachricht muss in eine Zeile passen." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "El mensaje de ausencia tiene que caber en una línea." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Un message d’absence doit tenir sur une seule ligne." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "離席メッセージは1行にする必要があります。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "A mensagem de ausência precisa caber em uma linha." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "A távolléti üzenetnek el kell férnie egy sorban." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Eine Abwesenheitsnachricht muss in eine Zeile passen." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El mensaje de ausencia tiene que caber en una línea." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Un message d’absence doit tenir sur une seule ligne." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "不在メッセージは1行にする必要があります。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "A mensagem de ausência precisa caber em uma linha." } }
       }
     },
     "notifications-title": {
@@ -1916,12 +1916,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Set IRC Conversation Notifications" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "IRC-beszélgetés értesítéseinek beállítása" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen einer IRC-Unterhaltung festlegen" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Definir notificaciones de una conversación IRC" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Définir les notifications d’une conversation IRC" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "IRCの会話の通知を設定" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Definir notificações de uma conversa no IRC" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "IRC-beszélgetés értesítéseinek beállítása" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Benachrichtigungen einer IRC-Unterhaltung festlegen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Definir notificaciones de una conversación IRC" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Définir les notifications d’une conversation IRC" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "IRCの会話の通知を設定" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Definir notificações de uma conversa no IRC" } }
       }
     },
     "notifications-description": {
@@ -1929,12 +1929,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Chooses what a channel or direct conversation notifies you about, or mutes it." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Kiválasztja, miről értesítsen egy csatorna vagy privát beszélgetés, vagy elnémítja azt." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Legt fest, worüber dich ein Kanal oder eine private Unterhaltung benachrichtigt, oder schaltet ihn bzw. sie stumm." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Elige sobre qué te avisa un canal o una conversación directa, o lo silencia." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Choisit ce qu’un canal ou une conversation directe vous notifie, ou le met en sourdine." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "チャンネルやダイレクトメッセージで何を通知するかを選ぶか、消音します。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Escolhe sobre o que um canal ou uma conversa direta notifica você, ou o silencia." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Kiválasztja, miről értesítsen egy csatorna vagy privát beszélgetés, vagy elnémítja azt." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Legt fest, worüber dich ein Kanal oder eine private Unterhaltung benachrichtigt, oder schaltet ihn bzw. sie stumm." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige sobre qué te avisa un canal o una conversación directa, o lo silencia." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Choisit ce qu’un canal ou une conversation directe vous notifie, ou le met en sourdine." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "チャンネルやダイレクトメッセージで何を通知するかを選ぶか、消音します。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Escolhe sobre o que um canal ou uma conversa direta notifica você, ou o silencia." } }
       }
     },
     "level-parameter": {
@@ -1942,12 +1942,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Level" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Szint" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Stufe" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Nivel" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Niveau" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "レベル" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Nível" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Szint" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Stufe" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Nivel" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Niveau" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "レベル" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Nível" } }
       }
     },
     "minutes-parameter": {
@@ -1955,12 +1955,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Minutes" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Perc" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Minuten" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Minutos" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Minutes" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "分" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Minutos" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Perc" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Minuten" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Minutos" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Minutes" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "分" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Minutos" } }
       }
     },
     "notification-level-type": {
@@ -1968,12 +1968,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Notification Level" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Értesítési szint" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungsstufe" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Nivel de notificación" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Niveau de notification" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "通知レベル" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Nível de notificação" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Értesítési szint" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Benachrichtigungsstufe" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Nivel de notificación" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Niveau de notification" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "通知レベル" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Nível de notificação" } }
       }
     },
     "notification-level-all-messages": {
@@ -1981,12 +1981,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "All Messages" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Minden üzenet" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Alle Nachrichten" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Todos los mensajes" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Tous les messages" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "すべてのメッセージ" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Todas as mensagens" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Minden üzenet" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Alle Nachrichten" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Todos los mensajes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Tous les messages" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "すべてのメッセージ" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Todas as mensagens" } }
       }
     },
     "notification-level-mentions-only": {
@@ -1994,12 +1994,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Mentions Only" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Csak említések" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Nur Erwähnungen" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Solo menciones" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Mentions uniquement" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "メンションのみ" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Somente menções" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Csak említések" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Nur Erwähnungen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Solo menciones" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Mentions uniquement" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "メンションのみ" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Somente menções" } }
       }
     },
     "notification-level-muted": {
@@ -2007,12 +2007,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Muted" } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Némítva" } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Stummgeschaltet" } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Silenciada" } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "En sourdine" } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "消音" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Silenciada" } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Némítva" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Stummgeschaltet" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Silenciada" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "En sourdine" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "消音" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Silenciada" } }
       }
     },
     "notifications-all-messages-done": {
@@ -2020,12 +2020,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Notifications for %@: all messages." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "%@ értesítései: minden üzenet." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen für %@: alle Nachrichten." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Notificaciones de %@: todos los mensajes." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Notifications pour %@ : tous les messages." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "%@の通知：すべてのメッセージ。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Notificações de %@: todas as mensagens." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "%@ értesítései: minden üzenet." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Benachrichtigungen für %@: alle Nachrichten." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Notificaciones de %@: todos los mensajes." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Notifications pour %@ : tous les messages." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%@の通知: すべてのメッセージ。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Notificações de %@: todas as mensagens." } }
       }
     },
     "notifications-mentions-only-done": {
@@ -2033,12 +2033,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Notifications for %@: mentions only." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "%@ értesítései: csak említések." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen für %@: nur Erwähnungen." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Notificaciones de %@: solo menciones." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Notifications pour %@ : mentions uniquement." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "%@の通知：メンションのみ。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Notificações de %@: somente menções." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "%@ értesítései: csak említések." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Benachrichtigungen für %@: nur Erwähnungen." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Notificaciones de %@: solo menciones." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Notifications pour %@ : mentions uniquement." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%@の通知: メンションのみ。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Notificações de %@: somente menções." } }
       }
     },
     "notifications-muted-done": {
@@ -2046,12 +2046,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Notifications for %@: muted until you turn them back on." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "%@ értesítései: némítva, amíg vissza nem kapcsolod." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen für %@: stummgeschaltet, bis du sie wieder einschaltest." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Notificaciones de %@: silenciadas hasta que las vuelvas a activar." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Notifications pour %@ : en sourdine jusqu’à ce que vous les réactiviez." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "%@の通知：再びオンにするまで消音。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Notificações de %@: silenciadas até você reativar." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "%@ értesítései: némítva, amíg vissza nem kapcsolod." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Benachrichtigungen für %@: stummgeschaltet, bis du sie wieder einschaltest." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Notificaciones de %@: silenciadas hasta que las vuelvas a activar." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Notifications pour %@ : en sourdine jusqu’à ce que vous les réactiviez." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%@の通知: 再びオンにするまで消音。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Notificações de %@: silenciadas até você reativar." } }
       }
     },
     "notifications-muted-until-done": {
@@ -2059,12 +2059,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Notifications for %1$@: muted until %2$@." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "%1$@ értesítései: némítva, vége: %2$@." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen für %1$@: stummgeschaltet bis %2$@." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Notificaciones de %1$@: silenciadas (hasta: %2$@)." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Notifications pour %1$@ : en sourdine (jusqu’à : %2$@)." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "%1$@の通知：%2$@まで消音。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Notificações de %1$@: silenciadas (até: %2$@)." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "%1$@ értesítései: némítva, vége: %2$@." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Benachrichtigungen für %1$@: stummgeschaltet bis %2$@." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Notificaciones de %1$@: silenciadas (hasta: %2$@)." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Notifications pour %1$@ : en sourdine (jusqu’à : %2$@)." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%1$@の通知: %2$@まで消音。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Notificações de %1$@: silenciadas (até: %2$@)." } }
       }
     },
     "error-mute-minutes-range": {
@@ -2072,12 +2072,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Minutes must be between %1$lld and %2$lld." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "A percek száma %1$lld és %2$lld között lehet." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Die Minuten müssen zwischen %1$lld und %2$lld liegen." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Los minutos deben estar entre %1$lld y %2$lld." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Le nombre de minutes doit être compris entre %1$lld et %2$lld." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "分は%1$lldから%2$lldの間で指定してください。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Os minutos devem estar entre %1$lld e %2$lld." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "A percek száma %1$lld és %2$lld között lehet." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Die Minuten müssen zwischen %1$lld und %2$lld liegen." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Los minutos deben estar entre %1$lld y %2$lld." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Le nombre de minutes doit être compris entre %1$lld et %2$lld." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "分は%1$lldから%2$lldの間で指定してください。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Os minutos devem estar entre %1$lld e %2$lld." } }
       }
     },
     "error-minutes-without-mute": {
@@ -2085,12 +2085,12 @@
       "extractionState": "manual",
       "localizations": {
         "en": { "stringUnit": { "state": "translated", "value": "Minutes can only be used with Muted." } },
-        "hu": { "stringUnit": { "state": "needs_review", "value": "Perceket csak a „Némítva” szinthez adhatsz meg." } },
-        "de": { "stringUnit": { "state": "needs_review", "value": "Minuten sind nur zusammen mit „Stummgeschaltet“ möglich." } },
-        "es": { "stringUnit": { "state": "needs_review", "value": "Los minutos solo se pueden usar con «Silenciada»." } },
-        "fr": { "stringUnit": { "state": "needs_review", "value": "Les minutes ne s’utilisent qu’avec « En sourdine »." } },
-        "ja": { "stringUnit": { "state": "needs_review", "value": "分は「消音」の場合にのみ指定できます。" } },
-        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Os minutos só podem ser usados com “Silenciada”." } }
+        "hu": { "stringUnit": { "state": "translated", "value": "Perceket csak a „Némítva” szinthez adhatsz meg." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Minuten sind nur zusammen mit „Stummgeschaltet“ möglich." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Los minutos solo se pueden usar con «Silenciada»." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Les minutes ne s’utilisent qu’avec « En sourdine »." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "分は「消音」の場合にのみ指定できます。" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Os minutos só podem ser usados com “Silenciada”." } }
       }
     }
   },

@@ -253,37 +253,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Távolléti állapotom beállítása a(z) ${applicationName} appban"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Meinen Abwesenheitsstatus in ${applicationName} festlegen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Definir mi estado de ausencia en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Définir mon statut d’absence dans ${applicationName}"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "${applicationName}で離席状態を設定"
+            "state": "translated",
+            "value": "${applicationName}で不在状態を設定"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Definir meu status de ausência no ${applicationName}"
           }
         }

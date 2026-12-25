@@ -2125,37 +2125,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "El nem küldött üzenetek megőrzése kilépés után"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Nicht gesendete Nachrichten nach dem Beenden behalten"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Conservar los mensajes sin enviar al salir"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Conserver les messages non envoyés après avoir quitté l’app"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "終了後も未送信のメッセージを保持"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Manter mensagens não enviadas após encerrar"
           }
         }
@@ -2173,37 +2173,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ezen a Macen tárolódnak, legfeljebb 30 napig. A parancsok, a privát válaszok és a szolgáltatásoknak, például a NickServnek szánt üzenetek soha nem tárolódnak. Kikapcsoláskor a tárolt üzenetek törlődnek."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Werden bis zu 30 Tage auf diesem Mac gespeichert. Befehle, private Antworten und Nachrichten an Dienste wie NickServ werden nie gespeichert. Beim Ausschalten wird alles Gespeicherte gelöscht."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Se guardan en este Mac durante un máximo de 30 días. Los comandos, las respuestas privadas y los mensajes a servicios como NickServ nunca se guardan. Al desactivar esta opción, se elimina lo guardado."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ils sont stockés sur ce Mac pendant 30 jours au maximum. Les commandes, les réponses privées et les messages adressés à des services tels que NickServ ne sont jamais stockés. Désactiver cette option supprime ce qui a été stocké."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "このMacに最長30日間保存されます。コマンド、非公開の返信、NickServなどのサービス宛てのメッセージは保存されません。オフにすると、保存した内容は削除されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ficam armazenadas neste Mac por até 30 dias. Comandos, respostas privadas e mensagens para serviços como o NickServ nunca são armazenados. Ao desativar esta opção, o que foi armazenado é apagado."
           }
         }
@@ -6589,37 +6589,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Említések listájának megőrzése"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Liste der Erwähnungen führen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Guardar una lista de menciones"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Conserver une liste des mentions"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "メンションのリストを保存"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Manter uma lista de menções"
           }
         }
@@ -6637,37 +6637,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Az Ablak > Említések a legújabb 2000 említést mutatja szövegükkel együtt, az összes szerverről. Ezen a Macen tárolódnak. A kikapcsolás törli őket."
+            "state": "translated",
+            "value": "Az Ablak > Említések a legújabb 2000 említést mutatja szövegükkel együtt, az összes kiszolgálóról. Ezen a Macen tárolódnak. A kikapcsolás törli őket."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Unter „Fenster“ > „Erwähnungen“ findest du die neuesten 2.000 mit ihrem Text, von allen Servern. Sie werden auf diesem Mac gespeichert. Durch Ausschalten werden sie gelöscht."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ventana > Menciones muestra las 2000 más recientes, con su texto, de todos los servidores. Se guardan en este Mac. Si lo desactivas, se eliminan."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Fenêtre > Mentions affiche les 2 000 plus récentes, avec leur texte, de tous les serveurs. Elles sont stockées sur ce Mac. Si vous désactivez cette option, elles sont supprimées."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "「ウインドウ」>「メンション」に、すべてのサーバの最新2,000件が本文とともに表示されます。このMacに保存され、オフにすると削除されます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Janela > Menções mostra as 2.000 mais recentes, com o texto, de todos os servidores. Elas ficam armazenadas neste Mac. Ao desativar, elas são apagadas."
           }
         }
@@ -13405,37 +13405,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Um eine einzelne Unterhaltung stummzuschalten oder festzulegen, worüber sie benachrichtigt, verwende „Benachrichtigungen“ in ihrem Menü."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Para silenciar una conversación o elegir de qué te avisa, usa «Notificaciones» en su menú."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Pour mettre une conversation en sourdine ou choisir ce qu’elle notifie, utilisez « Notifications » dans son menu."
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Egy beszélgetés némításához vagy annak megadásához, hogy miről értesítsen, használd a menüjében az „Értesítések” pontot."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "個別の会話を消音したり、通知する内容を選んだりするには、その会話のメニューの「通知」を使います。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Para silenciar uma conversa ou escolher sobre o que ela avisa, use “Notificações” no menu dela."
           }
         }
@@ -18541,37 +18541,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Bei Kanälen benachrichtigen, die auf „Alle Nachrichten“ stehen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Avisarme de los canales configurados en «Todos los mensajes»"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Me notifier des canaux réglés sur « Tous les messages »"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Értesítés a „Minden üzenet” beállítású csatornákról"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "「すべてのメッセージ」に設定したチャンネルを通知"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Avisar sobre canais definidos como “Todas as mensagens”"
           }
         }

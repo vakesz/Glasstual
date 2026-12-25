@@ -19481,37 +19481,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Elfogadod %@ üzeneteit?"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Nachrichten von %@ annehmen?"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "¿Aceptar mensajes de %@?"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Accepter les messages de %@ ?"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@からのメッセージを許可しますか?"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Aceitar mensagens de %@?"
           }
         }
@@ -19529,37 +19529,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ privát üzenetet próbált küldeni neked, de a +g felhasználói módod visszatartotta. Maga az üzenet elveszett."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ wollte dir eine private Nachricht senden, aber dein Benutzermodus +g hat sie abgefangen. Die Nachricht selbst ist verloren."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ intentó enviarte un mensaje privado, pero tu modo de usuario +g lo bloqueó. El mensaje se ha perdido."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ a essayé de vous envoyer un message privé, mais votre mode utilisateur +g l’a bloqué. Le message est perdu."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "%@がプライベートメッセージを送信しようとしましたが、ユーザモード+gによりブロックされました。メッセージの内容は失われています。"
+            "state": "translated",
+            "value": "%@が非公開メッセージを送信しようとしましたが、ユーザモード+gによりブロックされました。メッセージの内容は失われています。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ tentou enviar uma mensagem privada a você, mas seu modo de usuário +g a bloqueou. A mensagem foi perdida."
           }
         }
@@ -19577,37 +19577,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Mellőzés"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ignorieren"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ignorar"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ignorer"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "無視"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ignorar"
           }
         }

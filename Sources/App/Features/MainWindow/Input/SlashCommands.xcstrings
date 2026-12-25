@@ -7645,37 +7645,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Üzenetek engedélyezése valakitől +g felhasználói mód mellett"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Nachrichten einer Person trotz Benutzermodus +g zulassen"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Permitir que alguien te escriba mientras tu modo de usuario es +g"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Autoriser quelqu’un à vous écrire malgré le mode utilisateur +g"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "ユーザモード+gのときに特定の相手からのメッセージを許可します"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Permitir que alguém envie mensagens a você no modo de usuário +g"
           }
         }

@@ -4189,37 +4189,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Küldés %@ ellenőrzése nélkül?"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Senden, ohne %@ zu überprüfen?"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "¿Enviar sin verificar a %@?"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Envoyer sans vérifier %@ ?"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@を確認せずに送信しますか？"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Enviar sem verificar %@?"
           }
         }
@@ -4237,37 +4237,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Aki a(z) „%2$@” fájl fogadásához kapcsolódott, nem mutatott tanúsítványt, ezért a Glasstual nem tudja megerősíteni, hogy valóban %1$@ az. A kapcsolat titkosított, de a fájlt más is megkaphatja."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Wer sich zum Empfangen von „%2$@“ verbunden hat, hat kein Zertifikat vorgelegt. Glasstual kann daher nicht bestätigen, dass es wirklich %1$@ ist. Die Verbindung ist verschlüsselt, aber jemand anderes könnte die Datei erhalten."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Quien se ha conectado para recibir «%2$@» no ha presentado ningún certificado, así que Glasstual no puede confirmar que sea realmente %1$@. La conexión está cifrada, pero otra persona podría recibir el archivo."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "La personne qui s’est connectée pour recevoir « %2$@ » n’a présenté aucun certificat : Glasstual ne peut donc pas confirmer qu’il s’agit bien de %1$@. La connexion est chiffrée, mais quelqu’un d’autre pourrait recevoir le fichier."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "「%2$@」を受け取るために接続した相手が証明書を提示しなかったため、本当に%1$@かどうかを確認できません。接続は暗号化されていますが、別の人がファイルを受け取る可能性があります。"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Quem se conectou para receber “%2$@” não apresentou certificado, então o Glasstual não pode confirmar que é mesmo %1$@. A conexão é criptografada, mas outra pessoa pode receber o arquivo."
           }
         }
@@ -4285,37 +4285,37 @@
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Küldés ellenőrzés nélkül"
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Ohne Überprüfung senden"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Enviar sin verificar"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Envoyer sans vérifier"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "確認せずに送信"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Enviar sem Verificar"
           }
         }

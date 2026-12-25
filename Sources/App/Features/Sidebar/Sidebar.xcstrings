@@ -829,37 +829,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Stummgeschaltet"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Silenciada"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "En sourdine"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Elnémítva"
+            "state": "translated",
+            "value": "Némítva"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "消音中"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Silenciada"
           }
         }
@@ -877,37 +877,37 @@
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Stummgeschaltet bis %@"
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Silenciada hasta: %@"
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "En sourdine jusqu’à : %@"
           }
         },
         "hu": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Elnémítva, vége: %@"
+            "state": "translated",
+            "value": "Némítva, vége: %@"
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@まで消音中"
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Silenciada até: %@"
           }
         }
