@@ -11,14 +11,20 @@ import Testing
 @Suite("Secure DCC presentation")
 @MainActor
 struct FileTransferSecurityPresentationTests {
-	private let center = FileTransferStore()
+	private let registry: DCCFileTransferRegistry
+	private let center: FileTransferStore
 
-	private func transfer(security: DCCOfferSecurity, on session: ServerSession) throws -> FileTransfer {
-		let transfer = try #require(FileTransfer.receiver(
-			for: session, center: center, nickname: "alice", address: "203.0.113.5", port: 1234,
+	init() {
+		registry = DCCFileTransferRegistry()
+		center = FileTransferStore(registry: registry)
+	}
+
+	private func transfer(security: DCCOfferSecurity, on session: ServerSession) throws -> DCCFileTransfer {
+		let transfer = try #require(DCCFileTransfer.receiver(
+			for: session, registry: registry, nickname: "alice", address: "203.0.113.5", port: 1234,
 			filename: "file.bin", filesize: 1024, token: nil, security: security
 		))
-		center.model.add(transfer)
+		registry.add(transfer)
 		return transfer
 	}
 
@@ -100,5 +106,28 @@ struct FileTransferSecurityPresentationTests {
 		let chat = DirectChatSession.connection(toPeer: "alice", address: "203.0.113.5", port: 5000, onSession: session)
 
 		#expect(chat.securityIndicator == nil)
+	}
+
+	@Test("A row says whose certificate waits for a decision")
+	func waitingStatus() {
+		let phase = FileTransferPhase.awaitingCertificate(during: .connecting)
+
+		#expect(phase.notice(role: .receiveDialing, peerNickname: "alice")
+			== String(localized: .FileTransfer.waitingForCertificateDecision("alice")))
+	}
+
+	@Test("Each secure failure has the wording it has for a direct chat", arguments: [
+		DCCTransferError.peerCertificateRejected, .peerCertificateRequired, .weakPeerCertificate,
+		.tlsHandshakeFailed("bad record"), .identityUnavailable,
+	])
+	func secureFailures(error: DCCTransferError) throws {
+		let expected = try #require(ConnectionSafetyStrings.SecureDCC.message(for: error, peer: "alice"))
+		#expect(FileTransferFailure.transport(error).message(peerNickname: "alice") == expected)
+		#expect(DirectChatPolicy.closedNotice(peer: "alice", error: error) == expected)
+	}
+
+	@Test("A failure any connection can have has no secure wording")
+	func plainFailureHasNoSecureWording() {
+		#expect(ConnectionSafetyStrings.SecureDCC.message(for: .closedByPeer, peer: "alice") == nil)
 	}
 }

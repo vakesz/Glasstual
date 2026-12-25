@@ -6,7 +6,7 @@ import Foundation
 /// What ``DirectConnectionCoordinator`` needs of the session besides
 /// ``SessionContext``.
 protocol DirectConnectionHost: SessionContext {
-	/// The session, as the file-transfer window knows it by.
+	/// The session a transfer is offered through and belongs to.
 	var owningSession: ServerSession { get }
 	/// Names the network in the store of saved certificates.
 	var uniqueIdentifier: String { get }

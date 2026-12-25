@@ -6,7 +6,7 @@ import Foundation
 
 // MARK: - Asking the sender to resume
 
-extension FileTransfer {
+extension DCCFileTransfer {
 	/// Asks the sender to leave out the first `position` bytes, which are here
 	/// already.
 	func requestResume(at position: UInt64) {
@@ -66,7 +66,7 @@ extension FileTransfer {
 
 // MARK: - Answering a receiver that wants to resume
 
-extension FileTransfer {
+extension DCCFileTransfer {
 	func didReceiveResumeRequest(_ position: UInt64) {
 		guard role.isSender, position > 0, position <= totalFilesize,
 		      phase == .negotiating(.waitingForPeer) else { return }

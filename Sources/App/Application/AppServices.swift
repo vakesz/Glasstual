@@ -65,7 +65,10 @@ final class AppServices {
 	lazy var scrollback = Scrollback(location: .standard)
 	private(set) lazy var chatServices = makeChatServices()
 	private(set) lazy var connectionRequests = ServerConnectionRequests(services: chatServices)
-	private(set) lazy var fileTransfers = FileTransferStore(scenes: scenes)
+	/// Made here because the scenes ask for the store that lists these before
+	/// the chat services may be made.
+	private let fileTransferRegistry = DCCFileTransferRegistry()
+	private(set) lazy var fileTransfers = FileTransferStore(registry: fileTransferRegistry, scenes: scenes)
 	private(set) lazy var messageRules = MessageRules()
 	private(set) lazy var scripts = ScriptCatalogStore()
 	private(set) lazy var notifications = UserNotificationController(dependencies: UserNotificationDependencies(
@@ -246,7 +249,7 @@ extension AppServices {
 		services.channelList = serverChannelLists
 		services.applicationState = applicationState
 		services.notifications = notifications
-		services.fileTransfers = fileTransfers
+		services.fileTransfers.presenter = fileTransfers
 		services.messageRules = messageRules.engine
 		services.runScript = { [scripts] command, input, target, session in
 			scripts.runScript(forOutgoingCommand: command, input: input, target: target, on: session)
@@ -282,6 +285,7 @@ extension AppServices {
 		ChatServices(
 			certificates: CertificatePresenter(prompts: prompts),
 			connectToServer: { [weak self] in self?.connectionRequests.connect(using: $0) },
+			fileTransfers: fileTransferRegistry,
 			credentialPersistence: KeychainPersistence(reportFailure: { [prompts] error, retry in
 				KeychainAlerts.showFailure(
 					error,

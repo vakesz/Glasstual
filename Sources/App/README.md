@@ -61,7 +61,11 @@ views, models, strings and platform adapters together.
 - `Chat/Bouncer`: soju network discovery, one connection per network, the
   sidebar hierarchy, and ZNC commands, playback and module messages.
 - `Chat/DirectConnection`: DCC file transfers, direct chats, their encryption
-  and XDCC requests.
+  and XDCC requests. `FileTransfer` holds every transfer and its negotiation;
+  only `DCCFileTransferRegistry` decides which transfer a peer's request is
+  about.
+- `Features/FileTransfer`: the File Transfers window, download destinations and
+  disk space, and the text of a transfer's phases and failures.
 - `Chat/Formatting`: the colors, fonts and control codes of text a person is
   composing.
 - `Chat/Session/Config`: persisted server and conversation configuration.

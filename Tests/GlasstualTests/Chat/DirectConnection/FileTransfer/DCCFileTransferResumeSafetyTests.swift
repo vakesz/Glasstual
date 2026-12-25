@@ -11,10 +11,10 @@ import Testing
 /// rename had run. A peer offering `photo.jpg` could therefore append its data
 /// on to an unrelated `photo.jpg` in the download folder — and, when the sizes
 /// happened to match, report the transfer complete without a byte arriving.
-@Suite("File transfer resume safety")
+@Suite("DCC file transfer resume safety")
 @MainActor
-struct FileTransferResumeSafetyTests {
-	private let center = FileTransferStore()
+struct DCCFileTransferResumeSafetyTests {
+	private let registry = DCCFileTransferRegistry()
 
 	@Test("An offered name already in use is never the one written into")
 	func anExistingFileIsNotResumedInto() async throws {
@@ -61,17 +61,16 @@ struct FileTransferResumeSafetyTests {
 		var security = DCCOfferSecurity.plain
 	}
 
-	private func add(_ offer: Offer, on session: ServerSession, port: UInt16) throws -> FileTransfer {
-		let identifier = try #require(center.addReceiver(
+	private func add(_ offer: Offer, on session: ServerSession, port: UInt16) throws -> DCCFileTransfer {
+		try #require(registry.addReceiver(
 			for: session, nickname: offer.nickname, address: "203.0.113.5", port: port,
 			filename: offer.filename, filesize: offer.filesize, token: nil, security: offer.security,
-			peerIsKnown: false
+			origin: .offer
 		))
-		return try #require(center.fileTransfer(withUniqueIdentifier: identifier))
 	}
 
 	/// A listed download that failed with 128 bytes of the default offer.
-	private func addPartial(on session: ServerSession, in directory: String) async throws -> FileTransfer {
+	private func addPartial(on session: ServerSession, in directory: String) async throws -> DCCFileTransfer {
 		let transfer = try add(Offer(), on: session, port: 1234)
 		transfer.path = directory
 		await transfer.claimDestinationFile()
@@ -93,7 +92,7 @@ struct FileTransferResumeSafetyTests {
 		let offered = try add(Offer(nickname: "alice"), on: session, port: 4321)
 
 		#expect(offered === partial)
-		#expect(center.model.transfers.map(\.wireFilename) == ["photo.jpg", "other.jpg"])
+		#expect(registry.transfers.map(\.wireFilename) == ["photo.jpg", "other.jpg"])
 		#expect(partial.phase == .stopped)
 		partial.open()
 		await partial.negotiation.filePreparationTask?.value
@@ -203,10 +202,10 @@ struct FileTransferResumeSafetyTests {
 		#expect(transfer.phase == .failed(.resumeNotAnswered, retry: .restart))
 	}
 
-	private func receiver(filename: String, in directory: String) throws -> FileTransfer {
-		let transfer = try #require(FileTransfer.receiver(
+	private func receiver(filename: String, in directory: String) throws -> DCCFileTransfer {
+		let transfer = try #require(DCCFileTransfer.receiver(
 			for: TestServerSession(),
-			center: center,
+			registry: registry,
 			nickname: "alice",
 			address: "203.0.113.5",
 			port: 1234,

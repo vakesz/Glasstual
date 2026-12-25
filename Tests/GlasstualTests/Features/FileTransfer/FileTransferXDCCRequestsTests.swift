@@ -10,11 +10,17 @@ import Testing
 @MainActor
 @Suite("File transfer XDCC requests")
 struct FileTransferXDCCRequestsTests {
-	private let center = FileTransferStore()
+	private let registry: DCCFileTransferRegistry
+	private let center: FileTransferStore
+
+	init() {
+		registry = DCCFileTransferRegistry()
+		center = FileTransferStore(registry: registry)
+	}
 
 	private func makeSession() -> TestServerSession {
 		let session = TestServerSession(configDictionary: ["nickname": "me"])
-		session.environment.services.fileTransfers = center
+		session.environment.services.fileTransfers.presenter = center
 		session.userNickname = "me"
 		session.markAsLoggedIn()
 		return session
@@ -103,8 +109,8 @@ struct FileTransferXDCCRequestsTests {
 	func requestedBadge() {
 		let session = makeSession()
 		let badge = { (origin: FileTransferOrigin) in
-			FileTransferRowPresentation(transfer: FileTransfer(
-				session: session, center: center, role: .receiveDialing, peerNickname: "Bot",
+			FileTransferRowPresentation(transfer: DCCFileTransfer(
+				session: session, registry: registry, role: .receiveDialing, peerNickname: "Bot",
 				filename: "file.mkv", totalFilesize: 1024, origin: origin
 			)).requestedBadge
 		}

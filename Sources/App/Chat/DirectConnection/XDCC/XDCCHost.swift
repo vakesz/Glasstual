@@ -5,7 +5,7 @@ import Foundation
 
 /// What ``XDCCRequester`` needs of the session besides ``SessionContext``.
 protocol XDCCHost: SessionContext {
-	/// The session, as the file-transfer window knows it by.
+	/// The session the file-transfer window lists the requests of.
 	var owningSession: ServerSession { get }
 	/// Tells one connect attempt of the session from the next.
 	var startupIdentifier: UUID { get }

@@ -4,12 +4,11 @@
 
 import Foundation
 
-/** What a parsed `DCC` request needs from the file-transfer feature.
+/** What the connections ask of the file-transfer feature.
 
- Every member speaks in the terms the request arrived in — a nickname, a port,
- a filename, a token — and no transfer crosses it: the feature finds the
- transfer a request belongs to, decides whether it is one that transfer can act
- on, and answers whether it did. */
+ The feature decides where files come from and go, and shows the transfers. The
+ transfers themselves, and which one a peer's request is about, are
+ ``DCCFileTransferRegistry``'s. */
 @MainActor
 protocol FileTransferPresenting: AnyObject {
 	/** Lists an inbound `DCC SEND`, and starts it when the settings say an offer
@@ -48,47 +47,4 @@ protocol FileTransferPresenting: AnyObject {
 
 	/// The session's XDCC requests changed; the window lists the ones waiting.
 	func xdccRequestsDidChange(on session: ServerSession)
-
-	/// Whether an offer of this session's is already waiting on `token`.
-	func sentOfferExists(withToken token: String, on session: ServerSession, peerNickname: String, filename: String) -> Bool
-
-	/** `DCC SEND` or `SSEND` answering a reverse offer of ours: the peer is
-	 listening at `address`, and the offer it names dials it.
-
-	 `false` when no offer of ours is waiting on that token, or the one it names
-	 disagrees about the file or about whether it is secure, in which case the
-	 request is not one we sent for. A secure offer is never answered in plain,
-	 nor a plain one over TLS. */
-	func sentOfferAccepted(
-		withToken token: String,
-		on session: ServerSession,
-		peerNickname: String,
-		filename: String,
-		address: String,
-		port: UInt16,
-		filesize: UInt64,
-		security: DCCOfferSecurity
-	) -> Bool
-
-	/// `DCC RESUME`: the peer asks for the rest of a file we are sending, from
-	/// `position`. `false` when no transfer of ours is in a state to answer it.
-	func resumeRequested(
-		at position: UInt64,
-		on session: ServerSession,
-		peerNickname: String,
-		filename: String,
-		port: UInt16,
-		token: String?
-	) -> Bool
-
-	/// `DCC ACCEPT`: the peer agreed to the resume we asked for. `false` when no
-	/// transfer of ours is waiting for that answer.
-	func resumeAccepted(
-		at position: UInt64,
-		on session: ServerSession,
-		peerNickname: String,
-		filename: String,
-		port: UInt16,
-		token: String?
-	) -> Bool
 }

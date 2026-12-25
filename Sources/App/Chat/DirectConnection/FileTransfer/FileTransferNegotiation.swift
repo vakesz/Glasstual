@@ -73,7 +73,7 @@ struct FileTransferNegotiation {
 
 // MARK: - Starting
 
-extension FileTransfer {
+extension DCCFileTransfer {
 	/// Starts the transfer, or tries it again. `path` is the folder a download
 	/// goes to unless it already has one.
 	func open(withPath path: String? = nil) {

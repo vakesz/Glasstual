@@ -7,10 +7,10 @@ import Testing
 
 /// How a transfer tells its peer where to connect, and who may.
 @MainActor
-@Suite("File transfer connection", .serialized)
-struct FileTransferConnectionTests {
-	/// Held for the test because a transfer's reference to its list is weak.
-	private let center = FileTransferStore()
+@Suite("DCC file transfer connection", .serialized)
+struct DCCFileTransferConnectionTests {
+	/// Held for the test because a transfer's reference to its registry is weak.
+	private let registry = DCCFileTransferRegistry()
 
 	@Test("An offer fails when this Mac's address cannot be found", .timeLimit(.minutes(1)))
 	func addressLookupFailure() async throws {
@@ -62,8 +62,8 @@ struct FileTransferConnectionTests {
 		let payload = TransferFixture.payload(byteCount: 1027)
 		let source = directory.appendingPathComponent("source")
 		try payload.write(to: source)
-		let receiver = try #require(FileTransfer.receiver(
-			for: session, center: center, nickname: "alice", address: offered, port: 0,
+		let receiver = try #require(DCCFileTransfer.receiver(
+			for: session, registry: registry, nickname: "alice", address: offered, port: 0,
 			filename: "file.bin", filesize: UInt64(payload.count), token: "42"
 		))
 		receiver.open(withPath: directory.path)
@@ -91,9 +91,9 @@ struct FileTransferConnectionTests {
 		await receiver.stopTask?.value
 	}
 
-	private func reverseSender(on session: ServerSession) -> FileTransfer {
-		FileTransfer(
-			session: session, center: center, role: .sendReverse, peerNickname: "alice",
+	private func reverseSender(on session: ServerSession) -> DCCFileTransfer {
+		DCCFileTransfer(
+			session: session, registry: registry, role: .sendReverse, peerNickname: "alice",
 			filename: "file.bin", totalFilesize: 2048
 		)
 	}

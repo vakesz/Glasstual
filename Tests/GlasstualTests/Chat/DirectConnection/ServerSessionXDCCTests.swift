@@ -39,29 +39,6 @@ private final class RecordingFileTransfers: FileTransferPresenting {
 	}
 
 	func xdccRequestsDidChange(on _: ServerSession) {}
-
-	func sentOfferExists(withToken _: String, on _: ServerSession, peerNickname _: String, filename _: String) -> Bool {
-		false
-	}
-
-	func sentOfferAccepted(
-		withToken _: String, on _: ServerSession, peerNickname _: String, filename _: String,
-		address _: String, port _: UInt16, filesize _: UInt64, security _: DCCOfferSecurity
-	) -> Bool {
-		false
-	}
-
-	func resumeRequested(
-		at _: UInt64, on _: ServerSession, peerNickname _: String, filename _: String, port _: UInt16, token _: String?
-	) -> Bool {
-		false
-	}
-
-	func resumeAccepted(
-		at _: UInt64, on _: ServerSession, peerNickname _: String, filename _: String, port _: UInt16, token _: String?
-	) -> Bool {
-		false
-	}
 }
 
 /// `/xdcc` sends exactly the lines it documents, remembers what it asked
@@ -84,7 +61,7 @@ struct ServerSessionXDCCTests {
 			nicknamePassword: nil,
 			fixture: ChatEnvironmentFixture(settings: settings)
 		)
-		session.environment.services.fileTransfers = fileTransfers
+		session.environment.services.fileTransfers.presenter = fileTransfers
 		session.userNickname = "me"
 		session.identity.hostmask = "me!u@h"
 		session.markAsLoggedIn()

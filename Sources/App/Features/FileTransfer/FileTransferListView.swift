@@ -188,7 +188,7 @@ struct FileTransferListView: View {
 	/// and a `stat`, which a row that is still moving bytes redraws too often to
 	/// be worth paying.
 	@ViewBuilder
-	private func row(for transfer: FileTransfer) -> some View {
+	private func row(for transfer: DCCFileTransfer) -> some View {
 		let identifiers = model.contextSelection(for: transfer.uniqueIdentifier)
 		let content = FileTransferRowView(transfer: transfer)
 			.tag(transfer.uniqueIdentifier)
@@ -255,7 +255,7 @@ struct FileTransferListView: View {
 }
 
 private struct FileTransferRowView: View {
-	let transfer: FileTransfer
+	let transfer: DCCFileTransfer
 
 	var body: some View {
 		let presentation = FileTransferRowPresentation(transfer: transfer)

@@ -24,7 +24,7 @@ final class XDCCRequester: ConnectionScoped {
 	private var ledger = XDCCRequestLedger() {
 		didSet {
 			guard let host else { return }
-			host.environment.services.fileTransfers?.xdccRequestsDidChange(on: host.owningSession)
+			host.environment.services.fileTransfers.presenter?.xdccRequestsDidChange(on: host.owningSession)
 		}
 	}
 
@@ -127,7 +127,7 @@ final class XDCCRequester: ConnectionScoped {
 		}
 		host.sendUnprinted(.privmsg, to: bot, text: "XDCC CANCEL")
 		_ = ledger.remove(bot: bot, casefold: host.casefoldNickname)
-		host.environment.services.fileTransfers?.stopRequestedTransfers(from: bot, on: host.owningSession)
+		host.environment.services.fileTransfers.presenter?.stopRequestedTransfers(from: bot, on: host.owningSession)
 		host.printDebugInformation(String(localized: .IRC.xdccCancelled(bot)))
 	}
 

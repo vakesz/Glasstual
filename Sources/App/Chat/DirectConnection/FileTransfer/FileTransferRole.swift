@@ -23,8 +23,4 @@ nonisolated enum FileTransferRole: Equatable, Sendable {
 		case .receiveDialing, .receiveListening: false
 		}
 	}
-
-	var direction: FileTransferDirection {
-		isSender ? .outgoing : .incoming
-	}
 }

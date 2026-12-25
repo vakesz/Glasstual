@@ -66,6 +66,10 @@ nonisolated enum ConnectionSafetyStrings {
 		static func notStartedWithoutSpace(filename: String, sender: String) -> String {
 			String(localized: .ConnectionSafety.fileTransferNotStartedNoSpace(filename, sender))
 		}
+
+		static func notQuarantined(filename: String) -> String {
+			String(localized: .ConnectionSafety.fileTransferNotQuarantined(filename))
+		}
 	}
 
 	enum Wire {

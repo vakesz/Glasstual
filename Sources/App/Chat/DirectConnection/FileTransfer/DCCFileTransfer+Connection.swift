@@ -18,7 +18,7 @@ import os
 
 // MARK: - Telling the peer where to connect
 
-extension FileTransfer {
+extension DCCFileTransfer {
 	/// Names the listening port to the peer, once it is known how the peer can
 	/// reach it.
 	func listeningServerDidStart(on port: UInt16) {
@@ -113,7 +113,7 @@ extension FileTransfer {
 	private func unusedToken() -> String? {
 		for _ in 0 ..< 300 {
 			let candidate = String(UInt64.random(in: 1 ... UInt64.max))
-			if center?.fileTransferExists(withToken: candidate) != true {
+			if registry?.isTokenInUse(candidate) != true {
 				return candidate
 			}
 		}
@@ -121,9 +121,9 @@ extension FileTransfer {
 	}
 
 	/// Dials the port a peer opened for this side's reverse offer.
-	func didReceiveSendRequest(_ address: String, port: UInt16) {
+	func didReceiveSendRequest(_ endpoint: DCCPeerEndpoint) {
 		guard role == .sendReverse, phase == .negotiating(.waitingForPeer) else { return }
-		peerEndpoint = (address, port)
+		peerEndpoint = endpoint
 		enter(.negotiating(.connecting))
 		let resuming = negotiation.negotiationTask
 		let run = negotiation.runID
@@ -138,7 +138,7 @@ extension FileTransfer {
 
 // MARK: - Following the transfer actor
 
-extension FileTransfer {
+extension DCCFileTransfer {
 	/// Hands the transfer to a ``DCCTransfer`` actor and follows it.
 	///
 	/// Every event arrives back here on the main actor, which is where the
@@ -283,7 +283,7 @@ extension FileTransfer {
 		let url = URL(fileURLWithPath: path)
 		let file = FileTransferLocalFile(url: url, accessURL: fileAccessURL ?? url)
 		guard file.withAccess(DCCQuarantine.apply) == false else { return }
-		session?.printDebugInformation(toConsole: String(localized: .FileTransfer.quarantineFailed(filename)))
+		session?.printDebugInformation(toConsole: ConnectionSafetyStrings.FileTransfer.notQuarantined(filename: filename))
 	}
 
 	private func transferDidProgress(to processedBytes: UInt64) {

@@ -8,8 +8,8 @@ import os
 
 /** The files and chats one session's users offer each other over DCC.
 
- A parsed `DCC` request ends up here: as a transfer in the file-transfer
- feature, a notification and a line in the transcript, or as a chat
+ A parsed `DCC` request ends up here: as a transfer in
+ ``DCCFileTransferRegistry``, a notification and a line in the transcript, or as a chat
  (``DirectChatRouter``). Offers nobody asked for are throttled, and the
  questions they raise wait in ``DCCQuestions``. */
 final class DirectConnectionCoordinator {
@@ -85,6 +85,7 @@ final class DirectConnectionCoordinator {
 		on host: any DirectConnectionHost
 	) {
 		let fileTransfers = host.environment.services.fileTransfers
+		let peer = DCCTransferPeer(nickname: sender, on: host)
 		switch request {
 		case let .unsupported(verb):
 			/* Each decline is a line in front of the user, so a flood of them is
@@ -113,9 +114,9 @@ final class DirectConnectionCoordinator {
 			if port == 0 {
 				/* A passive offer naming a token one of our own offers is already
 				 waiting on is not an answer to it: ours is the one that asked. */
-				guard fileTransfers?.sentOfferExists(
-					withToken: token, on: host.owningSession, peerNickname: sender, filename: filename
-				) != true else {
+				guard fileTransfers.sentOfferExists(
+					token: token, file: DCCOfferKey(peer: peer, filename: filename)
+				) == false else {
 					printInvalidRequest(from: sender, on: host)
 					return
 				}
@@ -127,24 +128,24 @@ final class DirectConnectionCoordinator {
 			}
 			/* A reply to a reverse offer of ours has to be of the same kind: an
 			 SSEND token answered by a SEND would carry the file in plain. */
-			guard fileTransfers?.sentOfferAccepted(
-				withToken: token, on: host.owningSession, peerNickname: sender, filename: filename,
-				address: address, port: port, filesize: filesize, security: security
-			) == true else {
+			guard fileTransfers.acceptSentOffer(
+				token: token, file: DCCOfferKey(peer: peer, filename: filename), filesize: filesize, security: security,
+				endpoint: DCCPeerEndpoint(address: address, port: port)
+			) else {
 				printInvalidRequest(from: sender, on: host)
 				return
 			}
 		case let .resume(filename, port, position, token):
-			guard fileTransfers?.resumeRequested(
-				at: position, on: host.owningSession, peerNickname: sender, filename: filename, port: port, token: token
-			) == true else {
+			guard fileTransfers.resumeRequested(at: position, by: DCCResumeRequest(
+				file: DCCOfferKey(peer: peer, filename: filename), port: port, token: token
+			)) else {
 				printInvalidRequest(from: sender, on: host)
 				return
 			}
 		case let .accept(filename, port, position, token):
-			guard fileTransfers?.resumeAccepted(
-				at: position, on: host.owningSession, peerNickname: sender, filename: filename, port: port, token: token
-			) == true else {
+			guard fileTransfers.resumeAccepted(at: position, by: DCCResumeRequest(
+				file: DCCOfferKey(peer: peer, filename: filename), port: port, token: token
+			)) else {
 				printInvalidRequest(from: sender, on: host)
 				return
 			}
@@ -197,7 +198,7 @@ final class DirectConnectionCoordinator {
 		 matched on nickname alone may be answered by whoever took it. */
 		let peerIsKnown = isKnownPeer(nickname, senderHostmask: hostmask, senderAccount: account, on: host)
 			|| (requested?.isBoundToHost == true && settings.xdccRequestsAreKnownPeers)
-		guard let fileTransfers = host.environment.services.fileTransfers, let identifier = fileTransfers.addReceiver(
+		guard let presenter = host.environment.services.fileTransfers.presenter, let identifier = presenter.addReceiver(
 			for: host.owningSession, nickname: nickname, address: address, port: port,
 			filename: filename, filesize: totalFilesize, token: transferToken, security: security,
 			origin: requested.map { .xdcc(requestID: $0.id, pack: $0.pack) } ?? .offer,

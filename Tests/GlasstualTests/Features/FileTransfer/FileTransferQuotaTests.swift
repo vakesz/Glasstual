@@ -5,62 +5,18 @@ import Foundation
 @testable import Glasstual
 import Testing
 
-/** What the file-transfer list will and will not take on.
-
- Two limits guard it. The receiver limit counts the downloads still ahead, not
- the finished rows that stay in the list until the user clears them, and a
- download only starts where there is room for all of it. */
+/** What the file-transfer list will and will not take on: only so many
+ unanswered offers, and an automatic download only where there is room for all
+ of it. */
 @MainActor
 @Suite("File transfer quotas", .serialized)
 struct FileTransferQuotaTests {
-	private let center = FileTransferStore()
+	private let registry: DCCFileTransferRegistry
+	private let center: FileTransferStore
 
-	private func receiver(
-		on session: ServerSession,
-		filename: String,
-		filesize: UInt64 = 1024
-	) throws -> FileTransfer {
-		try #require(FileTransfer.receiver(
-			for: session,
-			center: center,
-			nickname: "alice",
-			address: "203.0.113.5",
-			port: 1234,
-			filename: filename,
-			filesize: filesize,
-			token: nil
-		))
-	}
-
-	/// A finished download is a row the user has yet to clear, not a download.
-	@Test(arguments: [
-		FileTransferPhase.complete(.received(path: "/photo.jpg")), .failed(.transport(.stalled), retry: .resume),
-	])
-	func finishedRowsDoNotSpendTheLimit(_ phase: FileTransferPhase) throws {
-		let session = TestServerSession()
-		let model = FileTransferList()
-		let transfer = try receiver(on: session, filename: "photo.jpg")
-		model.add(transfer)
-
-		transfer.enter(phase)
-
-		#expect(model.receiverCount == 0)
-	}
-
-	@Test(arguments: [
-		FileTransferPhase.stopped, .negotiating(.preparing), .negotiating(.awaitingResumeAccept),
-		.negotiating(.waitingForPeer), .negotiating(.connecting), .awaitingCertificate(during: .connecting),
-		.transferring,
-	])
-	func runningAndWaitingRowsSpendTheLimit(_ phase: FileTransferPhase) throws {
-		let session = TestServerSession()
-		let model = FileTransferList()
-		let transfer = try receiver(on: session, filename: "photo.jpg")
-		model.add(transfer)
-
-		transfer.enter(phase)
-
-		#expect(model.receiverCount == 1)
+	init() {
+		registry = DCCFileTransferRegistry()
+		center = FileTransferStore(registry: registry)
 	}
 
 	@Test("Unanswered offers stop at the receiver limit and clearing one admits another")
@@ -83,67 +39,7 @@ struct FileTransferQuotaTests {
 		center.perform(.remove, on: [removed.uniqueIdentifier])
 
 		#expect(offer(FileTransferLimits.receiverHardLimit + 1) != nil)
-		#expect(center.model.receiverCount == FileTransferLimits.receiverHardLimit)
-	}
-
-	/// The limit bounds downloads. What this side is sending is bounded by the
-	/// files the user picked, and has never counted.
-	@Test("Outgoing transfers are not receivers")
-	func sendersDoNotSpendTheLimit() {
-		let model = FileTransferList()
-		let transfer = FileTransfer(
-			session: TestServerSession(), center: center, role: .sendListening, peerNickname: "alice",
-			filename: "photo.jpg", totalFilesize: 1024
-		)
-		transfer.enter(.transferring)
-		model.add(transfer)
-
-		#expect(model.receiverCount == 0)
-	}
-
-	/** The room a new offer needs is its own size plus what the downloads
-	 already running still have to write — they are all writing to the same
-	 volume at the same time, so a check against one offer at a time would let
-	 a hundred of them agree they each fit. */
-	@Test("Outstanding bytes count towards the next offer's room")
-	func outstandingBytesAreCounted() throws {
-		let session = TestServerSession()
-		let model = FileTransferList()
-		let running = try receiver(on: session, filename: "big.iso", filesize: 1000)
-		running.enter(.transferring)
-		running.processedFilesize = 400
-		model.add(running)
-
-		#expect(model.pendingReceiveByteCount() == 600)
-
-		running.enter(.complete(.received(path: "/big.iso")))
-
-		// A finished download has already written its bytes; they are not pending.
-		#expect(model.pendingReceiveByteCount() == 0)
-	}
-
-	/// A transfer that somehow reports more written than announced must not
-	/// wrap the unsigned subtraction into a demand for sixteen exabytes.
-	@Test("An over-long transfer reports no outstanding bytes")
-	func overLongTransfersDoNotUnderflow() throws {
-		let session = TestServerSession()
-		let model = FileTransferList()
-		let running = try receiver(on: session, filename: "big.iso", filesize: 1000)
-		running.enter(.transferring)
-		running.processedFilesize = 4000
-		model.add(running)
-
-		#expect(model.pendingReceiveByteCount() == 0)
-	}
-
-	@Test("Offers that claim impossible sizes add up to the largest one")
-	func hugeOffersDoNotOverflow() throws {
-		let session = TestServerSession()
-		let model = FileTransferList()
-		try model.add(receiver(on: session, filename: "first.iso", filesize: .max))
-		try model.add(receiver(on: session, filename: "second.iso", filesize: .max))
-
-		#expect(model.pendingReceiveByteCount() == .max)
+		#expect(registry.receiverCount == FileTransferLimits.receiverHardLimit)
 	}
 
 	@Test("Only a known peer's download starts by itself, and only a requested one at any size", arguments: [
@@ -168,7 +64,7 @@ struct FileTransferQuotaTests {
 		let previous = behavior.storedValue
 		defer { behavior.storedValue = previous }
 		behavior.value = .automaticallyDownload
-		let store = FileTransferStore(hasRoom: { _, _ in false })
+		let store = FileTransferStore(registry: registry, hasRoom: { _, _ in false })
 		let session = TestServerSession()
 		session.markAsLoggedIn()
 
@@ -177,7 +73,7 @@ struct FileTransferQuotaTests {
 			filename: "photo.jpg", filesize: 1024, token: nil, peerIsKnown: true
 		))
 
-		let transfer = try #require(store.fileTransfer(withUniqueIdentifier: identifier))
+		let transfer = try #require(registry.transfer(withUniqueIdentifier: identifier))
 		#expect(transfer.phase == .stopped)
 		#expect(transfer.canStart)
 		let console = (session.printedLines as NSArray)
@@ -185,27 +81,6 @@ struct FileTransferQuotaTests {
 		#expect(console == [
 			ConnectionSafetyStrings.FileTransfer.notStartedWithoutSpace(filename: "photo.jpg", sender: "alice"),
 		])
-	}
-
-	/// Two offers admitted in the same window each saw the other as new and
-	/// empty: neither reserved its bytes for the other, and the second one
-	/// found out about the full volume on its last block.
-	@Test("Unanswered offers reserve their bytes against the next offer's room")
-	func unansweredOffersReserveTheirBytes() throws {
-		let session = TestServerSession()
-		let model = FileTransferList()
-
-		let first = try receiver(on: session, filename: "big.iso", filesize: 1000)
-		let second = try receiver(on: session, filename: "more.iso", filesize: 2000)
-
-		model.add(first)
-		model.add(second)
-
-		#expect(first.phase == .stopped)
-		#expect(model.pendingReceiveByteCount() == 3000)
-
-		// A fresh offer's own bytes are what the caller adds beside the rest.
-		#expect(model.pendingReceiveByteCount(excluding: second) == 1000)
 	}
 
 	@Test("A destination with no room refuses the offer")

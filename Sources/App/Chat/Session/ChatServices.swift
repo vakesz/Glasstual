@@ -19,7 +19,6 @@ final class ChatServices {
 	weak var channelList: (any ChannelListPresenting)?
 	weak var applicationState: (any ApplicationStatePresenting)?
 	weak var notifications: (any UserNotificationPresenting)?
-	weak var fileTransfers: (any FileTransferPresenting)?
 	weak var messageRules: (any MessageRuleFiltering)?
 	weak var chatSession: ChatSession?
 
@@ -35,6 +34,10 @@ final class ChatServices {
 	var themeNicknameFormat: @MainActor () -> String = { NicknameFormat.default }
 
 	var updateDockBadge: @MainActor () -> Void = {}
+
+	/// Every file transfer of every connection, and the way to the feature that
+	/// shows them.
+	let fileTransfers: DCCFileTransferRegistry
 
 	/// Where credentials the session saves on its own go, such as a password
 	/// an account registration created.
@@ -74,11 +77,11 @@ final class ChatServices {
 		channelList: (any ChannelListPresenting)? = nil,
 		applicationState: (any ApplicationStatePresenting)? = nil,
 		notifications: (any UserNotificationPresenting)? = nil,
-		fileTransfers: (any FileTransferPresenting)? = nil,
 		messageRules: (any MessageRuleFiltering)? = nil,
 		chatSession: ChatSession? = nil,
 		certificates: (any CertificatePresenting)? = nil,
 		connectToServer: @escaping @MainActor (ServerConnectionRequest) -> Void = { _ in },
+		fileTransfers: DCCFileTransferRegistry = DCCFileTransferRegistry(),
 		credentialPersistence: KeychainPersistence = KeychainPersistence(),
 		scrollback: Scrollback? = nil,
 		fileLogs: FileLogCommands = FileLogCommands(),

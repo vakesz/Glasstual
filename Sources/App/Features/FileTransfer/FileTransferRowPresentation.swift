@@ -33,6 +33,12 @@ nonisolated enum FileTransferDirection: Sendable {
 	}
 }
 
+extension FileTransferRole {
+	var direction: FileTransferDirection {
+		isSender ? .outgoing : .incoming
+	}
+}
+
 /** Everything one row of the transfer list draws, settled once per redraw.
 
  A row shows sizes, a speed and a time remaining, all of which are the same
@@ -86,7 +92,7 @@ struct FileTransferRowPresentation {
 		}
 	}
 
-	init(transfer: FileTransfer) {
+	init(transfer: DCCFileTransfer) {
 		filename = transfer.filename
 		security = DCCSecurityIndicator(isSecure: transfer.security == .secure, session: transfer.secureSession)
 			.map { Security(indicator: $0, session: transfer.secureSession) }
@@ -110,7 +116,7 @@ struct FileTransferRowPresentation {
 	}
 
 	private static func activeStatus(
-		for transfer: FileTransfer,
+		for transfer: DCCFileTransfer,
 		processedSize: String,
 		totalSize: String
 	) -> String {

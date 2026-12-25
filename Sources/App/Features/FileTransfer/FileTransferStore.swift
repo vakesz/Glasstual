@@ -9,13 +9,10 @@ import os
 
 @MainActor
 final class FileTransferStore {
-	let model = FileTransferList()
-
-	/// Ticks while bytes are moving, so every row's speed and time remaining are
-	/// read on one cadence.
-	private lazy var maintenanceTimer = SessionTimer { [weak self] _ in
-		self?.onMaintenanceTimer()
-	}
+	/// The transfers this window lists, shared with the connections that
+	/// negotiate them.
+	let registry: DCCFileTransferRegistry
+	let model: FileTransferList
 
 	var senderPreparations: [UUID: Task<Void, Never>] = [:]
 	var customDownloadDestinationURL: URL?
@@ -30,10 +27,13 @@ final class FileTransferStore {
 	private lazy var notifications = NotificationSubscriptions()
 
 	init(
+		registry: DCCFileTransferRegistry,
 		scenes: ApplicationScenes? = nil,
 		defaultDownloadDestinationURL: URL? = ApplicationPaths.userDownloadsURL,
 		hasRoom: @escaping @MainActor (String?, UInt64) -> Bool = FileTransferStore.destination(_:hasRoomFor:)
 	) {
+		self.registry = registry
+		model = FileTransferList(registry: registry)
 		self.scenes = scenes
 		self.defaultDownloadDestinationURL = defaultDownloadDestinationURL
 		self.hasRoom = hasRoom
@@ -58,7 +58,7 @@ final class FileTransferStore {
 	}
 }
 
-extension FileTransferStore {
+extension FileTransferStore: FileTransferPresenting {
 	/** Whether the volume `path` is on can still take `byteCount` bytes.
 
 	 `volumeAvailableCapacityForImportantUsage` is the figure that accounts for
@@ -86,7 +86,7 @@ extension FileTransferStore {
 		senderPreparations.values.forEach { $0.cancel() }
 		senderPreparations.removeAll()
 		workspace.cancelPendingWork()
-		for transfer in model.transfers {
+		for transfer in registry.transfers {
 			transfer.prepareForPermanentDestruction()
 		}
 
@@ -123,7 +123,7 @@ extension FileTransferStore {
 		origin: FileTransferOrigin = .offer,
 		peerIsKnown: Bool
 	) -> String? {
-		guard model.receiverCount < FileTransferLimits.receiverHardLimit else {
+		guard registry.hasRoomForReceiver else {
 			DirectConnectionLog.transfer.error(
 				"Maximum receiver count of \(FileTransferLimits.receiverHardLimit, privacy: .public) exceeded"
 			)
@@ -139,19 +139,8 @@ extension FileTransferStore {
 		/* Neither brings the window forward: the offer arrived unasked, and there
 		 can be many. The row, the notification and the transcript line are how
 		 the user hears of it. */
-		let transfer: FileTransfer
-		if let partial = model.transfers.first(where: {
-			$0.canAdopt(
-				offerFrom: nickname, on: session, wireFilename: filename.safeFilename, filesize: totalFilesize,
-				security: security
-			)
-		}) {
-			partial.adopt(address: hostAddress, port: hostPort, token: transferToken, origin: origin)
-			model.moveToTop(partial)
-			transfer = partial
-		} else if let new = FileTransfer.receiver(
+		guard let transfer = registry.addReceiver(
 			for: session,
-			center: self,
 			nickname: nickname,
 			address: hostAddress,
 			port: hostPort,
@@ -160,10 +149,7 @@ extension FileTransferStore {
 			token: transferToken,
 			security: security,
 			origin: origin
-		) {
-			model.add(new)
-			transfer = new
-		} else {
+		) else {
 			return nil
 		}
 
@@ -184,7 +170,7 @@ extension FileTransferStore {
 	 The offer states its size, so whether there is room for it is settled before
 	 anything is written. Without room it waits in the list like any other offer,
 	 for the user to make some and accept it. */
-	private func startAutomatically(_ transfer: FileTransfer, on session: ServerSession) {
+	private func startAutomatically(_ transfer: DCCFileTransfer, on session: ServerSession) {
 		let destination = transfer.path ?? downloadDestinationURL?.path
 		guard hasRoom(for: transfer, at: destination) else {
 			DirectConnectionLog.transfer.error("Left an automatic download the destination volume has no room for")
@@ -224,9 +210,9 @@ extension FileTransferStore {
 		secure: Bool = false
 	) async -> String? {
 		let startupIdentifier = session.startup.identifier
-		guard let controller = await FileTransfer.sender(
+		guard let controller = await DCCFileTransfer.sender(
 			for: session,
-			center: self,
+			registry: registry,
 			nickname: nickname,
 			path: path,
 			accessURL: accessURL,
@@ -241,7 +227,7 @@ extension FileTransferStore {
 			return nil
 		}
 		present()
-		model.add(controller)
+		registry.add(controller)
 
 		if autoOpen {
 			controller.open()
@@ -263,11 +249,10 @@ extension FileTransferStore {
 	}
 
 	func stopRequestedTransfers(from bot: String, on session: ServerSession) {
-		let peer = session.supportInfo.casefoldString(bot)
-		for transfer in model.transfers where transfer.sessionId == session.uniqueIdentifier
+		let peer = DCCTransferPeer(nickname: bot, on: session)
+		for transfer in registry.transfers where transfer.isWith(peer)
 			&& transfer.role.isSender == false
 			&& transfer.origin != .offer
-			&& session.supportInfo.casefoldString(transfer.peerNickname) == peer
 			&& transfer.phase.isRunning
 		{
 			transfer.closeAndPostNotification(false)
@@ -277,7 +262,7 @@ extension FileTransferStore {
 	func sessionWillBeDestroyed(_ message: ChatSessionWillDestroySession) {
 		let session = message.subject
 		model.replaceXDCCRequests([], of: session.uniqueIdentifier)
-		removeFileTransfers(model.transfers.filter { $0.session === session })
+		removeFileTransfers(registry.transfers.filter { $0.session === session })
 	}
 
 	func clearStoppedTransfers() {
@@ -344,8 +329,8 @@ extension FileTransferStore {
 
 	/// The transfer a notification names, if it is still listed and still
 	/// belongs to the connection the notification was posted for.
-	private func notifiedTransfer(_ identifier: String, of sessionIdentifier: String?) -> FileTransfer? {
-		guard let transfer = fileTransfer(withUniqueIdentifier: identifier),
+	private func notifiedTransfer(_ identifier: String, of sessionIdentifier: String?) -> DCCFileTransfer? {
+		guard let transfer = registry.transfer(withUniqueIdentifier: identifier),
 		      sessionIdentifier == nil || sessionIdentifier == transfer.sessionId
 		else {
 			return nil
@@ -354,23 +339,9 @@ extension FileTransferStore {
 		return transfer
 	}
 
-	func updateMaintenanceTimer() {
-		guard model.activeTransfers.isEmpty == false else {
-			maintenanceTimer.stop()
-
-			return
-		}
-
-		maintenanceTimer.startIfIdle(FileTransferLimits.maintenanceInterval, repeats: true)
-	}
-
-	func onMaintenanceTimer() {
-		model.activeTransfers.forEach { $0.onMaintenanceTimer() }
-	}
-
 	/// Shows the certificate a secure transfer's peer presented, in the
 	/// system's certificate sheet.
-	private func showCertificate(of transfer: FileTransfer) {
+	private func showCertificate(of transfer: DCCFileTransfer) {
 		guard let peer = transfer.secureSession?.peer, let trust = peer.displayTrust() else { return }
 		transfer.session?.environment.services.certificates?.presentChain(
 			trust,
@@ -379,9 +350,9 @@ extension FileTransferStore {
 		)
 	}
 
-	private func startTransfers(_ transfers: [FileTransfer]) {
+	private func startTransfers(_ transfers: [DCCFileTransfer]) {
 		let destination = downloadDestinationURL
-		var pending: [FileTransfer] = []
+		var pending: [DCCFileTransfer] = []
 
 		for transfer in transfers where transfer.canStart {
 			if transfer.role.isSender {
@@ -401,7 +372,7 @@ extension FileTransferStore {
 		chooseDestination(for: pending)
 	}
 
-	private func chooseDestination(for transfers: [FileTransfer]) {
+	private func chooseDestination(for transfers: [DCCFileTransfer]) {
 		let pending = transfers.filter { $0.role.isSender == false && $0.canStart && $0.path == nil }
 		guard pending.isEmpty == false else { return }
 		pendingDestinationTransferIDs.formUnion(pending.map(\.uniqueIdentifier))
@@ -444,13 +415,13 @@ extension FileTransferStore {
 	 The other downloads still owe their own bytes — the running ones to the
 	 volume they are writing, the unanswered offers to the answers the user has
 	 yet to give — so the room has to be there beside theirs. */
-	private func hasRoom(for transfer: FileTransfer, at path: String?) -> Bool {
-		hasRoom(path, transfer.remainingByteCount.addingSaturating(model.pendingReceiveByteCount(excluding: transfer)))
+	private func hasRoom(for transfer: DCCFileTransfer, at path: String?) -> Bool {
+		hasRoom(path, transfer.remainingByteCount.addingSaturating(registry.pendingReceiveByteCount(excluding: transfer)))
 	}
 
 	/// Whether the download the user started can start at `path`, failing it when
 	/// it has no room there.
-	private func claimRoom(for transfer: FileTransfer, at path: String) -> Bool {
+	private func claimRoom(for transfer: DCCFileTransfer, at path: String) -> Bool {
 		guard hasRoom(for: transfer, at: path) else {
 			DirectConnectionLog.transfer.error("Refused to start a download the destination volume has no room for")
 			transfer.close(with: .transport(.storageFull))
@@ -459,7 +430,7 @@ extension FileTransferStore {
 		return true
 	}
 
-	private func removeFileTransfers(_ transfers: [FileTransfer]) {
+	private func removeFileTransfers(_ transfers: [DCCFileTransfer]) {
 		guard transfers.isEmpty == false else { return }
 
 		for transfer in transfers {

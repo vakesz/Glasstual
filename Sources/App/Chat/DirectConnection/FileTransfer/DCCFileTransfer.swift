@@ -2,7 +2,6 @@
 // Copyright (c) 2010 - 2018 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import AppKit
 import CocoaExtensions
 import Foundation
 import os
@@ -36,17 +35,17 @@ enum FileTransferLimits {
 /// into the phase the window, the session and the maintenance timer read.
 @MainActor
 @Observable
-final class FileTransfer: SessionScoped {
+final class DCCFileTransfer {
 	@ObservationIgnored var session: ServerSession?
-	@ObservationIgnored let sessionId: String?
+	@ObservationIgnored let sessionId: String
 
-	/** The list this transfer is listed in.
+	/** The registry this transfer is listed in.
 
 	 It owns the maintenance timer every running transfer is ticked by and knows
 	 the tokens already in use, neither of which a single transfer can answer for
-	 itself. Weak because the list owns the transfer: this is the way back up,
+	 itself. Weak because the registry owns the transfer: this is the way back up,
 	 not a second owner. */
-	@ObservationIgnored weak var center: FileTransferStore?
+	@ObservationIgnored weak var registry: DCCFileTransferRegistry?
 
 	/// Where the transfer is. Changes through ``enter(_:)``.
 	private(set) var phase = FileTransferPhase.stopped
@@ -64,9 +63,8 @@ final class FileTransfer: SessionScoped {
 	/// The name both ends use for the file in the negotiation.
 	@ObservationIgnored let wireFilename: String
 	var peerNickname: String
-	/// Where the peer can be reached, or where a reverse sender says it is. Such
-	/// a sender has no port: it dials.
-	@ObservationIgnored var peerEndpoint: (address: String, port: UInt16)?
+	/// Where the peer can be reached, or where a reverse sender says it is.
+	@ObservationIgnored var peerEndpoint: DCCPeerEndpoint?
 	/// The port an offer of this side named, which the router may have chosen.
 	@ObservationIgnored var advertisedPort: UInt16?
 	/// The token of a reverse offer of this side, made anew for each one.
@@ -111,7 +109,7 @@ final class FileTransfer: SessionScoped {
 
 	init(
 		session: ServerSession,
-		center: FileTransferStore,
+		registry: DCCFileTransferRegistry,
 		role: FileTransferRole,
 		peerNickname: String,
 		filename: String,
@@ -120,7 +118,7 @@ final class FileTransfer: SessionScoped {
 		origin: FileTransferOrigin = .offer
 	) {
 		self.session = session
-		self.center = center
+		self.registry = registry
 		sessionId = session.uniqueIdentifier
 		self.role = role
 		self.peerNickname = peerNickname
@@ -162,7 +160,7 @@ final class FileTransfer: SessionScoped {
 
 	static func receiver(
 		for session: ServerSession,
-		center: FileTransferStore,
+		registry: DCCFileTransferRegistry,
 		nickname: String,
 		address: String,
 		port: UInt16,
@@ -171,13 +169,13 @@ final class FileTransfer: SessionScoped {
 		token: String?,
 		security: DCCOfferSecurity = .plain,
 		origin: FileTransferOrigin = .offer
-	) -> FileTransfer? {
+	) -> DCCFileTransfer? {
 		guard filename.safeFilename.isEmpty == false else { return nil }
-		let transfer = FileTransfer(
-			session: session, center: center, role: receivingRole(token: token), peerNickname: nickname,
+		let transfer = DCCFileTransfer(
+			session: session, registry: registry, role: receivingRole(token: token), peerNickname: nickname,
 			filename: filename, totalFilesize: filesize, security: security, origin: origin
 		)
-		transfer.peerEndpoint = (address, port)
+		transfer.peerEndpoint = DCCPeerEndpoint(address: address, port: port)
 		return transfer
 	}
 
@@ -189,7 +187,7 @@ final class FileTransfer: SessionScoped {
 
 	static func sender(
 		for session: ServerSession,
-		center: FileTransferStore,
+		registry: DCCFileTransferRegistry,
 		nickname: String,
 		path: String,
 		accessURL: URL? = nil,
@@ -197,12 +195,12 @@ final class FileTransfer: SessionScoped {
 		fileFactory: @Sendable (URL, Bool, URL?) async throws -> DCCTransferFile = { url, receiving, accessURL in
 			try await DCCTransferFile.open(url: url, receiving: receiving, accessURL: accessURL)
 		}
-	) async -> FileTransfer? {
+	) async -> DCCFileTransfer? {
 		/* Made before the file is opened, so that it follows the peer's NICK
 		 while that takes its time. */
 		let url = URL(fileURLWithPath: path)
-		let transfer = FileTransfer(
-			session: session, center: center,
+		let transfer = DCCFileTransfer(
+			session: session, registry: registry,
 			role: SettingsKeys.FileTransfers.requestsAreReversed.value ? .sendReverse : .sendListening,
 			peerNickname: nickname, filename: url.lastPathComponent, totalFilesize: 0, security: security
 		)
@@ -232,13 +230,13 @@ final class FileTransfer: SessionScoped {
 		fileAccessURL = file.accessURL
 	}
 
-	/// Moves the transfer to `phase`, and has the list tick it while its bytes
+	/// Moves the transfer to `phase`, and has the registry tick it while its bytes
 	/// are moving.
 	func enter(_ phase: FileTransferPhase) {
 		let wasActive = self.phase.isActive
 		self.phase = phase
 		if phase.isActive != wasActive {
-			center?.updateMaintenanceTimer()
+			registry?.updateMaintenanceTimer()
 		}
 	}
 
@@ -246,20 +244,16 @@ final class FileTransfer: SessionScoped {
 
 	/** Whether an offer is for the file this download has a part of, from the
 	 same person and just as well protected, and the download is idle. */
-	func canAdopt(
-		offerFrom nickname: String, on session: ServerSession, wireFilename: String, filesize: UInt64,
-		security: DCCOfferSecurity
-	) -> Bool {
-		role.isSender == false && ownedFile != nil && canStart && sessionId == session.uniqueIdentifier
-			&& self.wireFilename == wireFilename && totalFilesize == filesize && self.security == security
-			&& session.supportInfo.casefoldString(peerNickname) == session.supportInfo.casefoldString(nickname)
+	func canAdopt(_ offered: DCCOfferKey, filesize: UInt64, security: DCCOfferSecurity) -> Bool {
+		role.isSender == false && ownedFile != nil && canStart && isWith(offered.peer)
+			&& wireFilename == offered.filename && totalFilesize == filesize && self.security == security
 	}
 
-	/// Goes on from `offer`, which the peer made for the file this download
-	/// already has a part of. The part stays, and starting asks to resume it.
-	func adopt(address: String, port: UInt16, token: String?, origin: FileTransferOrigin) {
+	/// Goes on from an offer the peer made for the file this download already
+	/// has a part of. The part stays, and starting asks to resume it.
+	func adopt(_ endpoint: DCCPeerEndpoint, token: String?, origin: FileTransferOrigin) {
 		role = Self.receivingRole(token: token)
-		peerEndpoint = (address, port)
+		peerEndpoint = endpoint
 		self.origin = origin
 		enter(.stopped)
 	}
@@ -267,7 +261,12 @@ final class FileTransfer: SessionScoped {
 
 // MARK: - How the negotiation names the transfer
 
-extension FileTransfer {
+extension DCCFileTransfer {
+	/// Whether the transfer is with `peer`, on the network the peer is on.
+	func isWith(_ peer: DCCTransferPeer) -> Bool {
+		sessionId == peer.sessionID && peer.isNamed(peerNickname)
+	}
+
 	/// The token of a reverse transfer, whichever side made the offer.
 	var token: String? {
 		switch role {
@@ -289,7 +288,7 @@ extension FileTransfer {
 
 // MARK: - Where the transfer's file is
 
-extension FileTransfer {
+extension DCCFileTransfer {
 	var fileURL: URL? {
 		path.map { URL(fileURLWithPath: $0).appendingPathComponent(filename) }
 	}
@@ -301,7 +300,7 @@ extension FileTransfer {
 
 // MARK: - Ordering the tasks a transfer leaves behind
 
-extension FileTransfer {
+extension DCCFileTransfer {
 	/** Chains `step` onto the transfer's stop sequence.
 
 	 Tearing a transfer down means cancelling an actor and closing a descriptor,
@@ -328,7 +327,7 @@ extension FileTransfer {
 
 // MARK: - Progress
 
-extension FileTransfer {
+extension DCCFileTransfer {
 	var remainingByteCount: UInt64 {
 		totalFilesize > processedFilesize ? totalFilesize - processedFilesize : 0
 	}
@@ -351,7 +350,7 @@ extension FileTransfer {
 
 // MARK: - Runs
 
-extension FileTransfer {
+extension DCCFileTransfer {
 	/// Ends whatever run there was and clears what it measured. The offset
 	/// stays: it is where the new run continues from.
 	func beginRun() {

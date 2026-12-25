@@ -9,12 +9,12 @@ import Synchronization
 import Testing
 
 @MainActor
-@Suite("File transfer lifecycle", .serialized)
-struct FileTransferTests {
-	/// The list a transfer is listed in, which it reads the maintenance timer
+@Suite("DCC file transfer lifecycle", .serialized)
+struct DCCFileTransferTests {
+	/// The registry a transfer is listed in, which it reads the maintenance timer
 	/// and the tokens in use from. Held for the test because the transfer's
 	/// reference back to it is weak.
-	private let center = FileTransferStore()
+	private let registry = DCCFileTransferRegistry()
 
 	@Test("A sender follows peer NICK changes while its source reservation is suspended", .timeLimit(.minutes(1)))
 	func senderFollowsNicknameDuringReservation() async throws {
@@ -28,7 +28,7 @@ struct FileTransferTests {
 		defer { release.finish(); didStart.finish() }
 		let session = TestServerSession()
 		let preparation = Task {
-			await FileTransfer.sender(for: session, center: center, nickname: "alice", path: source.path) { _, _, _ in
+			await DCCFileTransfer.sender(for: session, registry: registry, nickname: "alice", path: source.path) { _, _, _ in
 				didStart.yield(())
 				for await _ in gate {}
 				return file
@@ -72,7 +72,7 @@ struct FileTransferTests {
 		defer { release.finish(); didStart.finish() }
 		let session = TestServerSession()
 		let preparation = Task {
-			await FileTransfer.sender(for: session, center: center, nickname: "alice", path: source.path) { _, _, _ in
+			await DCCFileTransfer.sender(for: session, registry: registry, nickname: "alice", path: source.path) { _, _, _ in
 				didStart.yield(())
 				for await _ in gate {}
 				return file
@@ -119,11 +119,11 @@ struct FileTransferTests {
 		try Data().write(to: source)
 		let session = TestServerSession()
 		let outgoing = try #require(
-			await FileTransfer.sender(for: session, center: center, nickname: "alice", path: source.path)
+			await DCCFileTransfer.sender(for: session, registry: registry, nickname: "alice", path: source.path)
 		)
-		let incoming = try #require(FileTransfer.receiver(for: session, center: center, nickname: "alice",
-		                                                  address: "127.0.0.1",
-		                                                  port: 5000, filename: "empty", filesize: 0, token: nil))
+		let incoming = try #require(DCCFileTransfer.receiver(for: session, registry: registry, nickname: "alice",
+		                                                     address: "127.0.0.1",
+		                                                     port: 5000, filename: "empty", filesize: 0, token: nil))
 		#expect(outgoing.totalFilesize == 0)
 		#expect(incoming.totalFilesize == 0)
 		outgoing.prepareForPermanentDestruction()
@@ -139,7 +139,7 @@ struct FileTransferTests {
 		let payload = TransferFixture.payload(byteCount: 1027)
 		try payload.write(to: source)
 		let counts = Mutex((started: 0, stopped: 0))
-		let model = FileTransferList()
+		let model = FileTransferList(registry: registry)
 		let session = TestServerSession()
 		var files: [DCCTransferFile] = []
 		for index in 0 ..< 24 {
@@ -167,7 +167,7 @@ struct FileTransferTests {
 			controller.path = directory.path
 			controller.takeOwnership(of: file)
 			controller.enter(.negotiating(.connecting))
-			model.add(controller)
+			registry.add(controller)
 			let config = TransferFixture.diallingSender(
 				port: port,
 				file: file,
@@ -247,8 +247,8 @@ struct FileTransferTests {
 		controller.path = directory.path
 		controller.processedFilesize = 2
 		controller.enter(.negotiating(.awaitingResumeAccept))
-		let model = FileTransferList()
-		model.add(controller)
+		let model = FileTransferList(registry: registry)
+		registry.add(controller)
 
 		controller.didReceiveResumeAccept(3)
 
@@ -313,7 +313,7 @@ struct FileTransferTests {
 		try payload.write(to: source)
 		let session = TestServerSession()
 		let sender = try #require(
-			await FileTransfer.sender(for: session, center: center, nickname: "alice", path: source.path)
+			await DCCFileTransfer.sender(for: session, registry: registry, nickname: "alice", path: source.path)
 		)
 		let config = try TransferFixture.listeningSender(
 			file: #require(sender.ownedFile),
@@ -417,7 +417,7 @@ struct FileTransferTests {
 		sender.didReceiveResumeRequest(37003)
 		await sender.negotiation.negotiationTask?.value
 		#expect(sender.processedFilesize == 37003)
-		sender.didReceiveSendRequest("127.0.0.1", port: port)
+		sender.didReceiveSendRequest(DCCPeerEndpoint(address: "127.0.0.1", port: port))
 		#expect(await receiving.value.last.map(TransferFixture.isFinished) == true)
 		await sender.negotiation.transferEvents?.value
 		#expect(sender.phase == .complete(.acknowledged))
@@ -437,8 +437,8 @@ struct FileTransferTests {
 		transfer.open(withPath: directory.path)
 		#expect(transfer.phase == .negotiating(.preparing))
 		let pending = try #require(transfer.negotiation.filePreparationTask)
-		let model = FileTransferList()
-		model.add(transfer)
+		let model = FileTransferList(registry: registry)
+		registry.add(transfer)
 		#expect(model.canPerform(.stop, on: [transfer.uniqueIdentifier]))
 		transfer.closeAndPostNotification(false)
 		await pending.value
@@ -456,10 +456,10 @@ struct FileTransferTests {
 		try Data([1, 2, 3]).write(to: source)
 		let session = TestServerSession()
 		let first = try #require(
-			await FileTransfer.sender(for: session, center: center, nickname: "alice", path: source.path)
+			await DCCFileTransfer.sender(for: session, registry: registry, nickname: "alice", path: source.path)
 		)
 		let second = try #require(
-			await FileTransfer.sender(for: session, center: center, nickname: "bob", path: source.path)
+			await DCCFileTransfer.sender(for: session, registry: registry, nickname: "bob", path: source.path)
 		)
 		let firstFile = try #require(first.ownedFile)
 		let secondFile = try #require(second.ownedFile)
@@ -497,52 +497,8 @@ struct FileTransferTests {
 
 	@Test("A transfer keeps an idle Mac awake only when asked to")
 	func activityOptions() {
-		#expect(FileTransfer.activityOptions(preventingIdleSleep: true).contains(.idleSystemSleepDisabled))
-		#expect(FileTransfer.activityOptions(preventingIdleSleep: false).contains(.idleSystemSleepDisabled) == false)
-	}
-
-	@Test("Accept uses the default destination and Download To asks for a one-off folder")
-	func notificationUsesNormalDestination() throws {
-		let destination = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-			.appendingPathComponent(UUID().uuidString, isDirectory: true)
-		let center = FileTransferStore(defaultDownloadDestinationURL: destination)
-		let transfer = try receiver(on: TestServerSession(), in: center)
-		center.model.add(transfer)
-		center.model.filter = .sending
-		#expect(center.respondToNotification(
-			for: transfer.uniqueIdentifier,
-			sessionIdentifier: transfer.sessionId,
-			accept: false
-		))
-		center.model.activate(restoring: .sending)
-		#expect(center.model.filter == .all && center.model.selection == [transfer.uniqueIdentifier])
-		#expect(!center.model.isChoosingDestination)
-		#expect(center.respondToNotification(
-			for: transfer.uniqueIdentifier,
-			sessionIdentifier: transfer.sessionId,
-			accept: true
-		))
-		#expect(!center.model.isChoosingDestination && center.pendingDestinationTransferIDs.isEmpty)
-		#expect(transfer.path == destination.path)
-		#expect(!center.respondToNotification(for: "stale", sessionIdentifier: nil, accept: true))
-		#expect(!center.respondToNotification(for: transfer.uniqueIdentifier, sessionIdentifier: "other", accept: true))
-
-		let oneOff = try receiver(on: TestServerSession(), in: center)
-		center.model.add(oneOff)
-		center.perform(.downloadTo, on: [oneOff.uniqueIdentifier])
-		#expect(center.model.isChoosingDestination)
-		#expect(center.pendingDestinationTransferIDs == [oneOff.uniqueIdentifier])
-		#expect(oneOff.path == nil)
-	}
-
-	@Test("An ACKless completion stays explicit in the transfer row")
-	func acklessRowStatus() {
-		let transfer = sender(on: TestServerSession())
-		transfer.enter(.complete(.unacknowledged))
-		let unacknowledged = String(localized: .FileTransfer.sentToWithoutAPeerAcknowledgement("alice"))
-		#expect(FileTransferRowPresentation(transfer: transfer).status == unacknowledged)
-		transfer.enter(.complete(.acknowledged))
-		#expect(FileTransferRowPresentation(transfer: transfer).status != unacknowledged)
+		#expect(DCCFileTransfer.activityOptions(preventingIdleSleep: true).contains(.idleSystemSleepDisabled))
+		#expect(DCCFileTransfer.activityOptions(preventingIdleSleep: false).contains(.idleSystemSleepDisabled) == false)
 	}
 
 	private func receiveNicknameChange(_ line: String, on session: TestServerSession) throws {
@@ -551,7 +507,7 @@ struct FileTransferTests {
 		session.processIncomingMessage(message)
 	}
 
-	private func assertOfferTargets(_ nickname: String, from controller: FileTransfer, on session: TestServerSession) {
+	private func assertOfferTargets(_ nickname: String, from controller: DCCFileTransfer, on session: TestServerSession) {
 		controller.sendOffer(address: "127.0.0.1", port: 5000)
 		let lines = session.sentLines.compactMap { $0 as? String }
 		#expect(lines == ["PRIVMSG \(nickname) :\u{1}DCC SEND source 2130706433 5000 1\u{1}"])
@@ -570,25 +526,25 @@ struct FileTransferTests {
 		controller.quarantineReceivedFile(at: missing.path)
 
 		let bodies = (session.printedLines as NSArray).compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
-		#expect(bodies.contains(String(localized: .FileTransfer.quarantineFailed("file.bin"))))
+		#expect(bodies.contains(ConnectionSafetyStrings.FileTransfer.notQuarantined(filename: "file.bin")))
 		#expect(controller.phase.isComplete)
 	}
 
 	/// A sender whose file has not been opened.
 	private func sender(on session: ServerSession, role: FileTransferRole = .sendListening,
-	                    filename: String = "file.bin", size: UInt64 = 2048) -> FileTransfer
+	                    filename: String = "file.bin", size: UInt64 = 2048) -> DCCFileTransfer
 	{
-		FileTransfer(
-			session: session, center: center, role: role, peerNickname: "alice", filename: filename, totalFilesize: size
+		DCCFileTransfer(
+			session: session, registry: registry, role: role, peerNickname: "alice", filename: filename, totalFilesize: size
 		)
 	}
 
-	private func receiver(on session: ServerSession, in center: FileTransferStore? = nil,
-	                      port: UInt16 = 1234, size: UInt64 = 2048) throws -> FileTransfer
+	private func receiver(on session: ServerSession,
+	                      port: UInt16 = 1234, size: UInt64 = 2048) throws -> DCCFileTransfer
 	{
-		try #require(FileTransfer.receiver(
+		try #require(DCCFileTransfer.receiver(
 			for: session,
-			center: center ?? self.center,
+			registry: registry,
 			nickname: "alice",
 			address: "127.0.0.1",
 			port: port,

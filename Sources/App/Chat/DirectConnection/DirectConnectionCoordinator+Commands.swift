@@ -83,7 +83,7 @@ extension DirectConnectionCoordinator {
 			host.printInvalidSyntaxMessage(for: command)
 			return
 		}
-		host.environment.services.fileTransfers?.offerSender(
+		host.environment.services.fileTransfers.presenter?.offerSender(
 			for: host.owningSession, nickname: nickname, path: path, autoOpen: true, accessURL: nil, secure: secure
 		) { [weak host] identifier in
 			if identifier == nil {

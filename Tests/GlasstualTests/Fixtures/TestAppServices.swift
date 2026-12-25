@@ -177,7 +177,7 @@ extension SettingsModel {
 		self.init(
 			dependencies: SettingsDependencies(
 				themeStore: themeStore,
-				fileTransfers: FileTransferStore(),
+				fileTransfers: FileTransferStore(registry: DCCFileTransferRegistry()),
 				messageRules: services.messageRules,
 				transfer: services.settingsTransfer,
 				editing: SettingsEditingSession(),

@@ -4,16 +4,7 @@
 
 import Foundation
 
-/// Why a transfer stopped: its connection or its file failed, or the
-/// negotiation around them did.
-nonisolated enum FileTransferFailure: Equatable, Sendable {
-	case transport(DCCTransferError)
-	case invalidResumePosition
-	case notConnectedToIRC
-	/// The peer never answered a RESUME.
-	case resumeNotAnswered
-	case sourceIPAddressUnknown
-
+nonisolated extension FileTransferFailure {
 	/// What the row says went wrong.
 	func message(peerNickname: String) -> String {
 		switch self {

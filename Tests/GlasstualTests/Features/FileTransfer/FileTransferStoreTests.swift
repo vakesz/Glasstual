@@ -8,7 +8,13 @@ import Testing
 @Suite("File transfer dialog")
 @MainActor
 struct FileTransferStoreTests {
-	private let center = FileTransferStore()
+	private let registry: DCCFileTransferRegistry
+	private let center: FileTransferStore
+
+	init() {
+		registry = DCCFileTransferRegistry()
+		center = FileTransferStore(registry: registry)
+	}
 
 	private struct Transfer: Equatable {
 		let name: String
@@ -58,10 +64,10 @@ struct FileTransferStoreTests {
 		let second = try transfer(on: session, filename: "two.jpg")
 		let third = try transfer(on: session, filename: "three.jpg")
 
-		let model = FileTransferList()
-		model.add(first)
-		model.add(second)
-		model.add(third)
+		let model = FileTransferList(registry: registry)
+		registry.add(first)
+		registry.add(second)
+		registry.add(third)
 
 		/* `add` puts the newest transfer first, which is the order the list
 		 shows; removal has to leave the rest of that order alone. */
@@ -73,15 +79,36 @@ struct FileTransferStoreTests {
 		#expect(model.visibleTransfers.map(\.uniqueIdentifier) == [third, first].map(\.uniqueIdentifier))
 	}
 
+	/// A listed transfer keeps its connection alive, so one that stayed listed
+	/// would keep a deleted connection in memory for as long as the app runs.
+	@Test("Deleting a connection ends its transfers and no others")
+	func deletingAConnectionRemovesItsTransfers() throws {
+		let deleted = TestServerSession()
+		let kept = TestServerSession()
+		let sent = sender(on: deleted, filename: "sent.bin")
+		sent.enter(.negotiating(.waitingForPeer))
+		registry.add(sent)
+		try registry.add(transfer(on: deleted, filename: "received.bin"))
+		let other = try transfer(on: kept, filename: "other.bin")
+		registry.add(other)
+		center.model.selection = [sent.uniqueIdentifier, other.uniqueIdentifier]
+
+		ChatSessionWillDestroySession(subject: deleted).post()
+
+		#expect(registry.transfers.map(\.uniqueIdentifier) == [other.uniqueIdentifier])
+		#expect(center.model.selection == [other.uniqueIdentifier])
+		#expect(sent.phase.isRunning == false)
+	}
+
 	@Test("The model owns newest-first ordering, filtering, and selection")
 	func modelOwnsListState() throws {
 		let session = TestServerSession()
 		let incoming = try transfer(on: session, filename: "incoming.jpg")
 		let outgoing = sender(on: session, filename: "outgoing.jpg")
 
-		let model = FileTransferList()
-		model.add(incoming)
-		model.add(outgoing)
+		let model = FileTransferList(registry: registry)
+		registry.add(incoming)
+		registry.add(outgoing)
 		#expect(
 			model.visibleTransfers.map(\.uniqueIdentifier)
 				== [outgoing.uniqueIdentifier, incoming.uniqueIdentifier]
@@ -117,9 +144,9 @@ struct FileTransferStoreTests {
 		let offered = try transfer(on: session, filename: "offered.jpg")
 		let failed = try transfer(on: session, filename: "failed.jpg")
 		failed.enter(.failed(.transport(.stalled), retry: .resume))
-		let model = FileTransferList()
-		model.add(offered)
-		model.add(failed)
+		let model = FileTransferList(registry: registry)
+		registry.add(offered)
+		registry.add(failed)
 
 		#expect(model.startActionTitle(for: [offered.uniqueIdentifier]) == String(localized: .FileTransfer.acceptTransfer))
 		#expect(model.startActionTitle(for: [failed.uniqueIdentifier]) == String(localized: .FileTransfer.retryTransfer))
@@ -130,13 +157,59 @@ struct FileTransferStoreTests {
 		)
 		/* An outgoing offer is started, never "accepted". */
 		let outgoing = sender(on: session, filename: "outgoing.jpg")
-		model.add(outgoing)
+		registry.add(outgoing)
 		#expect(model.startActionTitle(for: [outgoing.uniqueIdentifier]) == String(localized: .FileTransfer.startTransfer))
 	}
 
-	private func sender(on session: ServerSession, filename: String) -> FileTransfer {
-		FileTransfer(
-			session: session, center: center, role: .sendListening, peerNickname: "alice",
+	// MARK: - Notifications and rows
+
+	@Test("Accept uses the default destination and Download To asks for a one-off folder")
+	func notificationUsesNormalDestination() throws {
+		let destination = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+			.appendingPathComponent(UUID().uuidString, isDirectory: true)
+		let center = FileTransferStore(registry: registry, defaultDownloadDestinationURL: destination)
+		let offered = try transfer(on: TestServerSession(), filename: "file.bin")
+		registry.add(offered)
+		center.model.filter = .sending
+		#expect(center.respondToNotification(
+			for: offered.uniqueIdentifier,
+			sessionIdentifier: offered.sessionId,
+			accept: false
+		))
+		center.model.activate(restoring: .sending)
+		#expect(center.model.filter == .all && center.model.selection == [offered.uniqueIdentifier])
+		#expect(!center.model.isChoosingDestination)
+		#expect(center.respondToNotification(
+			for: offered.uniqueIdentifier,
+			sessionIdentifier: offered.sessionId,
+			accept: true
+		))
+		#expect(!center.model.isChoosingDestination && center.pendingDestinationTransferIDs.isEmpty)
+		#expect(offered.path == destination.path)
+		#expect(!center.respondToNotification(for: "stale", sessionIdentifier: nil, accept: true))
+		#expect(!center.respondToNotification(for: offered.uniqueIdentifier, sessionIdentifier: "other", accept: true))
+
+		let oneOff = try transfer(on: TestServerSession(), filename: "file.bin")
+		registry.add(oneOff)
+		center.perform(.downloadTo, on: [oneOff.uniqueIdentifier])
+		#expect(center.model.isChoosingDestination)
+		#expect(center.pendingDestinationTransferIDs == [oneOff.uniqueIdentifier])
+		#expect(oneOff.path == nil)
+	}
+
+	@Test("An ACKless completion stays explicit in the transfer row")
+	func acklessRowStatus() {
+		let transfer = sender(on: TestServerSession(), filename: "file.bin")
+		transfer.enter(.complete(.unacknowledged))
+		let unacknowledged = String(localized: .FileTransfer.sentToWithoutAPeerAcknowledgement("alice"))
+		#expect(FileTransferRowPresentation(transfer: transfer).status == unacknowledged)
+		transfer.enter(.complete(.acknowledged))
+		#expect(FileTransferRowPresentation(transfer: transfer).status != unacknowledged)
+	}
+
+	private func sender(on session: ServerSession, filename: String) -> DCCFileTransfer {
+		DCCFileTransfer(
+			session: session, registry: registry, role: .sendListening, peerNickname: "alice",
 			filename: filename, totalFilesize: 1024
 		)
 	}
@@ -144,10 +217,10 @@ struct FileTransferStoreTests {
 	private func transfer(
 		on session: ServerSession,
 		filename: String
-	) throws -> FileTransfer {
-		try #require(FileTransfer.receiver(
+	) throws -> DCCFileTransfer {
+		try #require(DCCFileTransfer.receiver(
 			for: session,
-			center: center,
+			registry: registry,
 			nickname: "alice",
 			address: "203.0.113.5",
 			port: 1234,

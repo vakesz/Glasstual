@@ -74,22 +74,22 @@ struct PendingXDCCRequest: Identifiable {
 	}
 }
 
-extension UInt64 {
-	/// The sum, or the largest value when that does not fit.
-	func addingSaturating(_ other: UInt64) -> UInt64 {
-		let (sum, overflow) = addingReportingOverflow(other)
-		return overflow ? .max : sum
-	}
-}
-
 @Observable
 final class FileTransferList {
-	private(set) var transfers: [FileTransfer] = []
+	let registry: DCCFileTransferRegistry
 	/// The XDCC requests still waiting for their bot, oldest first.
 	private(set) var xdccRequests: [PendingXDCCRequest] = []
 	var selection: Set<String> = []
 	private var hasActivated = false
 	private var hasExplicitReveal = false
+
+	init(registry: DCCFileTransferRegistry) {
+		self.registry = registry
+	}
+
+	var transfers: [DCCFileTransfer] {
+		registry.transfers
+	}
 
 	func reveal(_ identifier: String) {
 		hasExplicitReveal = true
@@ -116,42 +116,12 @@ final class FileTransferList {
 		didSet { retainVisibleSelection() }
 	}
 
-	var visibleTransfers: [FileTransfer] {
+	var visibleTransfers: [DCCFileTransfer] {
 		filter.transfers(in: transfers, isSender: \.role.isSender)
 	}
 
-	var stoppedTransfers: [FileTransfer] {
+	var stoppedTransfers: [DCCFileTransfer] {
 		transfers.filter { $0.phase.isRunning == false }
-	}
-
-	var activeTransfers: [FileTransfer] {
-		transfers.filter(\.phase.isActive)
-	}
-
-	/** How many downloads are actually in flight or still waiting to start.
-
-	 Fresh offers are stopped until the user accepts them. They must count too,
-	 or a peer can add unlimited unanswered offers. Completed and failed rows
-	 stay in the list without spending the limit. */
-	var receiverCount: Int {
-		transfers.count(where: Self.hasDownloadAhead)
-	}
-
-	private static func hasDownloadAhead(_ transfer: FileTransfer) -> Bool {
-		transfer.role.isSender == false && (transfer.phase.isRunning || transfer.phase == .stopped)
-	}
-
-	/// How many bytes the downloads that are running, negotiating or still
-	/// unanswered have left to write, which is what a new offer has to find
-	/// room beside. `excluding` is the transfer whose own size the caller adds
-	/// separately: the candidate is already in the list when either check
-	/// runs, and counting it here would charge it to itself twice.
-	func pendingReceiveByteCount(excluding: FileTransfer? = nil) -> UInt64 {
-		transfers.reduce(into: UInt64(0)) { total, transfer in
-			guard transfer !== excluding, Self.hasDownloadAhead(transfer) else { return }
-			// The sizes are whatever the peers claimed, so their sum may not fit.
-			total = total.addingSaturating(transfer.remainingByteCount)
-		}
 	}
 
 	var canClearStoppedTransfers: Bool {
@@ -164,24 +134,13 @@ final class FileTransferList {
 		xdccRequests.sort { $0.request.requestedAt < $1.request.requestedAt }
 	}
 
-	func add(_ transfer: FileTransfer) {
-		transfers.insert(transfer, at: 0)
-	}
-
-	/// Lists a transfer first, as a new one is.
-	func moveToTop(_ transfer: FileTransfer) {
-		transfers.removeAll { $0 === transfer }
-		add(transfer)
-	}
-
-	func remove(_ removedTransfers: [FileTransfer]) {
-		let identifiers = Set(removedTransfers.map(\.uniqueIdentifier))
-		transfers.removeAll { identifiers.contains($0.uniqueIdentifier) }
-		selection.subtract(identifiers)
+	func remove(_ removedTransfers: [DCCFileTransfer]) {
+		registry.remove(removedTransfers)
+		selection.subtract(removedTransfers.map(\.uniqueIdentifier))
 		selectionDidChange()
 	}
 
-	func transfers(with identifiers: Set<String>) -> [FileTransfer] {
+	func transfers(with identifiers: Set<String>) -> [DCCFileTransfer] {
 		transfers.filter { identifiers.contains($0.uniqueIdentifier) }
 	}
 
@@ -260,7 +219,7 @@ final class FileTransferList {
 	///
 	/// A download that has not completed has nothing to open, and a file the
 	/// user moved or deleted since is no longer there to reveal.
-	private func localFile(of transfer: FileTransfer) -> FileTransferLocalFile? {
+	private func localFile(of transfer: DCCFileTransfer) -> FileTransferLocalFile? {
 		if transfer.role.isSender == false, transfer.phase.isComplete == false {
 			return nil
 		}

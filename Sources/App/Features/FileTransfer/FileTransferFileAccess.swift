@@ -5,17 +5,6 @@
 import Foundation
 import Observation
 
-/// UI access is independent of the descriptor used for transfer/retry I/O.
-struct FileTransferLocalFile {
-	let url: URL
-	let accessURL: URL
-
-	func withAccess<Value>(_ operation: (URL) throws -> Value) rethrows -> Value {
-		let lease = FileTransferAccessLease(url: accessURL)
-		return try withExtendedLifetime(lease) { try operation(url) }
-	}
-}
-
 /** The access the transfer window is holding on behalf of something it handed a
  file to.
 
