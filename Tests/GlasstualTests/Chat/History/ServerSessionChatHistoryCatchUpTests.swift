@@ -217,6 +217,21 @@ struct ServerSessionChatHistoryCatchUpTests {
 		session.chatHistory.catchUp(channel)
 		#expect(session.chatHistory.requests.gaps.isEmpty != readsMoreFirst)
 		#expect(presentation.states.contains(.missing) == readsMoreFirst)
+		#expect((presentation.states.last == MissingServerHistoryState.none) != readsMoreFirst)
+	}
+
+	@Test("A catch-up covers a gap that starts no earlier than it does", arguments: [
+		// The first catch-up never got a page, so the gap starts at its fuzzed time.
+		GapCoverage(start: ("m1", 95), known: ("m1", 100), isCovered: true),
+		GapCoverage(start: (nil, 95), known: (nil, 100), isCovered: true),
+		GapCoverage(start: (nil, 95), known: (nil, 101), isCovered: false),
+		// The page ended in a line that is not a message.
+		GapCoverage(start: ("join", 100), known: ("m1", 100), isCovered: true),
+		GapCoverage(start: ("join", 100), known: ("live", 103), isCovered: false),
+	])
+	func gapCoverage(_ coverage: GapCoverage) {
+		let gap = ChatHistoryGap(after: coverage.start, before: nil)
+		#expect(gap.isCovered(byCatchingUpFrom: coverage.known) == coverage.isCovered)
 	}
 
 	@Test("A catch-up wanted during a scroll-back page goes out after it, from the line that was the newest then")
@@ -300,5 +315,18 @@ struct ServerSessionChatHistoryCatchUpTests {
 
 		let printed = (session.printedLines as NSArray).compactMap { ($0 as? [String: Any])?["messageBody"] as? String }
 		#expect(printed.last == String(localized: .ChatHistory.chatHistoryNothingMissing("#chat")))
+	}
+}
+
+/// A gap's start and the newest line known when the next catch-up begins.
+nonisolated struct GapCoverage: Sendable {
+	let start: ChatHistoryPosition
+	let known: ChatHistoryPosition
+	let isCovered: Bool
+
+	init(start: (String?, TimeInterval), known: (String?, TimeInterval), isCovered: Bool) {
+		self.start = ChatHistoryPosition(messageIdentifier: start.0, time: Date(timeIntervalSince1970: start.1))
+		self.known = ChatHistoryPosition(messageIdentifier: known.0, time: Date(timeIntervalSince1970: known.1))
+		self.isCovered = isCovered
 	}
 }

@@ -15,10 +15,10 @@ nonisolated struct MentionRow: Equatable, Identifiable {
 	}
 
 	/// How long ago the message arrived, as of `now`. The table redraws this
-	/// every minute.
+	/// every minute with the minute's start, which a new message is later than.
 	@MainActor
 	func timeLabel(relativeTo now: Date) -> String {
-		DateFormatting.relativeTime(of: record.date, relativeTo: now)
+		DateFormatting.relativeTime(of: record.date, relativeTo: max(now, record.date))
 	}
 
 	/// The row as the pasteboard gets it. The time is written out in full: "5

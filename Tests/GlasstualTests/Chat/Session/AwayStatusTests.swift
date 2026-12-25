@@ -50,6 +50,18 @@ struct AwayStatusTests {
 		#expect(sent.contains { $0.hasPrefix("AWAY") } == (mode != .normal))
 	}
 
+	@Test("Coming back while disconnected is not undone by the reconnect")
+	func comingBackWhileDisconnected() {
+		let session = session(awayNickname: "alice|away")
+		session.toggleAwayStatus(true, withComment: "Lunch")
+		session.isLoggedIn = false
+
+		session.toggleAwayStatus(false, withComment: nil)
+
+		#expect(session.away.message == nil)
+		#expect(session.away.previousNickname == nil)
+	}
+
 	@Test("Without an away nickname neither direction changes the nickname")
 	func noAwayNicknameSendsNoNick() {
 		let session = session(awayNickname: "")

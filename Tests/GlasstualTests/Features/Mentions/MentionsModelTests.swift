@@ -148,6 +148,11 @@ struct MentionsModelTests {
 			row.timeLabel(relativeTo: row.record.date.addingTimeInterval(120))
 				!= row.timeLabel(relativeTo: row.record.date.addingTimeInterval(3600))
 		)
+		// The table counts from the start of the minute.
+		#expect(
+			row.timeLabel(relativeTo: row.record.date.addingTimeInterval(-40))
+				== row.timeLabel(relativeTo: row.record.date)
+		)
 	}
 
 	@Test("Opening a mention that cannot be shown says why, and one that can does not", arguments: [

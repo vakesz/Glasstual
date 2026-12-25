@@ -34,10 +34,11 @@ final class PresenceTracker: ConnectionScoped {
 	private lazy var pollTimer = SessionTimer { [weak self] _ in self?.poll() }
 	/// Builds the list of tracked people a little after registration.
 	private var startTimer: SessionTimer?
-	/// The first ISON reply after registration reports who is there, not who arrived.
-	private var isFirstReply = false
-	/// The tracked people MONITOR has answered about on this connection, folded.
-	private var monitorReported: Set<String> = []
+	/** Whether each person the server answered about on this connection was
+	 online the last time it did, by folded nickname.
+
+	 The first answer about somebody reports who is there, not who arrived. */
+	private var lastReports: [String: Bool] = [:]
 
 	init(host: any PresenceHost & WhoPollingHost) {
 		self.host = host
@@ -69,7 +70,6 @@ final class PresenceTracker: ConnectionScoped {
 	 their history. */
 	func didReceiveWelcome() {
 		guard let host else { return }
-		isFirstReply = true
 		for directConversation in host.conversationList where directConversation.isDirect {
 			applyPresence(true, to: directConversation)
 		}
@@ -95,8 +95,7 @@ final class PresenceTracker: ConnectionScoped {
 	}
 
 	func connectionDidReset() {
-		isFirstReply = false
-		monitorReported.removeAll()
+		lastReports.removeAll()
 		who.restart()
 	}
 
@@ -132,6 +131,11 @@ final class PresenceTracker: ConnectionScoped {
 
 			additions.append(nickname)
 			tracked.addTrackedUser(canonical: nickname)
+			/* A direct peer was watched already, and a server need not answer
+			 about a nickname it is asked to watch twice. */
+			if let isOnline = lastReports[host.casefoldNickname(nickname)] {
+				setTracked(nickname, status: isOnline ? .available : .notAvailable, notify: false)
+			}
 		}
 
 		/* Folded the way the server folds nicknames: `caseInsensitiveCompare`
@@ -143,7 +147,6 @@ final class PresenceTracker: ConnectionScoped {
 		{
 			removals.append(nickname)
 			tracked.removeTrackedUser(canonical: nickname)
-			monitorReported.remove(host.casefoldNickname(nickname))
 		}
 
 		modifyWatchList(byAdding: true, nicknames: additions)
@@ -160,15 +163,15 @@ final class PresenceTracker: ConnectionScoped {
 		}
 	}
 
-	/** Takes in what MONITOR says about a tracked person.
+	/** Takes in what a MONITOR or ISON reply says about somebody.
 
-	 It answers an addition the way it reports a change, so the first report
-	 says who is there and only a later, different one is news. */
-	func receiveMonitorReport(about nickname: String, isOnline: Bool) {
+	 Both answer a question about a person the way they report a change, so the
+	 first report says who is there and only a later, different one is news. */
+	func receiveReport(about nickname: String, isOnline: Bool) {
 		guard let host else { return }
-		let isFirstReport = monitorReported.insert(host.casefoldNickname(nickname)).inserted
-		let wasOnline = tracked.status(ofUser: nickname) == .available
-		guard isFirstReport || wasOnline != isOnline else { return }
+		let isFirstReport = lastReports.updateValue(isOnline, forKey: host.casefoldNickname(nickname)) == nil
+		let known = tracked.status(ofUser: nickname)
+		guard known != .unknown, isFirstReport || (known == .available) != isOnline else { return }
 		let status: AddressBookUserTrackingStatus = if isFirstReport {
 			isOnline ? .available : .notAvailable
 		} else {
@@ -377,24 +380,10 @@ extension PresenceTracker {
 		guard visible == false else { return true }
 
 		let online = LineParser.wireTokens(in: message.sequence)
-		let followed = host.supportsAdvancedTracking ? [:] : tracked.trackedUsers
+		let followed = host.supportsAdvancedTracking ? [] : Array(tracked.trackedUsers.keys)
 		let foldedOnline = Set(online.map(host.casefoldNickname))
-		for (nickname, previousValue) in followed where asked.contains(host.casefoldNickname(nickname)) {
-			let isOnline = foldedOnline.contains(host.casefoldNickname(nickname))
-			let status: AddressBookUserTrackingStatus = if previousValue, !isOnline, !isFirstReply {
-				.signedOff
-			} else if !previousValue, isOnline {
-				isFirstReply ? .available : .signedOn
-			} else {
-				.unknown
-			}
-			if status != .unknown {
-				setTracked(nickname, status: status, notify: true)
-			}
-		}
-		/* The first poll is every command it sent, not just the first reply. */
-		if requests.hasOpenIsonRequest == false {
-			isFirstReply = false
+		for nickname in followed where asked.contains(host.casefoldNickname(nickname)) {
+			receiveReport(about: nickname, isOnline: foldedOnline.contains(host.casefoldNickname(nickname)))
 		}
 		for directConversation in host.conversationList where directConversation.isDirect {
 			let foldedName = host.casefoldNickname(directConversation.name)
@@ -418,6 +407,9 @@ extension PresenceTracker {
 	 else would say why the last of them are not tracked. */
 	func modifyWatchList(byAdding adding: Bool, nicknames: [String]) {
 		guard let host else { return }
+		if adding == false {
+			nicknames.forEach { lastReports[host.casefoldNickname($0)] = nil }
+		}
 		let accepted = adding ? entriesWithinServerCeiling(nicknames, on: host) : nicknames
 
 		for group in WireBatching.packTokens(

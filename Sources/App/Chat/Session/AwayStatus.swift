@@ -36,6 +36,12 @@ struct AwayStatus {
 		previousNickname = nil
 	}
 
+	/// The user came back while there was no connection to say it on.
+	mutating func forgetAbsence() {
+		message = nil
+		previousNickname = nil
+	}
+
 	/// A connection the user asked for: they are here, whatever an earlier one
 	/// said.
 	mutating func resetForNewConnection() {
@@ -47,7 +53,14 @@ struct AwayStatus {
 extension ServerSession {
 	func toggleAwayStatus(_ setAway: Bool, withComment comment: String?) {
 		away.autoReason = nil
-		guard isLoggedIn, setAway == false || comment != nil else { return }
+		guard isLoggedIn else {
+			// Nothing to tell the server, and nothing to say again on a reconnect.
+			if setAway == false {
+				away.forgetAbsence()
+			}
+			return
+		}
+		guard setAway == false || comment != nil else { return }
 		/* `AWAYLEN` is measured here rather than at each caller: the menu, the
 		 screen-sleep timer and `/away` all end up on this line. */
 		let comment = comment.map(truncatedAwayComment)
@@ -117,8 +130,7 @@ extension ServerSession {
 		if isLoggedIn {
 			toggleAwayStatus(false, withComment: nil)
 		} else {
-			away.message = nil
-			away.previousNickname = nil
+			away.forgetAbsence()
 		}
 	}
 }

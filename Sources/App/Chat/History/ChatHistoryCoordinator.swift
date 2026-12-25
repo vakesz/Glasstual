@@ -74,6 +74,7 @@ final class ChatHistoryCoordinator: ConnectionScoped {
 		if let gap = requests.gaps[key], requests.request(for: key)?.isGapFill != true {
 			if requests.request(for: key) == nil, gap.isCovered(byCatchingUpFrom: known) {
 				requests.replaceGap(with: nil, in: conversation)
+				conversation.presentation?.noteMissingServerHistory(.none)
 			} else {
 				conversation.presentation?.noteMissingServerHistory(.missing)
 			}
@@ -96,6 +97,12 @@ final class ChatHistoryCoordinator: ConnectionScoped {
 			 from the line that is the newest now. */
 			guard pending.scrollBackRequest != nil else { return }
 			if pending.isRetired {
+				/* Nothing says when that slot is free again, so the newest page is
+				 all that can be asked for. What lies before it is a gap. */
+				if known.reference(support: requests.referenceSupport) != nil {
+					requests.recordGap(ChatHistoryCatchUp(known: known).remainingGap, in: conversation)
+					conversation.presentation?.noteMissingServerHistory(.missing)
+				}
 				sendLatest(to: conversation.name, on: host)
 			} else if waitingCatchUps[conversation.uniqueIdentifier] == nil {
 				waitingCatchUps[conversation.uniqueIdentifier] = known

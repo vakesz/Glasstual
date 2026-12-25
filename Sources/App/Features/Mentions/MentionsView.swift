@@ -63,7 +63,7 @@ struct MentionsView: View {
 			TableColumn(String(localized: .Mentions.message)) { row in
 				Text(verbatim: row.record.text).lineLimit(1).help(Text(verbatim: row.record.text))
 			}
-			.width(min: 200, ideal: 380)
+			.width(min: 200, ideal: 300)
 
 			TableColumn(String(localized: .Mentions.time), value: \.record.date) { row in
 				TimelineView(.everyMinute) { context in

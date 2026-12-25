@@ -110,6 +110,45 @@ struct InboundPresenceTrackingTests {
 		#expect(fixture.notifications.posted.count == 1)
 	}
 
+	@Test("Somebody added while they are online is not announced by the ISON poll that finds them")
+	func firstIsonReportIsSilent() throws {
+		let fixture = ChatEnvironmentFixture()
+		let session = TestServerSession(
+			configDictionary: ["nickname": "me", "username": "me"], nicknamePassword: nil, fixture: fixture
+		)
+		session.setConnectionTransportForTesting(.connected)
+		session.markAsLoggedIn()
+		session.config.ignoreList = [trackingEntry(forNickname: "bob")]
+		// Tracking somebody polls at once.
+		session.presence.updateTracking()
+
+		for (reply, notifications) in [("bob", 0), ("", 1), ("bob", 2), ("bob", 2)] {
+			try receive(":irc.example.net 303 me :\(reply)", on: session)
+			#expect(fixture.notifications.posted.count == notifications)
+			session.presence.poll()
+		}
+	}
+
+	/// The server was watching them already and need not answer a second time.
+	@Test("A direct peer added to the address book starts from what MONITOR last said")
+	func trackedDirectPeerStartsFromTheLastReport() throws {
+		let fixture = ChatEnvironmentFixture()
+		let session = TestServerSession(
+			configDictionary: ["nickname": "me", "username": "me"], nicknamePassword: nil, fixture: fixture
+		)
+		session.markAsLoggedIn()
+		session.enableCapability(.monitorCommand)
+		_ = try query("bob", on: session)
+		try receive(":irc.example.net 731 me :bob", on: session)
+
+		session.config.ignoreList = [trackingEntry(forNickname: "bob")]
+		session.presence.updateTracking()
+		#expect(session.presence.status(ofUser: "bob") == .notAvailable)
+
+		try receive(":irc.example.net 730 me :bob!b@example.org", on: session)
+		#expect(fixture.notifications.posted.count == 1)
+	}
+
 	// MARK: - Queries
 
 	/** Two queries cannot share a name. The query already open under the new

@@ -123,7 +123,7 @@ nonisolated enum DateFormatting {
 	// MARK: - Relative
 
 	/** How long before `now` the moment `date` was, in the reader's locale
-	 ("5 minutes ago"), or how long after it.
+	 ("5 minutes ago"), or how long after it. The moment itself is "now".
 
 	 A `RelativeDateTimeFormatter` is not `Sendable`, so each call builds its
 	 own, as the relative date path below does. `Date.RelativeFormatStyle`
@@ -131,7 +131,7 @@ nonisolated enum DateFormatting {
 	 redraws against its own clock needs. */
 	static func relativeTime(of date: Date, relativeTo now: Date) -> String {
 		let formatter = RelativeDateTimeFormatter()
-		formatter.dateTimeStyle = .numeric
+		formatter.dateTimeStyle = date == now ? .named : .numeric
 
 		return formatter.localizedString(for: date, relativeTo: now)
 	}

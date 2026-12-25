@@ -94,8 +94,7 @@ extension ServerSession {
 		for changedUser in message.params[1].components(separatedBy: ",") {
 			let nickname = changedUser.nicknameFromHostmask
 			presence.applyPresence(isOnline, toDirectWith: nickname)
-			guard findUserTrackingAddressBookEntry(forNickname: nickname) != nil else { continue }
-			presence.receiveMonitorReport(about: nickname, isOnline: isOnline)
+			presence.receiveReport(about: nickname, isOnline: isOnline)
 		}
 	}
 }

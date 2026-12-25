@@ -53,13 +53,15 @@ nonisolated struct ChatHistoryGap: Equatable, Sendable {
 
 	/// Whether a catch-up from `position` asks for all of it: the gap reaches to
 	/// the end, and nothing was read since the line it begins after.
+	/// A catch-up without an identifier starts a little before the known time.
 	func isCovered(byCatchingUpFrom position: ChatHistoryPosition) -> Bool {
 		guard before == nil else { return false }
-		if let start = after.messageIdentifier, let known = position.messageIdentifier {
-			return start == known
+		if let start = after.messageIdentifier, start == position.messageIdentifier {
+			return true
 		}
 		guard let start = after.time, let known = position.time else { return false }
-		return known <= start
+		let fuzz = position.messageIdentifier == nil ? ChatHistoryCatchUp.timestampFuzz : 0
+		return known.addingTimeInterval(-fuzz) <= start
 	}
 
 	/// One gap that covers this one and `other`. What lies between the two may

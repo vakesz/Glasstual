@@ -31,9 +31,9 @@ struct SessionRequestedCommandsTests {
 		requests.recordIsonRequestOpened(askingAbout: ["carol"])
 
 		#expect(requests.recordIsonRequestClosed() == ["alice", "bob"])
-		#expect(requests.hasOpenIsonRequest)
+		#expect(requests.hasOpenHiddenIsonRequest)
 		#expect(requests.recordIsonRequestClosed() == ["carol"])
-		#expect(requests.hasOpenIsonRequest == false)
+		#expect(requests.hasOpenHiddenIsonRequest == false)
 		#expect(requests.recordIsonRequestClosed().isEmpty)
 	}
 
@@ -49,7 +49,7 @@ struct SessionRequestedCommandsTests {
 		#expect(requests.hasOpenHiddenIsonRequest == false)
 		#expect(requests.visibleIsonRequest)
 		requests.recordIsonRequestClosed()
-		#expect(requests.hasOpenIsonRequest == false)
+		#expect(requests.visibleIsonRequest == false)
 	}
 
 	@Test("Requests for the same command are closed in insertion order")

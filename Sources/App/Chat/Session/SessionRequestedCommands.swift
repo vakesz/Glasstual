@@ -55,11 +55,6 @@ final class SessionRequestedCommands {
 		removeFirstRequest(for: .ison)?.nicknames ?? []
 	}
 
-	/// Whether an ISON is still waiting for its reply.
-	var hasOpenIsonRequest: Bool {
-		requests.contains { $0.command == .ison }
-	}
-
 	/// Polling ISON requests are one sweep, rather than an unbounded FIFO: a
 	/// missing reply makes later replies impossible to correlate safely.
 	var hasOpenHiddenIsonRequest: Bool {
