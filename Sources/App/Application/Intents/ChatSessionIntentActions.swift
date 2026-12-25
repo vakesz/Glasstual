@@ -15,10 +15,16 @@ final class ChatSessionIntentActions: IntentActions {
 
 	private let chatSession: @MainActor () -> ChatSession?
 	private let openLink: @MainActor (String) -> Void
+	private let now: @MainActor () -> Date
 
-	init(chatSession: @escaping @MainActor () -> ChatSession?, openLink: @escaping @MainActor (String) -> Void) {
+	init(
+		chatSession: @escaping @MainActor () -> ChatSession?,
+		openLink: @escaping @MainActor (String) -> Void,
+		now: @escaping @MainActor () -> Date = { .now }
+	) {
 		self.chatSession = chatSession
 		self.openLink = openLink
+		self.now = now
 	}
 
 	func servers() -> [IntentServerSnapshot] {
@@ -115,6 +121,25 @@ final class ChatSessionIntentActions: IntentActions {
 			case .mentions: total + conversation.nicknameHighlightCount
 			}
 		}
+	}
+
+	/// Saves through the call the Notifications menu makes. All Messages and
+	/// Mentions Only end a mute; Muted leaves the level as it was.
+	func setNotifications(
+		_ level: IntentNotificationLevel,
+		minutes: Int?,
+		conversation id: String
+	) throws(IntentActionError) -> NotificationMute {
+		let mute = try IntentMute.of(level, minutes: minutes, from: now())
+		for conversation in try conversations(identifiedBy: id) {
+			var notifications = conversation.config.notifications
+			if let chosen = level.level {
+				notifications.level = chosen
+			}
+			notifications.mute = mute
+			conversation.setNotifications(notifications)
+		}
+		return mute
 	}
 
 	/// A filter delivered before there is a chat session is read again once the

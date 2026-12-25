@@ -243,6 +243,74 @@ struct ChatSessionIntentActionsTests {
 		#expect(try fixture.actions.unreadCount(.messages, in: nil) == 0)
 	}
 
+	/// Actions whose clock stands still, so a timed mute has a known end.
+	private func actions(of fixture: Fixture, at date: Date) -> ChatSessionIntentActions {
+		ChatSessionIntentActions(chatSession: { fixture.chatSession }, openLink: { _ in }, now: { date })
+	}
+
+	@Test("Choosing a level stores it and ends a mute")
+	func notificationLevels() throws {
+		let fixture = try makeFixture()
+		let channel = try #require(fixture.session.findConversation("#swift"))
+		let identifier = channel.uniqueIdentifier
+
+		for (level, stored) in [
+			(IntentNotificationLevel.allMessages, NotificationLevel.allMessages),
+			(.mentionsOnly, .mentions),
+		] {
+			_ = try fixture.actions.setNotifications(.muted, minutes: nil, conversation: identifier)
+			let mute = try fixture.actions.setNotifications(level, minutes: nil, conversation: identifier)
+
+			#expect(mute == .off)
+			#expect(channel.config.notifications.mute == .off)
+			#expect(channel.config.effectiveNotificationLevel == stored)
+		}
+	}
+
+	@Test("Muted lasts the minutes given, or until turned off, and keeps the level")
+	func notificationMutes() throws {
+		let fixture = try makeFixture()
+		let channel = try #require(fixture.session.findConversation("#swift"))
+		let identifier = channel.uniqueIdentifier
+		let date = Date(timeIntervalSince1970: 1_700_000_000)
+		let actions = actions(of: fixture, at: date)
+		_ = try actions.setNotifications(.allMessages, minutes: nil, conversation: identifier)
+
+		for (minutes, expected) in [
+			(1, NotificationMute.until(date.addingTimeInterval(60))),
+			(10080, .until(date.addingTimeInterval(604_800))),
+			(nil, .untilTurnedOff),
+		] as [(Int?, NotificationMute)] {
+			#expect(try actions.setNotifications(.muted, minutes: minutes, conversation: identifier) == expected)
+			#expect(channel.config.notifications.mute == expected)
+			#expect(channel.config.effectiveNotificationLevel == .allMessages)
+		}
+	}
+
+	@Test("Minutes out of range, or with another level, change nothing")
+	func notificationRefusals() throws {
+		let fixture = try makeFixture()
+		let channel = try #require(fixture.session.findConversation("#swift"))
+		let identifier = channel.uniqueIdentifier
+		_ = try fixture.actions.setNotifications(.muted, minutes: nil, conversation: identifier)
+		let before = channel.config
+
+		for minutes in [0, -1, 10081] {
+			#expect(throws: IntentActionError.muteMinutesOutOfRange) {
+				try fixture.actions.setNotifications(.muted, minutes: minutes, conversation: identifier)
+			}
+		}
+		for level in [IntentNotificationLevel.allMessages, .mentionsOnly] {
+			#expect(throws: IntentActionError.muteMinutesWithoutMute) {
+				try fixture.actions.setNotifications(level, minutes: 5, conversation: identifier)
+			}
+		}
+		#expect(channel.config == before)
+		#expect(throws: IntentActionError.conversationNotFound) {
+			try fixture.actions.setNotifications(.muted, minutes: nil, conversation: "nope")
+		}
+	}
+
 	@Test("Nothing works before the chat session exists")
 	func notReady() async {
 		let actions = ChatSessionIntentActions(chatSession: { nil }, openLink: { _ in })

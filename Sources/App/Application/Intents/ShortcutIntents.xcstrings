@@ -1910,6 +1910,188 @@
         "ja": { "stringUnit": { "state": "needs_review", "value": "離席メッセージは1行にする必要があります。" } },
         "pt-BR": { "stringUnit": { "state": "needs_review", "value": "A mensagem de ausência precisa caber em uma linha." } }
       }
+    },
+    "notifications-title": {
+      "comment": "Name of the Shortcuts action that sets what a conversation notifies about.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Set IRC Conversation Notifications" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "IRC-beszélgetés értesítéseinek beállítása" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen einer IRC-Unterhaltung festlegen" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Definir notificaciones de una conversación IRC" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Définir les notifications d’une conversation IRC" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "IRCの会話の通知を設定" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Definir notificações de uma conversa no IRC" } }
+      }
+    },
+    "notifications-description": {
+      "comment": "Description of the conversation notifications action in Shortcuts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Chooses what a channel or direct conversation notifies you about, or mutes it." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Kiválasztja, miről értesítsen egy csatorna vagy privát beszélgetés, vagy elnémítja azt." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Legt fest, worüber dich ein Kanal oder eine private Unterhaltung benachrichtigt, oder schaltet ihn bzw. sie stumm." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Elige sobre qué te avisa un canal o una conversación directa, o lo silencia." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Choisit ce qu’un canal ou une conversation directe vous notifie, ou le met en sourdine." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "チャンネルやダイレクトメッセージで何を通知するかを選ぶか、消音します。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Escolhe sobre o que um canal ou uma conversa direta notifica você, ou o silencia." } }
+      }
+    },
+    "level-parameter": {
+      "comment": "Shortcuts parameter title: what a conversation notifies about.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Level" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Szint" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Stufe" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Nivel" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Niveau" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "レベル" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Nível" } }
+      }
+    },
+    "minutes-parameter": {
+      "comment": "Shortcuts parameter title: how many minutes a mute lasts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Minutes" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Perc" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Minuten" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Minutos" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Minutes" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "分" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Minutos" } }
+      }
+    },
+    "notification-level-type": {
+      "comment": "Type name of the choice of what a conversation notifies about in Shortcuts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Notification Level" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Értesítési szint" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungsstufe" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Nivel de notificación" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Niveau de notification" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "通知レベル" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Nível de notificação" } }
+      }
+    },
+    "notification-level-all-messages": {
+      "comment": "Choice in Shortcuts: a conversation notifies about every message.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "All Messages" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Minden üzenet" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Alle Nachrichten" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Todos los mensajes" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Tous les messages" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "すべてのメッセージ" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Todas as mensagens" } }
+      }
+    },
+    "notification-level-mentions-only": {
+      "comment": "Choice in Shortcuts: a conversation notifies about mentions only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Mentions Only" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Csak említések" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Nur Erwähnungen" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Solo menciones" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Mentions uniquement" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "メンションのみ" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Somente menções" } }
+      }
+    },
+    "notification-level-muted": {
+      "comment": "Choice in Shortcuts: a conversation is muted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Muted" } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Némítva" } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Stummgeschaltet" } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Silenciada" } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "En sourdine" } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "消音" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Silenciada" } }
+      }
+    },
+    "notifications-all-messages-done": {
+      "comment": "Confirmation after a shortcut set a conversation to notify about all messages. %@ is the conversation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Notifications for %@: all messages." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "%@ értesítései: minden üzenet." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen für %@: alle Nachrichten." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Notificaciones de %@: todos los mensajes." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Notifications pour %@ : tous les messages." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "%@の通知：すべてのメッセージ。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Notificações de %@: todas as mensagens." } }
+      }
+    },
+    "notifications-mentions-only-done": {
+      "comment": "Confirmation after a shortcut set a conversation to notify about mentions only. %@ is the conversation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Notifications for %@: mentions only." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "%@ értesítései: csak említések." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen für %@: nur Erwähnungen." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Notificaciones de %@: solo menciones." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Notifications pour %@ : mentions uniquement." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "%@の通知：メンションのみ。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Notificações de %@: somente menções." } }
+      }
+    },
+    "notifications-muted-done": {
+      "comment": "Confirmation after a shortcut muted a conversation with no end. %@ is the conversation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Notifications for %@: muted until you turn them back on." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "%@ értesítései: némítva, amíg vissza nem kapcsolod." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen für %@: stummgeschaltet, bis du sie wieder einschaltest." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Notificaciones de %@: silenciadas hasta que las vuelvas a activar." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Notifications pour %@ : en sourdine jusqu’à ce que vous les réactiviez." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "%@の通知：再びオンにするまで消音。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Notificações de %@: silenciadas até você reativar." } }
+      }
+    },
+    "notifications-muted-until-done": {
+      "comment": "Confirmation after a shortcut muted a conversation for a time. The first argument is the conversation, the second the time, or date and time, at which the mute ends.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Notifications for %1$@: muted until %2$@." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "%1$@ értesítései: némítva, vége: %2$@." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Benachrichtigungen für %1$@: stummgeschaltet bis %2$@." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Notificaciones de %1$@: silenciadas (hasta: %2$@)." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Notifications pour %1$@ : en sourdine (jusqu’à : %2$@)." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "%1$@の通知：%2$@まで消音。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Notificações de %1$@: silenciadas (até: %2$@)." } }
+      }
+    },
+    "error-mute-minutes-range": {
+      "comment": "Shortcuts error: the number of minutes for a mute is out of range. The first argument is the fewest allowed, the second the most.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Minutes must be between %1$lld and %2$lld." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "A percek száma %1$lld és %2$lld között lehet." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Die Minuten müssen zwischen %1$lld und %2$lld liegen." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Los minutos deben estar entre %1$lld y %2$lld." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Le nombre de minutes doit être compris entre %1$lld et %2$lld." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "分は%1$lldから%2$lldの間で指定してください。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Os minutos devem estar entre %1$lld e %2$lld." } }
+      }
+    },
+    "error-minutes-without-mute": {
+      "comment": "Shortcuts error: minutes were given with a notification level other than Muted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Minutes can only be used with Muted." } },
+        "hu": { "stringUnit": { "state": "needs_review", "value": "Perceket csak a „Némítva” szinthez adhatsz meg." } },
+        "de": { "stringUnit": { "state": "needs_review", "value": "Minuten sind nur zusammen mit „Stummgeschaltet“ möglich." } },
+        "es": { "stringUnit": { "state": "needs_review", "value": "Los minutos solo se pueden usar con «Silenciada»." } },
+        "fr": { "stringUnit": { "state": "needs_review", "value": "Les minutes ne s’utilisent qu’avec « En sourdine »." } },
+        "ja": { "stringUnit": { "state": "needs_review", "value": "分は「消音」の場合にのみ指定できます。" } },
+        "pt-BR": { "stringUnit": { "state": "needs_review", "value": "Os minutos só podem ser usados com “Silenciada”." } }
+      }
     }
   },
   "version": "1.0"

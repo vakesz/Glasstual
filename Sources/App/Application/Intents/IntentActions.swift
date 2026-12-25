@@ -34,6 +34,8 @@ nonisolated enum IntentActionError: Error, Equatable, Sendable {
 	case emptyMessage
 	case messageTooLong
 	case awayMessageHasLineBreaks
+	case muteMinutesOutOfRange
+	case muteMinutesWithoutMute
 }
 
 /// Whether a server can take a message or a join now.
@@ -91,6 +93,26 @@ nonisolated enum IntentAway {
 	}
 }
 
+/** The mute a chosen level stands for.
+
+ Minutes time a mute and mean nothing with another level, where they are
+ refused rather than ignored. */
+nonisolated enum IntentMute {
+	/// Up to a week.
+	static let minutes = 1 ... 10080
+
+	static func of(
+		_ level: IntentNotificationLevel,
+		minutes: Int?,
+		from date: Date
+	) throws(IntentActionError) -> NotificationMute {
+		guard let minutes else { return level == .muted ? .untilTurnedOff : .off }
+		guard level == .muted else { throw .muteMinutesWithoutMute }
+		guard Self.minutes.contains(minutes) else { throw .muteMinutesOutOfRange }
+		return .until(date.addingTimeInterval(TimeInterval(minutes) * 60))
+	}
+}
+
 /** What Shortcuts, Siri and Spotlight may ask of the chat layer.
 
  Everything crosses as a `Sendable` snapshot or an identifier. `sendMessage`
@@ -112,6 +134,12 @@ protocol IntentActions: AnyObject {
 	func markAsRead(conversation id: String?) throws(IntentActionError)
 	/// What is unread in one conversation, or with `nil` in all of them.
 	func unreadCount(_ kind: IntentUnreadKind, in id: String?) throws(IntentActionError) -> Int
+	/// Sets what one conversation notifies about, and answers the mute it now has.
+	func setNotifications(
+		_ level: IntentNotificationLevel,
+		minutes: Int?,
+		conversation id: String
+	) throws(IntentActionError) -> NotificationMute
 	/// Applies the filter the active Focus carries, or lifts it with `nil`.
 	func setFocusFilter(_ state: FocusFilterState?)
 }

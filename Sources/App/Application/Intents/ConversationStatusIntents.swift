@@ -18,6 +18,39 @@ nonisolated enum IntentUnreadKind: String, AppEnum {
 	]
 }
 
+/// What a conversation can be set to notify about, as its Notifications menu
+/// offers it.
+nonisolated enum IntentNotificationLevel: String, AppEnum {
+	case allMessages
+	case mentionsOnly
+	case muted
+
+	static let typeDisplayRepresentation = TypeDisplayRepresentation(
+		name: LocalizedStringResource("notification-level-type", table: "ShortcutIntents")
+	)
+
+	static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+		.allMessages: DisplayRepresentation(title: LocalizedStringResource(
+			"notification-level-all-messages",
+			table: "ShortcutIntents"
+		)),
+		.mentionsOnly: DisplayRepresentation(title: LocalizedStringResource(
+			"notification-level-mentions-only",
+			table: "ShortcutIntents"
+		)),
+		.muted: DisplayRepresentation(title: LocalizedStringResource("notification-level-muted", table: "ShortcutIntents")),
+	]
+
+	/// The level to store: none for a mute, which leaves the level alone.
+	var level: NotificationLevel? {
+		switch self {
+		case .allMessages: .allMessages
+		case .mentionsOnly: .mentions
+		case .muted: nil
+		}
+	}
+}
+
 /** Marks the user away, or back.
 
  It asks for no confirmation, so that an automation can run it. The
@@ -97,5 +130,40 @@ struct UnreadCountIntent: AppIntent {
 		case .mentions: .ShortcutIntents.unreadMentionsDone(count)
 		}
 		return .result(value: count, dialog: IntentDialog(dialog))
+	}
+}
+
+struct SetConversationNotificationsIntent: AppIntent {
+	static let title = LocalizedStringResource("notifications-title", table: "ShortcutIntents")
+	static let description: IntentDescription? = IntentDescription(LocalizedStringResource(
+		"notifications-description",
+		table: "ShortcutIntents"
+	))
+
+	@Parameter(title: LocalizedStringResource("conversation-parameter", table: "ShortcutIntents"))
+	var conversation: ConversationEntity
+
+	@Parameter(title: LocalizedStringResource("level-parameter", table: "ShortcutIntents"))
+	var level: IntentNotificationLevel
+
+	/// Used with Muted only. Without them the mute lasts until turned off.
+	@Parameter(title: LocalizedStringResource("minutes-parameter", table: "ShortcutIntents"))
+	var minutes: Int?
+
+	@MainActor
+	func perform() async throws -> some IntentResult & ProvidesDialog {
+		let mute = try IntentCatalog.actions().setNotifications(level, minutes: minutes, conversation: conversation.id)
+		let name = conversation.name
+		let dialog: LocalizedStringResource = switch level {
+		case .allMessages: .ShortcutIntents.notificationsAllMessagesDone(name)
+		case .mentionsOnly: .ShortcutIntents.notificationsMentionsOnlyDone(name)
+		case .muted:
+			if case let .until(end) = mute {
+				.ShortcutIntents.notificationsMutedUntilDone(name, DateFormatting.upcoming(end))
+			} else {
+				.ShortcutIntents.notificationsMutedDone(name)
+			}
+		}
+		return .result(dialog: IntentDialog(dialog))
 	}
 }

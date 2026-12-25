@@ -16,6 +16,10 @@ nonisolated extension IntentActionError: CustomLocalizedStringResourceConvertibl
 				IntentMessage.maximumCharacters, lines: IntentMessage.maximumLines
 			)
 		case .awayMessageHasLineBreaks: .ShortcutIntents.errorAwayLineBreaks
+		case .muteMinutesOutOfRange: .ShortcutIntents.errorMuteMinutesRange(
+				IntentMute.minutes.lowerBound, IntentMute.minutes.upperBound
+			)
+		case .muteMinutesWithoutMute: .ShortcutIntents.errorMinutesWithoutMute
 		}
 	}
 }

@@ -26,6 +26,7 @@ struct AppIntentsMetadataTests {
 			"SetAwayStatusIntent",
 			"MarkConversationReadIntent",
 			"UnreadCountIntent",
+			"SetConversationNotificationsIntent",
 			"GlasstualFocusFilter",
 		] {
 			#expect(actions[name] != nil, "\(name)")

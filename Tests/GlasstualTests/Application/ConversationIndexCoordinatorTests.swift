@@ -35,6 +35,14 @@ struct ConversationIndexCoordinatorTests {
 			0
 		}
 
+		func setNotifications(
+			_: IntentNotificationLevel,
+			minutes _: Int?,
+			conversation _: String
+		) throws(IntentActionError) -> NotificationMute {
+			.off
+		}
+
 		func setFocusFilter(_: FocusFilterState?) {}
 	}
 
