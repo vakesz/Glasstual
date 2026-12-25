@@ -131,11 +131,6 @@ extension ServerSession {
 		send(.pong, arguments: [token])
 	}
 
-	func sendInvite(to nickname: String, toJoin channel: Conversation) {
-		guard channel.isChannel else { return }
-		sendInvite(to: nickname, toJoinChannelNamed: channel.name)
-	}
-
 	func sendInvite(to nickname: String, toJoinChannelNamed channelName: String) {
 		guard nickname.isEmpty == false, channelName.isEmpty == false else { return }
 		send(.invite, arguments: [nickname, channelName])

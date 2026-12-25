@@ -262,7 +262,7 @@ nonisolated struct ChatLine: Codable, Hashable, Sendable, CustomStringConvertibl
 	/// Names the line without formatting it: the identifier is what a failure
 	/// log needs in order to find it again in the archive.
 	var description: String {
-		"<ChatLine \(uniqueIdentifier) \(lineTypeString ?? "undefined")>"
+		"<ChatLine \(uniqueIdentifier) \(lineType)>"
 	}
 
 	/** A session identifier for a new process.

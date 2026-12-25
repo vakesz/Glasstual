@@ -155,10 +155,6 @@ final class TranscriptView: NSView, NSTextViewDelegate {
 		return contextMenuTarget
 	}
 
-	func clearSelection() {
-		textView.setSelectedRange(NSRange(location: 0, length: 0))
-	}
-
 	func focusText() {
 		window?.makeFirstResponder(textView)
 	}

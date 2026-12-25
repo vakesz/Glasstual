@@ -21,23 +21,15 @@ private final class CompletingPresentation: ChatItemPresenting {
 	private(set) var markedDates: [Date] = []
 	/// Every line the unread divider was put above, in order.
 	private(set) var markedLines: [String] = []
-	weak var session: ServerSession?
-	weak var channel: Conversation?
 
 	let presentationIdentifier = "join-burst-presentation"
 
 	func print(_ chatLine: ChatLine, completionBlock: PrintedLineCompletion?) {
 		printedLines.append(chatLine)
 
-		guard let completionBlock, let session else { return }
+		guard let completionBlock else { return }
 
-		var context = PrintedLineContext(
-			session: session,
-			conversation: channel,
-			highlight: isHighlight,
-			chatLine: chatLine,
-			lineNumber: "\(printedLines.count)"
-		)
+		var context = PrintedLineContext(isHighlight: isHighlight, lineNumber: "\(printedLines.count)")
 		context.isDisplayed = isDisplayed
 		let complete = { @MainActor [self] in
 			if let timestamp = chatLine.readMarkerTimestamp {
@@ -158,8 +150,6 @@ struct ServerSessionJoinBurstTests {
 		session.receiveJoin(join)
 
 		let channel = try #require(session.findConversation("#chat"))
-		presentation.session = session
-		presentation.channel = channel
 		channel.presentation = presentation
 
 		return channel

@@ -41,10 +41,6 @@ struct TimedOutDeliveries {
 
 	private var entries: [Entry] = []
 
-	var count: Int {
-		entries.count
-	}
-
 	mutating func insert(_ entry: Entry) {
 		entries.removeAll { $0.label == entry.label }
 		if entries.count >= Self.capacity {

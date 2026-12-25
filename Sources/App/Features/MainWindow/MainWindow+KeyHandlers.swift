@@ -24,17 +24,6 @@ extension MainWindow {
 		}
 	}
 
-	private func register(
-		character: Character,
-		modifiers: NSEvent.ModifierFlags,
-		perform action: @escaping (MainWindow, NSEvent) -> Void
-	) {
-		keyEventHandler.register(character: character, modifiers: modifiers) { [weak self] event in
-			guard let self else { return }
-			action(self, event)
-		}
-	}
-
 	/** Whether the message field, or anything inside its container, holds the
 	 keyboard.
 

@@ -26,10 +26,6 @@ extension ServerSession {
 		trackedUsers.clearTrackedUsers()
 	}
 
-	func setTrackedNickname(_ nickname: String, status: AddressBookUserTrackingStatus) {
-		setTrackedNickname(nickname, status: status, notify: false)
-	}
-
 	func setTrackedNickname(
 		_ nickname: String,
 		status: AddressBookUserTrackingStatus,

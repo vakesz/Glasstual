@@ -236,8 +236,6 @@ enum AXID {
 	static let missingHistoryLoad = "missing-history-load"
 	static let historyWindowBanner = "history-window-banner"
 	static let historyReturnToLive = "history-return-to-live"
-	/// The button that sets an unreadable history file aside and starts a new one.
-	static let historyStartNew = "history-start-new"
 
 	// MARK: History search
 

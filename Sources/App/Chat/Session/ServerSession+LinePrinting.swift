@@ -10,25 +10,13 @@ typealias PrintedLineCompletion = (PrintedLineContext) -> Void
 
 /** What a caller's completion block is told about the line it printed.
 
- A value, and only ever read: the session and the conversation are weak because
- the completion may run after either has been torn down, and everything else is
- the rendered outcome the caller asked to hear about. */
+ The rendered outcome only: the completion may run after the session or the
+ conversation has been torn down, so it carries neither. */
 struct PrintedLineContext {
-	private(set) weak var session: ServerSession?
-	private(set) weak var conversation: Conversation?
 	let isHighlight: Bool
-	let chatLine: ChatLine
 	let lineNumber: String
 	var isDuplicate = false
 	var isDisplayed = true
-
-	init(session: ServerSession, conversation: Conversation?, highlight: Bool, chatLine: ChatLine, lineNumber: String) {
-		self.session = session
-		self.conversation = conversation
-		isHighlight = highlight
-		self.chatLine = chatLine
-		self.lineNumber = lineNumber
-	}
 }
 
 /// Everything a caller decides about one line, gathered so that the printing
@@ -41,7 +29,6 @@ struct LinePrintRequest {
 	let command: String?
 	let receivedAt: Date
 	let isEncrypted: Bool
-	let escapeMessage: Bool
 	let referenceMessage: Message?
 	let completionBlock: PrintedLineCompletion?
 	var deliveryLabel: String?
@@ -72,7 +59,6 @@ extension ServerSession {
 		command: String?,
 		receivedAt: Date = Date(),
 		isEncrypted: Bool = false,
-		escapeMessage: Bool = true,
 		referenceMessage: Message? = nil,
 		deliveryLabel: String? = nil,
 		statusMessageTarget: String? = nil,
@@ -89,7 +75,6 @@ extension ServerSession {
 			command: command,
 			receivedAt: receivedAt,
 			isEncrypted: isEncrypted,
-			escapeMessage: escapeMessage,
 			referenceMessage: referenceMessage,
 			completionBlock: completionBlock,
 			deliveryLabel: deliveryLabel,
@@ -136,25 +121,18 @@ extension ServerSession {
 
 	func printDebugInformation(
 		toConsole message: String,
-		asCommand command: String = ChatLineFormat.defaultCommand,
-		escapeMessage: Bool = true
+		asCommand command: String = ChatLineFormat.defaultCommand
 	) {
-		print(message, by: nil, in: nil, as: .debug, command: command, escapeMessage: escapeMessage)
+		print(message, by: nil, in: nil, as: .debug, command: command)
 	}
 
 	/// Prints into whichever conversation of this session is selected, or the
 	/// console when none is.
 	func printDebugInformation(
 		_ message: String,
-		asCommand command: String = ChatLineFormat.defaultCommand,
-		escapeMessage: Bool = true
+		asCommand command: String = ChatLineFormat.defaultCommand
 	) {
-		printDebugInformation(
-			message,
-			in: output?.selectedConversation(on: self),
-			asCommand: command,
-			escapeMessage: escapeMessage
-		)
+		printDebugInformation(message, in: output?.selectedConversation(on: self), asCommand: command)
 	}
 
 	func printDebugInformation(multiline message: String) {
@@ -166,10 +144,9 @@ extension ServerSession {
 	func printDebugInformation(
 		_ message: String,
 		in conversation: Conversation?,
-		asCommand command: String = ChatLineFormat.defaultCommand,
-		escapeMessage: Bool = true
+		asCommand command: String = ChatLineFormat.defaultCommand
 	) {
-		print(message, by: nil, in: conversation, as: .debug, command: command, escapeMessage: escapeMessage)
+		print(message, by: nil, in: conversation, as: .debug, command: command)
 	}
 }
 

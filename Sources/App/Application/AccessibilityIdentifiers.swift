@@ -139,7 +139,6 @@ enum AccessibilityIdentifier {
 	static let settingsTransferPreview = "settings-transfer-preview"
 	static let settingsTransferCommit = "settings-transfer-commit"
 	static let settingsTransferCancel = "settings-transfer-cancel"
-	static let settingsTransferResult = "settings-transfer-result"
 	static let settingsTransferResultConfirm = "settings-transfer-result-confirm"
 
 	/// One row of the Settings sidebar, named after its page.

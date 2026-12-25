@@ -19,10 +19,6 @@ struct ChatEnvironment {
 		services.output
 	}
 
-	var menu: (any MenuPresenting)? {
-		services.menu
-	}
-
 	var chatSession: ChatSession? {
 		services.chatSession
 	}

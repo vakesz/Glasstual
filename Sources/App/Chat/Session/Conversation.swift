@@ -381,10 +381,6 @@ class Conversation: ChatItem {
 		connection.close()
 	}
 
-	func print(_ chatLine: ChatLine) {
-		print(chatLine, completionBlock: nil)
-	}
-
 	func print(
 		_ chatLine: ChatLine,
 		completionBlock: PrintedLineCompletion?

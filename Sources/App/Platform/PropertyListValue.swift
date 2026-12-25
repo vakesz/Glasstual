@@ -77,14 +77,6 @@ nonisolated extension PropertyListValue {
 		}
 	}
 
-	var date: Date? {
-		guard case let .date(value) = self else {
-			return nil
-		}
-
-		return value
-	}
-
 	var data: Data? {
 		guard case let .data(value) = self else {
 			return nil
@@ -124,30 +116,6 @@ nonisolated extension PropertyListValue {
 // MARK: - Writing
 
 nonisolated extension PropertyListValue {
-	init(_ value: String) {
-		self = .string(value)
-	}
-
-	init(_ value: Bool) {
-		self = .boolean(value)
-	}
-
-	init(_ value: some BinaryInteger) {
-		self = .integer(Int(exactly: value) ?? (value < 0 ? .min : .max))
-	}
-
-	init(_ value: Double) {
-		self = .double(value)
-	}
-
-	init(_ value: Date) {
-		self = .date(value)
-	}
-
-	init(_ value: Data) {
-		self = .data(value)
-	}
-
 	init(_ value: [String]) {
 		self = .array(value.map(PropertyListValue.string))
 	}
@@ -286,10 +254,5 @@ nonisolated extension [PropertyListValue] {
 		}
 
 		self = array.compactMap { PropertyListValue(propertyList: $0) }
-	}
-
-	/// The array in the shape the framework takes.
-	var propertyListObject: [Any] {
-		map(\.propertyListObject)
 	}
 }

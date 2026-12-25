@@ -228,16 +228,4 @@ struct ChatLineTests {
 		#expect(restrictedText.contains("alice"))
 		#expect(restrictedText.hasSuffix("ops only"))
 	}
-
-	@Test("The renderer's names for the line and member types are the ones the templates read")
-	func lineTypeAndMemberTypeStringsRetainRendererValues() {
-		#expect(ChatLine.string(for: .actionNoHighlight) == "action")
-		#expect(ChatLine.string(for: .ctcpReply) == "ctcp")
-		#expect(ChatLine.string(for: .dccFileTransfer) == "dcc-file-transfer")
-		#expect(ChatLine.string(for: .offTheRecordEncryptionStatus) == "off-the-record-encryption-status")
-		#expect(ChatLine.string(for: .privateMessageNoHighlight) == "privmsg")
-		#expect(ChatLine.string(for: .undefined) == nil)
-		#expect(ChatLine.string(for: .localUser) == "myself")
-		#expect(ChatLine.string(for: .normal) == "normal")
-	}
 }

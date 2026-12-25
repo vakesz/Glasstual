@@ -21,10 +21,6 @@ extension ServerSession {
 		capabilities.contains(capability)
 	}
 
-	func isCapabilitySupported(_ capability: String) -> Bool {
-		CapabilityRegistry.defaultRegistry.isCapabilitySupported(capability, settings: environment.settings)
-	}
-
 	var enabledCapabilitiesStringValue: String {
 		capabilityNegotiation.enabledCapabilitiesStringValue
 	}

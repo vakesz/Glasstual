@@ -54,11 +54,6 @@ extension ServerSession {
 		send(.chathistory, arguments: arguments)
 	}
 
-	/// Whether `conversation` is missing messages a fill could load.
-	func hasChatHistoryGap(in conversation: Conversation) -> Bool {
-		chatHistory.gaps[conversation.uniqueIdentifier] != nil
-	}
-
 	/// A conversation has one gap: another one found is joined to it.
 	func recordChatHistoryGap(_ gap: ChatHistoryGap, in conversation: Conversation) {
 		let key = conversation.uniqueIdentifier

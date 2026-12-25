@@ -10,7 +10,6 @@ nonisolated enum LoopbackServerError: Error {
 	case peerNeverArrived
 	case identityMissing(String)
 	case identityUnreadable(OSStatus)
-	case timedOut(String)
 	case relayRefused
 }
 

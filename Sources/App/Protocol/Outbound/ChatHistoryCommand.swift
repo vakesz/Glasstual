@@ -48,17 +48,6 @@ nonisolated enum ChatHistoryCommand: Equatable, Sendable {
 		}
 	}
 
-	/// The conversation the request is about; `nil` for `TARGETS`.
-	var target: String? {
-		switch self {
-		case let .latest(target, _, _), let .before(target, _, _), let .after(target, _, _),
-		     let .around(target, _, _), let .between(target, _, _, _):
-			target
-		case .targets:
-			nil
-		}
-	}
-
 	private static func bounded(
 		_ subcommand: String,
 		_ target: String,

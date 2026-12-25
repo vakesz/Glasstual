@@ -390,12 +390,6 @@ struct SettingsKeyNamingTests {
 	}
 }
 
-private extension String {
-	var nilIfEmpty: Self? {
-		isEmpty ? nil : self
-	}
-}
-
 private extension Substring {
 	var nilIfEmpty: Self? {
 		isEmpty ? nil : self

@@ -33,16 +33,6 @@ struct MenuContentView: View {
 	private let entries: [MenuItemSnapshot]
 	private let prepareSelection: () -> Void
 
-	init(menu: NSMenu, context: MenuTargetContext? = nil, prepareSelection: @escaping () -> Void) {
-		entries = MenuItemSnapshot.validating(menu, context: context)
-		self.prepareSelection = prepareSelection
-	}
-
-	private init(entries: [MenuItemSnapshot], prepareSelection: @escaping () -> Void) {
-		self.entries = entries
-		self.prepareSelection = prepareSelection
-	}
-
 	var body: some View {
 		ForEach(entries) { entry in
 			MenuItemView(entry: entry, prepareSelection: prepareSelection)

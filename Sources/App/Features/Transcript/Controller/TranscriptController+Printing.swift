@@ -116,13 +116,7 @@ extension TranscriptController {
 				conversation.recordConversation(with: nickname, direction: direction)
 			}
 		}
-		var context = PrintedLineContext(
-			session: session,
-			conversation: conversation,
-			highlight: result.isHighlight,
-			chatLine: chatLine,
-			lineNumber: lineNumber
-		)
+		var context = PrintedLineContext(isHighlight: result.isHighlight, lineNumber: lineNumber)
 		context.isDuplicate = isDuplicate
 		context.isDisplayed = alreadyDisplayed || backingView?.newestDisplayedLine?
 			.matches(identifier: lineNumber) == true

@@ -7,7 +7,6 @@ import SwiftUI
 
 @MainActor
 final class ChannelInviteSheet: SheetSession, SessionScoped {
-	private(set) var session: ServerSession?
 	private(set) var sessionId: String?
 	private(set) var nicknames: [String] = []
 
@@ -18,7 +17,6 @@ final class ChannelInviteSheet: SheetSession, SessionScoped {
 		self.onSelectChannel = onSelectChannel
 		super.init(window: nil)
 		self.nicknames = nicknames
-		self.session = session
 		sessionId = session.uniqueIdentifier
 	}
 

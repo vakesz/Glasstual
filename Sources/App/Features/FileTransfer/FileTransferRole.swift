@@ -24,14 +24,6 @@ nonisolated enum FileTransferRole: Equatable, Sendable {
 		}
 	}
 
-	/// Whether the receiver opens the port, rather than the sender.
-	var isReversed: Bool {
-		switch self {
-		case .sendReverse, .receiveListening: true
-		case .sendListening, .receiveDialing: false
-		}
-	}
-
 	var direction: FileTransferDirection {
 		isSender ? .outgoing : .incoming
 	}

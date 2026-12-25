@@ -35,10 +35,6 @@ nonisolated struct ThemeSnapshot: Sendable, Equatable {
 	/// The system colours resolved for this appearance, which the roles that
 	/// follow a system colour draw.
 	var systemColors: TranscriptSystemColors = .unresolved
-
-	var timestampFormat: String {
-		transcript.timestampFormat
-	}
 }
 
 /** The theme as the paths that draw a line off the main actor see it, kept

@@ -48,7 +48,6 @@ struct ChatLineRedactionTests {
 		#expect(decoded.lineType == .redacted)
 		#expect(decoded.lineType.isConversation)
 		#expect(decoded.messageBody.isEmpty)
-		#expect(ChatLine.string(for: .redacted) == "redacted")
 	}
 
 	@Test("Redacting twice changes nothing")

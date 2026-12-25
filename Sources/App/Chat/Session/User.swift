@@ -36,13 +36,6 @@ nonisolated struct User: Identifiable, Hashable, Sendable, CustomStringConvertib
 		self.nickname = nickname
 	}
 
-	/// A user with a caller-supplied identity. Only the directory and its tests
-	/// pick an `id`; everyone else takes a copy of an existing user.
-	init(id: UUID, nickname: String) {
-		self.id = id
-		self.nickname = nickname
-	}
-
 	var hostmaskFragment: String? {
 		guard let username, let address else {
 			return nil

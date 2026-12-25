@@ -29,14 +29,6 @@ struct IRCSpecCasemappingTests {
 		TestServerSession(configDictionary: ["nickname": nickname, "username": nickname])
 	}
 
-	private func joinedChannel(_ name: String, on session: TestServerSession) throws -> Conversation {
-		let channel = try #require(session.findConversationOrCreate(name))
-
-		channel.activate()
-
-		return channel
-	}
-
 	private func deliver(_ line: String, on session: TestServerSession) throws {
 		let message = try #require(Message(line: line, on: session))
 

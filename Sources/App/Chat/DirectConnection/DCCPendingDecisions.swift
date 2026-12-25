@@ -13,11 +13,6 @@ enum DCCTrustAnswer: String, CaseIterable, Sendable {
 	case replace
 	/// Refuse the connection.
 	case reject
-
-	/// Parses the word typed after `/dcc trust <id>`.
-	init?(typed: String) {
-		self.init(rawValue: typed.lowercased())
-	}
 }
 
 /// A connection waiting in a TLS handshake for the user's answer about the

@@ -47,17 +47,6 @@ nonisolated struct ServerEndpoint: Codable, Sendable, Equatable, Hashable {
 		self.pendingServerPassword = pendingServerPassword
 	}
 
-	/// An entry for a `ws://` or `wss://` URL.
-	init(webSocketAddress address: WebSocketAddress) {
-		self.init(
-			serverAddress: address.host,
-			serverPort: address.port,
-			prefersSecuredConnection: address.secured,
-			transport: .webSocket,
-			webSocketPath: address.path
-		)
-	}
-
 	enum CodingKeys: String, CodingKey {
 		case uniqueIdentifier
 		case serverAddress

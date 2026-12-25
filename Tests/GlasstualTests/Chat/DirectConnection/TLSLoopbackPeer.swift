@@ -189,11 +189,4 @@ enum SecureFixture {
 		guard case let .connected(session) = event else { return nil }
 		return .some(session)
 	}
-
-	static func listeningPort(_ events: [DCCTransferEvent]) -> UInt16? {
-		events.lazy.compactMap { event -> UInt16? in
-			guard case let .listening(port) = event else { return nil }
-			return port
-		}.first
-	}
 }

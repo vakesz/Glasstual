@@ -14,10 +14,6 @@ struct NetsplitCollapse {
 	private(set) var batch: MessageBatch?
 	private var nicknamesByConversation: [String: [String]] = [:]
 
-	var isCollapsing: Bool {
-		batch != nil
-	}
-
 	mutating func begin(_ batch: MessageBatch) {
 		self.batch = batch
 		nicknamesByConversation = [:]

@@ -43,10 +43,6 @@ final class ServerChannelList {
 		connectionObservation?.cancel()
 	}
 
-	var sessionIdentifier: String {
-		session.uniqueIdentifier
-	}
-
 	var networkName: String {
 		session.networkNameAlt
 	}
