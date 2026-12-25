@@ -107,18 +107,26 @@ nonisolated enum PublicAddressPolicy {
 			return .privateNetwork
 		}
 
-		// fe80::/10 link-local and ff00::/8 multicast.
-		if bytes[0] == 0xFE && bytes[1] & 0xC0 == 0x80 || bytes[0] == 0xFF {
+		/* Only 2000::/3 is assigned to the internet. Everything else is refused
+		 by not being in it: link-local, multicast, site-local, discard-only,
+		 the NAT64 prefix 64:ff9b:1::/48 of one network, and `::ffff:0:a.b.c.d`. */
+		guard bytes[0] & 0xE0 == 0x20 else {
 			return .unusable
 		}
 
-		// 100::/64, the RFC 6666 discard-only prefix.
-		if bytes[0] == 0x01, bytes[1] == 0x00, bytes.dropFirst(2).prefix(6).allSatisfy({ $0 == 0 }) {
+		// 2002::/16, 6to4: the IPv4 address after the prefix is where it leads.
+		if bytes.starts(with: [0x20, 0x02]) {
+			return ipv4Scope(Array(bytes[2 ..< 6]))
+		}
+
+		// 2001::/23, IETF protocol assignments, among them the Teredo tunnels
+		// that carry an IPv4 address of their own.
+		if bytes.starts(with: [0x20, 0x01]), bytes[2] & 0xFE == 0 {
 			return .unusable
 		}
 
-		// 2001:db8::/32, the documentation prefix.
-		if bytes.starts(with: [0x20, 0x01, 0x0D, 0xB8]) {
+		// 2001:db8::/32 and 3fff::/20, the documentation prefixes.
+		if bytes.starts(with: [0x20, 0x01, 0x0D, 0xB8]) || bytes.starts(with: [0x3F, 0xFF]) && bytes[2] & 0xF0 == 0 {
 			return .unusable
 		}
 
