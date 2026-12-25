@@ -64,6 +64,24 @@ struct ServerSessionUserIdentityTests {
 		#expect(alice?.realName == nil)
 	}
 
+	@Test("An account on a replayed message is not taken as the name's holder today")
+	func replayedAccountIsIgnored() throws {
+		let session = makeSession(named: "me")
+		session.enableCapability(.accountTag)
+		let channel = try joinChannel("#chat", on: session)
+		addUser(named: "alice", to: channel, on: session)
+
+		var replayed = try message("@account=old_acct :alice!a@example.org PRIVMSG #chat :then", on: session)
+		replayed.isReplayed = true
+		session.receivePrivmsgAndNotice(replayed)
+		#expect(session.findUser("alice")?.account == nil)
+
+		try session.receivePrivmsgAndNotice(
+			message("@account=alice_acct :alice!a@example.org PRIVMSG #chat :now", on: session)
+		)
+		#expect(session.findUser("alice")?.account == "alice_acct")
+	}
+
 	/// A tag is only the server's word once the server said it sends it: the
 	/// `account-tag` capability, or the `BOT` token.
 	@Test("Without account-tag or BOT, the account and bot tags are not read as identity")

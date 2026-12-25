@@ -88,7 +88,7 @@ final class ScrollbackDuplicateIndex {
 		ScrollbackContribution(
 			messageIdentifier: line.messageIdentifier.flatMap { $0.isEmpty ? nil : LineDigest.messageIdentifier($0) },
 			fallbackKey: fallbackKey(for: line),
-			receivedAt: line.receivedAt, isConversation: line.lineType.isConversation,
+			receivedAt: line.receivedAt, isConversation: line.countsAsUnread,
 			readMarkerTimestamp: line.readMarkerTimestamp
 		)
 	}
@@ -140,7 +140,7 @@ final class ScrollbackDuplicateIndex {
 		viewIndexes[viewIdentifier]?.newestDate
 	}
 
-	/// The newest stored line a person wrote. What a read marker is compared
+	/// The newest stored line somebody else wrote. What a read marker is compared
 	/// against; `newestLineDate` is what a history request asks from.
 	func newestConversationLineDate(forView viewIdentifier: String) -> Date? {
 		viewIndexes[viewIdentifier]?.newestConversationDate

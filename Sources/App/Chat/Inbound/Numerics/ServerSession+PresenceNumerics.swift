@@ -95,7 +95,7 @@ extension ServerSession {
 			let nickname = changedUser.nicknameFromHostmask
 			presence.applyPresence(isOnline, toDirectWith: nickname)
 			guard findUserTrackingAddressBookEntry(forNickname: nickname) != nil else { continue }
-			presence.setTracked(nickname, status: isOnline ? .signedOn : .signedOff, notify: true)
+			presence.receiveMonitorReport(about: nickname, isOnline: isOnline)
 		}
 	}
 }

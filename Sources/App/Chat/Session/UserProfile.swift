@@ -92,11 +92,11 @@ nonisolated struct ProfileAvatar: Sendable, Hashable {
 	}
 
 	/// The address for an image `pixelSize` pixels across, or `nil` unless it
-	/// is an HTTP or HTTPS address with a host.
+	/// is an HTTPS address with a host: pictures are fetched no other way.
 	func url(pixelSize: Int) -> URL? {
 		let address = template.replacingOccurrences(of: Self.sizePlaceholder, with: String(pixelSize))
 
-		guard let url = URL(string: address), LinkSchemeRules.isWebURL(url),
+		guard let url = URL(string: address), url.scheme?.lowercased() == "https",
 		      url.host(percentEncoded: false)?.isEmpty == false
 		else { return nil }
 

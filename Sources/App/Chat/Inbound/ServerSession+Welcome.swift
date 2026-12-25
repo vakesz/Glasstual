@@ -22,6 +22,7 @@ extension ServerSession {
 		successfulConnects += 1
 		socket?.enforceFloodControl()
 
+		resendAwayAfterRegistration()
 		beginConnectCommands()
 
 		if isCapabilityEnabled(.zncCertInfoModule) {

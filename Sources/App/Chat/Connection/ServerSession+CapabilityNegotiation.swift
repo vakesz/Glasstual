@@ -124,6 +124,13 @@ extension ServerSession {
 		send(.away, arguments: [awayMessageForRegistration])
 	}
 
+	/// Says again that the user is away, where the server could not be told
+	/// before registration finished.
+	func resendAwayAfterRegistration() {
+		guard isCapabilityEnabled(.preAway) == false, let awayMessageForRegistration else { return }
+		send(.away, arguments: [awayMessageForRegistration])
+	}
+
 	/// Holds `CAP END` back for `reason` until ``resumeCapabilityNegotiation(_:)``
 	/// lifts it. Other reasons are held and lifted independently.
 	func pauseCapabilityNegotiation(_ reason: CapabilityNegotiationHolds) {

@@ -61,6 +61,9 @@ extension ServerSession {
 		socketConfig.diagnostics = diagnostics
 		cancelConnectCommandSettling()
 		connectType = mode
+		if mode == .normal {
+			away.resetForNewConnection()
+		}
 		disconnectType = .normal
 		connectionState.beginPreparation()
 		stopReconnectTimer()

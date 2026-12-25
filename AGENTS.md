@@ -66,7 +66,7 @@ Keep isolation lint findings at zero by fixing ownership.
   Keep HTML, CSS, JavaScript, WebKit and script bridges out of the transcript.
 - Store the versioned `Codable` `TranscriptTheme` as an XML property list.
   Define colors as semantic light/dark roles.
-- Fetch inline images only over HTTP(S), with bounded downloads and decoding.
+- Fetch inline images only over HTTPS, with bounded downloads and decoding.
 - Use feature-namespaced String Catalogs and generated symbols for user-facing
   text. Preserve translations, placeholders, translator comments and attribution.
   Merge keys only when meaning and formatting contracts match.

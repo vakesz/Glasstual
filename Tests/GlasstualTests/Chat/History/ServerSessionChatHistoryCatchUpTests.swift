@@ -200,6 +200,43 @@ struct ServerSessionChatHistoryCatchUpTests {
 		#expect(presentation.states == [.none, .missing])
 	}
 
+	@Test("A connection lost during a catch-up leaves a gap, which the next catch-up closes unless something was read since",
+	      arguments: [true, false])
+	func lostConnectionLeavesAGap(readsMoreFirst: Bool) throws {
+		let fixture = try makeFixture()
+		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
+		defer { withExtendedLifetime(presentation) { session.stopAllTimers() } }
+
+		session.chatHistory.catchUp(channel)
+		try feed(page(["m1", "m2"], label: label(of: #require(sent(by: session).last)), token: "p1"), to: session)
+		session.chatHistory.connectionDidReset()
+		#expect(session.chatHistory.requests.gaps[channel.uniqueIdentifier]
+			== ChatHistoryGap(after: position("m2"), before: nil))
+
+		presentation.newestIdentifier = readsMoreFirst ? "live" : "m2"
+		session.chatHistory.catchUp(channel)
+		#expect(session.chatHistory.requests.gaps.isEmpty != readsMoreFirst)
+		#expect(presentation.states.contains(.missing) == readsMoreFirst)
+	}
+
+	@Test("A catch-up wanted during a scroll-back page goes out after it, from the line that was the newest then")
+	func catchUpWaitsForScrollBack() throws {
+		let fixture = try makeFixture()
+		let (session, channel, presentation) = (fixture.session, fixture.channel, fixture.presentation)
+		defer { withExtendedLifetime(presentation) { session.stopAllTimers() } }
+		let request = ServerHistoryRequest(id: UUID(), before: Date(), oldestLineNumber: nil)
+		try #require(session.chatHistory.requests.requestPage(request, in: channel))
+		let scrollBack = try label(of: #require(sent(by: session).last))
+		let count = sent(by: session).count
+
+		session.chatHistory.catchUp(channel)
+		#expect(sent(by: session).count == count)
+		presentation.newestIdentifier = "live"
+		try feed(page(["m1"], label: scrollBack, token: "s1"), to: session)
+
+		#expect(sent(by: session).last?.hasSuffix("CHATHISTORY AFTER #chat msgid=known 2") == true)
+	}
+
 	@Test("Reaching the page cap records a gap, and filling it archives the lines instead of drawing them")
 	func gapIsRecordedAndFilled() throws {
 		let fixture = try makeFixture(limit: 1)

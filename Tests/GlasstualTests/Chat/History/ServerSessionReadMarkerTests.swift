@@ -50,6 +50,26 @@ struct ServerSessionReadMarkerTests: ServerSessionHistoryFixture {
 		}
 	}
 
+	@Test("The reader's own message after the marker is not unread")
+	func ownMessageIsNotUnread() throws {
+		let session = makeHistorySession()
+		session.enableCapability(.readMarker)
+		try withChannel(named: "#chat", on: session) { channel in
+			let date = Date(timeIntervalSince1970: 1_700_000_000)
+			index(chatLine(messageIdentifier: "r1", nickname: "a", text: "hi", date: date), for: channel)
+			var own = chatLine(messageIdentifier: "r2", nickname: "me", text: "hello", date: date.addingTimeInterval(5))
+			own.memberType = .localUser
+			index(own, for: channel)
+			channel.unreadCount = 1
+
+			try session.readMarkers.receive(message(
+				":irc.example.net MARKREAD #chat timestamp=2023-11-14T22:13:20.000Z", on: session
+			))
+
+			#expect(channel.unreadCount == 0)
+		}
+	}
+
 	@Test("A pending read marker cannot acknowledge a later unseen message")
 	func pendingReadMarkerCapturesViewedDate() throws {
 		let session = makeHistorySession()

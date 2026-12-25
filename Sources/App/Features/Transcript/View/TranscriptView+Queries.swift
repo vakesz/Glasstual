@@ -15,12 +15,12 @@ extension TranscriptView {
 
 	/// The newest receipt time among the conversation lines on screen.
 	var newestDisplayedConversationLineDate: Date? {
-		document.lines.filter(\.lineType.isConversation).map(\.receivedAt).max()
+		document.lines.filter(\.countsAsUnread).map(\.receivedAt).max()
 	}
 
 	/// How many conversation lines on screen were received after `date`.
 	func conversationLineCount(after date: Date) -> Int {
-		document.lines.count { $0.lineType.isConversation && $0.receivedAt > date }
+		document.lines.count { $0.countsAsUnread && $0.receivedAt > date }
 	}
 
 	/** The message identifier of the newest line on screen the caller's rule

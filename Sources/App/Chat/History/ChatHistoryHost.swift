@@ -25,6 +25,7 @@ protocol ChatHistoryHost: SessionContext {
 	/// Whether the session is one network of a bouncer.
 	var isBouncerNetwork: Bool { get }
 	var batchMessages: MessageBatchContainer { get }
+	var conversationList: [Conversation] { get }
 
 	/// The batch of `kind` that `message` arrived in, however deep.
 	func batchMessage(ofKind kind: BatchKind, containing message: Message) -> MessageBatch?

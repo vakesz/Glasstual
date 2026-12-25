@@ -13,6 +13,8 @@ import IRCProtocol
 final class ChatHistoryRequests {
 	private weak var host: (any ChatHistoryRequestHost)?
 	private var state = ChatHistorySession()
+	/// Told when a scroll-back page is no longer waited for, whatever ended it.
+	var scrollBackDidEnd: ((Conversation) -> Void)?
 
 	init(host: any ChatHistoryRequestHost) {
 		self.host = host
@@ -133,8 +135,15 @@ final class ChatHistoryRequests {
 		if pending.label != nil {
 			finishScrollBack(pending, outcome: .cancelled)
 		} else {
-			pending.retire()
+			retire(pending)
 		}
+	}
+
+	/// Gives up on a request that keeps its slot, because its answer could not
+	/// be told from the next one's.
+	private func retire(_ pending: PendingChatHistoryRequest) {
+		pending.retire()
+		pending.conversation.map { scrollBackDidEnd?($0) }
 	}
 
 	/// Ends a scroll-back request and tells the view that asked. Reports
@@ -144,6 +153,7 @@ final class ChatHistoryRequests {
 		guard let request = pending.scrollBackRequest, state.requests.remove(pending) else { return false }
 		pending.stopTimeout()
 		pending.presentation?.receiveServerHistory(outcome, for: request)
+		pending.conversation.map { scrollBackDidEnd?($0) }
 		return true
 	}
 
@@ -306,7 +316,7 @@ final class ChatHistoryRequests {
 			return
 		}
 		pending.presentation?.receiveServerHistory(.failed(reason: nil), for: request)
-		pending.retire()
+		retire(pending)
 	}
 
 	/** Ends a request the server refused, never answered, or answered in part.
@@ -408,10 +418,15 @@ final class ChatHistoryRequests {
 	// MARK: - The end of a connection
 
 	/// Ends everything that was asked for, and answers whoever waits for it.
+	/// What a catch-up had still to fetch stays known as a gap: the next one
+	/// starts from the newest line, which may have arrived in the meantime.
 	func endAll() {
 		for pending in state.requests.removeAll() {
 			pending.stopTimeout()
 			pending.answer(false)
+			if case let .catchUp(catchUp, _) = pending.kind, let conversation = pending.conversation {
+				recordGap(catchUp.remainingGap, in: conversation)
+			}
 			if let request = pending.scrollBackRequest {
 				pending.presentation?.receiveServerHistory(.cancelled, for: request)
 			}

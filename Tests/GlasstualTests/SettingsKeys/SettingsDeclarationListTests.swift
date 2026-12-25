@@ -58,6 +58,7 @@ struct SettingsDeclarationListTests {
 
 	@Test("Every declared key reaches its own domain's list")
 	func declaredKeysAreRegistered() throws {
+		try #require(Self.domains().contains { $0.declared.isEmpty == false }, "no declaration was found to check")
 		for domain in try Self.domains() where domain.declared.isEmpty == false {
 			let registration = try #require(
 				domain.registration,
@@ -80,6 +81,7 @@ struct SettingsDeclarationListTests {
 
 	@Test("Every domain that declares keys reaches the catalogue")
 	func everyDomainIsCatalogued() throws {
+		try #require(Self.domains().contains { $0.registration != nil }, "no list was found to check")
 		let catalogue = try String(
 			contentsOf: Self.keysDirectory.deletingLastPathComponent().appending(path: "SettingsCatalog.swift"),
 			encoding: .utf8

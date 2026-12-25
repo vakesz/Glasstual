@@ -194,6 +194,11 @@ nonisolated struct ChatLine: Codable, Hashable, Sendable, CustomStringConvertibl
 		return true
 	}
 
+	/// Whether the line can be news to the reader: somebody else said it.
+	var countsAsUnread: Bool {
+		lineType.isConversation && memberType != .localUser
+	}
+
 	var readMarkerTimestamp: Date? {
 		lineType.isConversation ? serverTimestamp : nil
 	}

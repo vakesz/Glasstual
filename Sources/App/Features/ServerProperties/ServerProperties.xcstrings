@@ -12050,49 +12050,49 @@
       }
     },
     "profile-error-address" : {
-      "comment" : "Profile pane error: the picture address is not an http or https address.",
+      "comment" : "Profile pane error: the picture address is not an https address.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter an http or https address."
+            "value" : "Enter an https address."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adj meg egy http- vagy https-címet."
+            "value" : "Adj meg egy https-címet."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gib eine http- oder https-Adresse ein."
+            "value" : "Gib eine https-Adresse ein."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Introduce una dirección http o https."
+            "value" : "Introduce una dirección https."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saisissez une adresse http ou https."
+            "value" : "Saisissez une adresse https."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "http または https のアドレスを入力してください。"
+            "value" : "httpsのアドレスを入力してください。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digite um endereço http ou https."
+            "value" : "Digite um endereço https."
           }
         }
       }

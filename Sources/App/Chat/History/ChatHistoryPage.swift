@@ -51,6 +51,17 @@ nonisolated struct ChatHistoryGap: Equatable, Sendable {
 	let after: ChatHistoryPosition
 	let before: ChatHistoryPosition?
 
+	/// Whether a catch-up from `position` asks for all of it: the gap reaches to
+	/// the end, and nothing was read since the line it begins after.
+	func isCovered(byCatchingUpFrom position: ChatHistoryPosition) -> Bool {
+		guard before == nil else { return false }
+		if let start = after.messageIdentifier, let known = position.messageIdentifier {
+			return start == known
+		}
+		guard let start = after.time, let known = position.time else { return false }
+		return known <= start
+	}
+
 	/// One gap that covers this one and `other`. What lies between the two may
 	/// be fetched again, and is dropped on arrival.
 	func merged(with other: ChatHistoryGap) -> ChatHistoryGap {

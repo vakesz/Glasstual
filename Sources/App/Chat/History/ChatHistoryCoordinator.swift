@@ -25,10 +25,14 @@ final class ChatHistoryCoordinator: ConnectionScoped {
 	/// Delays the automatic sweep after registration, so the catch-ups the
 	/// autojoin starts go first.
 	private var targetsSweepTimer: SessionTimer?
+	/// Where to catch up from, by conversation identity, once the scroll-back
+	/// page that has the slot arrived.
+	private var waitingCatchUps: [String: ChatHistoryPosition] = [:]
 
 	init(host: any ChatHistoryHost & ChatHistoryRequestHost) {
 		self.host = host
 		requests = ChatHistoryRequests(host: host)
+		requests.scrollBackDidEnd = { [weak self] in self?.startWaitingCatchUp(for: $0) }
 	}
 
 	/// Takes in a line printed in `conversation` while a page is collected for
@@ -44,6 +48,12 @@ final class ChatHistoryCoordinator: ConnectionScoped {
 	/// Ends everything that was asked for on a connection that is gone.
 	func connectionDidReset() {
 		requests.endAll()
+		for conversation in host?.conversationList ?? [] {
+			if let known = waitingCatchUps[conversation.uniqueIdentifier] {
+				requests.recordGap(ChatHistoryCatchUp(known: known).remainingGap, in: conversation)
+			}
+		}
+		waitingCatchUps.removeAll()
 		collectedPage = nil
 		targetsSweepTimer?.stop()
 		targetsSweepTimer = nil
@@ -57,10 +67,18 @@ final class ChatHistoryCoordinator: ConnectionScoped {
 	func catchUp(_ conversation: Conversation) {
 		guard let host, requests.isAvailable(for: conversation) else { return }
 		let key = conversation.uniqueIdentifier
-		if requests.gaps[key] != nil, requests.request(for: key)?.isGapFill != true {
-			conversation.presentation?.noteMissingServerHistory(.missing)
+		let known = ChatHistoryPosition(
+			messageIdentifier: conversation.presentation?.newestMessageIdentifier(sentBy: { _ in true }),
+			time: newestKnownServerTimestamp(for: conversation, on: host)
+		)
+		if let gap = requests.gaps[key], requests.request(for: key)?.isGapFill != true {
+			if requests.request(for: key) == nil, gap.isCovered(byCatchingUpFrom: known) {
+				requests.replaceGap(with: nil, in: conversation)
+			} else {
+				conversation.presentation?.noteMissingServerHistory(.missing)
+			}
 		}
-		requestCatchUp(for: conversation, on: host)
+		requestCatchUp(for: conversation, from: known, on: host)
 	}
 
 	/** Catches `conversation` up after it was joined or opened.
@@ -69,16 +87,18 @@ final class ChatHistoryCoordinator: ConnectionScoped {
 	 those and by time otherwise, `AFTER` pages arrive oldest first and are drawn
 	 at the end like any replay. With nothing known, the latest page is asked
 	 for. */
-	private func requestCatchUp(for conversation: Conversation, on host: any ChatHistoryHost) {
-		let known = ChatHistoryPosition(
-			messageIdentifier: conversation.presentation?.newestMessageIdentifier(sentBy: { _ in true }),
-			time: newestKnownServerTimestamp(for: conversation, on: host)
-		)
+	private func requestCatchUp(
+		for conversation: Conversation, from known: ChatHistoryPosition, on host: any ChatHistoryHost
+	) {
 		if let pending = requests.request(for: conversation.uniqueIdentifier) {
-			/* A scroll-back page in flight keeps the slot: the catch-up would
-			 answer to the same batch target, so the plain request goes out. */
-			if pending.scrollBackRequest != nil {
+			/* A scroll-back page in flight keeps the slot, because the catch-up
+			 would answer to the same batch target. It goes after that page, and
+			 from the line that is the newest now. */
+			guard pending.scrollBackRequest != nil else { return }
+			if pending.isRetired {
 				sendLatest(to: conversation.name, on: host)
+			} else if waitingCatchUps[conversation.uniqueIdentifier] == nil {
+				waitingCatchUps[conversation.uniqueIdentifier] = known
 			}
 			return
 		}
@@ -88,6 +108,12 @@ final class ChatHistoryCoordinator: ConnectionScoped {
 		}
 		let catchUp = ChatHistoryCatchUp(known: known, maximumPages: ChatHistoryPolicy.maximumPagingPages)
 		requests.start(.catchUp(catchUp, next: catchUp.start()), for: conversation)
+	}
+
+	private func startWaitingCatchUp(for conversation: Conversation) {
+		guard let known = waitingCatchUps.removeValue(forKey: conversation.uniqueIdentifier),
+		      let host, requests.isAvailable(for: conversation) else { return }
+		requestCatchUp(for: conversation, from: known, on: host)
 	}
 
 	private func newestKnownServerTimestamp(for conversation: Conversation, on host: any ChatHistoryHost) -> Date? {

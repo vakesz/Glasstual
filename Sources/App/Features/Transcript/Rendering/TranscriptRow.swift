@@ -99,6 +99,11 @@ nonisolated struct TranscriptRow: Equatable, Sendable {
 		[lineNumber, historyCursor?.lineIdentifier].compactMap(\.self)
 	}
 
+	/// Whether the row can be news to the reader: somebody else said it.
+	var countsAsUnread: Bool {
+		lineType.isConversation && memberType != .localUser
+	}
+
 	/// Whether a message drawn directly below `previous` goes under the same
 	/// name and time: the same person, saying the same kind of thing to the
 	/// same people, soon after.

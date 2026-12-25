@@ -101,6 +101,7 @@ struct UserProfileTests {
 
 		#expect(avatar.url(pixelSize: 64)?.absoluteString == "https://example.org/a/64.png")
 		#expect(ProfileAvatar(wireValue: "javascript:alert(1)") == nil)
+		#expect(ProfileAvatar(wireValue: "http://example.org/a.png") == nil)
 		#expect(ProfileAvatar(wireValue: "file:///etc/hosts") == nil)
 		#expect(ProfileAvatar(wireValue: "https://example.org/" + String(repeating: "a", count: 2048)) == nil)
 	}

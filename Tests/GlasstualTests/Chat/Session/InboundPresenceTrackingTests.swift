@@ -85,6 +85,31 @@ struct InboundPresenceTrackingTests {
 		#expect(entry?.trackingNickname == "spammer")
 	}
 
+	/** MONITOR answers an addition the way it reports a change, so the first
+	 answer about a person says who is there and is not news. */
+	@Test("Only a change after the first MONITOR report is announced")
+	func firstMonitorReportIsSilent() throws {
+		let fixture = ChatEnvironmentFixture()
+		let session = TestServerSession(
+			configDictionary: ["nickname": "me", "username": "me"], nicknamePassword: nil, fixture: fixture
+		)
+		session.config.ignoreList = [trackingEntry(forNickname: "bob")]
+		session.markAsLoggedIn()
+		session.enableCapability(.monitorCommand)
+		session.presence.updateTracking()
+
+		try receive(":irc.example.net 730 me :bob!b@example.org", on: session)
+		#expect(session.presence.status(ofUser: "bob") == .available)
+		#expect(fixture.notifications.posted.isEmpty)
+
+		try receive(":irc.example.net 731 me :bob", on: session)
+		#expect(session.presence.status(ofUser: "bob") == .notAvailable)
+		#expect(fixture.notifications.posted.count == 1)
+
+		try receive(":irc.example.net 731 me :bob", on: session)
+		#expect(fixture.notifications.posted.count == 1)
+	}
+
 	// MARK: - Queries
 
 	/** Two queries cannot share a name. The query already open under the new

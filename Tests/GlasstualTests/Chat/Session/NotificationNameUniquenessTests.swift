@@ -11,31 +11,15 @@ import Testing
 @MainActor
 @Suite("Notification name uniqueness")
 struct NotificationNameUniquenessTests {
-	/// The wire protocol and the chat domain built on it: both halves of what
-	/// used to be one folder, so a name moved between them is still counted once.
-	private static let moduleDirectories = ["Sources/IRCProtocol", "Sources/App/Chat"]
-
 	private static func moduleSources() -> [URL]? {
-		let root = RepositoryPaths.root
-		var sources: [URL] = []
-
-		for moduleDirectory in moduleDirectories {
-			guard let enumerator = FileManager.default.enumerator(
-				at: root.appending(path: moduleDirectory),
-				includingPropertiesForKeys: nil
-			) else {
-				return nil
-			}
-
-			sources += enumerator.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
-		}
-
-		return sources
+		FileManager.default.enumerator(
+			at: RepositoryPaths.root.appending(path: "Sources"), includingPropertiesForKeys: nil
+		)?.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
 	}
 
 	@Test
 	func declaresEachNotificationNameOnce() throws {
-		let sources = try #require(Self.moduleSources(), "the protocol and chat sources are not where the test expects")
+		let sources = try #require(Self.moduleSources(), "the sources are not where the test expects")
 		try #require(sources.isEmpty == false)
 
 		let literal = /"(Glasstual\.[A-Za-z0-9.]+)"/

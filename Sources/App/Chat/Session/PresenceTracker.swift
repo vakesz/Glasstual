@@ -36,6 +36,8 @@ final class PresenceTracker: ConnectionScoped {
 	private var startTimer: SessionTimer?
 	/// The first ISON reply after registration reports who is there, not who arrived.
 	private var isFirstReply = false
+	/// The tracked people MONITOR has answered about on this connection, folded.
+	private var monitorReported: Set<String> = []
 
 	init(host: any PresenceHost & WhoPollingHost) {
 		self.host = host
@@ -94,6 +96,7 @@ final class PresenceTracker: ConnectionScoped {
 
 	func connectionDidReset() {
 		isFirstReply = false
+		monitorReported.removeAll()
 		who.restart()
 	}
 
@@ -140,6 +143,7 @@ final class PresenceTracker: ConnectionScoped {
 		{
 			removals.append(nickname)
 			tracked.removeTrackedUser(canonical: nickname)
+			monitorReported.remove(host.casefoldNickname(nickname))
 		}
 
 		modifyWatchList(byAdding: true, nicknames: additions)
@@ -154,6 +158,23 @@ final class PresenceTracker: ConnectionScoped {
 		if notify, let text = Self.notificationText(for: nickname, status: status) {
 			host?.notifyTrackedPresence(of: nickname, text: text)
 		}
+	}
+
+	/** Takes in what MONITOR says about a tracked person.
+
+	 It answers an addition the way it reports a change, so the first report
+	 says who is there and only a later, different one is news. */
+	func receiveMonitorReport(about nickname: String, isOnline: Bool) {
+		guard let host else { return }
+		let isFirstReport = monitorReported.insert(host.casefoldNickname(nickname)).inserted
+		let wasOnline = tracked.status(ofUser: nickname) == .available
+		guard isFirstReport || wasOnline != isOnline else { return }
+		let status: AddressBookUserTrackingStatus = if isFirstReport {
+			isOnline ? .available : .notAvailable
+		} else {
+			isOnline ? .signedOn : .signedOff
+		}
+		setTracked(nickname, status: status, notify: isFirstReport == false)
 	}
 
 	private static func notificationText(

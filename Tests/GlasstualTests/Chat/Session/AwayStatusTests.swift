@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Foundation
 @testable import Glasstual
 import Testing
 
@@ -31,6 +32,22 @@ struct AwayStatusTests {
 
 		#expect(nicknameLines(session) == ["NICK alice|away", "NICK alice"])
 		#expect(session.away.previousNickname == nil)
+	}
+
+	@Test("A reconnect says again that the user is away, and a connection they ask for does not", arguments: [
+		SessionConnectMode.reconnect, .retry, .normal,
+	])
+	func awayIsSentAgainAfterAReconnect(mode: SessionConnectMode) {
+		let session = session(awayNickname: "")
+		session.toggleAwayStatus(true, withComment: "Lunch")
+		session.away.resetForTeardown()
+		session.sentLines.removeAllObjects()
+
+		session.connectType = mode
+		session.resendAwayAfterRegistration()
+
+		let sent = session.sentLines.compactMap { $0 as? String }
+		#expect(sent.contains { $0.hasPrefix("AWAY") } == (mode != .normal))
 	}
 
 	@Test("Without an away nickname neither direction changes the nickname")

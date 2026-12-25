@@ -21,7 +21,10 @@ extension ServerSession {
 	func receivePrivmsgAndNotice(_ message: Message) {
 		guard message.params.count > 1 else { return }
 		clearTyping(for: message)
-		updateUserIdentity(fromMessageTags: message)
+		// An account from old history says nothing about who holds the name now.
+		if message.isReplayed == false {
+			updateUserIdentity(fromMessageTags: message)
+		}
 		let result = InboundTextPolicy.classify(command: message.remoteCommand, payload: message.params[1])
 		switch result.lineType {
 		case .action, .privateMessage, .notice:
@@ -210,7 +213,7 @@ extension ServerSession {
 			      channelContext: channelContext, privatePeer: isSelfMessage && filedInChannel ? target : nil,
 			      completionBlock: completion)
 		}
-		if !isNotice, !filedInChannel, let destination {
+		if !isNotice, !filedInChannel, !isSelfMessage, !message.isReplayed, let destination {
 			presence.applyPresence(true, to: destination)
 		}
 	}

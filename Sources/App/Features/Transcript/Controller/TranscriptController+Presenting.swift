@@ -50,7 +50,7 @@ extension TranscriptController {
 	 accounts for the scrollback. */
 	func newestConversationLineDate() -> Date? {
 		let displayed = backingView?.newestDisplayedConversationLineDate
-		let awaiting = awaitingRender.lines.filter(\.lineType.isConversation).map(\.receivedAt).max()
+		let awaiting = awaitingRender.lines.filter(\.countsAsUnread).map(\.receivedAt).max()
 
 		return [displayed, awaiting].compactMap(\.self).max()
 	}
@@ -84,6 +84,6 @@ extension TranscriptController {
 	func conversationLineCount(after date: Date) -> Int {
 		let displayed = backingView?.conversationLineCount(after: date) ?? 0
 
-		return displayed + awaitingRender.lines.count { $0.lineType.isConversation && $0.receivedAt > date }
+		return displayed + awaitingRender.lines.count { $0.countsAsUnread && $0.receivedAt > date }
 	}
 }

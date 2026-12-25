@@ -178,6 +178,13 @@ extension ServerSession {
 			}
 		}
 		delivery.conversation?.presentation?.replacePendingLine(line, reason: reason)
+		/* The line had no server time when it was printed, so only now can the
+		 server be told that it was read. */
+		if let conversation = delivery.conversation, let date = line.readMarkerTimestamp, isTerminating == false,
+		   output?.isKeyWindow == true, output?.isItemVisible(conversation) == true
+		{
+			readMarkers.schedule(for: conversation, date: date)
+		}
 	}
 
 	func resolveLabeledResponse(for message: Message) -> Bool {

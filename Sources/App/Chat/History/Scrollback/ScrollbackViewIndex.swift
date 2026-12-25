@@ -66,7 +66,8 @@ nonisolated struct ScrollbackViewIndex: Sendable {
 	/// no stored line carries.
 	private var olderMayHoldNewest = false
 	private(set) var newestDate: Date?
-	/** The newest line a person wrote, as opposed to one the session narrated.
+	/** The newest line somebody else wrote, as opposed to one of the reader's own
+	 or one the session narrated.
 
 	 A read marker is answered against this rather than `newestDate`: joining a
 	 channel prints a topic, a mode and a join line stamped now, and none of them

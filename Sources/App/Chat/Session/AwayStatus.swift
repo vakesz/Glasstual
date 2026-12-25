@@ -16,8 +16,9 @@ struct AwayStatus {
 	var isAway = false
 	/** The comment the last `AWAY` carried, or `nil` when the user is present.
 
-	 A reconnect sends it again before registration finishes, so that a session
-	 that came back does not silently come back present. */
+	 A reconnect sends it again, before registration finishes where the server
+	 takes it then, so that a session that came back does not silently come back
+	 present. */
 	var message: String?
 	/// The nickname to return to while an away nickname stands in for it.
 	var previousNickname: String?
@@ -33,6 +34,13 @@ struct AwayStatus {
 	mutating func resetForTeardown() {
 		isAway = false
 		previousNickname = nil
+	}
+
+	/// A connection the user asked for: they are here, whatever an earlier one
+	/// said.
+	mutating func resetForNewConnection() {
+		message = nil
+		autoReason = nil
 	}
 }
 
