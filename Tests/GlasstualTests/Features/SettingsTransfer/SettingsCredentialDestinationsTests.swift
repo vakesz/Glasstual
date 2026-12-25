@@ -23,21 +23,24 @@ struct SettingsCredentialDestinationsTests {
 	}
 
 	private func plan(
-		importing imported: ServerConfig, over current: [ServerConfig], mode: SettingsTransferMode = .merge,
+		importing imported: ServerConfig..., over current: [ServerConfig], mode: SettingsTransferMode = .merge,
 		readSecret: @escaping SettingsCredentialDestinations.ReadSecret = { _ in .absent }
 	) throws -> SettingsTransferPlan {
 		try SettingsTransferPlan(
-			archive: SettingsArchive(values: [:], unset: [], sessions: [imported]),
+			archive: SettingsArchive(values: [:], unset: [], sessions: imported),
 			current: SettingsArchive(values: [:], unset: [], sessions: current),
 			mode: mode, readSecret: readSecret
 		)
 	}
 
-	@Test("A secret left behind by a removed network is not picked up", arguments: ["session", "server", "channel"])
+	@Test("A secret left behind by a removed network is not picked up", arguments: [
+		"session", "secure DCC", "server", "channel",
+	])
 	func orphanedSecretIsNotClaimed(_ owner: String) throws {
 		let imported = session()
 		let item = switch owner {
 		case "session": imported.nicknamePasswordKeychainItem
+		case "secure DCC": imported.dccIdentityKeychainItems[0]
 		case "server": imported.serverList[0].keychainItem
 		default: imported.conversationList[0].keychainItem
 		}
@@ -45,8 +48,24 @@ struct SettingsCredentialDestinationsTests {
 		let made = try #require(try plan(importing: imported, over: []) { $0 == item ? .present("secret") : .absent }
 			.result.sessions?.first)
 
-		#expect(made.keychainItems.contains(item) == false)
-		#expect(Set(made.keychainItems).isDisjoint(with: imported.keychainItems))
+		#expect(Set(made.ownedKeychainItems).isDisjoint(with: imported.ownedKeychainItems))
+	}
+
+	@Test("Two networks in one file never share a stored secret", arguments: ["session", "server", "channel"])
+	func networksInOneFileAreKeptApart(_ shared: String) throws {
+		let first = session()
+		var second = session()
+		second.serverList[0].serverAddress = "irc.other.test"
+		switch shared {
+		case "session": second.uniqueIdentifier = first.uniqueIdentifier
+		case "server": second.serverList[0].uniqueIdentifier = first.serverList[0].uniqueIdentifier
+		default: second.conversationList[0].uniqueIdentifier = first.conversationList[0].uniqueIdentifier
+		}
+
+		let made = try #require(try plan(importing: first, second, over: []).result.sessions)
+
+		#expect(made.map { $0.serverList[0].serverAddress } == ["irc.example.test", "irc.other.test"])
+		#expect(Set(made[0].ownedKeychainItems).isDisjoint(with: made[1].ownedKeychainItems))
 	}
 
 	@Test("A network the keychain holds nothing for keeps its identifiers")

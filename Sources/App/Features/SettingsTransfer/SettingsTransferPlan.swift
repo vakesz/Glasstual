@@ -48,7 +48,7 @@ nonisolated struct SettingsTransferPlan: Sendable {
 			// keeps its identifiers.
 			var session = archive.source == .portable
 				? try SettingsCredentialDestinations.safelyIdentified(
-					imported, among: currentSessions, readSecret: readSecret
+					imported, among: currentSessions, alongside: importedSessions, readSecret: readSecret
 				)
 				: imported
 			let known = currentSessions.first { $0.uniqueIdentifier == session.uniqueIdentifier }

@@ -16,15 +16,27 @@ nonisolated enum SettingsCredentialDestinations {
 	 that own them, so a file that names a known one somewhere else would carry
 	 its password there. Such a session gets identifiers of its own, derived from
 	 what it connects to: importing the same file again finds the same network,
-	 and one that has changed here since is held to the same check. */
+	 and one that has changed here since is held to the same check.
+
+	 `accepted` are the sessions the same file has already brought in. Two that
+	 shared an identifier would share the password typed for either. */
 	static func safelyIdentified(
-		_ imported: ServerConfig, among current: [ServerConfig], readSecret: ReadSecret
+		_ imported: ServerConfig, among current: [ServerConfig], alongside accepted: [ServerConfig],
+		readSecret: ReadSecret
 	) throws -> ServerConfig {
+		let claimed = Set(accepted.flatMap(secretItems))
 		var session = imported
-		while try carriesSecretsElsewhere(session, among: current, readSecret: readSecret) {
+		while try claimed.isDisjoint(with: secretItems(of: session)) == false
+			|| carriesSecretsElsewhere(session, among: current, readSecret: readSecret)
+		{
 			session = session.reidentified(derivedFrom: fingerprint(of: session))
 		}
 		return session
+	}
+
+	/// Every name a secret of `session` can be filed under.
+	private static func secretItems(of session: ServerConfig) -> [KeychainItem] {
+		session.keychainItems + session.dccIdentityKeychainItems
 	}
 
 	private static func carriesSecretsElsewhere(
@@ -33,7 +45,9 @@ nonisolated enum SettingsCredentialDestinations {
 		// Dropping or reordering servers sends nothing anywhere new.
 		if let known = current.first(where: { $0.uniqueIdentifier == session.uniqueIdentifier }) {
 			guard keys(of: session).isSubset(of: keys(of: known)) else { return true }
-		} else if try isStored(session.sessionKeychainItems, readSecret: readSecret) {
+		} else if try isStored(
+			session.sessionKeychainItems + session.dccIdentityKeychainItems, readSecret: readSecret
+		) {
 			return true
 		}
 		for server in session.serverList {
