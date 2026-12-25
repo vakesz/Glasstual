@@ -75,9 +75,12 @@ struct WindowCloseReviewTests {
 		#expect(reviews == 1)
 		#expect(standIn.closeQuestions == 0)
 
+		var refusals = 0
+		review.signalRefusal = { refusals += 1 }
 		review.policy = .refuses
 		#expect(review.windowShouldClose(window) == false)
 		#expect(reviews == 1)
+		#expect(refusals == 1)
 	}
 
 	@Test("Only the messages the window's delegate answers are answered, and passed on")

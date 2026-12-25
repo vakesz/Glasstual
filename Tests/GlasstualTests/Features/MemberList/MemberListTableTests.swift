@@ -413,6 +413,12 @@ struct MemberListTableTests {
 		#expect(fixture.model.memberShowingProfile == nil)
 	}
 
+	/// Drops the keys the table passes on, where a plain window would play the
+	/// system alert for each one.
+	private final class QuietWindow: NSWindow {
+		override func keyDown(with _: NSEvent) {}
+	}
+
 	private struct Fixture {
 		let model: MemberList
 		let controller: MemberListTableController
@@ -428,7 +434,7 @@ struct MemberListTableTests {
 			model = MemberList()
 			model.membersDidChange(members)
 			controller = MemberListTableController(model: model)
-			window = NSWindow(
+			window = QuietWindow(
 				contentRect: NSRect(x: 0, y: 0, width: 240, height: 320),
 				styleMask: .borderless, backing: .buffered, defer: false
 			)

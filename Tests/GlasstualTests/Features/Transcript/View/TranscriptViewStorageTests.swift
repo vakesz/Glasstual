@@ -423,7 +423,10 @@ struct TranscriptViewStorageTests {
 			/* The find bar is `NSTextFinder`'s and it has no search session in a
 			 test process, so the transcript's own half of the command is what is
 			 driven here: the command suspends following, and the scroll onto the
-			 first line stands for the one the bar performs onto a match. */
+			 first line stands for the one the bar performs onto a match.
+			 The bar is turned off because a step that finds nothing plays the
+			 system alert. */
+			textView.usesFindBar = false
 			transcriptView.performFindAction(.nextMatch)
 			textView.scrollRangeToVisible(NSRange(location: 0, length: 0))
 		}
@@ -484,10 +487,15 @@ struct TranscriptViewStorageTests {
 		#expect(window.makeFirstResponder(field))
 		let editor = window.firstResponder
 
+		/* Without the find bar only the transcript's own half of the command
+		 runs. A step that finds nothing would play the system alert. */
+		let textView = try textView(of: transcriptView)
+		textView.usesFindBar = false
 		transcriptView.performFindAction(.nextMatch)
 		#expect(window.firstResponder === editor)
 		transcriptView.performFindAction(.previousMatch)
 		#expect(window.firstResponder === editor)
+		textView.usesFindBar = true
 
 		/* Opening the bar is the one command that does take the keyboard: it is
 		 how the reader gets to the search field at all. */

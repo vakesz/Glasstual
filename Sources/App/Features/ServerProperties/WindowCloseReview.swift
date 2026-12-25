@@ -28,6 +28,8 @@ final class WindowCloseReview: NSObject, NSWindowDelegate {
 	var policy: WindowClosePolicy
 	/// Raised when closing needs the owner's question; the window stays open.
 	var reviewRequested: (() -> Void)?
+	/// Tells the person that a busy window stays open.
+	var signalRefusal: () -> Void = { NSSound.beep() }
 	private(set) weak var window: NSWindow?
 	/// SwiftUI's delegate, which every other message goes to.
 	private var standIn: (any NSWindowDelegate)?
@@ -77,7 +79,7 @@ final class WindowCloseReview: NSObject, NSWindowDelegate {
 			reviewRequested?()
 			return false
 		case .refuses:
-			NSSound.beep()
+			signalRefusal()
 			return false
 		}
 	}
