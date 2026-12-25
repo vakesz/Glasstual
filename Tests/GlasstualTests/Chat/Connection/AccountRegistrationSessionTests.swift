@@ -273,13 +273,15 @@ struct AccountRegistrationSessionTests {
 		#expect(session.accountRegistration.stage == .idle)
 	}
 
-	@Test("FAIL * ACCOUNT_REQUIRED prints the hint to register")
-	func accountRequiredHint() throws {
+	@Test("FAIL * ACCOUNT_REQUIRED prints the hint to register only where the server offers it", arguments: [true, false])
+	func accountRequiredHint(offersRegistration: Bool) throws {
 		let session = makeRegistrationSession()
+		try session.negotiate(offersRegistration ? "draft/account-registration=before-connect" : "server-time")
 
 		try session.receive(":irc.example.net FAIL * ACCOUNT_REQUIRED :You need an account")
 
-		#expect(session.printedBodies.contains(String(localized: .AccountRegistration.accountRequiredHint)))
+		let hint = String(localized: .AccountRegistration.accountRequiredHint)
+		#expect(session.printedBodies.contains(hint) == offersRegistration)
 	}
 
 	@Test(

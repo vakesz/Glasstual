@@ -213,7 +213,9 @@ final class AccountRegistrar: ConnectionScoped {
 
 		guard command == .register || command == .verify else {
 			guard code == AccountRegistrationReplyCode.accountRequired.rawValue else { return false }
-			host.printDebugInformation(toConsole: String(localized: .AccountRegistration.accountRequiredHint))
+			if host.isCapabilityEnabled(.accountRegistration) {
+				host.printDebugInformation(toConsole: String(localized: .AccountRegistration.accountRequiredHint))
+			}
 			if state.phase.isIdle == false {
 				fail(.accountRequired, serverMessage: serverMessage, on: host)
 			}
