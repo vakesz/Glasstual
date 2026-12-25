@@ -10,10 +10,11 @@ and main-actor default isolation. Write all source code in Swift.
 - SwiftUI owns layout, navigation, forms, sheets and scenes. Feature models
   own domain state. AppKit adapters own native views, reuse and interaction.
 - Keep these AppKit adapters: main-window responder and restoration shell,
-  `NSMenu` commands, TextKit input and transcript, reaction popover,
-  transcript-font `NSFontPanel`, sidebar outline, member and channel tables,
-  search-window geometry probe, window-close review, dock tile and blocking
-  alerts before scene creation.
+  `NSMenu` commands, TextKit input and transcript, transcript printing, topic
+  editor, reaction and member-profile `NSPopover`, transcript-font
+  `NSFontPanel`, text-color `NSColorPanel`, certificate trust panel, sidebar
+  outline, member and channel tables, search-window geometry probe,
+  window-close review, dock tile and blocking alerts before scene creation.
 - Adapter changes must preserve keyboard commands, focus, selection, drag and
   drop, accessibility and restoration.
 - Model closed state with enums, option sets and value types. Use `Codable`
@@ -56,6 +57,9 @@ Keep isolation lint findings at zero by fixing ownership.
   from declarations. Do not add a generated plist mirror or raw defaults keys.
 - `Sources/Shared` contains only XPC declarations. Both targets compile the
   folder. The connection host reads no settings.
+- `Sources/ConnectionCore` holds connection rules and codecs without UI,
+  settings or app state. `Sources/App/Platform` holds what every other app
+  directory may use and depends on none of them.
 - `TranscriptRenderer` produces semantic `TranscriptRow` values for TextKit.
   Keep HTML, CSS, JavaScript, WebKit and script bridges out of the transcript.
 - Store the versioned `Codable` `TranscriptTheme` as an XML property list.
@@ -89,7 +93,8 @@ Keep isolation lint findings at zero by fixing ownership.
   Each scenario is one file in `Tests/E2EHarness/Scenarios` plus its line in
   `Registry`. Find controls by accessibility identifier only; declare app
   identifiers in `Sources/App/Application/AccessibilityIdentifiers.swift` and
-  mirror them in `Tests/E2EHarness/Identifiers.swift`.
+  mirror them in `Tests/E2EHarness/Identifiers.swift`. System controls the app
+  cannot label may be found by role or attribute.
   Every test must run. Fix or remove failures; no `.disabled` or `withKnownIssue`.
 - Before handoff, run `make generate`, `make build`, `make test`,
   `make e2e-fixtures` and `make lint`. Run `make e2e` when a change touches UI,
@@ -97,13 +102,12 @@ Keep isolation lint findings at zero by fixing ownership.
   untested signing, network, runtime and release boundaries. Run `make tsan`
   and `make e2e`, whose `launchIdle` scenario samples an idle launch's
   responsiveness, when concurrency changes warrant them.
+- For slow-type-check diagnostics only, set `SWIFT_TREAT_WARNINGS_AS_ERRORS=NO`.
+- Web quality checks apply only to `website`; header-only checks such as
+  CSP and HSTS are out of scope on GitHub Pages.
 
 ## Skills
 
-Skills are installed machine-locally (for example under `~/.agents/skills`) and
-are not tracked in this repository. These rules override conflicting skill
-examples. Use macOS 26 APIs directly and verify unfamiliar APIs against
-the installed SDK.
-For slow-type-check diagnostics only, set `SWIFT_TREAT_WARNINGS_AS_ERRORS=NO`.
-Web quality checks apply only to `website`; header-only checks such as
-CSP and HSTS are out of scope on GitHub Pages.
+Project skills are installed under `.claude/skills`, which is untracked. These
+rules override them. Use macOS 26 APIs directly and verify unfamiliar APIs
+against the installed SDK.
