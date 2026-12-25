@@ -1,7 +1,6 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 
 /// When a line of a command holds a password, a token or a code.
@@ -117,7 +116,15 @@ private extension SecretRule {
 	/// An address that does not parse says nothing about what follows it, so a
 	/// line long enough to hold a password counts as having one.
 	private static func serverLineHasPassword(_ arguments: CommandArguments) -> Bool {
-		let request = ServerConnectionRequest.parse(arguments.rest, channels: nil, options: .externalLink)
+		let request = ServerConnectionRequest.parse(
+			arguments.rest,
+			channels: nil,
+			options: ServerConnectionOptions(
+				connectWhenCreated: false,
+				mergeConnectionIfPossible: false,
+				selectFirstChannelAdded: false
+			)
+		)
 
 		return request.map { $0.serverPassword != nil } ?? (arguments.tokenCount >= 3)
 	}

@@ -8,8 +8,7 @@ import Foundation
  delegate coordinates these lifecycles and several of them publish UI state.
 
  `delegate` is implicitly unwrapped because the app's UI and IRC layers only run
- while a delegate exists. It replaces the `NSObject` category the Objective-C
- code used to reach the delegate from anywhere. */
+ while a delegate exists. */
 @MainActor
 enum AppServices {
 	static let appearance = Appearance()
@@ -37,7 +36,7 @@ enum AppServices {
 	static let serverProperties = ServerPropertiesWindows(
 		scenes: AppServices.scenes,
 		restore: { AppServices.chatSession?.findSession(withId: $0) },
-		save: MenuSheetPresenter.saveServerProperties
+		save: configurationEditor.save(server:to:)
 	)
 	/// What the connection code addresses when one of the windows above, or a
 	/// sheet of the main window, is about the connection it is reporting on.
@@ -55,7 +54,12 @@ enum AppServices {
 	static let promptRegistry = PendingPromptRegistry()
 	static let prompts = PromptRouter(registry: promptRegistry)
 	/// `/serverconfig`, `/channelconfig` and `/setcolor` with a colour.
-	static let configurationCommands = ConfigurationCommands()
+	static let configurationCommands = ConfigurationCommands(editor: configurationEditor)
+	/// What the property windows, the sheets and those commands save through.
+	static let configurationEditor = ConfigurationEditor(
+		chatSession: { AppServices.chatSession },
+		display: { AppServices.delegate?.mainWindow }
+	)
 
 	static let theme = ThemeStore()
 	static let fileTransfers = FileTransferStore()

@@ -7,37 +7,43 @@ import Testing
 
 @Suite("Prompt localization")
 struct PromptLocalizationTests {
-	@Test("Shared buttons and typed deletion prompts select the expected catalog entries")
-	func applicationActionsAndTypedPromptStateResolveLegacyValues() throws {
-		try expectLocalizedCopy(PromptStrings.Action.accept, .Prompts.actionTitleForAcceptingAccept, "Accept")
-		try expectLocalizedCopy(PromptStrings.Action.cancel, .Prompts.cancel, "Cancel")
-		try expectLocalizedCopy(PromptStrings.Action.confirmation, .Prompts.genericAcknowledgementButtonTitleOk, "OK")
-		try expectLocalizedCopy(PromptStrings.Action.no, .Prompts.no, "No")
-		try expectLocalizedCopy(PromptStrings.Action.yes, .Prompts.yes, "Yes")
-		try expectLocalizedCopy(PromptStrings.Deletion.confirmationTitle(named: "#swift"),
-		                        .Prompts.doYouWantToDeleteNamed("#swift"),
-		                        "Do you want to delete “#swift”?")
-		let cases: [(PromptDeletionTarget, (LocalizedStringResource, String))] = [
-			(.channel, (.Prompts.thereIsNoUndoAndAll, "channel")),
-			(.query, (.Prompts.thereIsNoUndoAndAllDataRelated, "query")),
-			(.server, (.Prompts.thereIsNoUndoAndAll2, "server")),
-		]
-		for (target, (resource, noun)) in cases {
-			try expectLocalizedCopy(PromptStrings.Deletion.warning(for: target), resource,
-			                        "All data related to this \(noun), except for logs, will be erased. This action cannot be undone.")
-		}
+	private static func request(_ link: String) throws -> ServerConnectionRequest {
+		try #require(URLComponents(string: link).flatMap(IRCLink.init(components:))).connectionRequest()
 	}
 
-	@Test("A connection link prompt names one channel or a list of them")
-	func semanticBoundariesPreservePositionalPlaceholderContracts() throws {
-		try expectLocalizedCopy(PromptStrings.ConnectionLink.title(
-			serverAddress: "irc.example.com", channelNames: "#swift", includesMultipleChannels: false
-		), .Prompts.youHaveClickedALink("irc.example.com", "#swift"),
-		"You have clicked a link that will connect you to “irc.example.com” and join the channel #swift")
-		try expectLocalizedCopy(PromptStrings.ConnectionLink.title(
-			serverAddress: "irc.example.com", channelNames: "#swift, #macos", includesMultipleChannels: true
-		), .Prompts.youHaveClickedALinkThatWillConnect("irc.example.com", "#swift, #macos"),
-		"You have clicked a link that will connect you to “irc.example.com” and join the channels: #swift, #macos")
+	@Test("A connection link prompt names the server and what the link opens there")
+	func connectionLinkTitles() throws {
+		let start = "You have clicked a link that will connect you to “irc.example.com”"
+		func title(_ link: String) throws -> String {
+			try PromptStrings.ConnectionLink.title(for: Self.request(link))
+		}
+
+		try expectLocalizedCopy(title("irc://irc.example.com"), .Prompts.linkServerTitle("irc.example.com"), start)
+		try expectLocalizedCopy(
+			title("irc://irc.example.com/swift"),
+			.Prompts.youHaveClickedALink("irc.example.com", "#swift"),
+			start + " and join the channel #swift"
+		)
+		try expectLocalizedCopy(
+			title("irc://irc.example.com/swift,macos"),
+			.Prompts.youHaveClickedALinkThatWillConnect("irc.example.com", "#swift, #macos"),
+			start + " and join the channels: #swift, #macos"
+		)
+		try expectLocalizedCopy(
+			title("irc://irc.example.com/alice,isuser"),
+			.Prompts.linkConversationTitle("irc.example.com", "alice"),
+			start + " and open a conversation with alice"
+		)
+	}
+
+	@Test("The question about a new server says where it is and whether the connection is encrypted")
+	func newServerBodies() throws {
+		let secure = try PromptStrings.ConnectionLink.newServerBody(for: Self.request("ircs://irc.example.com"))
+		let plain = try PromptStrings.ConnectionLink.newServerBody(for: Self.request("irc://irc.example.com"))
+
+		/* A port is a number to dial, so it is never grouped. */
+		#expect(secure == String(localized: .Prompts.linkNewServerSecureBody("irc.example.com", "6697")))
+		#expect(plain == String(localized: .Prompts.linkNewServerUnencryptedBody("irc.example.com", "6667")))
 	}
 
 	@Test("The transport security summary marks a deprecated cipher suite")

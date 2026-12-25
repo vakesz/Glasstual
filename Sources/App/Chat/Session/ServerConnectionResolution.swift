@@ -1,7 +1,6 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import ConnectionCore
 import Foundation
 
@@ -19,7 +18,7 @@ enum ServerConnectionResolution {
 	static func resolve(
 		using request: ServerConnectionRequest,
 		sessions: @MainActor () -> [ServerSession],
-		confirmMerge: @MainActor (ServerSession, String, [String]) async -> ServerConnectionMergeChoice,
+		confirmMerge: @MainActor (ServerSession, ServerConnectionRequest) async -> ServerConnectionMergeChoice,
 		mergeConnection: @MainActor (ServerConnectionRequest, ServerSession) -> Void = merge,
 		createConnection: @MainActor (ServerConnectionRequest) -> Void
 	) async {
@@ -35,11 +34,11 @@ enum ServerConnectionResolution {
 		}
 		guard !Task.isCancelled else { return }
 
-		// Only adding channels requires confirmation. A server-only link selects its session.
-		if let matchedSession = existingSession, request.channels.isEmpty == false {
+		// Only opening a conversation requires confirmation. A server-only link selects its session.
+		if let matchedSession = existingSession, request.opensConversation {
 			let startupIdentifier = matchedSession.startup.identifier
 			let connection = matchedSession.socket?.uniqueIdentifier
-			let choice = await confirmMerge(matchedSession, request.serverAddress, request.channels)
+			let choice = await confirmMerge(matchedSession, request)
 			guard !Task.isCancelled else { return }
 			switch choice {
 			case .cancel: return
@@ -103,22 +102,47 @@ enum ServerConnectionResolution {
 	}
 
 	private static func merge(_ request: ServerConnectionRequest, into session: ServerSession) {
-		var firstChannel: Conversation?
-		for name in request.channels {
-			let channel = session.findConversationOrCreate(name, isDirect: false)
-			firstChannel = firstChannel ?? channel
-			if request.options.connectWhenCreated, let channel {
-				session.join(channel)
+		var opened: Conversation?
+		for (index, name) in request.channels.enumerated() {
+			let key = index == 0 ? request.channelKey : nil
+			guard let channel = channel(named: name, key: key, on: session) else { continue }
+			opened = opened ?? channel
+			if request.options.connectWhenCreated {
+				session.join(channel, password: key)
 			}
+		}
+		if let nickname = request.nickname {
+			opened = opened ?? session.findConversationOrCreate(nickname, isDirect: true)
 		}
 
 		session.chatSession?.save()
-		if request.options.selectFirstChannelAdded, let firstChannel {
-			session.output?.select(firstChannel)
-		} else if request.channels.isEmpty {
+		if request.options.selectFirstChannelAdded, let opened {
+			session.output?.select(opened)
+		} else if request.opensConversation == false {
 			/* A link to the server alone opens that server. */
 			session.output?.select(session)
 		}
+		/* An offline server joins its channels once it is connected. */
+		if request.options.connectWhenCreated, request.opensConversation,
+		   !session.isLoggedIn, !session.isConnecting, !session.isConnected
+		{
+			session.connect()
+		}
+	}
+
+	/// The channel to open. `key` is stored only with a channel this adds: one
+	/// that exists keeps the key the reader gave it.
+	private static func channel(named name: String, key: String?, on session: ServerSession) -> Conversation? {
+		if let existing = session.findConversation(name) {
+			return existing
+		}
+		let channel = session.findConversationOrCreate(name, isDirect: false)
+		if let key, let channel {
+			var config = channel.config
+			config.pendingSecretKey = .set(key)
+			channel.updateConfig(config)
+		}
+		return channel
 	}
 }
 
@@ -137,15 +161,25 @@ extension ChatSession {
 		server.pendingServerPassword = PendingKeychainSecret(request.serverPassword)
 		config.serverList = [server]
 		config.conversationList = request.channels.map(ConversationConfig.seed(withName:))
+		if let key = request.channelKey, config.conversationList.isEmpty == false {
+			config.conversationList[0].pendingSecretKey = .set(key)
+		}
 
 		let session = createSession(with: config)
+		if let nickname = request.nickname {
+			_ = createDirectConversation(nickname, on: session)
+		}
 		save()
 
 		if request.options.connectWhenCreated {
 			session.connect()
 		}
 		if request.options.selectFirstChannelAdded {
-			session.selectFirstConversation()
+			if request.opensConversation {
+				session.selectFirstConversation()
+			} else {
+				session.output?.select(session)
+			}
 		}
 	}
 }

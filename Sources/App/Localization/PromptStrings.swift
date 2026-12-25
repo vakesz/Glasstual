@@ -5,7 +5,7 @@ import Foundation
 
 enum PromptDeletionTarget: Sendable {
 	case channel
-	case query
+	case conversation
 	case server
 }
 
@@ -101,18 +101,61 @@ nonisolated enum PromptStrings {
 			String(localized: .Prompts.useExistingConnection)
 		}
 
-		static func existingConnectionBody(name: String, includesMultipleChannels: Bool) -> String {
-			if includesMultipleChannels {
+		static var addAndConnectButtonTitle: String {
+			String(localized: .Prompts.linkAddAndConnect)
+		}
+
+		static func existingConnectionBody(name: String, for request: ServerConnectionRequest) -> String {
+			if request.nickname != nil {
+				return String(localized: .Prompts.linkExistingConnectionConversationBody(name))
+			}
+			if request.channels.count > 1 {
 				return String(localized: .Prompts.connectionNamedIsAlreadyConfigured(name))
 			}
 			return String(localized: .Prompts.connectionNamedIsAlreadyConfiguredToConnectTo(name))
 		}
 
-		static func title(serverAddress: String, channelNames: String, includesMultipleChannels: Bool) -> String {
-			if includesMultipleChannels {
-				return String(localized: .Prompts.youHaveClickedALinkThatWillConnect(serverAddress, channelNames))
+		/// What following the link does.
+		static func title(for request: ServerConnectionRequest) -> String {
+			let address = request.serverAddress
+			if let nickname = request.nickname {
+				return String(localized: .Prompts.linkConversationTitle(address, nickname))
 			}
-			return String(localized: .Prompts.youHaveClickedALink(serverAddress, channelNames))
+			guard let first = request.channels.first else {
+				return String(localized: .Prompts.linkServerTitle(address))
+			}
+			if request.channels.count > 1 {
+				return String(localized: .Prompts.youHaveClickedALinkThatWillConnect(
+					address, request.channels.joined(separator: ", ")
+				))
+			}
+			return String(localized: .Prompts.youHaveClickedALink(address, first))
+		}
+
+		/// Where a server the reader does not have is, and what agreeing saves.
+		static func newServerBody(for request: ServerConnectionRequest) -> String {
+			let address = request.serverAddress
+			let port = String(request.serverPort)
+			if request.connectSecurely {
+				return String(localized: .Prompts.linkNewServerSecureBody(address, port))
+			}
+			return String(localized: .Prompts.linkNewServerUnencryptedBody(address, port))
+		}
+
+		static func channelKeyTitle(channel: String) -> String {
+			String(localized: .Prompts.linkChannelKeyTitle(channel))
+		}
+
+		static func channelKeyBody(serverAddress: String) -> String {
+			String(localized: .Prompts.linkChannelKeyBody(serverAddress))
+		}
+
+		static func serverPasswordTitle(serverAddress: String) -> String {
+			String(localized: .Prompts.linkServerPasswordTitle(serverAddress))
+		}
+
+		static var serverPasswordBody: String {
+			String(localized: .Prompts.linkServerPasswordBody)
 		}
 	}
 
@@ -127,15 +170,15 @@ nonisolated enum PromptStrings {
 			switch target {
 			case .channel:
 				String(localized: .Prompts.thereIsNoUndoAndAll)
-			case .query:
-				String(localized: .Prompts.thereIsNoUndoAndAllDataRelated)
+			case .conversation:
+				String(localized: .Prompts.thereIsNoUndoAndAllConversationData)
 			case .server:
 				String(localized: .Prompts.thereIsNoUndoAndAll2)
 			}
 		}
 
-		static func existingQueryTitle(name: String) -> String {
-			String(localized: .Prompts.queryNamedAlreadyExistsDo(name))
+		static func existingConversationTitle(name: String) -> String {
+			String(localized: .Prompts.conversationNamedAlreadyExistsDo(name))
 		}
 	}
 

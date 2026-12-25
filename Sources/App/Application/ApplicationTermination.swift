@@ -3,17 +3,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
-import CocoaExtensions
 import os
 
 private let terminationScrollbackSaveTimeout: TimeInterval = 15.0
 
 /** How far shutdown has got.
 
- One value instead of the five booleans that used to answer for it, each of
- which could disagree with the others: a stage only ever moves forward, and
- every step reads the same value to decide whether its work has already been
- done. */
+ A stage only ever moves forward once shutdown has begun, and every step
+ reads the same value to decide whether its work has already been done. */
 enum ApplicationTerminationStage: Int, Comparable, Sendable {
 	/// Nothing has asked the application to quit.
 	case running
@@ -62,7 +59,7 @@ final class ApplicationTermination {
 	private var skipConfirmation = false
 	/// Set once the person chose to discard unsaved Server Properties edits,
 	/// so the one quit request that follows does not ask about them again.
-	private var reviewsUnsavedServerProperties = false
+	private var hasReviewedUnsavedServerProperties = false
 	/// The quit confirmation while it is on screen. Cancelling it takes the
 	/// sheet down without its answer being acted on.
 	private var confirmation: Task<Void, Never>?
@@ -96,17 +93,14 @@ final class ApplicationTermination {
 	 runs the three termination steps, and step three is what reports back to
 	 NSApp. */
 	func applicationShouldTerminate() -> NSApplication.TerminateReply {
-		let hasReviewedUnsavedEdits = reviewsUnsavedServerProperties
-		reviewsUnsavedServerProperties = false
+		let hasReviewedUnsavedEdits = hasReviewedUnsavedServerProperties
+		hasReviewedUnsavedServerProperties = false
 		/* The power-off that set it asked for this one request. Left set after
 		 a step one that was abandoned, it would skip the reviews and the
 		 confirmation of every later quit. */
 		let skipsConfirmation = skipConfirmation
 		skipConfirmation = false
 		if isTerminating {
-			/* Termination is already under way. Answering .terminateNow here
-			 used to schedule step one a second time, tearing everything down
-			 twice. */
 			Self.logger.debug("Termination is already in progress")
 		} else if stage == .confirming {
 			/* The machine powering off cannot wait for a question the reader may
@@ -136,47 +130,27 @@ final class ApplicationTermination {
 		return .terminateLater
 	}
 
-	/// The question asked before quitting with connections open.
-	static var quitConfirmationRequest: AlertRequest {
-		AlertRequest(
-			title: PromptStrings.Application.quitTitle,
-			body: PromptStrings.Application.quitBody,
-			defaultButton: PromptStrings.Application.quitButtonTitle,
-			alternateButton: PromptStrings.Action.cancel
-		)
-	}
-
-	/** The sheet's answer reports to NSApp and begins termination itself.
+	/** The answer reports to NSApp and begins termination itself.
 
 	 Sheets stack, so a second ⌘Q while this one is up would queue a second
 	 sheet and run both completions: two shutdowns, or a cancel answered on top
 	 of one already in flight. The stage is what keeps the second request from
-	 asking again.
-
-	 The window comes forward first, because nobody can answer a sheet on a
-	 window they cannot see. Quitting from the Dock with the main window closed,
-	 or with the application hidden, left termination stuck behind that sheet
-	 for good, and a logout stuck behind termination. */
-	func presentConfirmation() {
+	 asking again. */
+	private func presentConfirmation() {
 		stage = .confirming
-
-		ApplicationForeground.bringForward(delegate.mainWindow)
-
-		let request = Self.quitConfirmationRequest
+		let window = delegate.mainWindow
 
 		confirmation = Task { [weak self] in
-			let outcome = await Alerts.run(request, on: .mainWindow)
+			let quits = await QuitConfirmation.confirmsQuitting(in: window)
 			/* A request that could not wait cancelled this task. It took the
 			 sheet down and began termination itself. */
 			guard Task.isCancelled == false, let self else { return }
 			confirmation = nil
 			stage = .running
 
-			let result = outcome.response == .default
+			Self.logger.debug("Perform termination: \(quits)")
 
-			Self.logger.debug("Perform termination: \(result)")
-
-			if result == false {
+			if quits == false {
 				NSApp.reply(toApplicationShouldTerminate: false)
 				return
 			}
@@ -185,75 +159,28 @@ final class ApplicationTermination {
 		}
 	}
 
-	/** Asks what to do with Server Properties edits nothing has saved, the way
-	 quitting with unsaved documents does. One edited window asks its own Save,
-	 Don't Save and Cancel question. Several ask first whether to review them,
-	 cancel, or throw them all away; reviewing asks each window in turn. Cancel,
-	 or a save that fails, keeps the application running. */
+	/// Asks about Server Properties edits nothing has saved, and quits again
+	/// once every one of them is settled.
 	private func presentUnsavedChangesReview(of edited: [ServerPropertiesEditor]) {
 		stage = .confirming
 
 		confirmation = Task { [weak self] in
-			let reviewsEach = edited.count == 1 ? true : await Self.asksToReviewEach()
-			let resolved = switch reviewsEach {
-			case true?: await Self.review(edited)
-			case false?: true
-			case nil: false
-			}
+			let resolved = await QuitConfirmation.resolvesUnsavedChanges(in: edited)
 			guard Task.isCancelled == false, let self else { return }
 			confirmation = nil
 			stage = .running
 			NSApp.reply(toApplicationShouldTerminate: false)
 			guard resolved else { return }
-			reviewsUnsavedServerProperties = true
+			hasReviewedUnsavedServerProperties = true
 			NSApp.terminate(nil)
 		}
 	}
 
-	/// The question several edited windows ask first: `true` to review each,
-	/// `false` to throw all the edits away, `nil` to keep running.
-	private static func asksToReviewEach() async -> Bool? {
-		let outcome = await Alerts.run(unsavedChangesReviewRequest, on: .mainWindow)
-		return switch outcome.response {
-		case .default: true
-		case .alternate: nil
-		case .other: false
-		}
-	}
-
-	/// The question asked before quitting with several edited Server
-	/// Properties windows.
-	static var unsavedChangesReviewRequest: AlertRequest {
-		AlertRequest(
-			title: String(localized: .ServerProperties.unsavedChangesOnQuitTitle),
-			body: String(localized: .ServerProperties.unsavedChangesOnQuitBody),
-			defaultButton: String(localized: .ServerProperties.reviewChangesButton),
-			alternateButton: PromptStrings.Action.cancel,
-			otherButton: String(localized: .ServerProperties.discardChangesButton),
-			style: .warning,
-			allowsInline: false
-		)
-	}
-
-	/// Brings each edited window forward and asks it, stopping at the first
-	/// one that is cancelled or fails to save.
-	private static func review(_ edited: [ServerPropertiesEditor]) async -> Bool {
-		for editor in edited {
-			AppServices.serverProperties.bringForward(editor)
-			guard await editor.reviewUnsavedChanges() else { return false }
-		}
-		return true
-	}
-
 	/** Quit without arguing about it — the machine is powering off.
 
-	 This used to set the terminating flag itself, which made
-	 `applicationShouldTerminate` read termination as already under way and
-	 answer `.terminateLater` without ever running step one: no session left IRC
-	 gracefully and nothing was written to the scrollback. The stage belongs to
-	 step one;
-	 all this path skips is the confirmation sheet. A sheet already on screen
-	 comes down instead of holding termination up. */
+	 All this path skips is the confirmation sheet, and one already on screen
+	 comes down instead of holding termination up. The stage belongs to step
+	 one, which still lets every session leave IRC and writes the scrollback. */
 	func terminateGracefully() {
 		skipConfirmation = true
 
@@ -318,15 +245,14 @@ final class ApplicationTermination {
 
 		/* The application keeps its delegate here. Without one, AppKit answers
 		 a second quit request, such as another ⌘Q, the Dock's Quit or a
-		 logout, with an immediate exit. That exit came before step three saved
-		 the chat session and drained the logs.
-		 `applicationShouldTerminate` answers the request instead and leaves
-		 this shutdown alone. */
+		 logout, with an immediate exit, before step three has saved the chat
+		 session and drained the logs. `applicationShouldTerminate` answers the
+		 request instead and leaves this shutdown alone. */
 
 		Self.logger.debug("Cancelling lifecycle notification subscriptions")
 		delegate.notifications.cancelAll()
 
-		Self.logger.debug("Removing AppleScript event observer")
+		Self.logger.debug("Removing the URL event handler")
 		NSAppleEventManager.shared().removeEventHandler(
 			forEventClass: AEEventClass(kInternetEventClass),
 			andEventID: AEEventID(kAEGetURL)

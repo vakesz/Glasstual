@@ -60,7 +60,7 @@ enum MenuSheetPresenter {
 		if session == nil, case .default = destination, opensAsCommand(.newServer) {
 			return
 		}
-		if let session, opensServerPropertiesAsCommand(for: session, at: destination) {
+		if session != nil, opensServerPropertiesAsCommand(at: destination) {
 			return
 		}
 		/* The address book is a window of its own: Window ▸ People. */
@@ -71,28 +71,9 @@ enum MenuSheetPresenter {
 		AppServices.serverProperties.open(for: session)
 	}
 
-	/** What a Server Properties window's Save does with the configuration.
-
-	 A new connection is created; an existing one is updated in place, and the
-	 transcript is redrawn only where the encoding changed, because that is what
-	 decides how the lines already on screen are decoded. */
-	static func saveServerProperties(_ config: ServerConfig, to session: ServerSession?) {
-		guard let directory = AppServices.chatSession else { return }
-		guard let session else {
-			let created = directory.createSession(with: config)
-			window?.expandSession(created)
-			directory.save()
-			return
-		}
-		applyServerConfiguration(config, to: session)
-	}
-
 	/// The conversation's way into the connection sheet: `/serverconfig`, or
 	/// `/ignore` for the address book.
-	private static func opensServerPropertiesAsCommand(
-		for _: ServerSession,
-		at destination: ServerPropertiesDestination
-	) -> Bool {
+	private static func opensServerPropertiesAsCommand(at destination: ServerPropertiesDestination) -> Bool {
 		switch destination {
 		case .default:
 			opensAsCommand(.serverProperties)
@@ -105,36 +86,6 @@ enum MenuSheetPresenter {
 		}
 	}
 
-	/** Saves an edited connection the way the sheet does: the transcript is
-	 redrawn only where the encoding changed, because that is what decides how
-	 the lines already on screen are decoded. `/serverconfig` saves through here
-	 too. */
-	static func applyServerConfiguration(_ config: ServerConfig, to session: ServerSession) {
-		let encodingChanged = config.primaryEncoding != session.config.primaryEncoding
-		session.updateConfig(config)
-		if encodingChanged {
-			window?.reloadTheme()
-		}
-		window?.sidebarNeedsRefresh()
-		session.chatSession?.save()
-	}
-
-	/// Saves an edited channel the way the sheet does; `/channelconfig` too.
-	static func applyChannelConfiguration(_ config: ConversationConfig, to channel: Conversation) {
-		channel.updateConfig(config)
-		channel.associatedSession?.chatSession?.save()
-	}
-
-	/// Redraws whatever draws nicknames after a pinned colour changed.
-	static func nicknameColorsChanged() {
-		window?.reloadTheme()
-		/* The transcript is redrawn by the theme reload; the member list's
-		 avatars take their pinned colours from a snapshot the list reads
-		 when its presentation is invalidated, and nothing else invalidates
-		 it here. */
-		window?.memberList.invalidatePresentation()
-	}
-
 	/// Opens the channel sheet, on an existing channel or on a new one for
 	/// `session`. Adding a channel in the conversation style puts `/join` in
 	/// the message field instead.
@@ -143,13 +94,12 @@ enum MenuSheetPresenter {
 			return
 		}
 		let save: (ConversationConfig) -> Void = { [weak session, weak channel] config in
-			guard let directory = AppServices.chatSession, let session else { return }
-			guard let channel else {
-				directory.addConversation(with: config, on: session)
-				window?.expandSession(session)
-				return
+			guard let session else { return }
+			if let channel {
+				AppServices.configurationEditor.apply(channel: config, to: channel)
+			} else {
+				AppServices.configurationEditor.add(channel: config, to: session)
 			}
-			applyChannelConfiguration(config, to: channel)
 		}
 		if let channel, opensAsCommand(.channelProperties(channel: channel.name)) {
 			return
@@ -238,7 +188,7 @@ enum MenuSheetPresenter {
 			return
 		}
 		present(NicknameColorSheet(nickname: nickname) {
-			nicknameColorsChanged()
+			AppServices.configurationEditor.nicknameColorsChanged()
 		}) { $0.startSheet() }
 	}
 }

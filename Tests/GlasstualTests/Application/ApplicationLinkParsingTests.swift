@@ -7,70 +7,106 @@ import Testing
 
 /// The `irc://` shapes a user actually pastes: an address in brackets with a
 /// port, a channel behind a fragment, a channel that arrives percent-encoded,
-/// and the key syntax the session does not support.
+/// a channel key, and the flags that may end the list.
 @Suite("Application link parsing")
 struct ApplicationLinkParsingTests {
-	private func connectionIntent(for location: String) -> ServerConnectionRequest? {
-		guard case let .connect(request) = ApplicationLink.parse(location) else { return nil }
-		return request
+	private func link(_ location: String) -> IRCLink? {
+		guard case let .connect(link) = ApplicationLink.parse(location) else { return nil }
+		return link
 	}
 
 	@Test("A bracketed IPv6 loopback keeps its explicit port")
 	func loopbackWithPort() throws {
-		let request = try #require(connectionIntent(for: "ircs://[::1]:6697/%23chat"))
+		let link = try #require(link("ircs://[::1]:6697/%23chat"))
 
-		#expect(request.serverAddress == "::1")
-		#expect(request.serverPort == 6697)
-		#expect(request.connectSecurely)
-		#expect(request.channels == ["#chat"])
+		#expect(link.host == "::1")
+		#expect(link.port == 6697)
+		#expect(link.isSecure)
+		#expect(link.target == .channels(["#chat"]))
 	}
 
 	@Test("A bracketed IPv6 address without a port takes the scheme's default")
 	func loopbackWithoutPort() throws {
-		let plain = try #require(connectionIntent(for: "irc://[::1]/chat"))
-		#expect(plain.serverPort == UInt16(ConnectionDefaults.serverPort))
-		#expect(plain.connectSecurely == false)
+		let plain = try #require(link("irc://[::1]/chat"))
+		#expect(plain.port == ConnectionDefaults.serverPort)
+		#expect(plain.isSecure == false)
 
-		let secured = try #require(connectionIntent(for: "ircs://[::1]/chat"))
-		#expect(secured.serverPort == UInt16(ConnectionDefaults.serverPortSecure))
+		let secured = try #require(link("ircs://[::1]/chat"))
+		#expect(secured.port == ConnectionDefaults.serverPortSecure)
 	}
 
 	@Test("A channel written as a fragment names the same channel as a path")
 	func fragmentChannels() throws {
-		let fragment = try #require(connectionIntent(for: "irc://irc.example.test/#chat"))
-		let path = try #require(connectionIntent(for: "irc://irc.example.test/%23chat"))
+		let fragment = try #require(link("irc://irc.example.test/#chat"))
+		let path = try #require(link("irc://irc.example.test/%23chat"))
 
-		#expect(fragment.channels == ["#chat"])
-		#expect(fragment.channels == path.channels)
+		#expect(fragment.target == .channels(["#chat"]))
+		#expect(fragment == path)
 	}
 
-	@Test("A fragment on top of a channel path is a contradiction and is refused")
-	func fragmentAfterPathIsRejected() {
-		#expect(ApplicationLink.parse("irc://irc.example.test/chat#other") == nil)
+	@Test("A channel key is carried for the first channel")
+	func channelKeyIsCarried() throws {
+		let link = try #require(link("irc://irc.example.test/chat,other?key=s%23cret"))
+
+		#expect(link.channelKey == "s#cret")
+		#expect(link.needsChannelKey == false)
+		let request = link.connectionRequest()
+		#expect(request.channels == ["#chat", "#other"])
+		#expect(request.channelKey == "s#cret")
 	}
 
-	/** Channel keys are not carried.
-
-	 The IRC URI draft puts a key in the query, and this parser refuses any
-	 query rather than dropping the key and joining an unkeyed channel — which
-	 would fail on the server with nothing said here. */
-	@Test("A URI carrying a channel key is refused rather than silently unkeyed", arguments: [
-		"irc://irc.example.test/chat?key",
-		"irc://irc.example.test/chat?key=secret",
-		"ircs://[::1]:6697/%23chat?key=secret",
+	@Test("A query that is not exactly one usable key refuses the link", arguments: [
+		"irc://irc.example.test/chat?key", "irc://irc.example.test/chat?key=",
+		"irc://irc.example.test/chat?key=a%20b", "irc://irc.example.test/chat?key=a%2Cb",
+		"irc://irc.example.test/chat?key=a&other=b", "irc://irc.example.test/chat?other=a",
+		"irc://irc.example.test/?key=secret", "irc://irc.example.test/alice,isuser?key=secret",
 	])
-	func channelKeysAreRefused(location: String) {
+	func otherQueriesAreRefused(location: String) {
 		#expect(ApplicationLink.parse(location) == nil)
 	}
 
-	@Test("needssl upgrades a bracketed address without touching its port")
-	func needsSecureUpgradeKeepsPort() throws {
-		let request = try #require(connectionIntent(for: "irc://[::1]:6669/chat,needssl"))
+	@Test("needssl upgrades a bracketed address without touching its port", arguments: ["needssl", "NEEDSSL"])
+	func needsSecureUpgradeKeepsPort(flag: String) throws {
+		let link = try #require(link("irc://[::1]:6669/chat,\(flag)"))
 
-		#expect(request.serverAddress == "::1")
-		#expect(request.serverPort == 6669)
-		#expect(request.connectSecurely)
-		#expect(request.channels == ["#chat"])
+		#expect(link.host == "::1")
+		#expect(link.port == 6669)
+		#expect(link.isSecure)
+		#expect(link.target == .channels(["#chat"]))
+	}
+
+	@Test("The flags for a secret say what has to be asked for")
+	func secretFlags() throws {
+		let link = try #require(link("irc://irc.example.test/chat,NeedKey,needpass"))
+		#expect(link.target == .channels(["#chat"]))
+		#expect(link.needsChannelKey)
+		#expect(link.needsServerPassword)
+
+		/* A key in the link is the one `needkey` would ask for. */
+		#expect(try #require(self.link("irc://irc.example.test/chat,needkey?key=secret")).needsChannelKey == false)
+		/* A key belongs to a channel. */
+		#expect(ApplicationLink.parse("irc://irc.example.test/needkey") == nil)
+	}
+
+	@Test("isuser names one person, and the host flags change nothing")
+	func entityFlags() throws {
+		let user = try #require(link("irc://irc.example.test/alice,isuser"))
+		#expect(user.target == .user("alice"))
+		#expect(user.connectionRequest().nickname == "alice")
+		#expect(user.connectionRequest().channels.isEmpty)
+
+		#expect(link("irc://irc.example.test/chat,isserver") == link("irc://irc.example.test/chat"))
+		#expect(link("irc://irc.example.test/chat,isnetwork,ischannel") == link("irc://irc.example.test/chat"))
+		#expect(try #require(link("irc://irc.example.test/isserver")).target == .server)
+	}
+
+	@Test("A person is one plain nickname", arguments: [
+		"irc://irc.example.test/isuser", "irc://irc.example.test/a,b,isuser",
+		"irc://irc.example.test/%23chat,isuser", "irc://irc.example.test/alice,isuser,ischannel",
+		"irc://irc.example.test/alice%20b,isuser", "irc://irc.example.test/alice%21user,isuser",
+	])
+	func unusableNicknamesAreRefused(location: String) {
+		#expect(ApplicationLink.parse(location) == nil)
 	}
 
 	/// A link a conversation shows may be written by anyone, so the ones that

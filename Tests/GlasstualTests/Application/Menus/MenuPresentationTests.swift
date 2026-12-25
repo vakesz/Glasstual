@@ -8,24 +8,6 @@ import Testing
 @MainActor
 @Suite("Menu presentation")
 struct MenuPresentationTests {
-	/// That every mapped symbol exists in the system catalogue is stated once,
-	/// in `MenuCommandTests.symbolNamesResolve`; what this adds is that the
-	/// symbols go to actionable commands and not to the ones AppKit owns.
-	@Test("Key commands take a symbol and standard ones do not")
-	func symbolsBelongToActionableCommands() {
-		#expect(MenuCommand.connect.symbolName == "bolt")
-		#expect(MenuCommand.whois.symbolName == "info.circle")
-		/* The standard commands are left to AppKit, which draws its own. */
-		#expect(MenuCommand.settings.symbolName == nil)
-		#expect(MenuCommand.toggleSidebar.symbolName == nil)
-		#expect(MenuCommand.copy.symbolName == nil)
-		#expect(MenuCommand.quit.symbolName == nil)
-		#expect(MenuCommand.hideApplication.symbolName == nil)
-		#expect(MenuCommand.services.symbolName == nil)
-		#expect(MenuCommand.zoom.symbolName == nil)
-		#expect(MenuCommand.minimize.symbolName == nil)
-	}
-
 	@Test("The symbol pass adds an image without touching the item's command or key equivalent")
 	func symbolPassAssignsMappedImageWithoutChangingMenuIdentity() {
 		let menu = NSMenu(title: "Server")
@@ -41,8 +23,6 @@ struct MenuPresentationTests {
 		#expect(item.image != nil)
 	}
 
-	/// The transparent "circle" spacer that used to pad unmapped items is gone
-	/// with the menu-bar symbols it existed for.
 	@Test("An item with no symbol is left without an image, submenus included")
 	func symbolPassLeavesUnmappedItemsPlain() {
 		let menu = NSMenu(title: "Root")

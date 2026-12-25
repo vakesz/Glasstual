@@ -3,38 +3,6 @@
 
 import AppIntents
 
-/// A configured server, as the Focus filter's network picker lists it.
-nonisolated struct FocusNetworkEntity: AppEntity {
-	static let typeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("network", table: "FocusFilter"))
-	static let defaultQuery = FocusNetworkQuery()
-
-	let id: String
-	let name: String
-
-	var displayRepresentation: DisplayRepresentation {
-		DisplayRepresentation(title: "\(name)")
-	}
-}
-
-nonisolated struct FocusNetworkQuery: EntityQuery {
-	func entities(for identifiers: [String]) async throws -> [FocusNetworkEntity] {
-		await FocusNetworkCatalog.networks().filter { identifiers.contains($0.id) }
-	}
-
-	func suggestedEntities() async throws -> [FocusNetworkEntity] {
-		await FocusNetworkCatalog.networks()
-	}
-}
-
-nonisolated enum FocusNetworkCatalog {
-	@MainActor
-	static func networks() -> [FocusNetworkEntity] {
-		(AppServices.chatSession?.sessions ?? []).map {
-			FocusNetworkEntity(id: $0.config.uniqueIdentifier, name: $0.networkNameAlt)
-		}
-	}
-}
-
 nonisolated extension FocusFilterState.Mode: AppEnum {
 	static let typeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("mode", table: "FocusFilter"))
 	static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [

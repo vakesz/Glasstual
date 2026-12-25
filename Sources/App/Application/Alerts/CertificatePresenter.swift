@@ -154,7 +154,7 @@ final class CertificatePresenter: CertificatePresenting {
 		)
 
 		if let failure = information.trustFailureDescription {
-			body += PromptStrings.TransportSecurity.trustFailure(failure)
+			body += "\n\n" + PromptStrings.TransportSecurity.trustFailure(failure)
 		}
 
 		show(

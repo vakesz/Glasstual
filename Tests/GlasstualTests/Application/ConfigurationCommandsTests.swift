@@ -12,7 +12,9 @@ import Testing
 @MainActor
 @Suite("Configuration commands", .serialized, .timeLimit(.minutes(1)))
 struct ConfigurationCommandsTests {
-	private let commands = ConfigurationCommands()
+	private let commands = ConfigurationCommands(
+		editor: ConfigurationEditor(chatSession: { nil }, display: { nil })
+	)
 
 	private func session() -> TestServerSession {
 		let session = TestServerSession(configDictionary: [
@@ -210,6 +212,15 @@ struct ConfigurationCommandsTests {
 			== [String(localized: .IRC.configInvalidValue("events", "loud", "show | collapse | hide"))])
 		#expect(commands.performChannelConfiguration("list", on: session, target: nil)
 			== [String(localized: .IRC.channelConfigNeedsChannel)])
+	}
+
+	@Test("A colour is six hexadecimal digits, with or without the hash")
+	func hexColors() {
+		#expect(ConfigurationCommands.color(fromHex: "#ff8800") != nil)
+		#expect(ConfigurationCommands.color(fromHex: "FF8800") != nil)
+		for text in ["+12345", "-12345", "#+12345", "#fff", "#ff88000", ""] {
+			#expect(ConfigurationCommands.color(fromHex: text) == nil, "\(text)")
+		}
 	}
 
 	@Test("/setcolor takes #rrggbb or reset")

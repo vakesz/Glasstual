@@ -52,20 +52,12 @@ enum ServerConnectionRequests {
 		}
 	}
 
-	/// The question asked when a link names a server already connected.
-	static func mergeChoiceRequest(
-		address: String, channelNames: String, includesMultipleChannels hasMultipleChannels: Bool, sessionName: String
-	) -> AlertRequest {
+	/// The question asked when a link opens a conversation on a server the
+	/// reader already has.
+	static func mergeChoiceRequest(for request: ServerConnectionRequest, sessionName: String) -> AlertRequest {
 		AlertRequest(
-			title: PromptStrings.ConnectionLink.title(
-				serverAddress: address,
-				channelNames: channelNames,
-				includesMultipleChannels: hasMultipleChannels
-			),
-			body: PromptStrings.ConnectionLink.existingConnectionBody(
-				name: sessionName,
-				includesMultipleChannels: hasMultipleChannels
-			),
+			title: PromptStrings.ConnectionLink.title(for: request),
+			body: PromptStrings.ConnectionLink.existingConnectionBody(name: sessionName, for: request),
 			defaultButton: PromptStrings.ConnectionLink.useExistingConnectionButtonTitle,
 			alternateButton: PromptStrings.Action.cancel,
 			otherButton: PromptStrings.ConnectionLink.createNewConnectionButtonTitle,
@@ -76,26 +68,16 @@ enum ServerConnectionRequests {
 
 	private static func mergeChoice(
 		_ session: ServerSession,
-		address: String,
-		channels: [String]
+		request: ServerConnectionRequest
 	) async -> ServerConnectionMergeChoice {
-		let hasMultipleChannels = channels.count > 1
-		let channelNames = if hasMultipleChannels {
-			channels.joined(separator: ", ")
-		} else if let first = channels.first {
-			first
-		} else {
-			address
-		}
-
 		/* Three buttons, because the question has three answers. Making
 		 "Create New Connection" the Escape button meant dismissing the alert
 		 connected somewhere the reader had not agreed to go. */
 		guard let prompts = session.prompts else { return .cancel }
-		let answer = await prompts.ask(mergeChoiceRequest(
-			address: address, channelNames: channelNames,
-			includesMultipleChannels: hasMultipleChannels, sessionName: session.name
-		), about: session.promptScope(boundToConnection: false))
+		let answer = await prompts.ask(
+			mergeChoiceRequest(for: request, sessionName: session.name),
+			about: session.promptScope(boundToConnection: false)
+		)
 
 		return switch answer.response {
 		case .default: .useExisting

@@ -90,6 +90,36 @@ struct ChatSessionIntentActionsTests {
 		}
 	}
 
+	@Test("A server waiting out the delay before it connects is waited for")
+	func scheduledConnectionIsWaitedFor() async throws {
+		let fixture = try makeFixture()
+		let session = fixture.session
+		let channel = try #require(session.findConversation("#swift"))
+		session.isLoggedIn = false
+		let (idle, _) = AsyncStream<Void>.makeStream()
+		session.scheduled.connection = Task { for await _ in idle {} }
+		defer { session.scheduled.connection?.cancel() }
+
+		let sending = Task { try await fixture.actions.sendMessage("hi", toConversation: channel.uniqueIdentifier) }
+		await Task.yield()
+		#expect(session.sentLines.count == 0)
+		session.isLoggedIn = true
+
+		try await sending.value
+	}
+
+	@Test("A server without a name of its own is reported under the one its network announces")
+	func unnamedServerUsesTheNetworkName() throws {
+		let fixture = try makeFixture()
+		fixture.session.config.connectionName = " "
+		_ = fixture.session.supportInfo.processConfigurationData("NETWORK=Example :are supported by this server")
+		let announced = try #require(fixture.session.networkName)
+
+		#expect(announced.contains("Example"))
+		#expect(fixture.actions.servers().map(\.name) == [announced])
+		#expect(Set(fixture.actions.conversations().map(\.serverName)) == [announced])
+	}
+
 	@Test("Nothing works before the chat session exists")
 	func notReady() async {
 		let actions = ChatSessionIntentActions(chatSession: { nil }, openLink: { _ in })

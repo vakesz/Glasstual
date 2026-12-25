@@ -53,6 +53,13 @@ struct MenuContextualVisibilityTests {
 		#expect(connect.isHidden)
 	}
 
+	@Test("An item that exists for its key stays hidden", arguments: [true, false], [true, false])
+	func keyOnlyItemsStayHidden(isAvailable: Bool, isContextual: Bool) {
+		let zoom = item(.increaseFontUnshifted)
+		MenuContextualVisibility.settle(zoom, isAvailable: isAvailable, isContextual: isContextual)
+		#expect(zoom.isHidden)
+	}
+
 	@Test("Only separators between two visible groups are kept")
 	func separatorsBetweenVisibleGroups() {
 		typealias Entry = MenuContextualVisibility.Entry

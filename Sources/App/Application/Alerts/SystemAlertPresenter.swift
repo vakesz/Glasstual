@@ -3,7 +3,6 @@
 
 import AppKit
 import CocoaExtensions
-import SwiftUI
 
 /** Shows alerts with `NSAlert`.
 
@@ -11,7 +10,6 @@ import SwiftUI
  with the caution mark for the two styles that warn, orders the buttons right to
  left with a third on the far left, tints a destructive button, offers the
  suppression checkbox and follows whatever macOS changes about alert chrome.
- This used to be a SwiftUI view that reproduced all of it by hand.
 
  AppKit is still the boundary because an alert has to be answerable during
  launch and migration, before the application has a scene, and because a sheet
@@ -291,43 +289,5 @@ private final class AlertSession {
 		}
 
 		return buttonResponses[index]
-	}
-}
-
-/** Presses the way out when Escape or Command-period is typed in one window.
-
- The system answers those keys with the button whose key equivalent is Escape.
- An alert whose way out also holds Return has no such button, so this stands in
- for it, for as long as the alert is up and only in the alert's own window. */
-@MainActor
-final class EscapeKeyRoute {
-	private var monitor: Any?
-
-	/// `press` clicks the button Escape stands for.
-	init(window: NSWindow, press: @escaping @MainActor () -> Void) {
-		monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak window] event in
-			guard let window, event.window === window, Self.isCancelKey(event) else {
-				return event
-			}
-			press()
-			return nil
-		}
-	}
-
-	func end() {
-		if let monitor {
-			NSEvent.removeMonitor(monitor)
-		}
-		monitor = nil
-	}
-
-	/// Escape, or Command-period, the other key that means "cancel" on macOS.
-	static func isCancelKey(_ event: NSEvent) -> Bool {
-		let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-		switch event.charactersIgnoringModifiers {
-		case "\u{1b}": return modifiers.subtracting(.function).isEmpty
-		case ".": return modifiers == .command
-		default: return false
-		}
 	}
 }

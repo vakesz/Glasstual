@@ -1,8 +1,8 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import AppKit
 import CocoaExtensions
+import Foundation
 import os
 import Synchronization
 
@@ -14,18 +14,10 @@ nonisolated enum ApplicationPaths {
 		category: "ApplicationPaths"
 	)
 
-	/** The security-scoped transcript folder, held open for as long as the
-	 process is using it. Main-actor state: every caller -- the settings pane
-	 that picks the folder, the file logger that writes into it, the menu item
-	 that opens it -- is already there. */
-	@MainActor
-	private static var transcriptFolderURLStorage: URL?
-
-	/** Directories this process has already created. Several of the path
-	 accessors below are read on hot paths — the transcript folder is asked for
-	 on every log line — and each one used to hit `fileExists` before answering.
-	 The set is checked instead; a directory removed underneath a running
-	 application is not a case any of these callers recover from anyway. */
+	/** Directories this process has already created, so an accessor read often
+	 asks the file system about its directory once. A directory removed
+	 underneath a running application is not a case any of these callers
+	 recover from. */
 	private static let ensuredDirectories = Mutex<Set<URL>>([])
 
 	private static var fileManager: FileManager {
@@ -64,10 +56,6 @@ nonisolated enum ApplicationPaths {
 	}
 
 	// MARK: - Application Specific
-
-	static var applicationBundleURL: URL {
-		Bundle.main.bundleURL
-	}
 
 	private static var groupContainerURL: URL? {
 		guard
@@ -198,118 +186,6 @@ nonisolated enum ApplicationPaths {
 
 	private static var userHomeURL: URL {
 		FileManager.URLOfHomeDirectoryOutsideSandbox
-	}
-
-	// MARK: - Transcript folder
-
-	@MainActor
-	static var transcriptFolder: String? {
-		transcriptFolderURL?.path
-	}
-
-	@MainActor
-	static var transcriptFolderURL: URL? {
-		transcriptFolderURLStorage
-	}
-
-	/// Whether a transcript is actually being written: the setting is on and a
-	/// folder the application can still reach has been chosen.
-	@MainActor
-	static var isWritingTranscripts: Bool {
-		SettingsKeys.Logging.logToDisk.value && transcriptFolderURL != nil
-	}
-
-	@MainActor
-	static func setTranscriptFolderURL(_ transcriptFolderURL: Data?) {
-		stopUsingTranscriptFolderURL()
-
-		if let transcriptFolderURL {
-			SettingsKeys.Logging.transcriptFolderBookmark.value = transcriptFolderURL
-		} else {
-			SettingsKeys.Logging.transcriptFolderBookmark.reset()
-		}
-		startUsingTranscriptFolderURL()
-	}
-
-	@MainActor
-	static func startUsingTranscriptFolderURL() {
-		startUsingTranscriptFolderURL(refreshingStaleBookmark: true)
-	}
-
-	@MainActor
-	static func stopUsingTranscriptFolderURL() {
-		let existingURL = transcriptFolderURLStorage
-		transcriptFolderURLStorage = nil
-
-		existingURL?.stopAccessingSecurityScopedResource()
-	}
-
-	@MainActor
-	private static func startUsingTranscriptFolderURL(refreshingStaleBookmark: Bool) {
-		/* Security-scoped access is reference counted, so any previous access has to be
-		 released before a new one is taken; launch plus a setting reload both call in. */
-		stopUsingTranscriptFolderURL()
-
-		let bookmark = SettingsKeys.Logging.transcriptFolderBookmark.value
-		guard bookmark.isEmpty == false else { return }
-
-		var resolvedBookmarkIsStale = true
-		let resolvedBookmark: URL
-
-		do {
-			resolvedBookmark = try URL(
-				resolvingBookmarkData: bookmark,
-				options: .withSecurityScope,
-				relativeTo: nil,
-				bookmarkDataIsStale: &resolvedBookmarkIsStale
-			)
-		} catch {
-			logger.error("Error resolving bookmark for URL: \(error.localizedDescription, privacy: .public)")
-			FileLogAlerts.report(.folderUnavailable)
-
-			return
-		}
-
-		if resolvedBookmarkIsStale {
-			/* A refreshed bookmark that also resolves stale must not recurse. */
-			guard refreshingStaleBookmark else {
-				FileLogAlerts.report(.folderUnavailable)
-
-				return
-			}
-
-			var newBookmark: Data?
-
-			if resolvedBookmark.startAccessingSecurityScopedResource() {
-				newBookmark = try? resolvedBookmark.bookmarkData(
-					options: .withSecurityScope,
-					includingResourceValuesForKeys: nil,
-					relativeTo: nil
-				)
-				resolvedBookmark.stopAccessingSecurityScopedResource()
-			}
-
-			guard let newBookmark else {
-				FileLogAlerts.report(.folderUnavailable)
-
-				return
-			}
-
-			SettingsKeys.Logging.transcriptFolderBookmark.value = newBookmark
-			startUsingTranscriptFolderURL(refreshingStaleBookmark: false)
-
-			return
-		}
-
-		/* Record the URL only once access succeeded so that a later stop stays balanced. */
-		guard resolvedBookmark.startAccessingSecurityScopedResource() else {
-			logger.error("Failed to access bookmark")
-			FileLogAlerts.report(.folderUnavailable)
-
-			return
-		}
-
-		transcriptFolderURLStorage = resolvedBookmark
 	}
 
 	// MARK: - Helpers

@@ -75,10 +75,10 @@ extension ChatSettings {
 			.keywords(in: stores[SettingsKeys.Highlights.excludeKeywords])
 		snapshot.logHighlights = stores[SettingsKeys.Logging.logHighlights]
 
-		/* Not `ApplicationPaths.isWritingTranscripts`: the snapshot has to answer
-		 from the store it was handed, which a transfer preview replaces. */
+		/* Not `TranscriptFolderAccess.isWritingTranscripts`: the snapshot has to
+		 answer from the store it was handed, which a transfer preview replaces. */
 		snapshot.logToDiskIsEnabled = stores[SettingsKeys.Logging.logToDisk]
-			&& ApplicationPaths.transcriptFolderURL != nil
+			&& TranscriptFolderAccess.folderURL != nil
 		snapshot.transcriptFolderBookmark = stores[SettingsKeys.Logging.transcriptFolderBookmark]
 		snapshot.developerModeEnabled = stores[SettingsKeys.Commands.developerMode]
 		snapshot.fileTransferRequestReplyAction = stores[SettingsKeys.FileTransfers.requestReplyAction]

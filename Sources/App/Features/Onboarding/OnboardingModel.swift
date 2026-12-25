@@ -1,7 +1,6 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 import Observation
 import os
@@ -346,6 +345,7 @@ final class OnboardingModel {
 			accepted.notifications = settings.notifications
 			requestNotificationAuthorization()
 		case .network:
+			networkPicker.chooseTypedNetwork()
 			settings.network.serverConfig = networkPicker.serverConfig()
 			settings.network.channelsToJoin = networkPicker.channelsToJoin
 			accepted.network = settings.network

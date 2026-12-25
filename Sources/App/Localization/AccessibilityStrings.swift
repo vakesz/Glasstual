@@ -38,7 +38,7 @@ nonisolated enum AccessibilityStrings {
 	}
 
 	static func directConversation(with nickname: String) -> String {
-		String(localized: .Accessibility.queryWithUser(nickname))
+		String(localized: .Accessibility.conversationWithUser(nickname))
 	}
 
 	static func userListEntry(for nickname: String) -> String {

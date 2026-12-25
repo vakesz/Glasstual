@@ -235,9 +235,7 @@ struct OnboardingTests {
 		#expect(settings.identity.alternateNickname == "alice_")
 	}
 
-	/** Skip used to finish the whole flow, which is not what the word means.
-
-	 It now passes over exactly one step, and drops whatever an earlier visit to
+	/** Skip passes over exactly one step, and drops whatever an earlier visit to
 	 that step had accepted so a skipped step changes no setting. */
 	@Test("Skip passes over one step and drops what that step accepted")
 	func skipAdvancesOneStepAndForgetsIt() {
@@ -256,11 +254,7 @@ struct OnboardingTests {
 		#expect(model.accepted.appearance == nil)
 	}
 
-	/** The network step follows the same convention as the other three.
-
-	 It used to write the connection into the settings the steps are editing and
-	 nil it out again by hand, which is why the summary had to know that two of
-	 its rows were read from somewhere else. */
+	/// The network step follows the same convention as the other three.
 	@Test("The network step contributes a connection, and Skip drops it")
 	func skippingTheNetworkStepDropsItsConnection() throws {
 		let model = identifiedModel()
@@ -313,6 +307,44 @@ struct OnboardingTests {
 		#expect(server.serverAddress == "irc.example.org")
 		#expect(server.serverPort == 6697)
 		#expect(server.prefersSecuredConnection)
+	}
+
+	@Test("A network's name typed as a custom address gives what choosing the network gives")
+	func typedNetworkName() throws {
+		let chosen = OnboardingNetworkPickerModel()
+		let network = try #require(chosen.networks.networkList.networksBelowThePopularOnes.first {
+			$0.networkName.contains(" ") && $0.suggestedChannels.isEmpty == false
+		} ?? chosen.networks.networkList.popularNetworks.first)
+		chosen.networks.selection = NetworkPickerOption(network: network).id
+
+		let typed = OnboardingNetworkPickerModel()
+		typed.networks.selection = .customServer
+		typed.draft.serverAddress = " \(network.networkName.uppercased()) "
+		typed.setAccountName("account")
+		typed.draft.accountPassword = "secret"
+		#expect(typed.isValid)
+		typed.chooseTypedNetwork()
+
+		#expect(typed.selectedNetwork == network)
+		#expect(typed.channelsToJoin == chosen.channelsToJoin)
+		#expect(typed.draft.accountName == "account")
+		#expect(typed.draft.accountPassword == "secret")
+		let expected = try #require(chosen.serverConfig())
+		let config = try #require(typed.serverConfig())
+		#expect(config.connectionName == expected.connectionName)
+		#expect(config.usesSASL == expected.usesSASL)
+		#expect(config.serverList.map(\.serverAddress) == expected.serverList.map(\.serverAddress))
+		#expect(config.serverList.map(\.serverPort) == expected.serverList.map(\.serverPort))
+	}
+
+	@Test("An address that names no network stays a custom server")
+	func typedCustomAddress() {
+		let picker = OnboardingNetworkPickerModel()
+		picker.networks.selection = .customServer
+		picker.draft.serverAddress = "irc.example.test"
+		picker.chooseTypedNetwork()
+		#expect(picker.networks.selection == .customServer)
+		#expect(picker.draft.serverAddress == "irc.example.test")
 	}
 
 	/// The port is a number all the way through, so the only value the field can
@@ -418,10 +450,7 @@ struct OnboardingTests {
 		#expect(config.realName == ServerConfig().realName)
 	}
 
-	/** "Set Up Later" is the one way out that applies nothing.
-
-	 It used to share its behaviour with a Cancel button that committed every
-	 setting the person had typed on their way past it. */
+	/// "Set Up Later" is the one way out that applies nothing.
 	@Test("Set Up Later applies nothing and does not come back")
 	func setUpLaterCompletesWithoutApplying() {
 		var events: [String] = []

@@ -1,7 +1,6 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 
 /// Which web-search service the system is set to use, which is what the

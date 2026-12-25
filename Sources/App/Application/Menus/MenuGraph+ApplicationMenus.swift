@@ -49,17 +49,35 @@ extension MenuGraph {
 		.separator(),
 		.item(String(localized: .MainWindow.menuApplicationServices), .services, children: []),
 		.separator(),
-		.item(String(localized: .MainWindow.menuApplicationHide), .hideApplication, #selector(NSApplication.hide(_:)), key: "h"),
+		.item(
+			String(localized: .MainWindow.menuApplicationHide),
+			.hideApplication,
+			#selector(NSApplication.hide(_:)),
+			target: .application,
+			key: "h"
+		),
 		.item(
 			String(localized: .MainWindow.menuApplicationHideOthers),
 			.hideOthers,
 			#selector(NSApplication.hideOtherApplications(_:)),
+			target: .application,
 			key: "h",
 			modifiers: [.command, .option]
 		),
-		.item(String(localized: .MainWindow.menuApplicationShowAll), .showAll, #selector(NSApplication.unhideAllApplications(_:))),
+		.item(
+			String(localized: .MainWindow.menuApplicationShowAll),
+			.showAll,
+			#selector(NSApplication.unhideAllApplications(_:)),
+			target: .application
+		),
 		.separator(),
-		.item(String(localized: .MainWindow.menuApplicationQuit), .quit, #selector(NSApplication.terminate(_:)), key: "q"),
+		.item(
+			String(localized: .MainWindow.menuApplicationQuit),
+			.quit,
+			#selector(NSApplication.terminate(_:)),
+			target: .application,
+			key: "q"
+		),
 	]
 
 	/** The order the system's own File menus use: what adds something, then
@@ -149,6 +167,14 @@ extension MenuGraph {
 			String(localized: .MainWindow.menuViewIncreaseFontSize),
 			.increaseFont,
 			#selector(MenuActionController.increaseLogFontSize(_:)),
+			key: "+"
+		),
+		/* The same command for Command-=, the plus key of a US keyboard pressed
+			without Shift. The item is never shown. */
+		.item(
+			String(localized: .MainWindow.menuViewIncreaseFontSize),
+			.increaseFontUnshifted,
+			#selector(MenuActionController.increaseLogFontSize(_:)),
 			key: "="
 		),
 		.item(
@@ -169,7 +195,7 @@ extension MenuGraph {
 		/* One ticked choice per appearance, not a toggle: a command named
 			"Toggle" cannot say which appearance is in force, and the three-way
 			setting has no "toggle" to express. */
-		.item(String(localized: .MainWindow.menuViewAppearance), nil, children: [
+		.item(String(localized: .MainWindow.menuViewAppearance), children: [
 			.item(
 				String(localized: .MainWindow.menuViewAppearanceSystem),
 				.appearanceSystem,
@@ -191,6 +217,7 @@ extension MenuGraph {
 			String(localized: .MainWindow.menuViewEnterFullScreen),
 			.enterFullScreen,
 			#selector(NSWindow.toggleFullScreen(_:)),
+			target: .responder,
 			key: "f",
 			modifiers: [.command, .control]
 		),
@@ -201,8 +228,14 @@ extension MenuGraph {
 	 after Bring All to Front. The application's own windows come between,
 	 numbered in the order they are listed. */
 	static let windowEntries: [Entry] = [
-		.item(String(localized: .MainWindow.menuWindowMinimize), .minimize, #selector(NSWindow.performMiniaturize(_:)), key: "m"),
-		.item(String(localized: .MainWindow.menuWindowZoom), .zoom, #selector(NSWindow.performZoom(_:))),
+		.item(
+			String(localized: .MainWindow.menuWindowMinimize),
+			.minimize,
+			#selector(NSWindow.performMiniaturize(_:)),
+			target: .responder,
+			key: "m"
+		),
+		.item(String(localized: .MainWindow.menuWindowZoom), .zoom, #selector(NSWindow.performZoom(_:)), target: .responder),
 		.separator(),
 		.item(
 			String(localized: .MainWindow.menuWindowResetSize),
@@ -245,7 +278,8 @@ extension MenuGraph {
 		.item(
 			String(localized: .MainWindow.menuWindowBringAllToFront),
 			.bringAllToFront,
-			#selector(NSApplication.arrangeInFront(_:))
+			#selector(NSApplication.arrangeInFront(_:)),
+			target: .responder
 		),
 	]
 
@@ -259,9 +293,8 @@ extension MenuGraph {
 			key: "?"
 		),
 		.separator(),
-		/* No key equivalent. Command-? belongs to Glasstual Help above, and
-			people press it out of habit. Bound here, the same keys opened a
-			network connection to a public IRC channel. */
+		/* No key equivalent: it opens a network connection to a public IRC
+			channel, which nobody should do by pressing keys out of habit. */
 		.item(
 			String(localized: .MainWindow.menuHelpConnectToHelpChannel),
 			.connectToHelpChannel,
@@ -277,11 +310,4 @@ extension MenuGraph {
 			system puts them. */
 		.item(String(localized: .MainWindow.menuHelpWelcome), .welcome, #selector(MenuActionController.showOnboardingWindow(_:))),
 	]
-
-	/*  The transcript's own menu.
-
-	 Change Nickname, Copy, Paste and View Logs are the same commands the menu
-	 bar offers, placed here as well: the title, the key equivalent and the menu
-	 they hang in are this table's, while the identity -- and with it the
-	 validator -- stays one. */
 }

@@ -1,7 +1,6 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Observation
 import SwiftUI
 
@@ -59,6 +58,7 @@ struct OnboardingNetworkView: View {
 /// The chosen network's details, and the account to log in to it with.
 private struct OnboardingNetworkDetailView: View {
 	@Bindable var picker: OnboardingNetworkPickerModel
+	@FocusState private var addressIsFocused: Bool
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: UISpacing.comfortable) {
@@ -77,6 +77,13 @@ private struct OnboardingNetworkDetailView: View {
 				) {
 					TextField(.Onboarding.serverAddress, text: $picker.draft.serverAddress,
 					          prompt: Text(.Onboarding.ircExampleOrg))
+						.focused($addressIsFocused)
+						.onSubmit(picker.chooseTypedNetwork)
+						.onChange(of: addressIsFocused) { _, isFocused in
+							if isFocused == false {
+								picker.chooseTypedNetwork()
+							}
+						}
 						.accessibilityIdentifier("network-address")
 				}
 

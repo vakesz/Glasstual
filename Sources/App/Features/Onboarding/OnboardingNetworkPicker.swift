@@ -130,10 +130,33 @@ final class OnboardingNetworkPickerModel {
 		draft.prefersSecuredConnection = secured
 	}
 
+	// MARK: - A network named in the address field
+
+	/// The bundled network whose name was typed as a custom server's address.
+	private var typedNetwork: Network? {
+		guard networks.selection == .customServer else { return nil }
+		return networks.networkList.network(named: draft.serverAddress.trimmed)
+	}
+
+	/** Chooses the network whose name was typed, as if its row had been clicked.
+
+	 For when typing is over: a name can also be how a longer address starts.
+	 The account the person typed stays. */
+	func chooseTypedNetwork() {
+		guard let network = typedNetwork else { return }
+		let typed = draft
+		let keepsAccountName = accountNameEdited
+		networks.selection = NetworkPickerOption(network: network).id
+		draft.accountPassword = typed.accountPassword
+		if keepsAccountName {
+			setAccountName(typed.accountName)
+		}
+	}
+
 	// MARK: - Validation
 
 	var serverAddressProblem: String? {
-		guard hasSelection else { return nil }
+		guard hasSelection, typedNetwork == nil else { return nil }
 		let address = draft.serverAddress.trimmingCharacters(in: .whitespacesAndNewlines)
 		return address.isValidInternetAddress
 			? nil

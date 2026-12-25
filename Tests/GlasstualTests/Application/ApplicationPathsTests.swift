@@ -8,9 +8,8 @@ import Testing
 @MainActor
 @Suite("Application paths")
 struct ApplicationPathsTests {
-	@Test("The bundle location is the main bundle's and system reports are the shared ones")
-	func applicationPathsExposeBundleAndSystemReportLocations() {
-		#expect(ApplicationPaths.applicationBundleURL == Bundle.main.bundleURL)
+	@Test("System diagnostic reports are the shared ones")
+	func systemReportLocation() {
 		#expect(ApplicationPaths.systemDiagnosticReportsURL.path == "/Library/Logs/DiagnosticReports")
 	}
 
@@ -28,8 +27,7 @@ struct ApplicationPathsTests {
 		#expect(FileManager.default.fileExists(atPath: directory.path) == false)
 	}
 
-	/// The path used to be recorded as ensured before the creation was even
-	/// attempted, so a directory that failed once was never tried again.
+	/// A path counts as ensured only once its directory exists.
 	@Test("A directory that could not be created is created on the next call")
 	func applicationPathsRetryADirectoryTheyCouldNotCreate() throws {
 		let fileManager = FileManager.default

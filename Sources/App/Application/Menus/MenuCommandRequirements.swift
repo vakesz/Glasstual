@@ -3,9 +3,9 @@
 
 import Foundation
 
-/// What a channel or member command needs from the selection before it may be
-/// chosen. A command's whole rule is a set of these, so reading the table says
-/// what it needs without tracing a branch.
+/// What a menu command needs from the selection before it may be chosen. A
+/// ``MenuCommandRule`` holds a set of these, so reading the rule says what the
+/// command needs without tracing a branch.
 nonisolated struct MenuCommandRequirement: OptionSet, Sendable {
 	let rawValue: Int
 
@@ -43,59 +43,40 @@ nonisolated struct MenuCommandRequirement: OptionSet, Sendable {
 	static let inviteExceptionList = Self(rawValue: 1 << 15)
 	/// The server supports the quiet list.
 	static let quietList = Self(rawValue: 1 << 16)
+	/// The selected conversation is a direct conversation.
+	static let direct = Self(rawValue: 1 << 17)
+	/// A conversation is selected and it is not a channel.
+	static let notChannel = Self(rawValue: 1 << 18)
+	/// The selection shows a transcript.
+	static let transcript = Self(rawValue: 1 << 19)
+	/// The transcript holds highlighted lines to step through.
+	static let highlightedLines = Self(rawValue: 1 << 20)
+	/// Text is selected in the transcript.
+	static let selection = Self(rawValue: 1 << 21)
+	/// Highlights are being collected.
+	static let loggingHighlights = Self(rawValue: 1 << 22)
+	/// The selected server may be copied. A bouncer lists its networks itself,
+	/// so a copy of one would be a second connection to the same network.
+	static let duplicable = Self(rawValue: 1 << 23)
+	/// The server carries message tags, which replies and reactions travel in.
+	static let messageTags = Self(rawValue: 1 << 24)
+	/// The server can say which channel a private message belongs to.
+	static let channelContext = Self(rawValue: 1 << 25)
 
+	/// Acting on people in the active conversation.
+	static let activeMembers: Self = [.loggedIn, .notConsole, .activeConversation]
 	/// Acting on a member of the active channel.
 	static let channelManagement: Self = [.loggedIn, .channel, .activeConversation]
 }
 
-extension MenuCommand {
-	/// The requirements of a channel-menu command, or `nil` where it has no rule
-	/// beyond being shown.
-	var channelRequirements: MenuCommandRequirement? {
-		switch self {
-		case .toggleFavorite: .channelOrDirect
-		case .joinChannel: .joinable
-		case .leaveChannel, .bans: .joined
-		case .addChannel: .session
-		case .viewChannelLogs: [.conversation, .writingTranscripts]
-		case .modifyTopic: .canModifyTopic
-		case .modes, .channelModeManageAll, .channelModeModerated, .channelModeInviteOnly: .canChangeModes
-		case .banExceptions: [.joined, .banExceptionList]
-		case .inviteExceptions: [.joined, .inviteExceptionList]
-		case .quiets: [.joined, .quietList]
-		case .channelProperties: .channel
-		case .copyChannelIdentifier: .conversation
-		default: nil
-		}
-	}
-
-	/// The requirements of a member-menu command that depend only on the
-	/// selected server and conversation. Commands that also read the selected
-	/// members are decided in the validator.
-	var memberRequirements: MenuCommandRequirement? {
-		switch self {
-		case .inviteTo: [.loggedIn, .notConsole, .otherChannelExists]
-		case .whois, .ctcp, .ctcpSendFile, .ctcpSendFileSecurely, .ctcpPing, .ctcpTime,
-		     .ctcpClientInfo, .ctcpVersion, .ctcpFinger, .ctcpUserInfo:
-			[.loggedIn, .notConsole]
-		case .startDirectConversation: [.loggedIn, .channel]
-		case .messagePrivatelyInChannel: [.loggedIn, .channel]
-		case .changeColor: .channel
-		case .ban, .banAccount, .kick, .kickban: .channelManagement
-		case .ircOperator, .operatorSetVirtualHost, .operatorKill, .operatorShun, .operatorGline:
-			[.ircOperator, .loggedIn, .notConsole]
-		default: nil
-		}
-	}
-}
-
-/// The selection a command is judged against. It holds the two objects and
+/// The selection a command is judged against. It holds what is selected and
 /// answers each requirement on demand, so the permission and list lookups run
 /// only for commands that ask for them.
 @MainActor
 struct MenuCommandContext {
 	let session: ServerSession?
 	let conversation: Conversation?
+	let transcript: TranscriptController?
 
 	func satisfies(_ requirements: MenuCommandRequirement) -> Bool {
 		let checks: [(MenuCommandRequirement, () -> Bool)] = [
@@ -112,10 +93,19 @@ struct MenuCommandContext {
 			(.canChangeModes, { permissions.canChangeModes }),
 			(.canModifyTopic, { permissions.canModifyTopic }),
 			(.otherChannelExists, { hasOtherChannel }),
-			(.writingTranscripts, { ApplicationPaths.isWritingTranscripts }),
+			(.writingTranscripts, { TranscriptFolderAccess.isWritingTranscripts }),
 			(.banExceptionList, { session?.supportInfo.isListSupported(.banException) == true }),
 			(.inviteExceptionList, { session?.supportInfo.isListSupported(.inviteException) == true }),
 			(.quietList, { session?.supportInfo.isListSupported(.quiet) == true }),
+			(.direct, { conversation?.isDirect == true }),
+			(.notChannel, { conversation?.isChannel == false }),
+			(.transcript, { transcript != nil }),
+			(.highlightedLines, { transcript?.hasHighlightedLines == true }),
+			(.selection, { transcript?.backingView?.hasSelection == true }),
+			(.loggingHighlights, { SettingsKeys.Logging.logHighlights.value }),
+			(.duplicable, { session?.isBouncerNetwork == false }),
+			(.messageTags, { session?.isCapabilityEnabled(.messageTags) == true }),
+			(.channelContext, { session?.canSendChannelContext == true }),
 		]
 
 		return checks.allSatisfy { requirement, isMet in
@@ -123,7 +113,7 @@ struct MenuCommandContext {
 		}
 	}
 
-	var permissions: ChannelActionPermissions {
+	private var permissions: ChannelActionPermissions {
 		ChannelActionPermissions(channel: conversation, session: session)
 	}
 

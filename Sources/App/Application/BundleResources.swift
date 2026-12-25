@@ -27,55 +27,35 @@ nonisolated enum BundleResources {
 		category: "BundleResources"
 	)
 
-	/// The bundled property lists this process has already read, as the bytes
-	/// they were read from.
-	///
-	/// It was an `NSCache` of parsed objects, which is thread-safe but not
-	/// `Sendable` and so needed an escape hatch to be a global. Caching the file
-	/// contents instead keeps the point of the cache — none of these files is
-	/// read from disk twice — around a value the compiler can check.
+	/// The bundled property lists this process has already read, by name, as the
+	/// bytes they were read from. Bytes are `Sendable` and parsed objects are not.
 	static let resourceFileContents = Mutex<[String: Data]>([:])
 
 	// MARK: - Loading
 
-	static func dictionary(
-		fromResources name: String,
-		inDirectory subpath: String? = nil,
-		key: String? = nil,
-		cacheValue: Bool = true
-	) -> [String: PropertyListValue]? {
-		propertyList(fromResources: name, inDirectory: subpath, key: key, cacheContents: cacheValue)
-			.flatMap { [String: PropertyListValue](propertyList: $0) }
-	}
-
+	/// The array under `key` in `name`.plist, or the whole property list when
+	/// `key` is nil.
 	static func array(
 		fromResources name: String,
-		inDirectory subpath: String? = nil,
 		key: String? = nil,
 		cacheValue: Bool = true
 	) -> [PropertyListValue]? {
-		propertyList(fromResources: name, inDirectory: subpath, key: key, cacheContents: cacheValue)
+		propertyList(fromResources: name, key: key, cacheContents: cacheValue)
 			.flatMap { [PropertyListValue](propertyList: $0) }
 	}
 
-	/// Reads `name`.plist from the bundle and answers `key`'s value, or the
-	/// whole property list when `key` is nil. The two typed readers above are
-	/// the interface; this is how they read.
 	private static func propertyList(
 		fromResources name: String,
-		inDirectory subpath: String?,
 		key: String?,
 		cacheContents: Bool
 	) -> Any? {
-		guard let resourceURL = Bundle.main.url(forResource: name, withExtension: "plist", subdirectory: subpath) else {
-			logger.error(
-				"Resource '\(name, privacy: .public)' in subpath '\(subpath ?? "<No subpath>", privacy: .public)' was not found."
-			)
+		guard let resourceURL = Bundle.main.url(forResource: name, withExtension: "plist") else {
+			logger.error("Resource '\(name, privacy: .public)' was not found.")
 
 			return nil
 		}
 
-		guard let fileContents = fileContents(of: resourceURL, name: name, subpath: subpath, cache: cacheContents)
+		guard let fileContents = fileContents(of: resourceURL, name: name, cache: cacheContents)
 		else {
 			return nil
 		}
@@ -107,15 +87,8 @@ nonisolated enum BundleResources {
 		return dictionary[key]?.propertyListObject
 	}
 
-	private static func fileContents(
-		of resourceURL: URL,
-		name: String,
-		subpath: String?,
-		cache: Bool
-	) -> Data? {
-		let cacheKey = cacheKey(name: name, subpath: subpath)
-
-		if cache, let cached = resourceFileContents.withLock({ $0[cacheKey] }) {
+	private static func fileContents(of resourceURL: URL, name: String, cache: Bool) -> Data? {
+		if cache, let cached = resourceFileContents.withLock({ $0[name] }) {
 			return cached
 		}
 
@@ -133,15 +106,11 @@ nonisolated enum BundleResources {
 
 		if cache {
 			resourceFileContents.withLock { contents in
-				contents[cacheKey] = fileContents
+				contents[name] = fileContents
 			}
 		}
 
 		return fileContents
-	}
-
-	static func cacheKey(name: String, subpath: String?) -> String {
-		"\(name).plist / \(subpath ?? "Root Folder")"
 	}
 
 	private static func displayPath(for url: URL) -> String {

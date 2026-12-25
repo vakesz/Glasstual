@@ -19,8 +19,26 @@ struct ApplicationLinkTests {
 	/// URI asks a connection for, so unwrapping it once keeps the assertions
 	/// about the request rather than about the enum.
 	private func connectionIntent(for location: String) -> ServerConnectionRequest? {
-		guard case let .connect(intent) = ApplicationLink.parse(location) else { return nil }
-		return intent
+		guard case let .connect(link) = ApplicationLink.parse(location) else { return nil }
+		return link.connectionRequest()
+	}
+
+	private func savedSession(address: String = "irc.example.test", port: UInt16 = 6697) -> TestServerSession {
+		let session = TestServerSession()
+		session.config.serverList = [ServerEndpoint(
+			serverAddress: address, serverPort: port, prefersSecuredConnection: true
+		)]
+		return session
+	}
+
+	/// Follows `request` on `session` after the reader chose to use it.
+	private func merge(_ request: ServerConnectionRequest, into session: ServerSession) async {
+		await ServerConnectionResolution.resolve(
+			using: request,
+			sessions: { [session] },
+			confirmMerge: { _, _ in .useExisting },
+			createConnection: { _ in Issue.record("Expected reuse") }
+		)
 	}
 
 	@Test("Malformed authority and multiple path components are rejected")
@@ -48,7 +66,15 @@ struct ApplicationLinkTests {
 		#expect(request.connectSecurely)
 		#expect(request.serverPort == 7000)
 		#expect(request.channels == ["#chat"])
-		#expect(request.options == .externalLink)
+	}
+
+	@Test("A followed link connects, joins and shows what it names")
+	func linkOptions() throws {
+		let options = try #require(connectionIntent(for: "ircs://irc.example.test/chat")).options
+
+		#expect(options.connectWhenCreated)
+		#expect(options.mergeConnectionIfPossible)
+		#expect(options.selectFirstChannelAdded)
 	}
 
 	@Test("TLS defaults are applied after needssl and never replace an explicit port")
@@ -110,7 +136,7 @@ struct ApplicationLinkTests {
 	}
 
 	@Test(
-		"External links confirm reuse and preserve their no-connect options",
+		"A link that opens a conversation on a saved server asks which connection to use",
 		arguments: [
 			ServerConnectionMergeChoice.useExisting,
 			.createNew,
@@ -131,10 +157,9 @@ struct ApplicationLinkTests {
 		await ServerConnectionResolution.resolve(
 			using: request,
 			sessions: { [session] },
-			confirmMerge: { candidate, address, channels in
+			confirmMerge: { candidate, asked in
 				#expect(candidate === session)
-				#expect(address == request.serverAddress)
-				#expect(channels == request.channels)
+				#expect(asked == request)
 				confirmations += 1
 				return choice
 			},
@@ -144,7 +169,6 @@ struct ApplicationLinkTests {
 		#expect(confirmations == 1)
 		#expect(merged == (choice == .useExisting ? [request] : []))
 		#expect(created == (choice == .createNew ? [request] : []))
-		#expect(request.options.connectWhenCreated == false)
 	}
 
 	@Test(
@@ -169,7 +193,7 @@ struct ApplicationLinkTests {
 		await ServerConnectionResolution.resolve(
 			using: request,
 			sessions: { [session] },
-			confirmMerge: { _, _, _ in
+			confirmMerge: { _, _ in
 				Issue.record("Mismatched connection offered")
 				return .useExisting
 			},
@@ -182,41 +206,64 @@ struct ApplicationLinkTests {
 		#expect(created == 1)
 	}
 
-	@Test("The real merge path does not JOIN for an external link, even on a logged-in session")
-	func externalMergeDoesNotJoin() async throws {
+	@Test("Using the saved connection joins the link's channel and shows it")
+	func mergeJoinsAndSelects() async throws {
 		let request = try #require(connectionIntent(for: "ircs://irc.example.test/chat"))
-		let session = TestServerSession()
-		session.config.serverList = [ServerEndpoint(
-			serverAddress: "irc.example.test", serverPort: 6697, prefersSecuredConnection: true
-		)]
+		let session = savedSession()
 		session.isLoggedIn = true
 		let channel = Conversation(config: .seed(withName: "#chat"))
 		channel.associatedSession = session
 		session.add(channel)
 		try #require(session.canJoin(channel))
-		await ServerConnectionResolution.resolve(
-			using: request,
-			sessions: { [session] },
-			confirmMerge: { _, _, _ in .useExisting },
-			createConnection: { _ in Issue.record("Expected reuse") }
-		)
-		#expect(channel.status != .joining)
-		#expect(session.sentLines.count == 0)
-		#expect(session.recordedOutput.selectedItems.isEmpty)
 
-		let command = try #require(ServerConnectionRequest.parse(
-			"-SSL irc.example.test:6697", channels: "#chat",
-			options: ServerConnectionOptions(
-				connectWhenCreated: true, mergeConnectionIfPossible: true, selectFirstChannelAdded: false
-			)
-		))
-		await ServerConnectionResolution.resolve(
-			using: command,
-			sessions: { [session] },
-			confirmMerge: { _, _, _ in .useExisting },
-			createConnection: { _ in Issue.record("Expected reuse") }
-		)
+		await merge(request, into: session)
+
 		#expect(channel.status == .joining)
+		#expect(session.recordedOutput.selectedItems.map(ObjectIdentifier.init) == [ObjectIdentifier(channel)])
+	}
+
+	@Test("The link's key joins the first channel, and is kept only for a channel the link adds")
+	func mergeCarriesTheKey() async throws {
+		let session = savedSession()
+		session.environment.services.credentialPersistence = KeychainWriteRecorder().persistence
+		session.isLoggedIn = true
+		let known = try #require(session.findConversationOrCreate("#known"))
+		var config = known.config
+		config.pendingSecretKey = .set("mine")
+		known.updateConfig(config)
+
+		try await merge(#require(connectionIntent(for: "ircs://irc.example.test/known?key=theirs")), into: session)
+		try await merge(#require(connectionIntent(for: "ircs://irc.example.test/new?key=fresh")), into: session)
+
+		let joins = session.sentLines.compactMap { $0 as? String }.filter { $0.hasPrefix("JOIN") }
+		#expect(joins == ["JOIN #known theirs", "JOIN #new fresh"])
+		#expect(known.secretKey == "mine")
+		#expect(try #require(session.findConversation("#new")).secretKey == "fresh")
+	}
+
+	@Test("A link to a person opens a conversation and joins nothing")
+	func mergeOpensAConversation() async throws {
+		let session = savedSession()
+		session.isLoggedIn = true
+
+		try await merge(#require(connectionIntent(for: "ircs://irc.example.test/alice,isuser")), into: session)
+
+		let conversation = try #require(session.findConversation("alice"))
+		#expect(conversation.isDirect)
+		#expect(session.recordedOutput.selectedItems.map(ObjectIdentifier.init) == [ObjectIdentifier(conversation)])
+		#expect(session.sentLines.count == 0)
+	}
+
+	@Test("Using a saved connection that is offline connects it")
+	func mergeConnectsAnOfflineSession() async throws {
+		let session = savedSession(address: "127.0.0.1", port: 1)
+		session.sessionCredentials.load = KeychainReadStub.empty
+		defer { session.disconnect() }
+
+		try await merge(#require(connectionIntent(for: "ircs://127.0.0.1:1/chat")), into: session)
+
+		#expect(session.isConnecting)
+		#expect(session.findConversation("#chat") != nil)
 	}
 
 	@Test("An endpoint edit invalidates reuse but does not cancel an explicit new connection",
@@ -231,7 +278,7 @@ struct ApplicationLinkTests {
 		await ServerConnectionResolution.resolve(
 			using: request,
 			sessions: { [session] },
-			confirmMerge: { _, _, _ in
+			confirmMerge: { _, _ in
 				session.config.serverList[0].serverAddress = "replacement.invalid"
 				return choice
 			},
@@ -252,7 +299,7 @@ struct ApplicationLinkTests {
 		await ServerConnectionResolution.resolve(
 			using: request,
 			sessions: { sessions },
-			confirmMerge: { _, _, _ in
+			confirmMerge: { _, _ in
 				sessions.removeAll()
 				return .useExisting
 			},
@@ -321,7 +368,7 @@ struct ApplicationLinkTests {
 		await ServerConnectionResolution.resolve(
 			using: request,
 			sessions: { [session] },
-			confirmMerge: { _, _, _ in
+			confirmMerge: { _, _ in
 				Issue.record("A link with no channel to add has nothing to confirm")
 				return .cancel
 			},

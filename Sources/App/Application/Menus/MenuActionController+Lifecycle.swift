@@ -6,11 +6,6 @@ import AppKit
 
 extension MenuActionController {
 	func prepareInitialState() {
-		if SettingsKeys.Notifications.soundIsMuted.value {
-			muteNotificationsSoundsDockMenuItem?.state = .on
-			muteNotificationsSoundsFileMenuItem?.state = .on
-		}
-
 		transcriptGeneralMenu.item(for: .transcriptChannelMenu)?.submenu =
 			mainMenuChannelMenu.copy() as? NSMenu
 
@@ -91,7 +86,7 @@ extension MenuActionController {
 		for conversation in unread {
 			let count = max(DockIcon.attentionCount(for: conversation), UInt(conversation.unreadCount))
 			let item = NSMenuItem(
-				title: "\(conversation.name) (\(count.formatted(.number)))",
+				title: String(localized: .MainWindow.dockMenuConversationUnread(conversation.name, count.formatted(.number))),
 				action: #selector(selectConversationFromDock(_:)),
 				keyEquivalent: ""
 			)
@@ -107,11 +102,8 @@ extension MenuActionController {
 	}
 
 	@objc func selectConversationFromDock(_ sender: NSMenuItem) {
-		guard let identifier = sender.representedObject as? String,
-		      let item = chatSession?.findItem(withId: identifier)
-		else { return }
-		ApplicationForeground.raise(mainWindow, sender: sender)
-		mainWindow.select(item)
+		guard let identifier = sender.representedObject as? String else { return }
+		showItem(withIdentifier: identifier)
 	}
 
 	/// The menu session belongs to the context the commands read, so the delegate
@@ -124,13 +116,10 @@ extension MenuActionController {
 		context.endMenuSession(for: menu)
 	}
 
-	/** Symbols are for the menus that pop up under the pointer.
-
-	 The menu bar is absent from this list, and that includes the Channel and
-	 Query menus. Those two instances hang in the menu bar itself, so drawing
-	 symbols into them put images beside menu-bar commands, which macOS never
-	 does. The transcript menu's Channel submenu is a copy taken before this
-	 runs, and it gets its symbols through `transcriptGeneralMenu`. */
+	/** Draws the key commands' symbols in the menus that pop up or hang in the
+	 Dock. `MenuGraph` does the same for the menu bar, which holds the Channel
+	 and Conversation menus; the transcript menu's Channel submenu is a copy and
+	 gets its symbols through `transcriptGeneralMenu`. */
 	private func applyMenuSymbols() {
 		let menus = [
 			transcriptChannelNameMenu,

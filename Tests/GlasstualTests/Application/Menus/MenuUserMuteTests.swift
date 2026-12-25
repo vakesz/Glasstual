@@ -20,7 +20,7 @@ struct MenuUserMuteTests {
 		mute.command = .muteUser
 		mute.userInfoString = "ME"
 
-		#expect(controller.validator.validateMemberCommand(mute) == false)
+		#expect(controller.validator.validateCommand(mute) == false)
 		#expect(controller.context.muteTarget(for: mute) == nil)
 		session.setUserMuted(true, nickname: "ME")
 		#expect(session.isUserMuted(nickname: "me") == false)
@@ -41,18 +41,18 @@ struct MenuUserMuteTests {
 		unmute.command = .unmuteUser
 		unmute.userInfoString = "departed"
 
-		#expect(controller.validator.validateMemberCommand(mute))
-		#expect(controller.validator.validateMemberCommand(unmute) == false)
+		#expect(controller.validator.validateCommand(mute))
+		#expect(controller.validator.validateCommand(unmute) == false)
 		#expect(unmute.isHidden)
 		controller.memberMute(mute)
 		#expect(session.isUserMuted(nickname: "departed"))
-		#expect(controller.validator.validateMemberCommand(mute) == false)
+		#expect(controller.validator.validateCommand(mute) == false)
 		#expect(mute.isHidden)
-		#expect(controller.validator.validateMemberCommand(unmute))
+		#expect(controller.validator.validateCommand(unmute))
 
 		controller.memberUnmute(unmute)
 		#expect(session.isUserMuted(nickname: "departed") == false)
-		#expect(controller.validator.validateMemberCommand(mute))
+		#expect(controller.validator.validateCommand(mute))
 	}
 
 	@Test("A member without a hostmask can be muted directly")
@@ -69,7 +69,7 @@ struct MenuUserMuteTests {
 		mute.command = .muteUser
 
 		controller.context.withContext(.members([member])) {
-			#expect(controller.validator.validateMemberCommand(mute))
+			#expect(controller.validator.validateCommand(mute))
 			#expect(controller.context.muteTarget(for: mute)?.nickname == "alice")
 		}
 	}

@@ -12,7 +12,9 @@ nonisolated extension IntentActionError: CustomLocalizedStringResourceConvertibl
 		case .notConnected: .ShortcutIntents.errorNotConnected
 		case .invalidChannelName: .ShortcutIntents.errorInvalidChannel
 		case .emptyMessage: .ShortcutIntents.errorEmptyMessage
-		case .messageTooLong: .ShortcutIntents.errorMessageTooLong
+		case .messageTooLong: .ShortcutIntents.errorMessageTooLong(
+				IntentMessage.maximumCharacters, lines: IntentMessage.maximumLines
+			)
 		}
 	}
 }

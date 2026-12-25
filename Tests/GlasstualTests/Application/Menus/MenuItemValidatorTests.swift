@@ -31,7 +31,7 @@ struct MenuItemValidatorTests {
 	nonisolated static let channelCommands: [MenuCommand] = [
 		.toggleFavorite, .joinChannel, .leaveChannel, .addChannel, .viewChannelLogs, .modifyTopic,
 		.modes, .channelModeManageAll, .bans, .channelModeModerated, .channelModeInviteOnly,
-		.channelProperties, .copyChannelIdentifier,
+		.channelProperties, .copyChannelIdentifier, .deleteChannel, .closeQuery,
 	]
 
 	nonisolated static let ctcpCommands: [MenuCommand] = [
@@ -44,7 +44,7 @@ struct MenuItemValidatorTests {
 	]
 
 	nonisolated static let memberCommands: [MenuCommand] = ctcpCommands + operatorCommands + [
-		.inviteTo, .startDirectConversation, .changeColor, .ban, .kick, .kickban,
+		.inviteTo, .startDirectConversation, .ban, .kick, .kickban,
 	]
 
 	private struct Fixture {
@@ -91,6 +91,8 @@ struct MenuItemValidatorTests {
 				if scene == .channelRestrictedTopic {
 					_ = selected?.modeInfo?.updateModes("+t")
 				}
+			case .query:
+				selected?.activate()
 			default:
 				break
 			}
@@ -99,42 +101,40 @@ struct MenuItemValidatorTests {
 		func isEnabled(_ command: MenuCommand) -> (Bool, NSMenuItem) {
 			let item = NSMenuItem()
 			item.command = command
-			let validator = controller.validator
-			let result = command.validationGroup == .channel
-				? validator.validateChannelCommand(item)
-				: validator.validateMemberCommand(item)
-			return (result, item)
+			return (controller.validator.validateCommand(item), item)
 		}
 	}
 
 	private static func expectedChannelCommands(_ scene: Scene) -> Set<MenuCommand> {
-		let logs: Set<MenuCommand> = ApplicationPaths.isWritingTranscripts ? [.viewChannelLogs] : []
+		let logs: Set<MenuCommand> = TranscriptFolderAccess.isWritingTranscripts ? [.viewChannelLogs] : []
 		switch scene {
 		case .none:
 			return []
 		case .disconnectedChannel:
-			return logs.union([.toggleFavorite, .addChannel, .channelProperties, .copyChannelIdentifier])
+			return logs.union([.toggleFavorite, .addChannel, .channelProperties, .copyChannelIdentifier, .deleteChannel])
 		case .console, .consoleIRCop:
-			return logs.union([.addChannel, .copyChannelIdentifier])
+			return logs.union([.addChannel, .copyChannelIdentifier, .closeQuery])
 		case .query:
-			return logs.union([.toggleFavorite, .addChannel, .copyChannelIdentifier])
+			return logs.union([.toggleFavorite, .addChannel, .copyChannelIdentifier, .closeQuery])
 		case .channelParted:
-			return logs.union([.toggleFavorite, .joinChannel, .addChannel, .channelProperties, .copyChannelIdentifier])
+			return logs.union([
+				.toggleFavorite, .joinChannel, .addChannel, .channelProperties, .copyChannelIdentifier, .deleteChannel,
+			])
 		case .channelJoined, .channelJoinedIRCop:
 			return logs.union([
 				.toggleFavorite, .leaveChannel, .addChannel, .bans, .modifyTopic,
-				.channelProperties, .copyChannelIdentifier,
+				.channelProperties, .copyChannelIdentifier, .deleteChannel,
 			])
 		case .channelRestrictedTopic:
 			return logs.union([
 				.toggleFavorite, .leaveChannel, .addChannel, .bans,
-				.channelProperties, .copyChannelIdentifier,
+				.channelProperties, .copyChannelIdentifier, .deleteChannel,
 			])
 		case .channelJoinedOp:
 			return logs.union([
 				.toggleFavorite, .leaveChannel, .addChannel, .bans, .modifyTopic,
 				.modes, .channelModeManageAll, .channelModeModerated, .channelModeInviteOnly,
-				.channelProperties, .copyChannelIdentifier,
+				.channelProperties, .copyChannelIdentifier, .deleteChannel,
 			])
 		}
 	}
@@ -144,21 +144,14 @@ struct MenuItemValidatorTests {
 		let operators = Set(operatorCommands)
 		let management: Set<MenuCommand> = [.ban, .kick, .kickban]
 		switch scene {
-		case .none, .console:
-			return []
-		case .disconnectedChannel:
-			return [.changeColor]
-		case .consoleIRCop:
+		case .none, .console, .consoleIRCop, .disconnectedChannel, .channelParted:
 			return []
 		case .query:
-			return people.union([.inviteTo])
-		case .channelParted:
-			return people.union([.inviteTo, .startDirectConversation, .changeColor])
+			return people
 		case .channelJoined, .channelJoinedOp, .channelRestrictedTopic:
-			return people.union(management).union([.inviteTo, .startDirectConversation, .changeColor])
+			return people.union(management).union([.inviteTo, .startDirectConversation])
 		case .channelJoinedIRCop:
-			return people.union(management).union(operators)
-				.union([.inviteTo, .startDirectConversation, .changeColor])
+			return people.union(management).union(operators).union([.inviteTo, .startDirectConversation])
 		}
 	}
 
@@ -179,6 +172,72 @@ struct MenuItemValidatorTests {
 		for command in Self.memberCommands {
 			let (enabled, _) = fixture.isEnabled(command)
 			#expect(enabled == expected.contains(command), "\(command) in \(scene)")
+		}
+	}
+
+	/// Enabled means that choosing the command does something: a command about
+	/// members has members to act on, and one about a channel has a channel.
+	@Test("An enabled command has something to act on", arguments: scenes)
+	func enabledCommandsHaveATarget(scene: Scene) throws {
+		let fixture = try Fixture(scene)
+		let memberCommands = Set(Self.memberCommands + Self.rankCommands + [
+			.changeColor, .messagePrivatelyInChannel, .banAccount, .giveHalfop, .takeHalfop,
+			.addIgnore, .modifyIgnore, .removeIgnore,
+		])
+		let channelCommands: Set<MenuCommand> = [
+			.joinChannel, .leaveChannel, .deleteChannel, .channelProperties, .modifyTopic, .modes,
+			.channelModeManageAll, .channelModeModerated, .channelModeInviteOnly, .toggleMemberList,
+			.bans, .banExceptions, .inviteExceptions, .quiets, .transcriptChannelMenu,
+		]
+		let context = fixture.controller.context
+
+		context.withContext(.members([member("alice", hostmask: true)])) {
+			for command in MenuCommand.allCases {
+				let (enabled, item) = fixture.isEnabled(command)
+				guard enabled else { continue }
+				if memberCommands.contains(command) {
+					#expect(context.selectedMembers(for: item).isEmpty == false, "\(command) in \(scene)")
+				}
+				if command == .muteUser || command == .unmuteUser {
+					#expect(context.muteTarget(for: item) != nil, "\(command) in \(scene)")
+				}
+				if channelCommands.contains(command) {
+					#expect(fixture.conversation?.isChannel == true, "\(command) in \(scene)")
+				}
+			}
+		}
+	}
+
+	@Test("Change Color needs exactly one member", arguments: [0, 1, 2])
+	func changeColorNeedsOneMember(count: Int) throws {
+		let fixture = try Fixture(.channelJoined)
+		let members = (0 ..< count).map { member("user\($0)") }
+		fixture.controller.context.withContext(.members(members)) {
+			#expect(fixture.isEnabled(.changeColor).0 == (count == 1))
+		}
+	}
+
+	/// The fixture's window shows no transcript, whatever the scene selects.
+	@Test("Commands that act on the transcript need one", arguments: [Scene.none, .channelJoined])
+	func transcriptCommandsNeedATranscript(scene: Scene) throws {
+		let fixture = try Fixture(scene)
+		try #require(fixture.controller.context.selectedViewController == nil)
+		for command in [
+			MenuCommand.findText, .findNext, .findPrevious, .useSelectionForFind, .markAllRead, .clearScrollback,
+			.increaseFont, .increaseFontUnshifted, .decreaseFont, .actualSize, .nextHighlight, .previousHighlight,
+			.jumpToPresent,
+		] {
+			#expect(fixture.isEnabled(command).0 == false, "\(command)")
+		}
+	}
+
+	@Test("Moving between servers and channels needs a server")
+	func navigationNeedsASession() throws {
+		let empty = try Fixture(.none)
+		let selected = try Fixture(.console)
+		for command in [MenuCommand.nextServer, .previousServer, .nextChannel, .previousChannel, .nextUnreadChannel] {
+			#expect(empty.isEnabled(command).0 == false, "\(command)")
+			#expect(selected.isEnabled(command).0, "\(command)")
 		}
 	}
 
@@ -232,6 +291,15 @@ struct MenuItemValidatorTests {
 		#expect(parted.isEnabled(.quiets).0 == false)
 	}
 
+	@Test("Quiets are offered only where the server lists them among its list modes")
+	func quietsFollowChannelModes() throws {
+		let fixture = try Fixture(.channelJoined)
+		fixture.session.supportInfo.processConfigurationData("CHANMODES=beI,k,l,imnpst")
+		#expect(fixture.isEnabled(.quiets).0 == false)
+		fixture.session.supportInfo.processConfigurationData("CHANMODES=beIq,k,l,imnpst")
+		#expect(fixture.isEnabled(.quiets).0)
+	}
+
 	// MARK: Member selections
 
 	private func member(_ name: String, modes: String = "", hostmask: Bool = false) -> Member {
@@ -268,7 +336,7 @@ struct MenuItemValidatorTests {
 		fixture.controller.context.withContext(.members(members)) {
 			for command in Self.rankCommands {
 				#expect(
-					fixture.controller.validator.validateMemberCommand(menuItem(command)) == rankCase.enabled.contains(command),
+					fixture.controller.validator.validateCommand(menuItem(command)) == rankCase.enabled.contains(command),
 					"\(command) for \(rankCase.label)"
 				)
 			}
@@ -280,7 +348,7 @@ struct MenuItemValidatorTests {
 		let fixture = try Fixture(scene)
 		fixture.controller.context.withContext(.members([member("alice")])) {
 			for command in Self.rankCommands + [.giveHalfop, .takeHalfop] {
-				#expect(fixture.controller.validator.validateMemberCommand(menuItem(command)) == false, "\(command)")
+				#expect(fixture.controller.validator.validateCommand(menuItem(command)) == false, "\(command)")
 			}
 		}
 	}
@@ -290,17 +358,17 @@ struct MenuItemValidatorTests {
 		let fixture = try Fixture(.channelJoined)
 		let supported = fixture.session.supportInfo.modeSymbolIsUserPrefix("h")
 		fixture.controller.context.withContext(.members([member("alice")])) {
-			#expect(fixture.controller.validator.validateMemberCommand(menuItem(.giveHalfop)) == supported)
-			#expect(fixture.controller.validator.validateMemberCommand(menuItem(.takeHalfop)) == false)
+			#expect(fixture.controller.validator.validateCommand(menuItem(.giveHalfop)) == supported)
+			#expect(fixture.controller.validator.validateCommand(menuItem(.takeHalfop)) == false)
 		}
 		fixture.session.supportInfo.processConfigurationData("PREFIX=(qaohv)~&@%+")
 		fixture.controller.context.withContext(.members([member("alice"), member("bob")])) {
-			#expect(fixture.controller.validator.validateMemberCommand(menuItem(.giveHalfop)))
-			#expect(fixture.controller.validator.validateMemberCommand(menuItem(.takeHalfop)))
+			#expect(fixture.controller.validator.validateCommand(menuItem(.giveHalfop)))
+			#expect(fixture.controller.validator.validateCommand(menuItem(.takeHalfop)))
 		}
 		fixture.controller.context.withContext(.members([member("alice", modes: "h")])) {
-			#expect(fixture.controller.validator.validateMemberCommand(menuItem(.giveHalfop)) == false)
-			#expect(fixture.controller.validator.validateMemberCommand(menuItem(.takeHalfop)))
+			#expect(fixture.controller.validator.validateCommand(menuItem(.giveHalfop)) == false)
+			#expect(fixture.controller.validator.validateCommand(menuItem(.takeHalfop)))
 		}
 	}
 
@@ -316,7 +384,7 @@ struct MenuItemValidatorTests {
 
 		func validates(_ members: [Member]) -> Bool {
 			fixture.controller.context.withContext(.members(members)) {
-				validator.validateMemberCommand(menuItem(.banAccount))
+				validator.validateCommand(menuItem(.banAccount))
 			}
 		}
 
@@ -340,7 +408,7 @@ struct MenuItemValidatorTests {
 		known.user.account = "alice-acct"
 
 		fixture.controller.context.withContext(.members([known])) {
-			#expect(fixture.controller.validator.validateMemberCommand(menuItem(.banAccount)) == false)
+			#expect(fixture.controller.validator.validateCommand(menuItem(.banAccount)) == false)
 		}
 	}
 
@@ -355,7 +423,7 @@ struct MenuItemValidatorTests {
 		let fixture = try Fixture(.channelJoined)
 		let validator = fixture.controller.validator
 		func results() -> [Bool] {
-			[MenuCommand.addIgnore, .modifyIgnore, .removeIgnore].map { validator.validateMemberCommand(menuItem($0)) }
+			[MenuCommand.addIgnore, .modifyIgnore, .removeIgnore].map { validator.validateCommand(menuItem($0)) }
 		}
 
 		fixture.controller.context.withContext(.members([member("alice", hostmask: true)])) {
@@ -381,7 +449,7 @@ struct MenuItemValidatorTests {
 		let console = try Fixture(.console)
 		console.controller.context.withContext(.members([member("alice", hostmask: true)])) {
 			#expect([MenuCommand.addIgnore, .modifyIgnore, .removeIgnore].map {
-				console.controller.validator.validateMemberCommand(menuItem($0))
+				console.controller.validator.validateCommand(menuItem($0))
 			} == [false, false, false])
 		}
 	}
@@ -391,12 +459,12 @@ struct MenuItemValidatorTests {
 		let fixture = try Fixture(.console)
 		let validator = fixture.controller.validator
 
-		#expect(validator.validateServerCommand(menuItem(.duplicateServer)))
+		#expect(validator.validateCommand(menuItem(.duplicateServer)))
 
 		fixture.session.config.bouncerNetwork = BouncerNetworkBinding(parentIdentifier: "parent", networkIdentifier: "1")
 
-		#expect(validator.validateServerCommand(menuItem(.duplicateServer)) == false)
-		#expect(validator.validateServerCommand(menuItem(.serverProperties)))
+		#expect(validator.validateCommand(menuItem(.duplicateServer)) == false)
+		#expect(validator.validateCommand(menuItem(.serverProperties)))
 	}
 
 	@Test("Register Account follows whether the session can register")
@@ -407,7 +475,7 @@ struct MenuItemValidatorTests {
 		controller.context.mainWindowSource = { window }
 		let session = TestServerSession(configDictionary: ["nickname": "local"])
 		controller.context.pointedSession = session
-		let validate = { controller.validator.validateServerCommand(menuItem(.registerAccount)) }
+		let validate = { controller.validator.validateCommand(menuItem(.registerAccount)) }
 
 		// Disconnected: Glasstual connects to register.
 		#expect(validate())

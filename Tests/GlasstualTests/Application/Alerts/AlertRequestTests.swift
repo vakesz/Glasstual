@@ -11,8 +11,8 @@ import Testing
 @MainActor
 private final class RecordingAlertPresenter: AlertPresenter {
 	private(set) var requests: [AlertRequest] = []
-	private(set) var presentations: [String] = []
-	var result: AlertPresenterResult
+	private(set) var presentations: [AlertPresentation] = []
+	let result: AlertPresenterResult
 
 	init(response: AlertResponse = .default, suppressionChecked: Bool = false) {
 		result = AlertPresenterResult(response: response, suppressionChecked: suppressionChecked)
@@ -20,11 +20,7 @@ private final class RecordingAlertPresenter: AlertPresenter {
 
 	func present(_ request: AlertRequest, in presentation: AlertPresentation) async -> AlertPresenterResult {
 		requests.append(request)
-		switch presentation {
-		case .mainWindow: presentations.append("mainWindow")
-		case .anyVisibleWindow: presentations.append("anyVisibleWindow")
-		case .window: presentations.append("window")
-		}
+		presentations.append(presentation)
 		return result
 	}
 }
@@ -38,6 +34,19 @@ struct AlertRequestTests {
 		"AlertRequestTests \(UUID().uuidString)"
 	}
 
+	private static func recorded(_ baseKey: String) -> AlertResponse? {
+		AlertSuppression.recordedResponse(fullKey: AlertSuppression.suppressionKey(withBase: baseKey))
+	}
+
+	private func ask(
+		_ request: AlertRequest,
+		on presentation: AlertPresentation = .anyVisibleWindow,
+		using presenter: RecordingAlertPresenter
+	) async -> AlertOutcome {
+		await PromptRouter(registry: PendingPromptRegistry(), dialogs: presenter)
+			.ask(request, on: presentation).outcome
+	}
+
 	/** Escape has to answer every alert, and Return must never be the button
 	 that destroys something. */
 	@Test("Every alert has a way out, and a destructive alert has no default button")
@@ -48,8 +57,7 @@ struct AlertRequestTests {
 		#expect(twoButtons.escapeButton == .alternate)
 		#expect(twoButtons.returnButton == .default)
 
-		/* A single-button alert used to have no Escape at all: the only way out
-		 was to reach for the mouse. */
+		/* The only button of a notice answers both keys. */
 		let oneButton = AlertRequest(title: "Title", body: "Body", defaultButton: "OK")
 		#expect(oneButton.escapeButton == .default)
 		#expect(oneButton.returnButton == .default)
@@ -82,139 +90,106 @@ struct AlertRequestTests {
 	func cancelledRequestDoesNotPresent() async {
 		let presenter = RecordingAlertPresenter()
 		let request = AlertRequest(title: "Title", body: "Body", defaultButton: "Continue", alternateButton: "Cancel")
-		let task = Task { await Alerts.run(request, on: .mainWindow, using: presenter) }
+		let task = Task { await ask(request, on: .mainWindow, using: presenter) }
 		task.cancel()
 		#expect(await task.value.response == .alternate)
 		#expect(presenter.requests.isEmpty)
 	}
 
-	@Test("A request without a suppression key is presented as written")
+	@Test("A request without a suppression key is presented as written, where the caller asked")
 	func plainRequestIsPresented() async {
 		let presenter = RecordingAlertPresenter(response: .alternate)
-		let request = AlertRequest(
-			title: "Title",
-			body: "Body",
-			defaultButton: "OK",
-			alternateButton: "Cancel"
-		)
+		let request = AlertRequest(title: "Title", body: "Body", defaultButton: "OK", alternateButton: "Cancel")
 
-		let outcome = await Alerts.run(request, on: .anyVisibleWindow, using: presenter)
+		let outcome = await ask(request, on: .anyVisibleWindow, using: presenter)
 
 		#expect(outcome == AlertOutcome(response: .alternate, isSuppressed: false))
-		#expect(presenter.requests.count == 1)
-		#expect(presenter.requests.first?.title == "Title")
+		#expect(presenter.requests.map(\.title) == ["Title"])
 		#expect(presenter.requests.first?.suppressionKey == nil)
-		#expect(presenter.presentations == ["anyVisibleWindow"])
-	}
-
-	@Test("The presentation the caller asked for is the one used")
-	func presentationIsForwarded() async {
-		let presenter = RecordingAlertPresenter()
-		let request = AlertRequest(title: "Title", body: "Body", defaultButton: "OK")
-		await Alerts.run(request, on: .mainWindow, using: presenter)
-		await Alerts.run(request, on: .anyVisibleWindow, using: presenter)
-
-		#expect(presenter.presentations == ["mainWindow", "anyVisibleWindow"])
+		#expect(presenter.requests.first?.suppressionText == nil)
+		#expect(presenter.presentations == [.anyVisibleWindow])
 	}
 
 	@Test("A suppression key is prefixed and given default checkbox text")
 	func suppressionKeyIsResolved() async {
 		let presenter = RecordingAlertPresenter()
 		let baseKey = Self.uniqueKey()
-		let request = AlertRequest(
-			title: "Title",
-			body: "Body",
-			defaultButton: "OK",
-			suppressionKey: baseKey
-		)
+		let request = AlertRequest(title: "Title", body: "Body", defaultButton: "OK", suppressionKey: baseKey)
 
-		await Alerts.run(request, on: .anyVisibleWindow, using: presenter)
+		_ = await ask(request, using: presenter)
 
 		let presented = presenter.requests.first
 		#expect(presented?.suppressionKey == AlertSuppression.suppressionKey(withBase: baseKey))
 		#expect(presented?.suppressionKey != baseKey)
-		#expect(presented?.suppressionText?.isEmpty == false)
+		#expect(presented?.suppressionText == PromptStrings.Alert.doNotAskAgain)
 	}
 
 	@Test("An already-prefixed suppression key is not prefixed twice")
 	func suppressionKeyIsNotDoublePrefixed() {
-		let baseKey = Self.uniqueKey()
-		let resolved = AlertSuppression.suppressionKey(withBase: baseKey)
+		let resolved = AlertSuppression.suppressionKey(withBase: Self.uniqueKey())
 		#expect(AlertSuppression.suppressionKey(withBase: resolved) == resolved)
 	}
 
-	@Test("Ticking the checkbox records the choice, and the next run is skipped")
-	func suppressionIsRecordedAndHonoured() async {
-		let baseKey = Self.uniqueKey()
-		let request = AlertRequest(
-			title: "Title",
-			body: "Body",
-			defaultButton: "OK",
-			alternateButton: "Cancel",
-			suppressionKey: baseKey
-		)
-
-		let first = RecordingAlertPresenter(response: .alternate, suppressionChecked: true)
-		let firstOutcome = await Alerts.run(request, on: .anyVisibleWindow, using: first)
-
-		#expect(firstOutcome == AlertOutcome(response: .alternate, isSuppressed: true))
-		#expect(first.requests.count == 1)
-		#expect(AlertSuppression.isSuppressed(baseKey: baseKey))
-
-		let second = RecordingAlertPresenter(response: .other)
-		let secondOutcome = await Alerts.run(request, on: .anyVisibleWindow, using: second)
-
-		#expect(second.requests.isEmpty, "A suppressed alert must not reach the presenter")
-		/* The answer the user gave is the answer they keep giving: a suppressed
-		 "Cancel" that came back as the default button silently opened links and
-		 deleted channels the user had said no to. */
-		#expect(secondOutcome == AlertOutcome(response: .alternate, isSuppressed: true))
-		#expect(AlertSuppression.suppressedResponse(baseKey: baseKey) == .alternate)
-	}
-
-	@Test("Each recorded answer is the one repeated", arguments: [
-		AlertResponse.default, .alternate, .other,
-	])
+	@Test("An answer that confirms is recorded and repeated", arguments: [AlertResponse.default, .other])
 	func suppressedRunsRepeatTheRecordedButton(response: AlertResponse) async {
 		let baseKey = Self.uniqueKey()
 		let request = AlertRequest(
-			title: "Title",
-			body: "Body",
-			defaultButton: "Open",
-			alternateButton: "Cancel",
-			otherButton: "Later",
-			suppressionKey: baseKey
+			title: "Title", body: "Body", defaultButton: "Open", alternateButton: "Cancel",
+			otherButton: "Later", suppressionKey: baseKey
 		)
 
 		let first = RecordingAlertPresenter(response: response, suppressionChecked: true)
-		#expect(await Alerts.run(request, on: .anyVisibleWindow, using: first).response == response)
+		#expect(await ask(request, using: first) == AlertOutcome(response: response, isSuppressed: true))
 
-		let second = RecordingAlertPresenter(response: .default)
-		let outcome = await Alerts.run(request, on: .anyVisibleWindow, using: second)
+		let second = RecordingAlertPresenter(response: .alternate)
+		let outcome = await ask(request, using: second)
 
 		#expect(second.requests.isEmpty)
 		#expect(outcome == AlertOutcome(response: response, isSuppressed: true))
 	}
 
-	@Test("A sheet on the main window repeats the recorded answer too")
-	func suppressedMainWindowRunsRepeatTheRecordedButton() async {
+	/// A remembered Cancel would leave a command that never does anything.
+	@Test("Cancelling with the checkbox ticked records nothing, and the next run asks again")
+	func cancelIsNotRecorded() async {
 		let baseKey = Self.uniqueKey()
 		let request = AlertRequest(
-			title: "Title",
-			body: "Body",
-			defaultButton: "Delete",
-			alternateButton: "Cancel",
-			suppressionKey: baseKey
+			title: "Title", body: "Body", defaultButton: "Delete", alternateButton: "Cancel", suppressionKey: baseKey
 		)
 
 		let first = RecordingAlertPresenter(response: .alternate, suppressionChecked: true)
-		#expect(await Alerts.run(request, on: .mainWindow, using: first).response == .alternate)
+		#expect(await ask(request, using: first) == AlertOutcome(response: .alternate, isSuppressed: false))
+		#expect(Self.recorded(baseKey) == nil)
 
 		let second = RecordingAlertPresenter(response: .default)
-		let outcome = await Alerts.run(request, on: .mainWindow, using: second)
+		#expect(await ask(request, using: second).response == .default)
+		#expect(second.requests.count == 1)
+	}
 
+	@Test("A stored Cancel is ignored, so the reader is asked")
+	func storedCancelIsIgnored() async {
+		let baseKey = Self.uniqueKey()
+		AlertSuppression.record(.alternate, fullKey: AlertSuppression.suppressionKey(withBase: baseKey))
+		let request = AlertRequest(
+			title: "Title", body: "Body", defaultButton: "Delete", alternateButton: "Cancel", suppressionKey: baseKey
+		)
+
+		let presenter = RecordingAlertPresenter(response: .default)
+
+		#expect(await ask(request, using: presenter) == AlertOutcome(response: .default, isSuppressed: false))
+		#expect(presenter.requests.count == 1)
+	}
+
+	@Test("A notice can be turned off with its only button")
+	func noticeIsRecorded() async {
+		let baseKey = Self.uniqueKey()
+		let request = AlertRequest(title: "Title", body: "Body", defaultButton: "OK", suppressionKey: baseKey)
+
+		_ = await ask(request, using: RecordingAlertPresenter(response: .default, suppressionChecked: true))
+		let second = RecordingAlertPresenter()
+		_ = await ask(request, using: second)
+
+		#expect(Self.recorded(baseKey) == .default)
 		#expect(second.requests.isEmpty)
-		#expect(outcome == AlertOutcome(response: .alternate, isSuppressed: true))
 	}
 
 	@Test("A suppression flag with no recorded answer reads as the default button")
@@ -227,12 +202,9 @@ struct AlertRequestTests {
 			traits: [.unregistered, .uncatalogued]
 		).value = true
 
-		#expect(AlertSuppression.suppressedResponse(baseKey: baseKey) == .default)
-
 		let presenter = RecordingAlertPresenter(response: .other)
-		let outcome = await Alerts.run(
+		let outcome = await ask(
 			AlertRequest(title: "Title", body: "Body", defaultButton: "OK", suppressionKey: baseKey),
-			on: .anyVisibleWindow,
 			using: presenter
 		)
 
@@ -240,79 +212,26 @@ struct AlertRequestTests {
 		#expect(outcome == AlertOutcome(response: .default, isSuppressed: true))
 	}
 
-	@Test("A destructive button is carried through to the presenter")
-	func destructiveRoleIsCarried() async {
-		let presenter = RecordingAlertPresenter()
-		let request = AlertRequest(
-			title: "Delete the channel?",
-			body: "There is no undo.",
-			defaultButton: "Delete",
-			alternateButton: "Cancel",
-			destructiveButton: .default
-		)
-
-		await Alerts.run(request, on: .mainWindow, using: presenter)
-
-		#expect(presenter.requests.first?.destructiveButton == .default)
-	}
-
-	@Test("The suppression checkbox is offered with the system's own wording")
-	func suppressionTextDefaultsToTheStandardPhrase() async {
-		let presenter = RecordingAlertPresenter()
-		let request = AlertRequest(
-			title: "Title",
-			body: "Body",
-			defaultButton: "OK",
-			suppressionKey: Self.uniqueKey()
-		)
-
-		await Alerts.run(request, on: .anyVisibleWindow, using: presenter)
-
-		#expect(presenter.requests.first?.suppressionText == PromptStrings.Alert.doNotAskAgain)
-	}
-
 	@Test("Leaving the checkbox alone records nothing")
 	func unsuppressedAlertRecordsNothing() async {
 		let baseKey = Self.uniqueKey()
-		let request = AlertRequest(
-			title: "Title",
-			body: "Body",
-			defaultButton: "OK",
-			suppressionKey: baseKey
-		)
+		let request = AlertRequest(title: "Title", body: "Body", defaultButton: "OK", suppressionKey: baseKey)
 
-		let presenter = RecordingAlertPresenter(suppressionChecked: false)
-		let outcome = await Alerts.run(request, on: .anyVisibleWindow, using: presenter)
+		let outcome = await ask(request, using: RecordingAlertPresenter(suppressionChecked: false))
 
 		#expect(outcome.isSuppressed == false)
-		#expect(AlertSuppression.isSuppressed(baseKey: baseKey) == false)
-	}
-
-	/// The suppression checkbox is only offered when a key can record the
-	/// answer; the request carries the key, so the presenter can tell.
-	@Test("A request without a key carries no checkbox text")
-	func noKeyMeansNoCheckbox() async {
-		let presenter = RecordingAlertPresenter()
-		let request = AlertRequest(title: "Title", body: "Body", defaultButton: "OK")
-
-		await Alerts.run(request, on: .anyVisibleWindow, using: presenter)
-
-		#expect(presenter.requests.first?.suppressionKey == nil)
-		#expect(presenter.requests.first?.suppressionText == nil)
+		#expect(Self.recorded(baseKey) == nil)
 	}
 
 	@Test("Caller-supplied checkbox text is kept")
 	func explicitSuppressionTextIsKept() async {
 		let presenter = RecordingAlertPresenter()
 		let request = AlertRequest(
-			title: "Title",
-			body: "Body",
-			defaultButton: "OK",
-			suppressionKey: Self.uniqueKey(),
-			suppressionText: "Never mention this again"
+			title: "Title", body: "Body", defaultButton: "OK",
+			suppressionKey: Self.uniqueKey(), suppressionText: "Never mention this again"
 		)
 
-		await Alerts.run(request, on: .anyVisibleWindow, using: presenter)
+		_ = await ask(request, using: presenter)
 
 		#expect(presenter.requests.first?.suppressionText == "Never mention this again")
 	}

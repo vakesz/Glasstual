@@ -12,11 +12,8 @@ struct BundleResourcesTests {
 	@Test("The bundled property lists load through the resource manager")
 	func bundleResourcesLoadsKnownPropertyLists() {
 		let networkList = BundleResources.array(fromResources: "IRCNetworks", cacheValue: false)
-		let staticStore = BundleResources.dictionary(fromResources: "StaticStore")
 
 		#expect(networkList?.isEmpty == false)
-		#expect(staticStore != nil)
-		#expect((staticStore?.count ?? 0) > 0)
 	}
 
 	/// Each key is a contract between `StaticStore.plist` and the constant that
@@ -45,14 +42,15 @@ struct BundleResourcesTests {
 		BundleResources.removeAllCachedResources()
 		defer { BundleResources.removeAllCachedResources() }
 
-		let first = BundleResources.dictionary(fromResources: "StaticStore", cacheValue: true)
-		let second = BundleResources.dictionary(fromResources: "StaticStore", cacheValue: true)
+		let key = StaticStoreResource.spellingIgnoresKey
+		let first = BundleResources.array(fromResources: "StaticStore", key: key, cacheValue: true)
+		let second = BundleResources.array(fromResources: "StaticStore", key: key, cacheValue: true)
 
 		#expect(first != nil)
-		#expect(first as NSDictionary? == second as NSDictionary?)
+		#expect(first == second)
 		#expect(BundleResources.hasCachedResource(named: "StaticStore"))
 		#expect(BundleResources.array(fromResources: "StaticStore", cacheValue: false) == nil)
-		#expect(BundleResources.dictionary(fromResources: "DoesNotExistAnywhere", cacheValue: false) == nil)
+		#expect(BundleResources.array(fromResources: "DoesNotExistAnywhere", cacheValue: true) == nil)
 		#expect(BundleResources.hasCachedResource(named: "DoesNotExistAnywhere") == false)
 	}
 }
@@ -66,9 +64,9 @@ extension BundleResources {
 	}
 
 	/// Whether `name`'s contents have been read already.
-	static func hasCachedResource(named name: String, inDirectory subpath: String? = nil) -> Bool {
+	static func hasCachedResource(named name: String) -> Bool {
 		resourceFileContents.withLock { contents in
-			contents[cacheKey(name: name, subpath: subpath)] != nil
+			contents[name] != nil
 		}
 	}
 }

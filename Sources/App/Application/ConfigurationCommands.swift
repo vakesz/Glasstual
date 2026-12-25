@@ -6,13 +6,20 @@ import AppKit
 /** `/serverconfig`, `/channelconfig` and `/setcolor` with a colour.
 
  Each edit is made on a fresh copy of the editor's model, validated by the
- model exactly as the sheet validates, and saved the way the sheet saves. A
+ model exactly as the sheet validates, and saved by the ``ConfigurationEditor``
+ the sheet saves through. A
  secret is never read from the command line: naming a secret setting alone asks
  for it in a secure field, as an alert or in the conversation. */
 @MainActor
 final class ConfigurationCommands: ConfigurationCommanding {
 	/// Reads secrets from the keychain, off the main actor.
 	var readSecrets: KeychainSecretLoader.Read = { await KeychainSecretLoader.read($0) }
+
+	private let editor: ConfigurationEditor
+
+	init(editor: ConfigurationEditor) {
+		self.editor = editor
+	}
 
 	// MARK: - Server
 
@@ -36,7 +43,7 @@ final class ConfigurationCommands: ConfigurationCommanding {
 				guard value.isEmpty else {
 					return [String(localized: .IRC.configSecretOnCommandLine("/serverconfig \(field.name)"))]
 				}
-				askForSecret(named: field.name, title: Self.secretTitle(field.name), on: session) { session, secret in
+				askForSecret(title: Self.secretTitle(field.name), on: session) { session, secret in
 					self.setServerField(field, to: secret, on: session)
 				}
 				return []
@@ -73,7 +80,7 @@ final class ConfigurationCommands: ConfigurationCommanding {
 			}
 			return []
 		}
-		MenuSheetPresenter.applyServerConfiguration(config, to: session)
+		editor.apply(server: config, to: session)
 		return [Self.changed(field.name, kind: field.kind, value: field.read(model))]
 	}
 
@@ -125,7 +132,7 @@ final class ConfigurationCommands: ConfigurationCommanding {
 					return [String(localized: .IRC.configSecretOnCommandLine("/channelconfig \(channel.name) \(field.name)"))]
 				}
 				askForSecret(
-					named: field.name, title: String(localized: .ChannelProperties.channelKeyPlaceholder), on: session
+					title: String(localized: .ChannelProperties.channelKeyPlaceholder), on: session
 				) { [weak channel] session, secret in
 					guard let channel else { return [] }
 					return self.setChannelField(field, to: secret, on: channel, session: session)
@@ -171,7 +178,7 @@ final class ConfigurationCommands: ConfigurationCommanding {
 			}
 			return []
 		}
-		MenuSheetPresenter.applyChannelConfiguration(config, to: channel)
+		editor.apply(channel: config, to: channel)
 		return [Self.changed(field.name, kind: field.kind, value: field.read(model))]
 	}
 
@@ -180,21 +187,22 @@ final class ConfigurationCommands: ConfigurationCommanding {
 	func setNicknameColor(_ value: String, for nickname: String) -> [String] {
 		if value.lowercased() == "reset" {
 			NicknameColors.setOverride(nil, for: nickname)
-			MenuSheetPresenter.nicknameColorsChanged()
+			editor.nicknameColorsChanged()
 			return [String(localized: .IRC.nicknameColorReset(nickname))]
 		}
 		guard let color = Self.color(fromHex: value) else {
 			return [String(localized: .IRC.nicknameColorInvalid(value))]
 		}
 		NicknameColors.setOverride(color, for: nickname)
-		MenuSheetPresenter.nicknameColorsChanged()
+		editor.nicknameColorsChanged()
 		return [String(localized: .IRC.nicknameColorPinned(nickname, value.lowercased()))]
 	}
 
 	/// `#rrggbb`, with or without the hash.
 	static func color(fromHex text: String) -> NSColor? {
 		let hex = text.hasPrefix("#") ? String(text.dropFirst()) : text
-		guard hex.count == 6, let value = UInt32(hex, radix: 16) else { return nil }
+		/* `UInt32` also reads a sign, which is no part of a colour. */
+		guard hex.count == 6, hex.allSatisfy(\.isHexDigit), let value = UInt32(hex, radix: 16) else { return nil }
 		return NSColor(
 			srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
 			green: CGFloat((value >> 8) & 0xFF) / 255,
@@ -219,7 +227,6 @@ final class ConfigurationCommands: ConfigurationCommanding {
 
 	/// Asks for a secret setting in a secure field and saves what comes back.
 	private func askForSecret(
-		named _: String,
 		title: String,
 		on session: ServerSession,
 		save: @escaping @MainActor (ServerSession, String) -> [String]

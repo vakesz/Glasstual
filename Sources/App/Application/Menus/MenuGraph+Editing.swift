@@ -13,61 +13,42 @@ protocol StandardEditingActions {
 }
 
 extension MenuGraph {
-	/// Commands AppKit routes down the responder chain. Their items carry no
-	/// target, so the first responder both validates and performs them.
-	static let responderActions: Set<Selector> = [
-		#selector(NSTextView.pasteAsPlainText(_:)),
-		#selector(NSText.showGuessPanel(_:)),
-		#selector(NSText.checkSpelling(_:)),
-		#selector(NSTextView.toggleContinuousSpellChecking(_:)),
-		#selector(NSTextView.toggleGrammarChecking(_:)),
-		#selector(NSTextView.toggleAutomaticSpellingCorrection(_:)),
-		#selector(NSTextView.orderFrontSubstitutionsPanel(_:)),
-		#selector(NSTextView.toggleSmartInsertDelete(_:)),
-		#selector(NSTextView.toggleAutomaticQuoteSubstitution(_:)),
-		#selector(NSTextView.toggleAutomaticDashSubstitution(_:)),
-		#selector(NSTextView.toggleAutomaticLinkDetection(_:)),
-		#selector(NSTextView.toggleAutomaticDataDetection(_:)),
-		#selector(NSTextView.toggleAutomaticTextReplacement(_:)),
-		#selector(NSResponder.uppercaseWord(_:)),
-		#selector(NSResponder.lowercaseWord(_:)),
-		#selector(NSResponder.capitalizeWord(_:)),
-		#selector(NSTextView.startSpeaking(_:)),
-		#selector(NSTextView.stopSpeaking(_:)),
-		#selector(StandardEditingActions.undo(_:)),
-		#selector(StandardEditingActions.redo(_:)),
-		#selector(NSText.cut(_:)),
-		#selector(NSText.copy(_:)),
-		#selector(NSText.delete(_:)),
-		#selector(NSText.selectAll(_:)),
-		#selector(NSWindow.toggleFullScreen(_:)),
-		#selector(NSWindow.performMiniaturize(_:)),
-		#selector(NSWindow.performZoom(_:)),
-		#selector(NSApplication.arrangeInFront(_:)),
-	]
-
 	static let editEntries: [Entry] = [
-		.item(String(localized: .MainWindow.menuEditUndo), .undo, #selector(StandardEditingActions.undo(_:)), key: "z"),
+		.item(
+			String(localized: .MainWindow.menuEditUndo),
+			.undo,
+			#selector(StandardEditingActions.undo(_:)),
+			target: .responder,
+			key: "z"
+		),
 		.item(
 			String(localized: .MainWindow.menuEditRedo),
 			.redo,
 			#selector(StandardEditingActions.redo(_:)),
+			target: .responder,
 			key: "z",
 			modifiers: [.command, .shift]
 		),
 		.separator(),
-		.item(String(localized: .MainWindow.menuEditCut), .cut, #selector(NSText.cut(_:)), key: "x"),
-		.item(String(localized: .MainWindow.menuEditCopy), .copy, #selector(NSText.copy(_:)), key: "c"),
+		.item(String(localized: .MainWindow.menuEditCut), .cut, #selector(NSText.cut(_:)), target: .responder, key: "x"),
+		.item(String(localized: .MainWindow.menuEditCopy), .copy, #selector(NSText.copy(_:)), target: .responder, key: "c"),
 		.item(String(localized: .MainWindow.menuEditPaste), .paste, #selector(MenuActionController.paste(_:)), key: "v"),
 		.item(
 			String(localized: .MainWindow.menuEditPasteAndMatchStyle),
 			nil,
 			#selector(NSTextView.pasteAsPlainText(_:)),
+			target: .responder,
 			key: "v",
 			modifiers: [.command, .option, .shift]
 		),
-		.item(String(localized: .MainWindow.menuEditDelete), .delete, #selector(NSText.delete(_:))),
-		.item(String(localized: .MainWindow.menuEditSelectAll), .selectAll, #selector(NSText.selectAll(_:)), key: "a"),
+		.item(String(localized: .MainWindow.menuEditDelete), .delete, #selector(NSText.delete(_:)), target: .responder),
+		.item(
+			String(localized: .MainWindow.menuEditSelectAll),
+			.selectAll,
+			#selector(NSText.selectAll(_:)),
+			target: .responder,
+			key: "a"
+		),
 		.separator(),
 		.item(String(localized: .MainWindow.menuEditFind), .find, children: [
 			.item(
@@ -111,76 +92,55 @@ extension MenuGraph {
 			responder, so the responder chain — not this application — decides
 			which are available and which are ticked. They carry no `MenuCommand`
 			because nothing here looks them up or updates them. */
-		.item(String(localized: .MainWindow.menuEditSpellingAndGrammar), nil, children: [
-			.item(
-				String(localized: .MainWindow.menuEditShowSpellingAndGrammar),
-				nil,
-				#selector(NSText.showGuessPanel(_:)),
-				key: ":"
-			),
-			.item(String(localized: .MainWindow.menuEditCheckDocumentNow), nil, #selector(NSText.checkSpelling(_:)), key: ";"),
+		.item(String(localized: .MainWindow.menuEditSpellingAndGrammar), children: [
+			.text(String(localized: .MainWindow.menuEditShowSpellingAndGrammar), #selector(NSText.showGuessPanel(_:)), key: ":"),
+			.text(String(localized: .MainWindow.menuEditCheckDocumentNow), #selector(NSText.checkSpelling(_:)), key: ";"),
 			.separator(),
-			.item(
+			.text(
 				String(localized: .MainWindow.menuEditCheckSpellingWhileTyping),
-				nil,
 				#selector(NSTextView.toggleContinuousSpellChecking(_:))
 			),
-			.item(
+			.text(
 				String(localized: .MainWindow.menuEditCheckGrammarWithSpelling),
-				nil,
 				#selector(NSTextView.toggleGrammarChecking(_:))
 			),
-			.item(
+			.text(
 				String(localized: .MainWindow.menuEditCorrectSpellingAutomatically),
-				nil,
 				#selector(NSTextView.toggleAutomaticSpellingCorrection(_:))
 			),
 		]),
-		.item(String(localized: .MainWindow.menuEditSubstitutions), nil, children: [
-			.item(
+		.item(String(localized: .MainWindow.menuEditSubstitutions), children: [
+			.text(
 				String(localized: .MainWindow.menuEditShowSubstitutions),
-				nil,
 				#selector(NSTextView.orderFrontSubstitutionsPanel(_:))
 			),
 			.separator(),
-			.item(String(localized: .MainWindow.menuEditSmartCopyPaste), nil, #selector(NSTextView.toggleSmartInsertDelete(_:))),
-			.item(
-				String(localized: .MainWindow.menuEditSmartQuotes),
-				nil,
-				#selector(NSTextView.toggleAutomaticQuoteSubstitution(_:))
-			),
-			.item(
-				String(localized: .MainWindow.menuEditSmartDashes),
-				nil,
-				#selector(NSTextView.toggleAutomaticDashSubstitution(_:))
-			),
-			.item(String(localized: .MainWindow.menuEditSmartLinks), nil, #selector(NSTextView.toggleAutomaticLinkDetection(_:))),
-			.item(
-				String(localized: .MainWindow.menuEditDataDetectors),
-				nil,
-				#selector(NSTextView.toggleAutomaticDataDetection(_:))
-			),
-			.item(
-				String(localized: .MainWindow.menuEditTextReplacement),
-				nil,
-				#selector(NSTextView.toggleAutomaticTextReplacement(_:))
-			),
+			.text(String(localized: .MainWindow.menuEditSmartCopyPaste), #selector(NSTextView.toggleSmartInsertDelete(_:))),
+			.text(String(localized: .MainWindow.menuEditSmartQuotes), #selector(NSTextView.toggleAutomaticQuoteSubstitution(_:))),
+			.text(String(localized: .MainWindow.menuEditSmartDashes), #selector(NSTextView.toggleAutomaticDashSubstitution(_:))),
+			.text(String(localized: .MainWindow.menuEditSmartLinks), #selector(NSTextView.toggleAutomaticLinkDetection(_:))),
+			.text(String(localized: .MainWindow.menuEditDataDetectors), #selector(NSTextView.toggleAutomaticDataDetection(_:))),
+			.text(String(localized: .MainWindow.menuEditTextReplacement), #selector(NSTextView.toggleAutomaticTextReplacement(_:))),
 		]),
-		.item(String(localized: .MainWindow.menuEditTransformations), nil, children: [
-			.item(String(localized: .MainWindow.menuEditMakeUpperCase), nil, #selector(NSResponder.uppercaseWord(_:))),
-			.item(String(localized: .MainWindow.menuEditMakeLowerCase), nil, #selector(NSResponder.lowercaseWord(_:))),
-			.item(String(localized: .MainWindow.menuEditCapitalize), nil, #selector(NSResponder.capitalizeWord(_:))),
+		.item(String(localized: .MainWindow.menuEditTransformations), children: [
+			.text(String(localized: .MainWindow.menuEditMakeUpperCase), #selector(NSResponder.uppercaseWord(_:))),
+			.text(String(localized: .MainWindow.menuEditMakeLowerCase), #selector(NSResponder.lowercaseWord(_:))),
+			.text(String(localized: .MainWindow.menuEditCapitalize), #selector(NSResponder.capitalizeWord(_:))),
 		]),
-		.item(String(localized: .MainWindow.menuEditSpeech), nil, children: [
-			.item(String(localized: .MainWindow.menuEditStartSpeaking), nil, #selector(NSTextView.startSpeaking(_:))),
-			.item(String(localized: .MainWindow.menuEditStopSpeaking), nil, #selector(NSTextView.stopSpeaking(_:))),
+		.item(String(localized: .MainWindow.menuEditSpeech), children: [
+			.text(String(localized: .MainWindow.menuEditStartSpeaking), #selector(NSTextView.startSpeaking(_:))),
+			.text(String(localized: .MainWindow.menuEditStopSpeaking), #selector(NSTextView.stopSpeaking(_:))),
 		]),
 		/* No Emoji & Symbols and no Start Dictation: AppKit adds both to this
-			menu as soon as the main menu is installed -- that is what
-			`NSDisabledCharacterPaletteMenuItem` and `NSDisabledDictationMenuItem`
-			turn off, and neither key is in this app's Info.plist -- so declaring
-			them here showed each one twice. They are the system's to translate too,
-			and Start Dictation had no declared selector to send, only the string
-			`startDictation:`. */
+			menu as soon as the main menu is installed, unless
+			`NSDisabledCharacterPaletteMenuItem` or `NSDisabledDictationMenuItem`
+			turns them off, and neither key is in this app's Info.plist. */
 	]
+}
+
+private extension MenuGraph.Entry {
+	/// A standard text command, answered by the text view that has the keyboard.
+	static func text(_ title: String, _ action: Selector, key: String = "") -> Self {
+		.item(title, nil, action, target: .responder, key: key)
+	}
 }

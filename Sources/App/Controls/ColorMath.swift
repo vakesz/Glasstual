@@ -7,10 +7,7 @@ import Foundation
 
 /** Legibility, as WCAG measures it.
 
- The avatar picks the letter to draw on its fill with this, and three test
- suites check palettes and generated colours against it. Each had written out
- the same two formulas, and two of them had reached into `MemberAvatar` for the
- first — a view type is not where a colour-space measurement belongs. */
+ The avatar picks the letter to draw on its fill with this. */
 extension NSColor {
 	/** The relative luminance of this colour: how bright it reads, not how
 	 bright its components are. A pattern or catalog colour that cannot be
@@ -39,15 +36,6 @@ extension NSColor {
 
 	/// Where black overtakes white against a tinted ground.
 	private nonisolated static let blackOnBackgroundLuminance = 0.1791
-
-	/// The WCAG contrast ratio between this colour and `other`, from 1:1 for
-	/// two colours that read alike to 21:1 for black on white. Symmetric: the
-	/// lighter of the two is always the numerator.
-	nonisolated func contrastRatio(against other: NSColor) -> Double { // nonisolated: pure
-		let first = relativeLuminance
-		let second = other.relativeLuminance
-		return (max(first, second) + 0.05) / (min(first, second) + 0.05)
-	}
 }
 
 /** A colour in OKLCH, the polar form of OKLab, converted to sRGB the way the

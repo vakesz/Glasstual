@@ -184,7 +184,7 @@ struct KeychainReadFailureTests {
 		await ServerConnectionResolution.resolve(
 			using: request,
 			sessions: { [session] },
-			confirmMerge: { _, _, _ in .useExisting },
+			confirmMerge: { _, _ in .useExisting },
 			mergeConnection: { _, _ in merged += 1 },
 			createConnection: { _ in created += 1 }
 		)

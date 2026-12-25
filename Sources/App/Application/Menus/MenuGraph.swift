@@ -4,15 +4,25 @@
 import AppKit
 
 /// Owns the application's static menu graph. The conversation and member
-/// entries that follow the sidebar are still filled in by
-/// `MenuActionController`, but their insertion points are ordinary `NSMenu`
-/// instances rather than nib outlets.
+/// entries that follow the sidebar are filled in by `MenuActionController`.
 @MainActor
 enum MenuGraph {
+	/// Who answers an item's action.
+	enum ActionTarget {
+		/// The menu controller, which validates it as well.
+		case controller
+		/// The application object.
+		case application
+		/// Whatever has the keyboard: the item carries no target, so the
+		/// first responder both validates and performs the action.
+		case responder
+	}
+
 	struct Entry {
 		let title: String
 		let command: MenuCommand?
 		let action: Selector?
+		let target: ActionTarget
 		let key: String
 		let modifiers: NSEvent.ModifierFlags
 		let isAlternate: Bool
@@ -23,27 +33,22 @@ enum MenuGraph {
 			_ title: String,
 			_ command: MenuCommand? = nil,
 			_ action: Selector? = nil,
+			target: ActionTarget = .controller,
 			key: String = "",
 			modifiers: NSEvent.ModifierFlags = .command,
 			isAlternate: Bool = false,
 			children: [Entry] = []
 		) -> Entry {
-			Entry(title: title, command: command, action: action, key: key,
+			Entry(title: title, command: command, action: action, target: target, key: key,
 			      modifiers: modifiers, isAlternate: isAlternate, children: children,
 			      isSeparator: false)
 		}
 
 		static func separator() -> Entry {
-			Entry(title: "", command: nil, action: nil, key: "", modifiers: [],
+			Entry(title: "", command: nil, action: nil, target: .controller, key: "", modifiers: [],
 			      isAlternate: false, children: [], isSeparator: true)
 		}
 	}
-
-	/** The commands the menu bar's own titles carry.
-
-	 ``MenuCommand/isTopLevelMenu`` reads this instead of restating the list:
-	 the table below is the one place a menu joins or leaves the bar. */
-	static let topLevelCommands: Set<MenuCommand> = Set(mainMenuEntries.compactMap(\.command))
 
 	static func install(on controller: MenuActionController) {
 		controller.sidebarNoSelectionMenu = contextMenu([
@@ -89,15 +94,11 @@ enum MenuGraph {
 		controller.mainMenuFormatMenuItem = mainMenu.item(for: .formatMenu)
 		controller.mainMenuNavigationConversationListMenu =
 			mainMenu.item(for: .navigationChannelList)?.submenu ?? NSMenu()
-		controller.muteNotificationsFileMenuItem = mainMenu.item(for: .muteNotifications)
-		controller.muteNotificationsSoundsFileMenuItem = mainMenu.item(for: .muteNotificationSounds)
-		controller.muteNotificationsDockMenuItem = controller.dockMenu.item(for: .muteNotifications)
-		controller.muteNotificationsSoundsDockMenuItem = controller.dockMenu.item(for: .muteNotificationSounds)
 
-		/* The Channel and Query menus are installed once and stay installed:
-		 a menu bar whose menus come and go with the selection is a menu bar
-		 the reader cannot learn. Validation disables what the selection
-		 cannot do. */
+		/* The Channel and Conversation menus are installed once and stay
+		 installed: a menu bar whose menus come and go with the selection is a
+		 menu bar the reader cannot learn. Validation disables what the
+		 selection cannot do. */
 		mainMenu.item(for: .channelMenu)?.submenu = controller.mainMenuChannelMenu
 		mainMenu.item(for: .queryMenu)?.submenu = controller.mainMenuDirectMenu
 
@@ -133,39 +134,30 @@ enum MenuGraph {
 		let result = NSMenu(title: title)
 		result.delegate = controller
 		for entry in entries {
-			let item: NSMenuItem
-			if entry.isSeparator {
-				item = .separator()
-			} else {
-				item = NSMenuItem(title: entry.title, action: entry.action, keyEquivalent: entry.key)
-				if let action = entry.action {
-					if applicationActions.contains(action) {
-						item.target = NSApp
-					} else if responderActions.contains(action) {
-						item.target = nil
-					} else {
-						item.target = controller
-					}
-				}
-				item.keyEquivalentModifierMask =
-					entry.key.isEmpty && entry.isAlternate == false ? [] : entry.modifiers
-				item.isAlternate = entry.isAlternate
-				if !entry.children.isEmpty {
-					item.submenu = menu(entry.title, entry.children, controller)
-				} else if entry.command == .services {
-					item.submenu = menu(entry.title, [], controller)
-				}
-			}
-			item.command = entry.command
-			result.addItem(item)
+			result.addItem(entry.isSeparator ? .separator() : item(for: entry, controller))
 		}
 		return result
 	}
 
-	private static let applicationActions: Set<Selector> = [
-		#selector(NSApplication.hide(_:)),
-		#selector(NSApplication.hideOtherApplications(_:)),
-		#selector(NSApplication.unhideAllApplications(_:)),
-		#selector(NSApplication.terminate(_:)),
-	]
+	private static func item(for entry: Entry, _ controller: MenuActionController) -> NSMenuItem {
+		let item = NSMenuItem(title: entry.title, action: entry.action, keyEquivalent: entry.key)
+		if entry.action != nil {
+			item.target = switch entry.target {
+			case .controller: controller
+			case .application: NSApp
+			case .responder: nil
+			}
+		}
+		item.keyEquivalentModifierMask = entry.key.isEmpty && entry.isAlternate == false ? [] : entry.modifiers
+		item.isAlternate = entry.isAlternate
+		if entry.children.isEmpty == false || entry.command == .services {
+			item.submenu = menu(entry.title, entry.children, controller)
+		}
+		item.command = entry.command
+		if entry.command?.rule.visibility == .keyOnly {
+			item.isHidden = true
+			item.allowsKeyEquivalentWhenHidden = true
+		}
+		return item
+	}
 }

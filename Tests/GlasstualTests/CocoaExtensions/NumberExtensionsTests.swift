@@ -5,9 +5,8 @@ import CocoaExtensions
 import Foundation
 import Testing
 
-@Suite("Foundation value formatting")
-@MainActor
-struct FoundationExtensionsTests {
+@Suite("Number extensions")
+struct NumberExtensionsTests {
 	@Test("A one-digit number gains a leading zero")
 	func integersGainALeadingZero() {
 		#expect(NSNumber(value: 7).twoDigitString == "07")

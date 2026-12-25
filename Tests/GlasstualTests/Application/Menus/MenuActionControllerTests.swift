@@ -82,8 +82,8 @@ struct MenuActionControllerTests {
 			let disconnect = NSMenuItem()
 			disconnect.command = .disconnect
 
-			#expect(controller.validator.validateServerCommand(connect) == policy.canConnect)
-			#expect(controller.validator.validateServerCommand(disconnect) == policy.canDisconnect)
+			#expect(controller.validator.validateCommand(connect) == policy.canConnect)
+			#expect(controller.validator.validateCommand(disconnect) == policy.canDisconnect)
 			#expect(connect.isHidden == (session.isConnecting || session.isConnected))
 			#expect(disconnect.isHidden == (session.isConnecting == false && session.isConnected == false))
 		}
@@ -105,10 +105,10 @@ struct MenuActionControllerTests {
 		let item = NSMenuItem()
 		item.command = .disconnect
 
-		#expect(controller.validator.validateServerCommand(item))
+		#expect(controller.validator.validateCommand(item))
 		controller.disconnect(item)
 		#expect(session.isQuitting)
-		#expect(controller.validator.validateServerCommand(item) == false)
+		#expect(controller.validator.validateCommand(item) == false)
 		#expect(item.isHidden == false)
 		let delayedDisconnect = try #require(session.scheduled.delayedDisconnect)
 		#expect(session.sentLines.count == 1)
@@ -123,13 +123,12 @@ struct MenuActionControllerTests {
 		connection.close()
 		#expect(!session.isQuitting)
 		#expect(!session.isConnected)
-		#expect(controller.validator.validateServerCommand(item) == false)
+		#expect(controller.validator.validateCommand(item) == false)
 		#expect(item.isHidden)
 	}
 
-	/** Change Nickname validated on `isConnected` while the action it enables
-	 guards on `isLoggedIn`, so choosing it during registration did nothing at
-	 all. */
+	/// The action sends nothing until the session is logged in, so the item is
+	/// off during registration.
 	@Test("Change Nickname needs a registered connection, not merely a socket")
 	func changeNicknameNeedsLogin() {
 		let controller = MenuActionController()
@@ -139,9 +138,60 @@ struct MenuActionControllerTests {
 		let item = NSMenuItem()
 		item.command = .changeNickname
 
-		#expect(controller.validator.validateServerCommand(item) == false)
+		#expect(controller.validator.validateCommand(item) == false)
 		session.markAsLoggedIn()
-		#expect(controller.validator.validateServerCommand(item))
+		#expect(controller.validator.validateCommand(item))
+	}
+
+	@Test("Delete Channel does nothing to a direct conversation")
+	func deleteLeavesDirectConversations() throws {
+		let controller = MenuActionController()
+		let session = TestServerSession()
+		let direct = try #require(session.findConversationOrCreate("friend", isDirect: true))
+		controller.context.pointedSession = session
+		controller.context.pointedConversation = direct
+
+		controller.deleteConversation(nil)
+
+		#expect(session.conversationList.contains { $0 === direct })
+	}
+
+	private func field(_ text: String, selecting range: NSRange) throws -> InputField {
+		let field = InputField(frame: NSRect(x: 0, y: 0, width: 300, height: 30))
+		field.textStorage?.setAttributedString(NSAttributedString(string: text))
+		field.setSelectedRange(range)
+		return field
+	}
+
+	/// What the message field holds and which members are inserted into it.
+	nonisolated struct NicknameInsertion: Sendable {
+		let text: String
+		let selection: NSRange
+		let nicknames: [String]
+	}
+
+	/// The names go where the insertion point is, and the selection after them
+	/// is measured in UTF-16, which is what a text view counts in.
+	@Test("Nicknames are inserted over the selection and leave the insertion point after them", arguments: [
+		NicknameInsertion(text: "", selection: NSRange(location: 0, length: 0), nicknames: ["alice"]),
+		NicknameInsertion(text: "hello there", selection: NSRange(location: 6, length: 5), nicknames: ["alice", "bob"]),
+		NicknameInsertion(text: "\u{1F600} hi", selection: NSRange(location: 3, length: 0), nicknames: ["carol"]),
+	])
+	func nicknamesReplaceTheSelection(_ insertion: NicknameInsertion) throws {
+		let (text, selection) = (insertion.text, insertion.selection)
+		let nicknames = insertion.nicknames
+		let field = try field(text, selecting: selection)
+
+		MenuActionController.insert(nicknames, into: field)
+
+		let original = text as NSString
+		let inserted = field.string as NSString
+		let suffix = original.substring(from: NSMaxRange(selection))
+		#expect(inserted.hasPrefix(original.substring(to: selection.location) + nicknames[0]))
+		#expect(nicknames.allSatisfy { inserted.contains($0) })
+		let insertionPoint = field.selectedRange()
+		#expect(insertionPoint.length == 0)
+		#expect(inserted.substring(from: insertionPoint.location) == suffix)
 	}
 
 	@Test("Each appearance menu item names the appearance it selects")

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import Foundation
+import AppKit
 @testable import Glasstual
 import Testing
 
@@ -165,11 +165,11 @@ struct PromptRouterTests {
 		var request = Self.request
 		let base = "PromptRouterTests \(UUID().uuidString)"
 		request.suppressionKey = base
-		AlertSuppression.record(.alternate, fullKey: AlertSuppression.suppressionKey(withBase: base))
+		AlertSuppression.record(.default, fullKey: AlertSuppression.suppressionKey(withBase: base))
 
 		let answer = await router.ask(request, about: PromptScope(sessionID: "s1"))
 
-		#expect(answer.outcome == AlertOutcome(response: .alternate, isSuppressed: true))
+		#expect(answer.outcome == AlertOutcome(response: .default, isSuppressed: true))
 		#expect(presenter.requests.isEmpty)
 		#expect(router.registry.pending.isEmpty)
 	}
@@ -189,55 +189,62 @@ struct PromptRouterTests {
 
 		#expect(AlertSuppression.recordedResponse(fullKey: AlertSuppression.suppressionKey(withBase: base)) == .default)
 	}
-}
 
-/** Which form a question takes. The decision table in `PromptRouting`, one
- row at a time, plus the window rule each dialog carries. */
-@Suite("Prompt routing")
-struct PromptRoutingTests {
-	nonisolated struct Row: Sendable, CustomTestStringConvertible {
-		let name: String
-		let style: InteractionStyle
-		let allowsInline: Bool
-		let origin: PromptOrigin
-		let anchor: String?
-		let expected: PromptRoute
+	/// Two edited windows ask the same question, each about its own changes.
+	@Test("The same question about two windows is asked twice, and about one window once")
+	func windowsAreAskedSeparately() async throws {
+		let presenter = HeldAlertPresenter()
+		let router = router(style: .dialogs, presenter: presenter)
+		let first = Self.window()
+		let second = Self.window()
 
-		var testDescription: String {
-			name
+		let asking = [first, first, second].map { window in
+			Task { await router.ask(Self.request, on: .window(window)) }
 		}
+		try await Eventually.until("both alerts") { presenter.requests.count == 2 }
+		#expect(router.registry.pending.count == 2)
+
+		for prompt in router.registry.pending {
+			router.registry.answer(prompt, with: prompt.route == .window(ObjectIdentifier(first)) ? .default : .alternate)
+		}
+		var answers: [AlertResponse] = []
+		for task in asking {
+			await answers.append(task.value.response)
+		}
+		#expect(answers == [.default, .default, .alternate])
+		#expect(presenter.requests.count == 2)
 	}
 
-	nonisolated static let rows: [Row] = [
-		Row(name: "R1 dialogs", style: .dialogs, allowsInline: true, origin: .conversation, anchor: "item",
-		    expected: .dialog(revealsMainWindow: true)),
-		Row(name: "R2 needs a dialog", style: .conversation, allowsInline: false, origin: .conversation, anchor: "item",
-		    expected: .dialog(revealsMainWindow: true)),
-		Row(name: "R3 inside a sheet", style: .conversation, allowsInline: true, origin: .guiSurface, anchor: "item",
-		    expected: .dialog(revealsMainWindow: true)),
-		Row(name: "R4 nowhere to show it", style: .conversation, allowsInline: true, origin: .application, anchor: nil,
-		    expected: .dialog(revealsMainWindow: true)),
-		Row(name: "R5 conversation", style: .conversation, allowsInline: true, origin: .conversation, anchor: "item",
-		    expected: .inline(itemID: "item")),
-		Row(name: "R5 application", style: .conversation, allowsInline: true, origin: .application, anchor: "console",
-		    expected: .inline(itemID: "console")),
-	]
+	@Test("Closing a session leaves a question about the application on screen")
+	func sessionTeardownKeepsApplicationQuestions() async throws {
+		let presenter = HeldAlertPresenter()
+		let router = router(style: .dialogs, presenter: presenter)
 
-	@Test("Each rule decides its row", arguments: rows)
-	func decisionTable(_ row: Row) {
-		let route = PromptRouting.route(
-			style: row.style, allowsInline: row.allowsInline, origin: row.origin,
-			anchor: row.anchor, revealsMainWindow: true
-		)
-		#expect(route == row.expected)
+		let asking = Task { await router.ask(QuitConfirmation.quitRequest, on: .anyVisibleWindow) }
+		try await untilAsked(router)
+		router.withdrawPrompts(inSession: "s1", connectionBoundOnly: false)
+
+		let prompt = try #require(router.registry.pending.first)
+		router.registry.answer(prompt, with: .default)
+		#expect(await asking.value.response == .default)
 	}
 
-	@Test("A dialog nobody raised from the main window leaves it hidden")
-	func backgroundDialogDoesNotReveal() {
-		let route = PromptRouting.route(
-			style: .dialogs, allowsInline: true, origin: .conversation, anchor: "item", revealsMainWindow: false
-		)
-		#expect(route == .dialog(revealsMainWindow: false))
-		#expect(route.itemID == nil)
+	@Test("Cancelling the asker takes the alert down")
+	func cancellationDismissesTheAlert() async throws {
+		let presenter = HeldAlertPresenter()
+		let router = router(style: .dialogs, presenter: presenter)
+
+		let asking = Task { await router.ask(Self.request, on: .mainWindow) }
+		try await Eventually.until("the alert") { presenter.requests.count == 1 }
+		asking.cancel()
+
+		#expect(await asking.value.response == Self.request.escapeButton)
+		try await Eventually.until("the alert to come down") { presenter.cancellations == 1 }
+	}
+
+	private static func window() -> NSWindow {
+		let window = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
+		window.isReleasedWhenClosed = false
+		return window
 	}
 }

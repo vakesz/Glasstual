@@ -6,29 +6,6 @@ import AppKit
 import SwiftUI
 import Testing
 
-/// A validator that expresses availability the way the application's own menu
-/// validators do: by hiding the item rather than by disabling it.
-@MainActor
-private final class MenuValidator: NSObject, NSMenuItemValidation {
-	var hiddenTitles: Set<String> = []
-	var disabledTitles: Set<String> = []
-	private(set) var validationCount = 0
-	private(set) var invokedItems: [NSMenuItem] = []
-
-	@objc
-	func invoke(_ sender: Any?) {
-		if let item = sender as? NSMenuItem {
-			invokedItems.append(item)
-		}
-	}
-
-	func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-		validationCount += 1
-		menuItem.isHidden = hiddenTitles.contains(menuItem.title)
-		return disabledTitles.contains(menuItem.title) == false
-	}
-}
-
 @MainActor
 @Suite("Contextual rendering of AppKit menus", .serialized)
 struct MenuContentViewTests {
@@ -154,8 +131,8 @@ struct MenuContentViewTests {
 		}
 	}
 
-	/// Right-clicking a member the list has not selected used to validate and
-	/// run the command against whoever was selected before the click.
+	/// Right-clicking a member the list has not selected validates and runs the
+	/// command against that member, not whoever is selected.
 	@Test("A member-list menu answers for the row it was opened on, not the list's selection")
 	func memberContextOverridesTheListSelection() async throws {
 		try await withChannelMenu { controller, window, session, _ in
@@ -214,15 +191,12 @@ struct MenuContentViewTests {
 		}
 	}
 
-	/** HIG: disable, do not remove.
+	/** HIG: disable, do not remove. The menu bar dims what does not apply, so its
+	 menus keep their shape; only context menus leave items out.
 
-	 Availability used to be expressed by hiding, so the menus changed shape as
-	 the selection moved and nobody could learn where a command lived. State pairs
-	 are the exception: Connect and Disconnect, Join and Leave, Mute and Unmute. Each
-	 pair is one command in two states and showing both offers a choice that
-	 does not exist. */
-	/// The menu bar dims what does not apply, so its menus keep their shape;
-	/// only context menus leave items out.
+	 State pairs are the exception: Connect and Disconnect, Join and Leave, Mute
+	 and Unmute. Each pair is one command in two states and showing both offers
+	 a choice that does not exist. */
 	@Test("In the menu bar only commands with mutually exclusive states are ever hidden")
 	func availabilityIsExpressedByEnablement() async throws {
 		try await withChannelMenu { controller, _, _, _ in
@@ -234,6 +208,8 @@ struct MenuContentViewTests {
 			let allowedToHide: Set<MenuCommand> = [
 				.connect, .connectWithoutProxy, .disconnect, .joinChannel, .leaveChannel,
 				.muteUser, .unmuteUser,
+				/* Never shown: the item is there for its key. */
+				.increaseFontUnshifted,
 			]
 
 			var hidden: [String] = []
@@ -301,32 +277,12 @@ struct MenuContentViewTests {
 		}
 	}
 
-	/// The SwiftUI mirror used to drop the tick and the shortcut, so the same
-	/// menu said less than the AppKit one it was built from.
-	@Test("A snapshot carries the item's tick and its key equivalent")
-	func snapshotCarriesStateAndShortcut() {
-		let menu = NSMenu(title: "Root")
-		let ticked = NSMenuItem(title: "Muted", action: nil, keyEquivalent: "m")
-		ticked.keyEquivalentModifierMask = [.command, .shift]
-		ticked.state = .on
-		let plain = NSMenuItem(title: "Plain", action: nil, keyEquivalent: "")
-		menu.addItem(ticked)
-		menu.addItem(plain)
-
-		let entries = MenuItemSnapshot.validating(menu)
-
-		#expect(entries[0].isOn)
-		#expect(entries[0].shortcut == KeyboardShortcut("m", modifiers: [.command, .shift]))
-		#expect(entries[1].isOn == false)
-		#expect(entries[1].shortcut == nil)
-	}
-
 	@Test("Reparented native menu items preserve mixed state, shortcuts and their original sender")
 	func nativeItemsRetainDispatchAndPresentation() throws {
-		let validator = MenuValidator()
+		let validator = RecordingMenuValidator()
 		validator.disabledTitles = ["Disabled"]
 		validator.hiddenTitles = ["Hidden"]
-		let source = menu(["Action", "Disabled", "Hidden"], validatedBy: validator)
+		let source = validator.menu(["Action", "Disabled", "Hidden"])
 		let original = try #require(source.item(at: 0))
 		let payload = NSObject()
 		original.representedObject = payload
@@ -373,6 +329,21 @@ struct MenuContentViewTests {
 			let background = try #require(outline.contextMenu(for: nil))
 			#expect(background.item(for: .addServer) != nil)
 			#expect(background.item(for: .leaveChannel) == nil)
+			#expect(window.selectedConversation === channel)
+		}
+	}
+
+	/// Spotlight, the Dock menu and `goto` links all name a row this way.
+	@Test("A known identifier is selected, and an unknown one changes nothing")
+	func identifiersSelectTheirRow() async throws {
+		try await withChannelMenu { controller, window, session, _ in
+			let channel = try #require(session.findConversationOrCreate("#linked"))
+			window.sidebar.filterText = ""
+
+			try controller.navigate(to: #require(URL(string: "glasstual://goto/\(channel.uniqueIdentifier)")))
+			#expect(window.selectedConversation === channel)
+
+			try controller.navigate(to: #require(URL(string: "glasstual://goto/unknown")))
 			#expect(window.selectedConversation === channel)
 		}
 	}
@@ -425,119 +396,5 @@ struct MenuContentViewTests {
 		try #require(controller.mainWindow === window)
 		try #require(window.attachedSheet == nil)
 		try body(controller, window, session, other)
-	}
-
-	private func menu(
-		_ titles: [String],
-		validatedBy validator: MenuValidator
-	) -> NSMenu {
-		let menu = NSMenu(title: "")
-		for title in titles {
-			let item = NSMenuItem(
-				title: title,
-				action: #selector(MenuValidator.invoke(_:)),
-				keyEquivalent: ""
-			)
-			item.target = validator
-			menu.addItem(item)
-		}
-		return menu
-	}
-
-	/// The menus handed to `MenuContentView` are the shared AppKit ones, whose
-	/// validators hide mutually exclusive commands instead of disabling them.
-	/// Rendering every item showed "Connect" beside "Disconnect".
-	@Test("An item the validator hid is not rendered")
-	func hiddenItemsAreDropped() {
-		let validator = MenuValidator()
-		validator.hiddenTitles = ["Disconnect"]
-
-		let entries = MenuItemSnapshot.validating(menu(["Connect", "Disconnect"], validatedBy: validator))
-
-		#expect(entries.map(\.title) == ["Connect"])
-	}
-
-	/// A context menu leaves out what does not apply rather than dimming it.
-	@Test("An item the validator disabled is left out of the context menu")
-	func enablementComesFromValidation() {
-		let validator = MenuValidator()
-		validator.disabledTitles = ["Kick"]
-
-		let entries = MenuItemSnapshot.validating(menu(["Ban", "Kick"], validatedBy: validator))
-
-		#expect(entries.map(\.title) == ["Ban"])
-		#expect(entries.first?.isEnabled == true)
-	}
-
-	@Test("Separators left with nothing to separate are dropped")
-	func redundantSeparatorsAreDropped() {
-		let validator = MenuValidator()
-		validator.disabledTitles = ["Kick"]
-		let source = menu(["Ban", "Kick"], validatedBy: validator)
-		source.insertItem(.separator(), at: 1)
-		source.addItem(.separator())
-
-		let entries = MenuItemSnapshot.validating(source)
-
-		#expect(entries.map(\.title) == ["Ban"])
-	}
-
-	/// Validation used to run from inside `body`, so every evaluation of the
-	/// view mutated titles, hidden flags and submenu attachment again.
-	@Test("The menu is validated once, before the content is described")
-	func validationRunsOnceOutsideTheViewBody() {
-		let validator = MenuValidator()
-		let menu = menu(["Ban", "Kick"], validatedBy: validator)
-
-		let entries = MenuItemSnapshot.validating(menu)
-		let afterFirstPass = validator.validationCount
-
-		#expect(entries.count == 2)
-		#expect(afterFirstPass == 2)
-
-		/* Reading the snapshot again asks AppKit nothing. */
-		#expect(entries.map(\.isEnabled) == [true, true])
-		#expect(validator.validationCount == afterFirstPass)
-	}
-
-	@Test("Separators and submenus keep their shape")
-	func separatorsAndSubmenusAreDescribed() throws {
-		let validator = MenuValidator()
-		let parent = menu(["Client-to-Client"], validatedBy: validator)
-		parent.addItem(.separator())
-		parent.item(at: 0)?.submenu = menu(["Lag (PING)"], validatedBy: validator)
-		let trailing = try #require(menu(["Kick"], validatedBy: validator).items.first)
-		trailing.menu?.removeItem(trailing)
-		parent.addItem(trailing)
-
-		let entries = MenuItemSnapshot.validating(parent)
-
-		#expect(entries.count == 3)
-		guard case let .submenu(children) = entries[0].content else {
-			Issue.record("The first entry should carry a submenu")
-			return
-		}
-		#expect(children.map(\.title) == ["Lag (PING)"])
-		guard case .separator = entries[1].content else {
-			Issue.record("The second entry should be a separator")
-			return
-		}
-	}
-
-	@Test("A hidden item inside a submenu is dropped too")
-	func hiddenSubmenuItemsAreDropped() {
-		let validator = MenuValidator()
-		validator.hiddenTitles = ["Take Operator Status"]
-
-		let parent = menu(["Modes"], validatedBy: validator)
-		parent.item(at: 0)?.submenu = menu(["Give Operator Status", "Take Operator Status"], validatedBy: validator)
-
-		let entries = MenuItemSnapshot.validating(parent)
-
-		guard case let .submenu(children) = entries[0].content else {
-			Issue.record("The entry should carry a submenu")
-			return
-		}
-		#expect(children.map(\.title) == ["Give Operator Status"])
 	}
 }

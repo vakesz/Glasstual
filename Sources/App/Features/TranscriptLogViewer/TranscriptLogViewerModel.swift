@@ -56,7 +56,7 @@ final class TranscriptLogViewerModel {
 	/// - Parameter rootProvider: The transcript folder as it is now. Read on each
 	///   refresh, because the user can choose another folder while the window is
 	///   open.
-	init(rootProvider: @escaping () -> URL? = { ApplicationPaths.transcriptFolderURL }) {
+	init(rootProvider: @escaping () -> URL? = { TranscriptFolderAccess.folderURL }) {
 		self.rootProvider = rootProvider
 	}
 

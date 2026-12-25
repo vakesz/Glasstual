@@ -23,7 +23,7 @@ final class ChatSessionIntentActions: IntentActions {
 
 	func servers() -> [IntentServerSnapshot] {
 		(chatSession()?.sessions ?? []).map {
-			IntentServerSnapshot(id: $0.uniqueIdentifier, name: $0.name, isConnected: $0.isLoggedIn)
+			IntentServerSnapshot(id: $0.uniqueIdentifier, name: $0.networkNameAlt, isConnected: $0.isLoggedIn)
 		}
 	}
 
@@ -42,7 +42,7 @@ final class ChatSessionIntentActions: IntentActions {
 				snapshots.append(IntentConversationSnapshot(
 					id: conversation.uniqueIdentifier,
 					serverID: session.uniqueIdentifier,
-					serverName: session.name,
+					serverName: session.networkNameAlt,
 					name: conversation.name,
 					kind: kind
 				))
@@ -93,14 +93,16 @@ final class ChatSessionIntentActions: IntentActions {
 		return session
 	}
 
-	/// Waits, bounded, for a server that is connecting to finish logging in, so
-	/// a shortcut run right after launch does not fail on a race.
+	/// Waits, bounded, for a server that is connecting, or waiting out the delay
+	/// before it connects, to finish logging in, so a shortcut run right after
+	/// launch does not fail on a race.
 	private func awaitReady(_ session: ServerSession) async throws(IntentActionError) {
 		let deadline = ContinuousClock.now + Self.readinessTimeout
 		while true {
 			switch IntentServerReadiness.of(
 				isLoggedIn: session.isLoggedIn,
-				isConnecting: session.isConnecting,
+				isConnecting: session.isConnecting || session.isReconnecting
+					|| session.scheduled.connection != nil,
 				isConnected: session.isConnected
 			) {
 			case .ready:

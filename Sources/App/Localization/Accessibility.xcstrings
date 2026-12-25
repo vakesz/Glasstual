@@ -241,14 +241,14 @@
         }
       }
     },
-    "query-with-user" : {
-      "comment" : "Accessibility description for a private-message query. The argument is the user's nickname. Migrated from legacy key 9sn-xp.",
+    "conversation-with-user" : {
+      "comment" : "Accessibility description for a private conversation. The argument is the user's nickname. Migrated from legacy key 9sn-xp.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Query with User %@"
+            "value" : "Conversation with %@"
           }
         },
         "hu" : {

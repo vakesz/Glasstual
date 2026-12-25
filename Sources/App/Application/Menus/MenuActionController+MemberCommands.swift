@@ -5,7 +5,7 @@
 import AppKit
 import CocoaExtensions
 
-// MARK: - Member commands
+// MARK: - Messaging, looking up and ignoring members
 
 /* The items these answer are only ever menu items, so the sender is one: what a
  command is aimed at comes off the item, and `MenuContextResolver` turns it into
@@ -83,74 +83,6 @@ extension MenuActionController {
 		performCTCP("CLIENTINFO", sender: sender)
 	}
 
-	@objc func memberModeGiveOp(_ sender: NSMenuItem?) {
-		performMode("OP", sender: sender)
-	}
-
-	@objc func memberModeTakeOp(_ sender: NSMenuItem?) {
-		performMode("DEOP", sender: sender)
-	}
-
-	@objc func memberModeGiveHalfop(_ sender: NSMenuItem?) {
-		performMode("HALFOP", sender: sender)
-	}
-
-	@objc func memberModeTakeHalfop(_ sender: NSMenuItem?) {
-		performMode("DEHALFOP", sender: sender)
-	}
-
-	@objc func memberModeGiveVoice(_ sender: NSMenuItem?) {
-		performMode("VOICE", sender: sender)
-	}
-
-	@objc func memberModeTakeVoice(_ sender: NSMenuItem?) {
-		performMode("DEVOICE", sender: sender)
-	}
-
-	@objc func memberKickFromChannel(_ sender: NSMenuItem?) {
-		performChannelModeration(.kick, sender: sender) { session, channel, nickname in
-			session.kick(nickname, in: channel)
-		}
-	}
-
-	@objc func memberBanFromChannel(_ sender: NSMenuItem?) {
-		performChannelModeration(.ban, sender: sender) { session, channel, nickname in
-			session.sendCommand("BAN \(nickname)", completeTarget: true, target: channel.name)
-		}
-	}
-
-	@objc func memberBanAccountFromChannel(_ sender: NSMenuItem?) {
-		performChannelModeration(.banAccount, sender: sender) { session, channel, nickname in
-			session.sendCommand(MemberModerationCommand.banAccount(nickname), completeTarget: true, target: channel.name)
-		}
-	}
-
-	@objc func memberKickbanFromChannel(_ sender: NSMenuItem?) {
-		performChannelModeration(.kickban, sender: sender) { session, channel, nickname in
-			session.sendCommand(
-				MemberModerationCommand.kickban(nickname, reason: SettingsKeys.Commands.kickMessage.value),
-				completeTarget: true,
-				target: channel.name
-			)
-		}
-	}
-
-	@objc func memberKillFromServer(_ sender: NSMenuItem?) {
-		performOperatorCommand("KILL", reason: SettingsKeys.Commands.irCopKillMessage.value, sender: sender)
-	}
-
-	@objc func memberShunOnServer(_ sender: NSMenuItem?) {
-		performOperatorCommand("SHUN", reason: SettingsKeys.Commands.irCopShunMessage.value, sender: sender)
-	}
-
-	@objc func memberBanFromServer(_ sender: NSMenuItem?) {
-		performGline(sender: sender)
-	}
-
-	@objc func memberSetVirtualHost(_ sender: NSMenuItem?) {
-		showSetVirtualHostPrompt(sender: sender)
-	}
-
 	@objc func memberSendFileRequest(_ sender: NSMenuItem?) {
 		showFilePicker(sender: sender)
 	}
@@ -172,14 +104,46 @@ extension MenuActionController {
 	func memberInTranscriptDoubleClicked() {
 		performDoubleClick(sender: nil)
 	}
-}
 
-extension MenuActionController {
-	/// Whether the channel the question named is still one this session is in:
-	/// the nicknames it listed mean nothing in a channel that was left or
-	/// replaced while the sheet was up.
-	static func channelAcceptsModeration(_ channel: Conversation, on session: ServerSession) -> Bool {
-		session.isLoggedIn && channel.isActive && session.findConversation(channel.name) === channel
+	/// Puts the nicknames into the message field at the insertion point, or in
+	/// place of the text selected there.
+	func insertNicknames(sender: NSMenuItem?) {
+		guard let target = context.commandTarget(for: sender),
+		      target.nicknames.isEmpty == false
+		else { return }
+		context.deselectMembers(for: sender)
+		guard let textView = mainWindow.inputTextField else { return }
+		Self.insert(target.nicknames, into: textView)
+	}
+
+	static func insert(_ nicknames: [String], into textView: InputField) {
+		let selectedRange = textView.selectedRange
+		var insertion = ""
+		if selectedRange.location > 0 {
+			/* selectedRange is measured in UTF-16 code units, so it is read
+			 back through NSString: a String index counts Characters and lands
+			 on another one as soon as the field holds an emoji. */
+			let text = textView.stringValue as NSString
+			let previous = text.character(at: selectedRange.location - 1)
+			/* A surrogate half is never whitespace, so nil reads as false. */
+			let isWhitespace = Unicode.Scalar(previous).map { scalar in
+				CharacterSet.whitespacesAndNewlines.contains(scalar)
+			} ?? false
+			if isWhitespace == false {
+				insertion.append(" ")
+			}
+		}
+		insertion += nicknames.joined(separator: ", ")
+		insertion += SettingsKeys.Input.tabCompletionSuffix.storedValue ?? ""
+		/* Through the editing pair, so the bar resizes, the placeholder hides,
+		 the typing state is sent and the insertion is undoable. */
+		guard textView.shouldChangeText(in: selectedRange, replacementString: insertion) else { return }
+		textView.replaceCharacters(in: selectedRange, with: insertion)
+		/* The inserted text is what has to be recoloured. The selected range
+		 describes text that is gone and may reach past the end of the field. */
+		textView.resetFontColor(in: NSRange(location: selectedRange.location, length: insertion.utf16.count))
+		textView.didChangeText()
+		textView.focus()
 	}
 }
 
@@ -227,47 +191,6 @@ private extension MenuActionController {
 		}
 	}
 
-	func insertNicknames(sender: NSMenuItem?) {
-		guard let target = context.commandTarget(for: sender),
-		      target.nicknames.isEmpty == false
-		else { return }
-		context.deselectMembers(for: sender)
-
-		guard let textView = mainWindow.inputTextField else { return }
-		let selectedRange = textView.selectedRange
-		var insertion = ""
-		if selectedRange.location > 0 {
-			/* selectedRange is measured in UTF-16 code units, so it must be
-			 read back through NSString. Feeding it to String.index(_:offsetBy:)
-			 counts Characters and lands on the wrong one — or traps — as soon
-			 as the field holds an emoji. */
-			let text = textView.stringValue as NSString
-			let previous = text.character(at: selectedRange.location - 1)
-			/* A surrogate half is never whitespace, so nil reads as false. */
-			let isWhitespace = Unicode.Scalar(previous).map { scalar in
-				CharacterSet.whitespacesAndNewlines.contains(scalar)
-			} ?? false
-			if isWhitespace == false {
-				insertion.append(" ")
-			}
-		}
-		insertion += target.nicknames.joined(separator: ", ")
-		insertion += SettingsKeys.Input.tabCompletionSuffix.storedValue ?? ""
-		/* Through the editing pair, so the bar resizes, the placeholder hides,
-		 the typing state is sent and the insertion is undoable. */
-		guard textView.shouldChangeText(in: selectedRange, replacementString: insertion) else { return }
-		textView.replaceCharacters(in: selectedRange, with: insertion)
-		/* The text that was there is gone: what has to be recoloured is what
-		 replaced it. Reusing the pre-edit range walks off the end of a storage
-		 the replacement shrank -- select eleven characters, insert a nickname
-		 shorter than that, and the range check throws. */
-		textView.resetFontColor(
-			in: MenuInsertionRangePolicy.insertedRange(replacing: selectedRange, with: insertion)
-		)
-		textView.didChangeText()
-		textView.focus()
-	}
-
 	func performForNicknames(sender: NSMenuItem?, action: (ServerSession, String) -> Void) {
 		guard let target = context.commandTarget(for: sender) else { return }
 		for nickname in target.nicknames {
@@ -287,108 +210,6 @@ private extension MenuActionController {
 
 	func performCTCP(_ command: String, sender: NSMenuItem?) {
 		performForNicknames(sender: sender) { $0.sendCTCPQuery($1, command: command, text: nil) }
-	}
-
-	func performMode(_ command: String, sender: NSMenuItem?) {
-		guard let target = context.commandTarget(for: sender),
-		      target.session.isLoggedIn, target.conversation.isChannel
-		else { return }
-		context.deselectMembers(for: sender)
-		target.session.sendCommand(
-			MemberModerationCommand.mode(command, nicknames: target.nicknames),
-			completeTarget: true,
-			target: target.conversation.name
-		)
-	}
-
-	/** Asks, then applies `action` to each selected member. Kick, ban and kickban
-	 only mean anything inside a `#channel`, so the one guard they share sits here.
-
-	 The target is read once, before the sheet: the selection can change while
-	 it is up, and the question names the people the answer will act on. */
-	func performChannelModeration(
-		_ kind: ChannelModeration,
-		sender: NSMenuItem?,
-		action: @escaping (ServerSession, Conversation, String) -> Void
-	) {
-		guard let target = context.commandTarget(for: sender),
-		      target.session.isLoggedIn, target.conversation.isChannel
-		else { return }
-		let session = target.session
-		let channel = target.conversation
-		let nicknames = target.nicknames
-		guard nicknames.isEmpty == false else { return }
-
-		let request = kind.request(members: nicknames.formatted(.list(type: .and)), channel: channel.name)
-		Alerts.present(
-			request, about: session.promptScope(in: channel, boundToConnection: true, revealsMainWindow: false)
-		) { answer in
-			guard answer.response == .default, Self.channelAcceptsModeration(channel, on: session) else { return }
-			for nickname in nicknames {
-				action(session, channel, nickname)
-			}
-			self.context.deselectMembers(for: sender)
-		}
-	}
-
-	func performOperatorCommand(_ command: String, reason: String, sender: NSMenuItem?) {
-		guard let target = context.commandTarget(for: sender), target.session.isLoggedIn else { return }
-		for nickname in target.nicknames {
-			target.session.sendCommand(
-				MemberModerationCommand.operatorCommand(command, nickname: nickname, reason: reason)
-			)
-		}
-		context.deselectMembers(for: sender)
-	}
-
-	func performGline(sender: NSMenuItem?) {
-		guard let target = context.commandTarget(for: sender), target.session.isLoggedIn else { return }
-		for nickname in target.nicknames {
-			if target.session.nicknameIsMyself(nickname) {
-				target.session.printDebugInformation(
-					String(localized: .IRC.glasstualHasPreventedYouFromBanning(target.session.serverAddress ?? "")),
-					in: target.conversation
-				)
-				continue
-			}
-			target.session.sendCommand(MemberModerationCommand.operatorCommand(
-				"GLINE",
-				nickname: nickname,
-				reason: SettingsKeys.Commands.irCopGlineMessage.value
-			))
-		}
-		context.deselectMembers(for: sender)
-	}
-
-	func showSetVirtualHostPrompt(sender: NSMenuItem?) {
-		guard let target = context.commandTarget(for: sender), target.session.isLoggedIn,
-		      target.nicknames.isEmpty == false
-		else { return }
-		context.deselectMembers(for: sender)
-		let session = target.session
-		let nicknames = target.nicknames
-		/* One member's virtual host is a command the reader finishes; several
-		 members share one answer, asked once. */
-		if nicknames.count == 1, let nickname = nicknames.first, mainWindow.selectedItem != nil,
-		   case let .prefill(command, selection) = EditorRouting.route(
-		   	.virtualHost(nickname: nickname), style: SettingsKeys.Interaction.style.value
-		   )
-		{
-			mainWindow.prefillInput(command, selecting: selection)
-			return
-		}
-		Alerts.present(Self.virtualHostRequest, about: session.promptScope(in: target.conversation, boundToConnection: false)) { answer in
-			guard answer.response == .default, let input = answer.text else { return }
-			let vhost = input.firstToken
-			guard vhost.isEmpty == false else { return }
-			for nickname in nicknames {
-				session.sendCommand(
-					MemberModerationCommand.setVhost(vhost, nickname: nickname),
-					completeTarget: false,
-					target: nil
-				)
-			}
-		}
 	}
 
 	func showFilePicker(sender: NSMenuItem?, secure: Bool = false) {
@@ -411,81 +232,6 @@ private extension MenuActionController {
 						secure: secure || session.environment.settings.fileTransferOffersAreSecure
 					)
 				}
-			}
-		}
-	}
-}
-
-extension MenuActionController {
-	/// The question asking for the virtual host to give several members.
-	static var virtualHostRequest: AlertRequest {
-		AlertRequest(
-			title: PromptStrings.VirtualHost.title,
-			body: PromptStrings.VirtualHost.body,
-			defaultButton: PromptStrings.Action.confirmation,
-			alternateButton: PromptStrings.Action.cancel,
-			field: .text(placeholder: PromptStrings.VirtualHost.placeholder, initialValue: ""),
-			keywords: [.default: .submit, .alternate: .cancel]
-		)
-	}
-
-	/// The channel moderation commands that remove someone, which is why each
-	/// one asks before it acts.
-	enum ChannelModeration {
-		case kick
-		case ban
-		case banAccount
-		case kickban
-
-		func title(members: String, channel: String) -> String {
-			switch self {
-			case .kick: String(localized: .Prompts.moderationKickTitle(members, channel))
-			case .ban: String(localized: .Prompts.moderationBanTitle(members, channel))
-			case .banAccount: String(localized: .Prompts.moderationBanAccountTitle(members, channel))
-			case .kickban: String(localized: .Prompts.moderationKickbanTitle(members, channel))
-			}
-		}
-
-		var body: String {
-			switch self {
-			case .kick: String(localized: .Prompts.moderationKickBody)
-			case .ban, .kickban: String(localized: .Prompts.moderationBanBody)
-			case .banAccount: String(localized: .Prompts.moderationBanAccountBody)
-			}
-		}
-
-		/// The word the confirming button is typed as in the conversation.
-		var keyword: PromptKeyword {
-			switch self {
-			case .kick: .kick
-			case .ban: .ban
-			case .banAccount: .banAccount
-			case .kickban: .kickban
-			}
-		}
-
-		/** The confirmation. Removing someone is destructive and not what the
-		 reader is asked about by reflex, so no button is on Return and Escape
-		 cancels. */
-		func request(members: String, channel: String) -> AlertRequest {
-			var request = AlertRequest(
-				title: title(members: members, channel: channel),
-				body: body,
-				defaultButton: button,
-				alternateButton: PromptStrings.Action.cancel,
-				destructiveButton: .default,
-				keywords: [.default: keyword, .alternate: .cancel]
-			)
-			request.accessibilityIdentifier = AccessibilityIdentifier.moderationConfirmation
-			return request
-		}
-
-		var button: String {
-			switch self {
-			case .kick: String(localized: .Prompts.moderationKickButton)
-			case .ban: String(localized: .Prompts.moderationBanButton)
-			case .banAccount: String(localized: .Prompts.moderationBanAccountButton)
-			case .kickban: String(localized: .Prompts.moderationKickbanButton)
 			}
 		}
 	}

@@ -1,7 +1,6 @@
 // Copyright (c) 2010 - 2026 Codeux Software, LLC & respective contributors.
 // SPDX-License-Identifier: BSD-3-Clause
 
-import CocoaExtensions
 import Foundation
 import os
 
@@ -10,148 +9,23 @@ private nonisolated let applicationLinkLogger = Logger(
 	category: "ApplicationLink"
 )
 
-nonisolated enum ApplicationLink: Equatable {
-	case connect(ServerConnectionRequest)
-	case applicationAction(Action, source: URL)
-
-	enum Action: Equatable, Sendable {
-		case acknowledgements
-		case applicationSupportFolder
-		case customScriptsFolder
-		case diagnosticReportsFolder
-		case goto
-		case supportChannel
-		case testingChannel
-		case unknown(String)
-
-		/// Whether following the link reveals something on disk or connects to a
-		/// server, which a link written by someone else must not do unasked.
-		var requiresConfirmation: Bool {
-			switch self {
-			case .applicationSupportFolder, .customScriptsFolder, .diagnosticReportsFolder,
-			     .supportChannel, .testingChannel:
-				true
-			case .acknowledgements, .goto, .unknown:
-				false
-			}
-		}
-
-		init(name: String) {
-			switch name.lowercased() {
-			case "acknowledgements", "contributors": self = .acknowledgements
-			case "application-support-folder": self = .applicationSupportFolder
-			case "custom-scripts-folder": self = .customScriptsFolder
-			case "diagnostic-reports-folder": self = .diagnosticReportsFolder
-			case "goto": self = .goto
-			case "support-channel": self = .supportChannel
-			case "testing-channel": self = .testingChannel
-			default: self = .unknown(name)
-			}
-		}
-	}
-
-	/// The link that selects a conversation or server by its identifier, which
-	/// `goto` resolves against the sidebar's rows. `nil` for an identifier that
-	/// cannot sit in a URL path.
-	static func conversationLink(identifier: String) -> String? { // nonisolated: pure
-		guard let encoded = identifier.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
-		      encoded.isEmpty == false, encoded.contains("/") == false
-		else { return nil }
-		return "glasstual://goto/" + encoded
-	}
-
-	/// Whether a `glasstual:` link a conversation shows has to be confirmed
-	/// before it is followed. A link that does not parse only logs, so it opens
-	/// as any other would.
-	static func requiresConfirmation(_ url: URL) -> Bool { // nonisolated: pure
-		guard case let .applicationAction(action, _) = parse(url.absoluteString) else { return false }
-		return action.requiresConfirmation
-	}
-
-	/// Parses the application-owned `glasstual:`, `irc:` and `ircs:` schemes.
-	/// All three are registered in the application's URL types.
-	static func parse(_ location: String) -> Self? { // nonisolated: pure
-		guard location.isEmpty == false,
-		      location.rangeOfCharacter(from: .whitespacesAndNewlines.union(.controlCharacters)) == nil,
-		      let components = URLComponents(string: location, encodingInvalidCharacters: false),
-		      let scheme = components.scheme?.lowercased(),
-		      let encodedHost = components.percentEncodedHost,
-		      var host = encodedHost.removingPercentEncoding,
-		      host.isEmpty == false,
-		      components.user == nil, components.password == nil
-		else {
-			return nil
-		}
-
-		if scheme == "glasstual" {
-			guard let url = components.url else { return nil }
-			return .applicationAction(Action(name: host), source: url)
-		}
-		guard scheme == "irc" || scheme == "ircs", components.query == nil else { return nil }
-		if host.hasPrefix("["), host.hasSuffix("]") {
-			host = String(host.dropFirst().dropLast())
-		}
-		guard host.isValidInternetAddress,
-		      host.rangeOfCharacter(from: .whitespacesAndNewlines.union(.controlCharacters)) == nil
-		else { return nil }
-
-		var connectSecurely = (scheme == "ircs")
-		let path = components.percentEncodedPath
-		guard path.isEmpty || (path.hasPrefix("/") && path.dropFirst().contains("/") == false) else { return nil }
-		let channelText: String
-		if let fragment = components.percentEncodedFragment {
-			guard path.isEmpty || path == "/" else { return nil }
-			channelText = "#" + fragment
-		} else {
-			channelText = String(path.dropFirst())
-		}
-		var sections: [String] = []
-		for encoded in channelText.split(separator: ",", omittingEmptySubsequences: false) {
-			guard let decoded = String(encoded).removingPercentEncoding else { return nil }
-			sections.append(decoded)
-		}
-		if sections.last?.lowercased() == "needssl" {
-			connectSecurely = true
-			sections.removeLast()
-		}
-		var channels: [String] = []
-		for section in sections where section.isEmpty == false {
-			guard section.rangeOfCharacter(from: .whitespacesAndNewlines.union(.controlCharacters)) == nil,
-			      section.contains(",") == false, section.contains(":") == false
-			else { return nil }
-			let channel = section.first.map { "#&+!".contains($0) } == true ? section : "#\(section)"
-			guard channel.count > 1 else { return nil }
-			if channels.contains(where: { $0.caseInsensitiveCompare(channel) == .orderedSame }) == false {
-				channels.append(channel)
-			}
-		}
-		let defaultPort = connectSecurely
-			? ConnectionDefaults.serverPortSecure
-			: ConnectionDefaults.serverPort
-		guard let port = UInt16(exactly: components.port ?? Int(defaultPort)), port > 0 else {
-			return nil
-		}
-		return .connect(ServerConnectionRequest(
-			serverAddress: host.lowercased(),
-			serverPort: port,
-			serverPassword: nil,
-			connectSecurely: connectSecurely,
-			channels: Array(channels.prefix(5)),
-			options: .externalLink
-		))
-	}
-}
-
 /** Follows the links the application owns, from wherever they come.
 
  Every `glasstual:` link passes through here: from another application through
  the URL event, from a transcript after `NSWorkspace` hands it back, and from
  Spotlight and Shortcuts. An action that reveals something on disk or connects
- to a server is therefore confirmed here, once, whatever opened it. */
+ to a server is therefore confirmed here, once, whatever opened it.
+
+ So does every `irc:` link. One to a server the reader does not have is
+ confirmed before the server is added and dialled. One to a server they do
+ have goes on to ``ServerConnectionResolution``, which asks before it opens a
+ conversation there. */
 @MainActor
 enum ApplicationLinkHandler {
 	/// What a link does once it may run.
 	typealias Performer = @MainActor (ApplicationLink.Action, URL) -> Void
+	/// Where a connection request goes once it may be made.
+	typealias Connector = @MainActor (ServerConnectionRequest) -> Void
 
 	/// The confirmation on screen, if any. A newer link that needs one replaces
 	/// it, so a burst of links from another application asks once.
@@ -163,6 +37,8 @@ enum ApplicationLinkHandler {
 	static func open(
 		_ location: String,
 		prompts: any PromptPresenting = AppServices.prompts,
+		sessions: [ServerSession] = ChatServices.shared.chatSession?.sessions ?? [],
+		connect: @escaping Connector = { ServerConnectionRequests.connect(using: $0) },
 		perform: @escaping Performer = performAction
 	) -> Task<Void, Never>? {
 		guard ChatServices.shared.applicationState?.applicationIsTerminating != true else { return nil }
@@ -172,9 +48,19 @@ enum ApplicationLinkHandler {
 				perform(action, source)
 				return nil
 			}
-			return confirm(action, source: source, prompts: prompts, perform: perform)
-		case let .connect(intent):
-			ServerConnectionRequests.connect(using: intent)
+			return replacePendingConfirmation {
+				await confirm(action, source: source, prompts: prompts, perform: perform)
+			}
+		case let .connect(link):
+			let request = link.connectionRequest()
+			let isKnown = sessions.contains { ServerConnectionResolution.canReuse($0, for: request) }
+			guard isKnown == false || link.needsChannelKey else {
+				connect(request)
+				return nil
+			}
+			return replacePendingConfirmation {
+				await confirm(link, isKnownServer: isKnown, prompts: prompts, connect: connect)
+			}
 		case nil:
 			/* A link the application was handed and could not read. It is not
 			 the reader's mistake to answer for, but dropping it without a
@@ -184,28 +70,77 @@ enum ApplicationLinkHandler {
 		return nil
 	}
 
-	/// Asks with the question a transcript link gets, and performs `action`
-	/// only on Open. Cancel is the default answer, and there is no "do not ask
-	/// again" for these links.
+	/// Cancelling the task for a newer link withdraws its question.
+	private static func replacePendingConfirmation(
+		with confirmation: @escaping @MainActor () async -> Void
+	) -> Task<Void, Never> {
+		pendingConfirmation?.cancel()
+		let task = Task {
+			guard !Task.isCancelled else { return }
+			await confirmation()
+		}
+		pendingConfirmation = task
+		return task
+	}
+
+	/** Asks with the question a transcript link gets, and performs `action`
+	 only on Open. Cancel is the default answer, and there is no "do not ask
+	 again" for these links.
+
+	 A link from another application is about no conversation: the question
+	 appears wherever the reader is, and Open has to be spelled out there. */
 	private static func confirm(
 		_ action: ApplicationLink.Action,
 		source: URL,
 		prompts: any PromptPresenting,
-		perform: @escaping Performer
-	) -> Task<Void, Never> {
-		pendingConfirmation?.cancel()
-		let request = TranscriptCommands.openLinkRequest(for: source)
-		/* A link from another application is about no conversation: the
-		 question appears wherever the reader is, and Open has to be spelled
-		 out there. Cancelling the task for a newer link withdraws it. */
-		let task = Task {
-			guard !Task.isCancelled else { return }
-			let answer = await prompts.ask(request, about: .application)
+		perform: Performer
+	) async {
+		let answer = await prompts.ask(TranscriptCommands.openLinkRequest(for: source), about: .application)
+		guard !Task.isCancelled, answer.response == .alternate else { return }
+		perform(action, source)
+	}
+
+	/** Asks whether to add the server, unless the reader has it, and then for
+	 each secret the link says is needed. Cancelling any of them drops the link.
+
+	 A server the reader has uses the password stored with it. */
+	private static func confirm(
+		_ link: IRCLink,
+		isKnownServer: Bool,
+		prompts: any PromptPresenting,
+		connect: Connector
+	) async {
+		let request = link.connectionRequest()
+		if isKnownServer == false {
+			let answer = await prompts.ask(newServerRequest(for: request), about: .application)
 			guard !Task.isCancelled, answer.response == .alternate else { return }
-			perform(action, source)
 		}
-		pendingConfirmation = task
-		return task
+
+		var channelKey: String?
+		if link.needsChannelKey, let channel = request.channels.first {
+			guard let key = await secret(
+				channelKeyRequest(channel: channel, serverAddress: link.host), prompts: prompts
+			) else { return }
+			channelKey = key
+		}
+
+		var serverPassword: String?
+		if link.needsServerPassword, isKnownServer == false {
+			guard let password = await secret(
+				serverPasswordRequest(serverAddress: link.host), prompts: prompts
+			) else { return }
+			serverPassword = password
+		}
+
+		connect(link.connectionRequest(channelKey: channelKey, serverPassword: serverPassword))
+	}
+
+	/// What was typed into `request`'s field, or `nil` when it was cancelled.
+	private static func secret(_ request: AlertRequest, prompts: any PromptPresenting) async -> String? {
+		let answer = await prompts.ask(request, about: .application)
+		guard !Task.isCancelled, answer.response == .default, let text = answer.text, text.isEmpty == false
+		else { return nil }
+		return text
 	}
 
 	/// Opens what a Spotlight result names: the identifier the index was given.
@@ -243,5 +178,47 @@ enum ApplicationLinkHandler {
 	private static func reveal(_ url: URL?, with menu: MenuActionController?) {
 		guard let url else { return }
 		menu?.revealInFinder(url)
+	}
+}
+
+/// The questions an `irc:` link asks.
+extension ApplicationLinkHandler {
+	/// Asked before a server the reader does not have is added and dialled.
+	static func newServerRequest(for request: ServerConnectionRequest) -> AlertRequest {
+		AlertRequest(
+			title: PromptStrings.ConnectionLink.title(for: request),
+			body: PromptStrings.ConnectionLink.newServerBody(for: request),
+			defaultButton: PromptStrings.Action.cancel,
+			alternateButton: PromptStrings.ConnectionLink.addAndConnectButtonTitle,
+			cancelButton: .default,
+			style: .warning,
+			sensitivity: .security,
+			keywords: [.default: .cancel, .alternate: .connect]
+		)
+	}
+
+	static func channelKeyRequest(channel: String, serverAddress: String) -> AlertRequest {
+		secretRequest(
+			title: PromptStrings.ConnectionLink.channelKeyTitle(channel: channel),
+			body: PromptStrings.ConnectionLink.channelKeyBody(serverAddress: serverAddress)
+		)
+	}
+
+	static func serverPasswordRequest(serverAddress: String) -> AlertRequest {
+		secretRequest(
+			title: PromptStrings.ConnectionLink.serverPasswordTitle(serverAddress: serverAddress),
+			body: PromptStrings.ConnectionLink.serverPasswordBody
+		)
+	}
+
+	private static func secretRequest(title: String, body: String) -> AlertRequest {
+		AlertRequest(
+			title: title,
+			body: body,
+			defaultButton: PromptStrings.Action.continueAction,
+			alternateButton: PromptStrings.Action.cancel,
+			field: .secure(placeholder: title),
+			keywords: [.default: .submit, .alternate: .cancel]
+		)
 	}
 }

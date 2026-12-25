@@ -1442,49 +1442,197 @@
       }
     },
     "error-message-too-long": {
-      "comment": "Shortcuts error: the message exceeds the length the input field allows without a warning.",
+      "comment": "Shortcuts error: the message exceeds the length the input field allows without a warning. The first argument is the most characters allowed, the second the most lines.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The message is too long. Keep it under 2,040 characters and four lines."
+            "value": "The message is too long. It can have at most %1$lld characters and %#@lines@."
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg line"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg lines"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Az üzenet túl hosszú. Legfeljebb 2040 karakter és négy sor lehet."
+            "value": "Az üzenet túl hosszú. Legfeljebb %1$lld karakter és %#@lines@ lehet."
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sor"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sor"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Nachricht ist zu lang. Sie darf höchstens 2.040 Zeichen und vier Zeilen umfassen."
+            "value": "Die Nachricht ist zu lang. Sie darf höchstens %1$lld Zeichen und %#@lines@ umfassen."
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Zeile"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Zeilen"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El mensaje es demasiado largo. Debe tener menos de 2040 caracteres y cuatro líneas."
+            "value": "El mensaje es demasiado largo. Puede tener como máximo %1$lld caracteres y %#@lines@."
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg línea"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg líneas"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le message est trop long. Limitez-le à moins de 2 040 caractères et à quatre lignes."
+            "value": "Le message est trop long. Il peut contenir au maximum %1$lld caractères et %#@lines@."
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg ligne"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg lignes"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メッセージが長すぎます。2,040文字、4行以内にしてください。"
+            "value": "メッセージが長すぎます。%1$lld文字、%#@lines@以内にしてください。"
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg行"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A mensagem é muito longa. Mantenha abaixo de 2.040 caracteres e quatro linhas."
+            "value": "A mensagem é muito longa. Ela pode ter no máximo %1$lld caracteres e %#@lines@."
+          },
+          "substitutions": {
+            "lines": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg linha"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg linhas"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

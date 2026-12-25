@@ -31,7 +31,34 @@ final class PromptRouter: PromptPresenting {
 		self.dialogs = dialogs
 	}
 
+	/// Asks `request` in the form the reader chose and `scope` allows.
 	func ask(_ request: AlertRequest, about scope: PromptScope) async -> PromptAnswer {
+		await ask(request, scope: scope) { prepared in
+			let route = PromptRouting.route(
+				style: style(),
+				allowsInline: prepared.allowsInline,
+				origin: scope.origin,
+				anchor: resolveAnchor(scope),
+				revealsMainWindow: scope.revealsMainWindow
+			)
+			let presentation: AlertPresentation = scope.revealsMainWindow ? .mainWindow : .anyVisibleWindow
+			return (route, route.itemID == nil ? presentation : nil)
+		}
+	}
+
+	/// Asks `request` as an alert where `presentation` says. It belongs to no
+	/// session, so closing one never answers it.
+	func ask(_ request: AlertRequest, on presentation: AlertPresentation) async -> PromptAnswer {
+		await ask(request, scope: .guiSurface) { _ in (presentation.route, presentation) }
+	}
+
+	/// `place` names the route a question takes, and the alert's place when it
+	/// is one.
+	private func ask(
+		_ request: AlertRequest,
+		scope: PromptScope,
+		place: (AlertRequest) -> (route: PromptRoute, presentation: AlertPresentation?)
+	) async -> PromptAnswer {
 		guard Task.isCancelled == false else { return .escape(for: request) }
 		let prepared: AlertRequest
 		let suppressionKey: String?
@@ -43,16 +70,10 @@ final class PromptRouter: PromptPresenting {
 			suppressionKey = key
 		}
 
-		let route = PromptRouting.route(
-			style: style(),
-			allowsInline: prepared.allowsInline,
-			origin: scope.origin,
-			anchor: resolveAnchor(scope),
-			revealsMainWindow: scope.revealsMainWindow
-		)
+		let (route, presentation) = place(prepared)
 		let (prompt, isNew) = registry.register(prepared, scope: scope, route: route)
 		if isNew {
-			show(prompt)
+			show(prompt, in: presentation)
 		}
 
 		let waiter = UUID()
@@ -62,7 +83,7 @@ final class PromptRouter: PromptPresenting {
 		} onCancel: {
 			Task { @MainActor in registry.removeWaiter(waiter, from: prompt) }
 		}
-		return Alerts.finish(answer, suppressionKey: suppressionKey)
+		return Alerts.finish(answer, to: prepared, suppressionKey: suppressionKey)
 	}
 
 	func withdrawPrompts(inSession sessionID: String, connectionBoundOnly: Bool) {
@@ -75,22 +96,22 @@ final class PromptRouter: PromptPresenting {
 		registry.withdraw { $0.scope.conversationID == conversationID }
 	}
 
-	private func show(_ prompt: PendingPrompt) {
-		switch prompt.route {
-		case let .dialog(revealsMainWindow):
-			let presentation: AlertPresentation = revealsMainWindow ? .mainWindow : .anyVisibleWindow
-			let dialogs = dialogs
-			let registry = registry
-			prompt.dialog = Task { [weak prompt] in
-				guard let prompt else { return }
-				let result = await dialogs.present(prompt.request, in: presentation)
-				registry.answer(prompt, with: result.response, text: result.text, remember: result.suppressionChecked)
-			}
-		case .inline:
+	/// Shows `prompt` as an alert on `presentation`, or in its conversation
+	/// when there is none.
+	private func show(_ prompt: PendingPrompt, in presentation: AlertPresentation?) {
+		guard let presentation else {
 			if prompt.scope.revealsMainWindow {
 				revealWindow()
 			}
 			announce(prompt)
+			return
+		}
+		let dialogs = dialogs
+		let registry = registry
+		prompt.dialog = Task { [weak prompt] in
+			guard let prompt else { return }
+			let result = await dialogs.present(prompt.request, in: presentation)
+			registry.answer(prompt, with: result.response, text: result.text, remember: result.suppressionChecked)
 		}
 	}
 }

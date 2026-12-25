@@ -135,10 +135,10 @@ extension ServerSession {
 
 	/// The question asked before a conversation is deleted to make room for a
 	/// renamed one. Delete is destructive, so no button is on Return.
-	static func existingQueryDeletionRequest(name: String) -> AlertRequest {
+	static func existingConversationDeletionRequest(name: String) -> AlertRequest {
 		AlertRequest(
-			title: PromptStrings.Deletion.existingQueryTitle(name: name),
-			body: PromptStrings.Deletion.warning(for: .query),
+			title: PromptStrings.Deletion.existingConversationTitle(name: name),
+			body: PromptStrings.Deletion.warning(for: .conversation),
 			defaultButton: PromptStrings.Action.delete,
 			alternateButton: PromptStrings.Action.cancel,
 			destructiveButton: .default,
@@ -167,7 +167,7 @@ extension ServerSession {
 			 existing conversation is not coming back. */
 			let originalName = targetConversation.name
 			requestConfirmation(
-				Self.existingQueryDeletionRequest(name: existingConversation.name),
+				Self.existingConversationDeletionRequest(name: existingConversation.name),
 				in: targetConversation,
 				isCurrent: { session in
 					session.conversationList.contains { $0 === targetConversation }

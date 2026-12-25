@@ -24,24 +24,17 @@ enum AlertSuppression {
 		" -> Response"
 	}
 
-	/// Whether the user has previously chosen "do not show again" for an alert
-	/// whose suppression key was `baseKey`.
-	static func isSuppressed(baseKey: String) -> Bool {
-		isSuppressed(fullKey: suppressionKey(withBase: baseKey))
+	/// Whether `response` to `request` may stand for every later run. The way
+	/// out may not: a remembered Cancel would leave a command that never does
+	/// anything. A notice has one button, which only acknowledges it.
+	static func canRecord(_ response: AlertResponse, for request: AlertRequest) -> Bool {
+		response != request.escapeButton || request.responses.count == 1
 	}
 
 	/// The button a suppressed alert answers with, or `nil` when the user has
 	/// not chosen to stop seeing it.
-	static func suppressedResponse(baseKey: String) -> AlertResponse? {
-		recordedResponse(fullKey: suppressionKey(withBase: baseKey))
-	}
-
-	static func isSuppressed(fullKey: String) -> Bool {
-		suppressionFlag(fullKey).value
-	}
-
 	static func recordedResponse(fullKey: String) -> AlertResponse? {
-		guard isSuppressed(fullKey: fullKey) else {
+		guard suppressionFlag(fullKey).value else {
 			return nil
 		}
 
@@ -72,9 +65,8 @@ enum AlertSuppression {
 
 	/** Which button was pressed when the checkbox was ticked.
 
-	 Recording only *that* an alert was suppressed would make every later run
-	 answer with the default button, so a suppressed "No" would open the link or
-	 delete the channel anyway. A flag with no answer beside it -- which only a
+	 A request may confirm with any of its buttons, so the flag alone does not
+	 say how to answer the next run. A flag with no answer beside it -- which only a
 	 hand-edited plist holds, since `record(_:fullKey:)` writes both -- falls
 	 back to the default button. */
 	private static func suppressionResponse(_ fullKey: String) -> SettingsKey<AlertResponse> {

@@ -14,7 +14,7 @@ private let settingsLogger = Logger(
 /// file panel does with the item it returns.
 extension SettingsModel {
 	func refreshFolders() {
-		transcriptFolder = ApplicationPaths.transcriptFolderURL
+		transcriptFolder = TranscriptFolderAccess.folderURL
 		downloadFolder = fileTransfers.downloadDestinationURL
 		usesCustomDownloadFolder = fileTransfers.hasCustomDownloadDestination
 	}
@@ -76,7 +76,7 @@ extension SettingsModel {
 	}
 
 	private func setTranscriptFolder(_ bookmark: Data?) {
-		ApplicationPaths.setTranscriptFolderURL(bookmark)
+		TranscriptFolderAccess.setBookmark(bookmark)
 		AppServices.chatSession?.refreshEnvironmentSettings()
 		SettingsReloadPerformer.perform(.logTranscripts)
 		refreshFolders()

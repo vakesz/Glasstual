@@ -200,43 +200,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "\n\nThe certificate was not trusted by the system: %@"
+            "value": "The certificate was not trusted by the system: %@"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "\n\nA rendszer nem bízik meg a tanúsítványban: %@"
+            "value": "A rendszer nem bízik meg a tanúsítványban: %@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\n\nDas System vertraut dem Zertifikat nicht: %@"
+            "value": "Das System vertraut dem Zertifikat nicht: %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "\n\nEl sistema no confía en el certificado: %@"
+            "value": "El sistema no confía en el certificado: %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "\n\nLe certificat n’est pas approuvé par le système : %@"
+            "value": "Le certificat n’est pas approuvé par le système : %@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "\n\nこの証明書はシステムに信頼されませんでした: %@"
+            "value": "この証明書はシステムに信頼されませんでした: %@"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "\n\nO certificado não foi considerado confiável pelo sistema: %@"
+            "value": "O certificado não foi considerado confiável pelo sistema: %@"
           }
         }
       }
@@ -1393,14 +1393,14 @@
         }
       }
     },
-    "query-named-already-exists-do": {
+    "conversation-named-already-exists-do": {
       "comment": "Legacy key: d22-76.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A query named “%@” already exists. Do you want to delete this query?"
+            "value": "A conversation named “%@” already exists. Do you want to delete this conversation?"
           }
         },
         "hu": {
@@ -1777,54 +1777,6 @@
         }
       }
     },
-    "select": {
-      "comment": "Legacy key: xne-79.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kiválasztás"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auswählen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seleccionar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sélectionner"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "選択"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Selecionar"
-          }
-        }
-      }
-    },
     "send": {
       "comment": "Verb on the button that confirms sending the message an alert is warning about, such as a paste large enough to flood the channel.",
       "extractionState": "manual",
@@ -2017,14 +1969,14 @@
         }
       }
     },
-    "there-is-no-undo-and-all-data-related": {
+    "there-is-no-undo-and-all-conversation-data": {
       "comment": "Legacy key: 61s-jc.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All data related to this query, except for logs, will be erased. This action cannot be undone."
+            "value": "All data related to this conversation, except for logs, will be erased. This action cannot be undone."
           }
         },
         "hu": {
@@ -2781,6 +2733,486 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ receberá uma solicitação para aceitar a transferência."
+          }
+        }
+      }
+    },
+    "link-server-title": {
+      "comment": "Title of the question a link that names only a server asks. The argument is the server address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have clicked a link that will connect you to “%@”"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: \"%@\""
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast auf einen Link geklickt, der dich mit \"%@\" verbindet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has hecho clic en un enlace que te conectará a «%@»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez cliqué sur un lien qui vous connectera à «\u202f%@\u202f»"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」に接続するリンクをクリックしました"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você clicou em um link que vai conectá-lo a “%@”"
+          }
+        }
+      }
+    },
+    "link-conversation-title": {
+      "comment": "Title of the question a link that names a person on a server asks. The first argument is the server address, the second the person's nickname.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have clicked a link that will connect you to “%1$@” and open a conversation with %2$@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olyan hivatkozásra kattintottál, amely ehhez kapcsolódik: \"%1$@\", és beszélgetést nyit vele: %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast auf einen Link geklickt, der dich mit \"%1$@\" verbindet und ein Gespräch mit %2$@ öffnet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has hecho clic en un enlace que te conectará a «%1$@» y abrirá una conversación con %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez cliqué sur un lien qui vous connectera à «\u202f%1$@\u202f» et ouvrira une conversation avec %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」に接続し、%2$@との会話を開くリンクをクリックしました"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você clicou em um link que vai conectá-lo a “%1$@” e abrir uma conversa com %2$@"
+          }
+        }
+      }
+    },
+    "link-existing-connection-conversation-body": {
+      "comment": "Body of the question a link that names a person asks when the server is already configured. The argument is the name of the existing connection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection named “%@” is already configured to connect to this server address.\n\nDo you want to open this conversation in that connection or would you rather create a new connection?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A(z) \"%@\" kapcsolat már ehhez a kiszolgálócímhez van beállítva.\n\nEbben a kapcsolatban nyitod meg ezt a beszélgetést, vagy új kapcsolatot hozol létre?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung \"%@\" ist bereits für diese Serveradresse eingerichtet.\n\nMöchtest du dieses Gespräch in dieser Verbindung öffnen oder eine neue Verbindung erstellen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La conexión llamada «%@» ya está configurada para conectarse a esta dirección de servidor.\n\n¿Quieres abrir esta conversación en esa conexión o prefieres crear una nueva?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion nommée «\u202f%@\u202f» est déjà configurée pour se connecter à cette adresse de serveur.\n\nVoulez-vous ouvrir cette conversation dans cette connexion ou préférez-vous créer une nouvelle connexion\u202f?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」という接続は、すでにこのサーバアドレスに接続するように設定されています。\n\nこの会話をその接続で開きますか？それとも新しい接続を作成しますか？"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A conexão chamada “%@” já está configurada para se conectar a este endereço de servidor.\n\nDeseja abrir esta conversa nessa conexão ou prefere criar uma nova conexão?"
+          }
+        }
+      }
+    },
+    "link-new-server-secure-body": {
+      "comment": "Body of the question asked before a link adds a server. The first argument is the server address, the second the port number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have no connection to this server yet. Glasstual will save “%1$@”, port %2$@, as a new connection and connect to it now. The connection is encrypted."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehhez a kiszolgálóhoz még nincs kapcsolatod. A Glasstual új kapcsolatként menti ezt: \"%1$@\", port: %2$@, és most csatlakozik hozzá. A kapcsolat titkosított."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast noch keine Verbindung zu diesem Server. Glasstual speichert \"%1$@\", Port %2$@, als neue Verbindung und stellt sie jetzt her. Die Verbindung ist verschlüsselt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no tienes ninguna conexión a este servidor. Glasstual guardará «%1$@», puerto %2$@, como una conexión nueva y se conectará ahora. La conexión está cifrada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous n’avez pas encore de connexion à ce serveur. Glasstual enregistrera «\u202f%1$@\u202f», port %2$@, comme nouvelle connexion et s’y connectera maintenant. La connexion est chiffrée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバへの接続はまだありません。Glasstualは「%1$@」（ポート%2$@）を新しい接続として保存し、今すぐ接続します。接続は暗号化されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você ainda não tem uma conexão com este servidor. O Glasstual salvará “%1$@”, porta %2$@, como uma nova conexão e se conectará agora. A conexão é criptografada."
+          }
+        }
+      }
+    },
+    "link-new-server-unencrypted-body": {
+      "comment": "Body of the question asked before a link adds a server it connects to without encryption. The first argument is the server address, the second the port number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have no connection to this server yet. Glasstual will save “%1$@”, port %2$@, as a new connection and connect to it now. The connection is not encrypted, so others on the network can read it."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ehhez a kiszolgálóhoz még nincs kapcsolatod. A Glasstual új kapcsolatként menti ezt: \"%1$@\", port: %2$@, és most csatlakozik hozzá. A kapcsolat nem titkosított, ezért mások is olvashatják a hálózaton."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast noch keine Verbindung zu diesem Server. Glasstual speichert \"%1$@\", Port %2$@, als neue Verbindung und stellt sie jetzt her. Die Verbindung ist nicht verschlüsselt, andere im Netzwerk können also mitlesen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no tienes ninguna conexión a este servidor. Glasstual guardará «%1$@», puerto %2$@, como una conexión nueva y se conectará ahora. La conexión no está cifrada, así que otras personas de la red pueden leerla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous n’avez pas encore de connexion à ce serveur. Glasstual enregistrera «\u202f%1$@\u202f», port %2$@, comme nouvelle connexion et s’y connectera maintenant. La connexion n’est pas chiffrée\u202f: d’autres personnes sur le réseau peuvent la lire."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバへの接続はまだありません。Glasstualは「%1$@」（ポート%2$@）を新しい接続として保存し、今すぐ接続します。接続は暗号化されないため、ネットワーク上の他の人に読まれる可能性があります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você ainda não tem uma conexão com este servidor. O Glasstual salvará “%1$@”, porta %2$@, como uma nova conexão e se conectará agora. A conexão não é criptografada, então outras pessoas na rede podem lê-la."
+          }
+        }
+      }
+    },
+    "link-add-and-connect": {
+      "comment": "Button that saves the server a link names and connects to it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add and Connect"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hozzáadás és csatlakozás"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen und verbinden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir y conectar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter et se connecter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加して接続"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar e conectar"
+          }
+        }
+      }
+    },
+    "link-channel-key-title": {
+      "comment": "Title of the question asking for a channel key, when a link says the channel has one. The argument is the channel name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the key for %@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add meg a(z) %@ csatorna kulcsát"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib den Schlüssel für %@ ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce la clave de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez la clé de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@のキーを入力してください"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digite a chave de %@"
+          }
+        }
+      }
+    },
+    "link-channel-key-body": {
+      "comment": "Body of the question asking for a channel key. The argument is the server address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link says that this channel on “%@” can only be joined with a key."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A hivatkozás szerint a(z) \"%@\" kiszolgálón ehhez a csatornához csak kulccsal lehet csatlakozni."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laut dem Link kann diesem Kanal auf \"%@\" nur mit einem Schlüssel beigetreten werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace indica que solo se puede entrar en este canal de «%@» con una clave."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’après le lien, ce canal de «\u202f%@\u202f» ne peut être rejoint qu’avec une clé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクによると、「%@」のこのチャンネルに参加するにはキーが必要です。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O link informa que só é possível entrar neste canal de “%@” com uma chave."
+          }
+        }
+      }
+    },
+    "link-server-password-title": {
+      "comment": "Title of the question asking for a server password, when a link says the server has one. The argument is the server address.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the password for “%@”"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add meg a(z) \"%@\" kiszolgáló jelszavát"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib das Passwort für \"%@\" ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce la contraseña de «%@»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez le mot de passe de «\u202f%@\u202f»"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」のパスワードを入力してください"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digite a senha de “%@”"
+          }
+        }
+      }
+    },
+    "link-server-password-body": {
+      "comment": "Body of the question asking for a server password, when a link says the server has one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link says that this server only accepts connections with a password. The password is saved in your keychain."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A hivatkozás szerint ez a kiszolgáló csak jelszóval fogad kapcsolatokat. A jelszó a kulcskarikára kerül."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laut dem Link akzeptiert dieser Server nur Verbindungen mit Passwort. Das Passwort wird in deinem Schlüsselbund gesichert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace indica que este servidor solo acepta conexiones con contraseña. La contraseña se guarda en tu llavero."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’après le lien, ce serveur n’accepte que les connexions avec mot de passe. Le mot de passe est enregistré dans votre trousseau."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクによると、このサーバへの接続にはパスワードが必要です。パスワードはキーチェーンに保存されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O link informa que este servidor só aceita conexões com senha. A senha é salva nas suas chaves."
           }
         }
       }

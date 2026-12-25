@@ -8,11 +8,10 @@ import CocoaExtensions
 /** The menus the application shows, and every command they issue.
 
  The menu items target this object, so a command is the `@objc` method the item
- sends and nothing else: no forwarder stands in front of it. A command is still
- named twice -- once as a `MenuCommand` case that carries its title, key,
- symbol and validation group, and once as the selector the item sends -- and
- ``validateMenuItem(_:)`` switches on the first to decide the second's
- availability.
+ sends and nothing else: no forwarder stands in front of it. ``MenuGraph``
+ gives each item its title, key and selector, and ``validateMenuItem(_:)``
+ decides whether it may run from the ``MenuCommandRule`` of the item's
+ ``MenuCommand``.
 
  What a command acts on, whether it may run and how a sheet it raises is put on
  screen are three questions of their own: ``MenuContextResolver``,
@@ -22,10 +21,7 @@ import CocoaExtensions
 final class MenuActionController: NSObject, NSMenuDelegate, NSMenuItemValidation {
 	// MARK: - The menus themselves
 
-	/* AppKit pops these up, and `MenuGraph` fills them. They sit on the same
-	 object the items target, so a command is one `@objc` method: there is no
-	 forwarder, no enum case naming it a second time, and no switch taking the
-	 two apart again. */
+	/* AppKit pops these up, and `MenuGraph` fills them. */
 	var transcriptChannelNameMenu = NSMenu()
 	var transcriptGeneralMenu = NSMenu()
 	var transcriptURLMenu = NSMenu()
@@ -37,10 +33,6 @@ final class MenuActionController: NSObject, NSMenuDelegate, NSMenuItemValidation
 	var mainMenuFormatMenuItem: NSMenuItem?
 	var sidebarNoSelectionMenu = NSMenu()
 	var userControlMenu = NSMenu()
-	var muteNotificationsDockMenuItem: NSMenuItem?
-	var muteNotificationsFileMenuItem: NSMenuItem?
-	var muteNotificationsSoundsDockMenuItem: NSMenuItem?
-	var muteNotificationsSoundsFileMenuItem: NSMenuItem?
 
 	/// What every command here acts on, and the menu session that freezes it.
 	let context = MenuContextResolver()
@@ -159,14 +151,18 @@ extension MenuActionController {
 // MARK: - Navigation
 
 extension MenuActionController {
-	/// Selects the conversation a `glasstual://` link names, which is one of the
-	/// identifiers the sidebar's rows carry.
+	/// Shows the conversation or server a `glasstual://` link names by the
+	/// identifier its sidebar row carries.
 	func navigate(to url: URL) {
-		let identifier = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-		guard identifier.count == 36,
-		      let item = chatSession?.findItem(withId: identifier)
-		else { return }
+		showItem(withIdentifier: url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+	}
+
+	/// Selects the sidebar row with `identifier` and brings the main window
+	/// forward to show it. An unknown identifier changes nothing.
+	func showItem(withIdentifier identifier: String) {
+		guard let item = chatSession?.findItem(withId: identifier) else { return }
 		mainWindow.select(item)
+		ApplicationForeground.bringForward(mainWindow)
 	}
 
 	/// Shows one of the application's folders in the Finder.
@@ -174,12 +170,11 @@ extension MenuActionController {
 		SystemHandoff.open(url)
 	}
 
-	/** The Navigation menu's list of every conversation.
+	/** Go ▸ Conversations, the list of every conversation.
 
-	 No key equivalents: the list is ordered by where a conversation happens to
-	 sit in the sidebar, so ⌘1 meant a different one as soon as a server
-	 connected or a channel was joined — and it took the digits the Window menu
-	 names windows with. */
+	 No key equivalents: the list is ordered by where a conversation sits in the
+	 sidebar, so a digit would name another one as soon as a server connected or
+	 a channel was joined. The digits name windows in the Window menu. */
 	func populateNavigationConversationList() {
 		let menu = mainMenuNavigationConversationListMenu
 		guard let chatSession else { return }
@@ -196,6 +191,7 @@ extension MenuActionController {
 					keyEquivalent: ""
 				)
 				item.target = self
+				item.command = .goToConversation
 				// The identifier travels through the menu item's string payload.
 				item.userInfoString = conversation.uniqueIdentifier
 				submenu.addItem(item)
@@ -205,15 +201,12 @@ extension MenuActionController {
 	}
 
 	@objc func navigateToConversationInSidebar(_ sender: NSMenuItem) {
-		guard let itemIdentifier = sender.userInfoString,
-		      let item = chatSession?.findItem(withId: itemIdentifier)
-		else { return }
-		mainWindow.select(item)
+		guard let identifier = sender.userInfoString else { return }
+		showItem(withIdentifier: identifier)
 	}
 
-	/// The menu items used to be dispatched by selector string onto the main
-	/// window, whose handlers are declared `(NSEvent)` and were handed an
-	/// `NSMenuItem`. They are called directly now, with no event.
+	/// The main window's handlers take the key event that asked for them; a menu
+	/// item has none.
 	@objc func performNavigationAction(_ sender: Any?) {
 		guard context.selectedSession != nil, let menuItem = sender as? NSMenuItem else { return }
 

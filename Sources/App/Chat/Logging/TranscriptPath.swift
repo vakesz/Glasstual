@@ -37,7 +37,7 @@ enum TranscriptPath {
 
 	/// The same path under the folder the user chose, when one has been chosen.
 	static func write(for item: ChatItem) -> String? {
-		guard let sourcePath = ApplicationPaths.transcriptFolder else { return nil }
+		guard let sourcePath = TranscriptFolderAccess.folderURL?.path else { return nil }
 		return write(for: item, relativeTo: sourcePath)
 	}
 

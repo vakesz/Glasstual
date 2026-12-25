@@ -11,17 +11,6 @@ import AppKit
  and stay, dimmed, where people expect them (HIG Context menus). */
 @MainActor
 enum MenuContextualVisibility {
-	/// The commands a context menu dims rather than leaves out.
-	static let dimmedCommands: Set<MenuCommand> = [.cut, .copy, .paste]
-
-	/// Two states of one command. Their validator already hides the state that
-	/// does not apply, so only a contextual menu adds to that.
-	static let pairedCommands: Set<MenuCommand> = [
-		.connect, .connectWithoutProxy, .disconnect,
-		.joinChannel, .leaveChannel,
-		.muteUser, .unmuteUser,
-	]
-
 	/** Whether `menu` is popped up rather than hung in the menu bar.
 
 	 A menu whose outermost menu is neither the menu bar nor the Dock menu is
@@ -38,22 +27,24 @@ enum MenuContextualVisibility {
 	/// Whether a contextual menu leaves out an item with this command when it
 	/// does not apply.
 	static func hidesWhenUnavailable(_ command: MenuCommand?) -> Bool {
-		guard let command else { return true }
-		return dimmedCommands.contains(command) == false && command.isTopLevelMenu == false
+		guard let rule = command?.rule else { return true }
+		return rule.visibility != .dimmedInContextMenus && rule.scope != .menuTitle
 	}
 
 	/** Settles `item`'s visibility once its validator has answered.
 
-	 A paired command keeps the hidden state its validator gave it; every other
-	 item is shown unless it is contextual and unavailable. */
+	 A paired command keeps the hidden state its validator gave it, and one that
+	 exists for its key stays hidden; every other item is shown unless it is
+	 contextual and unavailable. */
 	static func settle(_ item: NSMenuItem, isAvailable: Bool, isContextual: Bool) {
 		let hidesForContext = isContextual && isAvailable == false && hidesWhenUnavailable(item.command)
-		if item.command.map(pairedCommands.contains) == true {
-			if hidesForContext {
-				item.isHidden = true
-			}
-		} else {
+		switch item.command?.rule.visibility ?? .standard {
+		case .standard, .dimmedInContextMenus:
 			item.isHidden = hidesForContext
+		case .paired:
+			item.isHidden = item.isHidden || hidesForContext
+		case .keyOnly:
+			item.isHidden = true
 		}
 	}
 

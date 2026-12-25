@@ -84,8 +84,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
 	 It has to exist before `applicationDidFinishLaunching`, because AppKit
 	 restores windows before that call. A restoration class with no window to
-	 hand back restores nothing, so the frame, full screen and the Space were
-	 all lost. */
+	 hand back restores neither the frame, full screen nor the Space. */
 	private func installMainWindow() {
 		guard hasInstalledMainWindow == false else {
 			return
@@ -140,8 +139,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 	}
 
 	/** Hands the IRC layer the window, the menus and this controller, and makes
-	 both of the first two observers of the chat session. Everything the connection code
-	 used to reach for through `AppServices.delegate` arrives this way. */
+	 the first two observers of the chat session. The connection code reaches
+	 the application only through what is handed over here. */
 	private func installSessionServices() {
 		let services = ChatServices.shared
 		services.output = mainWindow
@@ -236,9 +235,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		/* The mask has to be set before anything creates the shared panel, which
 		 is the only reason a colour-picker detail is settled at launch. The
 		 panel itself is not touched here: reading `NSColorPanel.shared` builds
-		 the whole system picker, and its colour wheel draws through CoreImage,
-		 so every launch loaded Metal and its shader caches for a picker most
-		 sessions never open. Each presenter configures the panel it shows —
+		 the whole system picker, whose colour wheel loads Metal and its shader
+		 caches for a picker most sessions never open. Each presenter configures the panel it shows —
 		 the formatting menu turns alpha off, a SwiftUI `ColorPicker` sets it
 		 from `supportsOpacity`. */
 		NSColorPanel.setPickerMask([
@@ -288,10 +286,6 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		 launch asked for happens at all. */
 		ApplicationForeground.prepareForLaunch(NSApp)
 
-		/* A second copy used to be met with a modal warning that the
-		 settings "may become corrupted". `LSMultipleInstancesProhibited`
-		 means there is never a second copy to warn about: Launch Services
-		 activates the one that is already running. */
 		AppServices.scenes.install(in: NSApp)
 
 		/* UserNotifications.framework wants delegation set before app has
@@ -352,10 +346,6 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		return true
 	}
 
-	/** Scripts the user opened from the Finder. The declared
-	 document types used to name an `NSDocument` subclass, whose nonisolated
-	 `read(from:ofType:)` had to assume the main actor before it could put an
-	 alert on screen; this delegate method is isolated by declaration. */
 	/// A Spotlight result for an indexed conversation or server arrives here.
 	func application(
 		_: NSApplication,
@@ -370,6 +360,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		return true
 	}
 
+	/// Scripts the user opened from the Finder arrive here.
 	func application(_: NSApplication, open urls: [URL]) {
 		guard applicationIsTerminating == false else { return }
 		ScriptInstallGuide.open(urls)
@@ -384,7 +375,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 		true
 	}
 
-	// MARK: - NSWorkspace Notifications
+	// MARK: - URL Events
 
 	/// Registered with `NSAppleEventManager`, which reaches it by selector.
 	@objc private func handleURLEvent(_ event: NSAppleEventDescriptor, withReplyEvent _: NSAppleEventDescriptor) {
@@ -394,6 +385,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
 		ApplicationLinkHandler.open(stringValue)
 	}
+
+	// MARK: - NSWorkspace Notifications
 
 	private func computerScreenWillSleep(_: Notification) {
 		Self.logger.log("Preparing for screen sleep")

@@ -44,15 +44,12 @@ struct ApplicationPromptRequestTests {
 		router.style = { .conversation }
 		router.resolveAnchor = { _ in "console" }
 		var performed: [ApplicationLink.Action] = []
+		let perform: ApplicationLinkHandler.Performer = { action, _ in performed.append(action) }
 
-		let first = ApplicationLinkHandler.open("glasstual://support-channel", prompts: router) { action, _ in
-			performed.append(action)
-		}
+		let first = ApplicationLinkHandler.open("glasstual://support-channel", prompts: router, perform: perform)
 		try await Eventually.until("the first card") { router.registry.pending.count == 1 }
 		let firstNumber = try #require(router.registry.pending.first?.number)
-		let second = ApplicationLinkHandler.open("glasstual://testing-channel", prompts: router) { action, _ in
-			performed.append(action)
-		}
+		let second = ApplicationLinkHandler.open("glasstual://testing-channel", prompts: router, perform: perform)
 		await first?.value
 		try await Eventually.until("the second card") {
 			router.registry.pending.count == 1 && router.registry.pending.first?.number != firstNumber

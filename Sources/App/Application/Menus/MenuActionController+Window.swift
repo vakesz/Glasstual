@@ -30,7 +30,8 @@ extension MenuActionController {
 			}
 		case .disconnect:
 			guard let session = context.selectedSession,
-			      session.isConnecting || session.isConnected else { return }
+			      MenuServerActionRules(session: session).canDisconnect
+			else { return }
 			session.quit()
 		case .terminate:
 			NSApp.terminate(sender)
@@ -72,11 +73,15 @@ extension MenuActionController {
 		mainWindow.markAllAsRead()
 	}
 
+	/// The file panel and the preview are the main window's, so it comes forward
+	/// first.
 	@objc func importSettings(_: Any?) {
+		ApplicationForeground.bringForward(mainWindow)
 		mainWindow.sheetModel.settingsTransfer.requestImport()
 	}
 
 	@objc func exportSettings(_: Any?) {
+		ApplicationForeground.bringForward(mainWindow)
 		mainWindow.sheetModel.settingsTransfer.requestExport()
 	}
 
@@ -104,16 +109,10 @@ extension MenuActionController {
 
 	func setNotificationsMuted(_ muted: Bool) {
 		AppServices.notifications.areNotificationsDisabled = muted
-		let state: NSControl.StateValue = muted ? .on : .off
-		muteNotificationsFileMenuItem?.state = state
-		muteNotificationsDockMenuItem?.state = state
 	}
 
 	func setNotificationSoundsMuted(_ muted: Bool) {
 		SettingsKeys.Notifications.soundIsMuted.value = muted
-		let state: NSControl.StateValue = muted ? .on : .off
-		muteNotificationsSoundsDockMenuItem?.state = state
-		muteNotificationsSoundsFileMenuItem?.state = state
 	}
 
 	// MARK: - Help menu commands

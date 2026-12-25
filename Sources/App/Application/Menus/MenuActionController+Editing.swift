@@ -11,11 +11,7 @@ extension MenuActionController {
 	/** Runs Edit ▸ Find on the transcript's own find bar.
 
 	 Searching a document belongs inline above the text, where every macOS
-	 document window puts it: the modal prompt this replaced could not show how
-	 many matches there were, could not step through them without being
-	 reopened, and treated re-submitting the same phrase as no change at all,
-	 so asking for the same word twice never advanced. ⌘G and ⇧⌘G keep their
-	 meaning — they are the find bar's next and previous. */
+	 document window puts it. ⌘G and ⇧⌘G are the find bar's next and previous. */
 	@objc func showFindPrompt(_ sender: NSMenuItem?) {
 		guard let sender, mainWindow.isKeyWindow else {
 			return
@@ -32,13 +28,10 @@ extension MenuActionController {
 
 	/** Paste goes wherever the keyboard is.
 
-	 It used to focus the chat input whenever the main window was key, so pasting
-	 while the caret sat in the sidebar's search field or a sheet's field pulled
-	 the focus out of that field and dropped the text into the conversation. The
-	 field is still the fallback the main window wants -- a paste with nothing
-	 editable focused belongs in the message being written -- and
-	 `MenuResponderCommandPolicy` is what decides between the two, so the action
-	 and the menu item's validation answer the same question. */
+	 A paste with nothing editable focused belongs in the message being written,
+	 so the chat input is the main window's fallback.
+	 `MenuResponderCommandPolicy` decides between the two, so the action and the
+	 menu item's validation answer the same question. */
 	@objc func paste(_ sender: Any?) {
 		let responder = NSApp.keyWindow?.firstResponder
 		let inputTextField = mainWindow.isKeyWindow ? mainWindow.inputTextField : nil

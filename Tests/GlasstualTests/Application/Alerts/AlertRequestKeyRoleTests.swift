@@ -39,10 +39,11 @@ struct AlertRequestKeyRoleTests {
 	private nonisolated static let destructiveConfirmation = Roles(returnKey: nil, escapeKey: .alternate, destructive: [.default])
 	private nonisolated static let discardEdits = Roles(returnKey: nil, escapeKey: .default, destructive: [.alternate])
 	private nonisolated static let securityCancelFirst = Roles(returnKey: .default, escapeKey: .default, destructive: [.alternate])
+	private nonisolated static let securityCancelFirstRoutine = Roles(returnKey: .default, escapeKey: .default)
 	private nonisolated static let securityCancelSecond = Roles(returnKey: .alternate, escapeKey: .alternate)
 
 	nonisolated static let kinds: [PromptKind] = [
-		PromptKind(name: "quit", roles: routine) { ApplicationTermination.quitConfirmationRequest },
+		PromptKind(name: "quit", roles: routine) { QuitConfirmation.quitRequest },
 		PromptKind(name: "potential flood", roles: routine) { ServerSession.potentialFloodAlert },
 		PromptKind(name: "multiline choice", roles: Roles(returnKey: .default, escapeKey: .other)) {
 			ServerSession.multilineChoiceAlert(for: MultilineProposal(lines: lines(2), limits: limits))
@@ -51,12 +52,19 @@ struct AlertRequestKeyRoleTests {
 			ServerSession.multilineChoiceAlert(for: MultilineProposal(lines: lines(11), limits: limits))
 		},
 		PromptKind(name: "connection link", roles: routine) {
-			ServerConnectionRequests.mergeChoiceRequest(
-				address: "irc.example.test", channelNames: "#a", includesMultipleChannels: false, sessionName: "Example"
-			)
+			try ServerConnectionRequests.mergeChoiceRequest(for: linkRequest(), sessionName: "Example")
 		},
-		PromptKind(name: "existing query deletion", roles: destructiveConfirmation) {
-			ServerSession.existingQueryDeletionRequest(name: "alice")
+		PromptKind(name: "connection link to a new server", roles: securityCancelFirstRoutine) {
+			try ApplicationLinkHandler.newServerRequest(for: linkRequest())
+		},
+		PromptKind(name: "connection link channel key", roles: routine) {
+			ApplicationLinkHandler.channelKeyRequest(channel: "#a", serverAddress: "irc.example.test")
+		},
+		PromptKind(name: "connection link server password", roles: routine) {
+			ApplicationLinkHandler.serverPasswordRequest(serverAddress: "irc.example.test")
+		},
+		PromptKind(name: "existing conversation deletion", roles: destructiveConfirmation) {
+			ServerSession.existingConversationDeletionRequest(name: "alice")
 		},
 		PromptKind(name: "delete server", roles: destructiveConfirmation) {
 			MenuActionController.deleteServerRequest(name: "Example", body: "Body")
@@ -99,7 +107,7 @@ struct AlertRequestKeyRoleTests {
 			ServerPropertiesEditor.closeReviewRequest(windowTitle: "Example")
 		},
 		PromptKind(name: "unsaved server properties on quit", roles: routine) {
-			ApplicationTermination.unsavedChangesReviewRequest
+			QuitConfirmation.unsavedChangesReviewRequest
 		},
 		PromptKind(name: "certificate summary", roles: notice) {
 			CertificatePresenter.summaryRequest(title: "Title", body: "Body", closeButton: "Close")
@@ -135,7 +143,12 @@ struct AlertRequestKeyRoleTests {
 		(0 ..< count).map { MultilineWireLine(text: "line \($0)", continuesPrevious: false) }
 	}
 
-	private static func moderation(_ kind: MenuActionController.ChannelModeration) -> AlertRequest {
+	private static func linkRequest() throws -> ServerConnectionRequest {
+		try #require(URLComponents(string: "ircs://irc.example.test/a").flatMap(IRCLink.init(components:)))
+			.connectionRequest()
+	}
+
+	private static func moderation(_ kind: ChannelModeration) -> AlertRequest {
 		kind.request(members: "alice", channel: "#a")
 	}
 

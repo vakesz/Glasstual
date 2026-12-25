@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
-import CocoaExtensions
 
 /** The defaults the application registers before anything reads a setting.
 
@@ -15,7 +14,7 @@ enum SettingsRegistration {
 	/// What the application does with its settings at launch, in order.
 	static func prepareForLaunch() {
 		registerDefaults()
-		ApplicationPaths.startUsingTranscriptFolderURL()
+		TranscriptFolderAccess.start()
 	}
 
 	static func registerDefaults() {

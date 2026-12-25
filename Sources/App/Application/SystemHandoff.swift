@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import AppKit
-import CocoaExtensions
 import os
 import SwiftUI
 

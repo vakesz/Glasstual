@@ -124,7 +124,7 @@ extension MenuActionController {
 	}
 
 	@objc func openLogLocation(_: Any?) {
-		openLog(at: ApplicationPaths.transcriptFolderURL)
+		openLog(at: TranscriptFolderAccess.folderURL)
 	}
 
 	/// Channel ▸ View Logs and Query ▸ Query Logs are one command: it reveals

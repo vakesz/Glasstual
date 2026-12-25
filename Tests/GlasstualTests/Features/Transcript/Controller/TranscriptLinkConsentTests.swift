@@ -27,11 +27,10 @@ struct TranscriptLinkConsentTests {
 
 		#expect(ftp != irc)
 
-		AlertSuppression.record(.alternate, fullKey: AlertSuppression.suppressionKey(withBase: ftp))
+		AlertSuppression.record(.default, fullKey: AlertSuppression.suppressionKey(withBase: ftp))
 
-		#expect(AlertSuppression.isSuppressed(baseKey: ftp))
-		#expect(AlertSuppression.suppressedResponse(baseKey: ftp) == .alternate)
-		#expect(AlertSuppression.isSuppressed(baseKey: irc) == false)
+		#expect(AlertSuppression.recordedResponse(fullKey: AlertSuppression.suppressionKey(withBase: ftp)) == .default)
+		#expect(AlertSuppression.recordedResponse(fullKey: AlertSuppression.suppressionKey(withBase: irc)) == nil)
 	}
 
 	@Test("A scheme's case does not change its key")

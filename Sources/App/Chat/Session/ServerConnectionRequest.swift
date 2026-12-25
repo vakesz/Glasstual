@@ -6,12 +6,6 @@ import Foundation
 import os
 
 nonisolated struct ServerConnectionOptions: Equatable, Sendable {
-	static let externalLink = Self(
-		connectWhenCreated: false,
-		mergeConnectionIfPossible: true,
-		selectFirstChannelAdded: false
-	)
-
 	let connectWhenCreated: Bool
 	let mergeConnectionIfPossible: Bool
 	let selectFirstChannelAdded: Bool
@@ -28,10 +22,19 @@ nonisolated struct ServerConnectionRequest: Equatable, Sendable {
 	let serverPort: UInt16
 	let serverPassword: String?
 	let connectSecurely: Bool
-	let channels: [String]
+	var channels: [String]
 	let options: ServerConnectionOptions
 	var transport: ServerTransport = .irc
 	var webSocketPath = "/"
+	/// The key of the first channel, as in `/join #a,#b key`.
+	var channelKey: String?
+	/// Someone to open a direct conversation with.
+	var nickname: String?
+
+	/// Whether the request opens a conversation, and not only the server.
+	var opensConversation: Bool {
+		channels.isEmpty == false || nickname != nil
+	}
 
 	/** Parses `[-SSL|-TLS] host[:port] [port] [password]`, or
 	 `[-SSL|-TLS] ws[s]://host[:port]/path[#channels] [password]`.

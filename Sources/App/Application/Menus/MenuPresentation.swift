@@ -7,7 +7,7 @@ import AppKit
 /// Owns the visual policy for AppKit menu symbols. Keeping this policy in one
 /// place stops the contextual menus assembled at runtime from drifting apart.
 ///
-/// Icons go only on the few key commands ``MenuCommand/symbolNames`` maps,
+/// Icons go only on the few key commands whose ``MenuCommandRule`` names one,
 /// each group all or none. The standard commands carry none of this
 /// application's, so AppKit draws its own where the system does, and every
 /// image keeps the size AppKit gives menu images: none is forced here.
@@ -20,7 +20,7 @@ enum MenuPresentation {
 
 		for item in menu.items {
 			if item.image == nil,
-			   let symbolName = item.command?.symbolName
+			   let symbolName = item.command?.rule.symbol
 			{
 				item.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: item.title)
 			}
@@ -122,8 +122,7 @@ enum MenuPresentation {
 	/** The system's own Share item, renamed.
 
 	 AppKit gives the standard item the title "Share" and a submenu of the
-	 services; the ellipsis the application used to add promised a dialog the
-	 submenu never shows. */
+	 services. The title takes no ellipsis: the submenu opens no dialog. */
 	static func shareMenuItem(for items: [Any]) -> NSMenuItem {
 		let title = String(localized: .MainWindow.titleOfTheStandardShare)
 		let menuItem: NSMenuItem
